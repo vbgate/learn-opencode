@@ -308,7 +308,7 @@ export default defineConfig({
       const mdFilePath = path.join(docsRoot, relativePath)
       if (fs.existsSync(mdFilePath)) {
         const mdHead = fs.readFileSync(mdFilePath, 'utf-8').slice(0, 2500)
-        const firstImgMatch = mdHead.match(/<img\b[^>]*\bsrc=["'](\/images\/[^"']+\.webp)["'][^>]*fetchpriority=["']high["']/i)
+        const firstImgMatch = mdHead.match(/<img\b[^>]*?\ssrc=["'](\/images\/[^"']+\.webp)["'][^>]*fetchpriority=["']high["']/i)
         if (firstImgMatch) {
           head.push(['link', { rel: 'preload', as: 'image', href: firstImgMatch[1], fetchpriority: 'high' }])
         }
