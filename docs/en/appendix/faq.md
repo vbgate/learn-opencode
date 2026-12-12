@@ -8,9 +8,9 @@ description: "Common questions and answers about using OpenCode"
 ## 📝 Course Notes
 Key takeaways from this lesson:
 
-<img src="/images/appendix/faq-notes.mini.jpeg"
+<img src="/images/appendix/faq-notes.mini.webp"
      alt="FAQ Course Notes"
-     data-zoom-src="/images/appendix/faq-notes.jpeg" />
+     data-zoom-src="/images/appendix/faq-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 > Having issues? Check here first
 

@@ -13,9 +13,9 @@ description: OpenCode 所有斜杠命令的完整参考
 
 本课核心知识点整理：
 
-<img src="/images/appendix/commands-notes.mini.jpeg"
+<img src="/images/appendix/commands-notes.mini.webp"
      alt="斜杠命令速查表学霸笔记"
-     data-zoom-src="/images/appendix/commands-notes.jpeg" />
+     data-zoom-src="/images/appendix/commands-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

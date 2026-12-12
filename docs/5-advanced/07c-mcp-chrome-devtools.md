@@ -115,7 +115,7 @@ Chrome DevTools MCP 是 Google 官方的浏览器 MCP。结果就三件事：
 
 页面大概长这样：
 
-![Chrome 远程调试开关页面](/images/mcp-chrome-remote-debugging.png)
+![Chrome 远程调试开关页面](/images/mcp-chrome-remote-debugging.webp)
 
 **你应该看到**：
 

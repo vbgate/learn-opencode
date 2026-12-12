@@ -26,9 +26,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/writer-workstation-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-workstation-notes.mini.webp"
      alt="A9 Building a Creative Workstation Notes"
-     data-zoom-src="/images/4-scenarios/writer-workstation-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-workstation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

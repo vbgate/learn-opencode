@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/1-start/install-notes.mini.jpeg" 
+<img src="/images/1-start/install-notes.mini.webp" 
      alt="安装：5 分钟搞定学霸笔记" 
-     data-zoom-src="/images/1-start/install-notes.jpeg" />
+     data-zoom-src="/images/1-start/install-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

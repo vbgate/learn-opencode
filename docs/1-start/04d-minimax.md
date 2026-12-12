@@ -60,7 +60,7 @@ https://platform.minimaxi.com/subscribe/token-plan?code=2OOzWR9jAE&source=link
 
 订阅后在「套餐管理」页面复制专属 API Key：
 
-<img src="/images/1-start/minimax-token-plan.png" alt="MiniMax Token Plan 页面 - 复制 API Key" style="border: 1px solid #e1e4e8; border-radius: 6px; margin: 16px 0;" />
+<img src="/images/1-start/minimax-token-plan.webp" alt="MiniMax Token Plan 页面 - 复制 API Key" style="border: 1px solid #e1e4e8; border-radius: 6px; margin: 16px 0;" width="1600" height="1055" decoding="async" fetchpriority="high" />
 
 > 💡 截图显示了 Token Plan 页面，左侧导航选择「Token Plan」，在 API Key 区域点击「复制」按钮获取密钥。
 :::

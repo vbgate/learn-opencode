@@ -21,9 +21,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/formatters-notes.mini.jpeg" 
+<img src="/images/5-advanced/formatters-notes.mini.webp" 
      alt="5.18 代码格式化器学霸笔记" 
-     data-zoom-src="/images/5-advanced/formatters-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/formatters-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 OpenCode 在文件写入或编辑后自动使用语言特定的格式化器进行格式化。这确保生成的代码遵循项目的代码风格。
 

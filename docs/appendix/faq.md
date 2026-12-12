@@ -8,9 +8,9 @@ description: OpenCode 使用中的常见问题解答
 ## 📝 课程笔记
 本课核心知识点整理：
 
-<img src="/images/appendix/faq-notes.mini.jpeg"
+<img src="/images/appendix/faq-notes.mini.webp"
      alt="常见问题（FAQ）学霸笔记"
-     data-zoom-src="/images/appendix/faq-notes.jpeg" />
+     data-zoom-src="/images/appendix/faq-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 > 遇到问题？先看这里
 

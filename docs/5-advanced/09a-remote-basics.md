@@ -23,7 +23,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/remote-basics-notes.mini.jpeg" alt="远程模式基础学霸笔记" data-zoom-src="/images/5-advanced/remote-basics-notes.jpeg" />
+<img src="/images/5-advanced/remote-basics-notes.mini.webp" alt="远程模式基础学霸笔记" data-zoom-src="/images/5-advanced/remote-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

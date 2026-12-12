@@ -24,9 +24,9 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/4-scenarios/writer-script-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-script-notes.mini.webp"
      alt="A7 Script Writing (Advanced) Study Notes"
-     data-zoom-src="/images/4-scenarios/writer-script-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-script-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 Demo slot: Script writing demo -->
 <!-- TODO: Demo GIF to be recorded -->

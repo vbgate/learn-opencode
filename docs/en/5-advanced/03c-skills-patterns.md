@@ -26,9 +26,9 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/5-advanced/skills-patterns-notes.mini.jpeg" 
+<img src="/images/5-advanced/skills-patterns-notes.mini.webp" 
      alt="Skill Advanced Patterns Notes" 
-     data-zoom-src="/images/5-advanced/skills-patterns-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/skills-patterns-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

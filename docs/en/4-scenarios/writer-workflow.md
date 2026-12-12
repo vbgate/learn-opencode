@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/writer-workflow-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-workflow-notes.mini.webp"
      alt="A1 Writer Workflow Notes"
-     data-zoom-src="/images/4-scenarios/writer-workflow-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-workflow-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 Demo placeholder: Writer workflow demo -->
 <!-- TODO: Record demo GIF -->

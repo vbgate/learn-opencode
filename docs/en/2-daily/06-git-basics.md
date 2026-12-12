@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/git-basics-notes.mini.jpeg"
+<img src="/images/2-daily/git-basics-notes.mini.webp"
      alt="Git Basics: Your First Commit and Sync to GitHub - Notes"
-     data-zoom-src="/images/2-daily/git-basics-notes.jpeg" />
+     data-zoom-src="/images/2-daily/git-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

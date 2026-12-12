@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/connect-notes.mini.jpeg" 
+<img src="/images/1-start/connect-notes.mini.webp" 
      alt="Connect a Model - Lesson Notes" 
-     data-zoom-src="/images/1-start/connect-notes.jpeg" />
+     data-zoom-src="/images/1-start/connect-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

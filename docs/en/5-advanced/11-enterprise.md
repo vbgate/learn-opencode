@@ -22,9 +22,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/enterprise-notes.mini.jpeg"
+<img src="/images/5-advanced/enterprise-notes.mini.webp"
      alt="5.11 Enterprise Features Notes"
-     data-zoom-src="/images/5-advanced/enterprise-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/enterprise-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

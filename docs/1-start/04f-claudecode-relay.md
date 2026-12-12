@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/1-start/claudecode-relay-notes.mini.jpeg"
+<img src="/images/1-start/claudecode-relay-notes.mini.webp"
      alt="第三方中转（Claude Code 兼容）学霸笔记"
-     data-zoom-src="/images/1-start/claudecode-relay-notes.jpeg" />
+     data-zoom-src="/images/1-start/claudecode-relay-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 这一页只做一件事：把“宣称兼容 Claude Code”的第三方中转，接到 OpenCode 里。
 

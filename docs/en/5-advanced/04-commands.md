@@ -23,7 +23,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/04-commands-notes.mini.jpeg" alt="Slash commands study notes" data-zoom-src="/images/5-advanced/04-commands-notes.jpeg" />
+<img src="/images/5-advanced/04-commands-notes.mini.webp" alt="Slash commands study notes" data-zoom-src="/images/5-advanced/04-commands-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

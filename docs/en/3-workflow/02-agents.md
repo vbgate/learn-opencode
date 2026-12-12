@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/3-workflow/agents-notes.mini.jpeg"
+<img src="/images/3-workflow/agents-notes.mini.webp"
      alt="Understanding Agents: Your Dedicated Team - Course Notes"
-     data-zoom-src="/images/3-workflow/agents-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/agents-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

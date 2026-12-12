@@ -11,9 +11,9 @@ description: opencode.json 主配置与 tui.json 界面配置的详细参考手�
 
 本课核心知识点整理：
 
-<img src="/images/appendix/config-ref-notes.mini.jpeg"
+<img src="/images/appendix/config-ref-notes.mini.webp"
      alt="配置选项参考学霸笔记"
-     data-zoom-src="/images/appendix/config-ref-notes.jpeg" />
+     data-zoom-src="/images/appendix/config-ref-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

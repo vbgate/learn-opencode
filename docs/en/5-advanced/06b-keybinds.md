@@ -24,7 +24,7 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/5-advanced/06b-keybinds-notes.mini.jpeg" alt="Keybindings Notes" data-zoom-src="/images/5-advanced/06b-keybinds-notes.jpeg" />
+<img src="/images/5-advanced/06b-keybinds-notes.mini.webp" alt="Keybindings Notes" data-zoom-src="/images/5-advanced/06b-keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

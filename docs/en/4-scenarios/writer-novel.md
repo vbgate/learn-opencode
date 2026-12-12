@@ -25,9 +25,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/writer-novel-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-novel-notes.mini.webp"
      alt="A6 Novel Writing (Advanced) Course Notes"
-     data-zoom-src="/images/4-scenarios/writer-novel-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-novel-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 Demo placeholder: Novel writing demo -->
 <!-- TODO: Record demo GIF -->

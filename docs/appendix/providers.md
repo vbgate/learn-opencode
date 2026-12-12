@@ -13,9 +13,9 @@ description: OpenCode 支持的 75+ 模型提供商完整列表
 
 本课核心知识点整理：
 
-<img src="/images/appendix/providers-notes.mini.jpeg"
+<img src="/images/appendix/providers-notes.mini.webp"
      alt="模型提供商列表学霸笔记"
-     data-zoom-src="/images/appendix/providers-notes.jpeg" />
+     data-zoom-src="/images/appendix/providers-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

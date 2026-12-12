@@ -60,7 +60,7 @@ We recommend **Token Plan** **Max** or **Pro** plans:
 
 After subscribing, copy your exclusive API Key from the "Plan Management" page:
 
-<img src="/images/1-start/minimax-token-plan.png" alt="MiniMax Token Plan - Copy API Key" style="border: 1px solid #e1e4e8; border-radius: 6px; margin: 16px 0;" />
+<img src="/images/1-start/minimax-token-plan.webp" alt="MiniMax Token Plan - Copy API Key" style="border: 1px solid #e1e4e8; border-radius: 6px; margin: 16px 0;" width="1600" height="1055" decoding="async" fetchpriority="high" />
 
 > 💡 The screenshot shows the Token Plan page. Select "Token Plan" in the left navigation, then click the "Copy" button in the API Key section to get your key.
 :::

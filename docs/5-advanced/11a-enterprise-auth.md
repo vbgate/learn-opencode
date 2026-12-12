@@ -26,9 +26,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/enterprise-auth-notes.mini.jpeg"
+<img src="/images/5-advanced/enterprise-auth-notes.mini.webp"
      alt="5.11a 企业认证集成学霸笔记"
-     data-zoom-src="/images/5-advanced/enterprise-auth-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/enterprise-auth-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -53,9 +53,9 @@ prerequisite:
 - 用 `/.well-known/opencode` 给团队下发默认配置（比如强制走内部 AI 网关）
 - 分清楚：什么时候用环境变量就够了，什么时候用 well-known，什么时候必须写认证插件
 
-<img src="/images/5-advanced/11a-auth-3ways.mini.jpeg"
+<img src="/images/5-advanced/11a-auth-3ways.mini.webp"
      alt="三种接入方式对比"
-     data-zoom-src="/images/5-advanced/11a-auth-3ways.jpeg" />
+     data-zoom-src="/images/5-advanced/11a-auth-3ways.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
 ---
 
@@ -115,7 +115,7 @@ OpenCode 在企业场景里约定了一个端点：`/.well-known/opencode`。
 
 注意：OpenCode 会直接运行 `auth.command`，而且启动时也会拉取 `config` / `remote_config` 并合并。只应信任可控的企业域名。
 
-`config` 里如果包含 `plugin`，OpenCode 可能会自动安装插件包并 `import()` 执行（源码：`packages/opencode/src/plugin/index.ts`）。
+`config` 里如果包含 `plugin`，OpenCode 会在首次加载时自动安装插件包并执行。安装后不会自动更新，如需更新请手动重新安装插件。
 
 简单说：把 `/.well-known/opencode` 当成“组织发给开发机的配置入口”，只应该部署在你们可控、可信的内网域名上。
 :::
@@ -232,9 +232,9 @@ well-known 的 `auth.command` 只在你执行 `opencode auth login <url>` 时运
 如果受 SSO 保护的 well-known 或 `remote_config` 返回 HTML 登录页而不是 JSON，OpenCode 会把它识别为认证缺失或过期，并提示重新执行 `opencode auth login <url>`。该命令的 URL 登录路径不会先加载使用旧 token 的项目实例，因此可以直接完成重新认证。
 :::
 
-<img src="/images/5-advanced/11a-auth-wellknown-flow.mini.jpeg"
+<img src="/images/5-advanced/11a-auth-wellknown-flow.mini.webp"
      alt="well-known 工作流"
-     data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.jpeg" />
+     data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
 #### 3.1 准备 `/.well-known/opencode` 响应
 

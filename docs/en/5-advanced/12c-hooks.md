@@ -23,9 +23,9 @@ prerequisite:
 
 Key knowledge points from this lesson:
 
-<img src="/images/5-advanced/hooks-notes.mini.jpeg" 
+<img src="/images/5-advanced/hooks-notes.mini.webp" 
      alt="5.12c Hook Tutorial Notes" 
-     data-zoom-src="/images/5-advanced/hooks-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/hooks-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

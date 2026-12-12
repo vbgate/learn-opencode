@@ -26,9 +26,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/10b-sdk-reference-notes.mini.jpeg"
+<img src="/images/5-advanced/10b-sdk-reference-notes.mini.webp"
      alt="5.10b API Reference Notes"
-     data-zoom-src="/images/5-advanced/10b-sdk-reference-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/10b-sdk-reference-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

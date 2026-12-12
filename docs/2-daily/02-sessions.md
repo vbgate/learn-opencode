@@ -26,9 +26,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/sessions-notes.mini.jpeg" 
+<img src="/images/2-daily/sessions-notes.mini.webp" 
      alt="管理对话学霸笔记" 
-     data-zoom-src="/images/2-daily/sessions-notes.jpeg" />
+     data-zoom-src="/images/2-daily/sessions-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

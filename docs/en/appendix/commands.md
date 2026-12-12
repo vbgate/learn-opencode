@@ -13,9 +13,9 @@ description: "Complete reference for all OpenCode slash commands"
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/commands-notes.mini.jpeg"
+<img src="/images/appendix/commands-notes.mini.webp"
      alt="Slash Commands Cheatsheet Notes"
-     data-zoom-src="/images/appendix/commands-notes.jpeg" />
+     data-zoom-src="/images/appendix/commands-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

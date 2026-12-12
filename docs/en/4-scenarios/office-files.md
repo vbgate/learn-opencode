@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/office-files-notes.mini.jpeg"
+<img src="/images/4-scenarios/office-files-notes.mini.webp"
      alt="C1 File Organization Notes"
-     data-zoom-src="/images/4-scenarios/office-files-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/office-files-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

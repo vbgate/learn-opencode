@@ -23,7 +23,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/config-advanced-notes.mini.jpeg" alt="Advanced Configuration Notes" data-zoom-src="/images/5-advanced/config-advanced-notes.jpeg" />
+<img src="/images/5-advanced/config-advanced-notes.mini.webp" alt="Advanced Configuration Notes" data-zoom-src="/images/5-advanced/config-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/coder-docs-git-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-docs-git-notes.mini.webp"
      alt="B3 文档与 Git学霸笔记"
-     data-zoom-src="/images/4-scenarios/coder-docs-git-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-docs-git-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

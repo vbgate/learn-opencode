@@ -22,9 +22,9 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/5-advanced/13-custom-tools-notes.mini.jpeg"
+<img src="/images/5-advanced/13-custom-tools-notes.mini.webp"
      alt="5.13 Custom Tools Notes"
-     data-zoom-src="/images/5-advanced/13-custom-tools-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/13-custom-tools-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

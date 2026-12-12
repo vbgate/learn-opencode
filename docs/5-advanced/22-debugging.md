@@ -6,9 +6,9 @@
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/22-debugging-notes.mini.jpeg"
+<img src="/images/5-advanced/22-debugging-notes.mini.webp"
      alt="调试与诊断工具学霸笔记"
-     data-zoom-src="/images/5-advanced/22-debugging-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/22-debugging-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

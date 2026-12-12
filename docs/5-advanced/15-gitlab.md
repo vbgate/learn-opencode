@@ -24,9 +24,9 @@ OpenCode 通过 GitLab CI/CD 流水线或 GitLab Duo 集成到 GitLab 工作流�
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/gitlab-notes.mini.jpeg"
+<img src="/images/5-advanced/gitlab-notes.mini.webp"
      alt="GitLab 集成学霸笔记"
-     data-zoom-src="/images/5-advanced/gitlab-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/gitlab-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ## 与 GitHub 集成的区别
 

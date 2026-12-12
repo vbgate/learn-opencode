@@ -23,7 +23,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/02a-agent-quickstart-notes.mini.jpeg" alt="Agent快速入门学霸笔记" data-zoom-src="/images/5-advanced/02a-agent-quickstart-notes.jpeg" />
+<img src="/images/5-advanced/02a-agent-quickstart-notes.mini.webp" alt="Agent快速入门学霸笔记" data-zoom-src="/images/5-advanced/02a-agent-quickstart-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

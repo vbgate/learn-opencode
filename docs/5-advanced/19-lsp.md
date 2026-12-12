@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/lsp-notes.mini.jpeg" 
+<img src="/images/5-advanced/lsp-notes.mini.webp" 
      alt="5.19 LSP 服务器学霸笔记" 
-     data-zoom-src="/images/5-advanced/lsp-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/lsp-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

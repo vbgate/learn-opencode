@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-translate-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-translate-notes.mini.webp"
      alt="A5 翻译润色学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-translate-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-translate-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

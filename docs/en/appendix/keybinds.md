@@ -13,9 +13,9 @@ description: "Master OpenCode keyboard shortcuts. This reference covers Leader c
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/keybinds-notes.mini.jpeg"
+<img src="/images/appendix/keybinds-notes.mini.webp"
      alt="Keyboard Shortcuts Reference Notes"
-     data-zoom-src="/images/appendix/keybinds-notes.jpeg" />
+     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

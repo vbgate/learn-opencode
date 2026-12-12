@@ -26,9 +26,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/sessions-notes.mini.jpeg" 
+<img src="/images/2-daily/sessions-notes.mini.webp" 
      alt="Managing Sessions Notes" 
-     data-zoom-src="/images/2-daily/sessions-notes.jpeg" />
+     data-zoom-src="/images/2-daily/sessions-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

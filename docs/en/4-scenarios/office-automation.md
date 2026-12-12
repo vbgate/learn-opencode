@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/office-automation-notes.mini.jpeg"
+<img src="/images/4-scenarios/office-automation-notes.mini.webp"
      alt="C4 Automation Scripts Notes"
-     data-zoom-src="/images/4-scenarios/office-automation-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/office-automation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

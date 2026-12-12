@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/writer-copywriting-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-copywriting-notes.mini.webp"
      alt="A4 Marketing Copywriting Notes"
-     data-zoom-src="/images/4-scenarios/writer-copywriting-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-copywriting-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

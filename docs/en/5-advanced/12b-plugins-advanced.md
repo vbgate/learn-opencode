@@ -24,9 +24,9 @@ prerequisite:
 
 Key knowledge points from this lesson:
 
-<img src="/images/5-advanced/plugins-advanced-notes.mini.jpeg" 
+<img src="/images/5-advanced/plugins-advanced-notes.mini.webp" 
      alt="5.12b Plugins Advanced Notes" 
-     data-zoom-src="/images/5-advanced/plugins-advanced-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/plugins-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

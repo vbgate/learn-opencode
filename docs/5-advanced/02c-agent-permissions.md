@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/02c-agent-permissions-notes.mini.jpeg" alt="Agent权限与安全学霸笔记" data-zoom-src="/images/5-advanced/02c-agent-permissions-notes.jpeg" />
+<img src="/images/5-advanced/02c-agent-permissions-notes.mini.webp" alt="Agent权限与安全学霸笔记" data-zoom-src="/images/5-advanced/02c-agent-permissions-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

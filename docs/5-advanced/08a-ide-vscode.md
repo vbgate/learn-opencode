@@ -24,7 +24,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/08a-ide-vscode-notes.mini.jpeg" alt="VS Code扩展学霸笔记" data-zoom-src="/images/5-advanced/08a-ide-vscode-notes.jpeg" />
+<img src="/images/5-advanced/08a-ide-vscode-notes.mini.webp" alt="VS Code扩展学霸笔记" data-zoom-src="/images/5-advanced/08a-ide-vscode-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

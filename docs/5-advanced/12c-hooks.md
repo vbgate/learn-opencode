@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/hooks-notes.mini.jpeg" 
+<img src="/images/5-advanced/hooks-notes.mini.webp" 
      alt="Hook 教程学霸笔记" 
-     data-zoom-src="/images/5-advanced/hooks-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/hooks-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

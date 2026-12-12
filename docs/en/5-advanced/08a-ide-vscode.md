@@ -24,7 +24,7 @@ prerequisite:
 
 Key points from this lesson:
 
-<img src="/images/5-advanced/08a-ide-vscode-notes.mini.jpeg" alt="VS Code Extension Course Notes" data-zoom-src="/images/5-advanced/08a-ide-vscode-notes.jpeg" />
+<img src="/images/5-advanced/08a-ide-vscode-notes.mini.webp" alt="VS Code Extension Course Notes" data-zoom-src="/images/5-advanced/08a-ide-vscode-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

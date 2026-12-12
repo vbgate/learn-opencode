@@ -23,7 +23,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/config-basics-notes.mini.jpeg" alt="配置基础学霸笔记" data-zoom-src="/images/5-advanced/config-basics-notes.jpeg" />
+<img src="/images/5-advanced/config-basics-notes.mini.webp" alt="配置基础学霸笔记" data-zoom-src="/images/5-advanced/config-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -13,19 +13,19 @@ description: 加入 OpenCode 中文学习群，与 2000+ 同路人一起交流 A
 
 <div class="qrcode-section">
   <div class="qrcode-card">
-    <img src="/images/official-account.png" alt="公众号二维码" class="qrcode-image" />
+    <img src="/images/official-account.webp" alt="公众号二维码" class="qrcode-image" width="1000" height="1000" decoding="async" fetchpriority="high" />
     <p class="qrcode-hint">关注公众号，获取最新教程</p>
   </div>
   <div class="qrcode-card">
-    <img src="/images/wechat-qrcode.png" alt="微信二维码" class="qrcode-image" />
+    <img src="/images/wechat-qrcode.webp" alt="微信二维码" class="qrcode-image" width="1268" height="1729" decoding="async" loading="lazy" />
     <p class="qrcode-hint">微信扫码添加，备注「OpenCode」拉你入群</p>
   </div>
   <div class="qrcode-card">
-    <img src="/images/wechat-group-qrcode.jpg" alt="微信群二维码" class="qrcode-image" />
+    <img src="/images/wechat-group-qrcode.webp" alt="微信群二维码" class="qrcode-image" width="1279" height="1788" decoding="async" loading="lazy" />
     <p class="qrcode-hint">扫码入群</p>
   </div>
   <div class="qrcode-card">
-    <img src="/images/qq-group-qrcode.jpg" alt="QQ群二维码" class="qrcode-image" />
+    <img src="/images/qq-group-qrcode.webp" alt="QQ群二维码" class="qrcode-image" width="1541" height="2740" decoding="async" loading="lazy" />
     <p class="qrcode-hint">加入 QQ 群</p>
   </div>
 </div>

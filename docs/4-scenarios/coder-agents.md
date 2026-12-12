@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/coder-agents-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-agents-notes.mini.webp"
      alt="B5 专属开发 Agent学霸笔记"
-     data-zoom-src="/images/4-scenarios/coder-agents-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-agents-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

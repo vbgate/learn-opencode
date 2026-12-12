@@ -301,6 +301,20 @@ export default defineConfig({
       }
     }
 
+    // 预加载首屏 LCP 图片（首页 Hero 或课程顶部学霸笔记 WebP），显著降低移动端 LCP
+    if (isHome) {
+      head.push(['link', { rel: 'preload', as: 'image', href: '/hero/b1.webp', fetchpriority: 'high' }])
+    } else {
+      const mdFilePath = path.join(docsRoot, relativePath)
+      if (fs.existsSync(mdFilePath)) {
+        const mdHead = fs.readFileSync(mdFilePath, 'utf-8').slice(0, 2500)
+        const firstImgMatch = mdHead.match(/<img\b[^>]*\bsrc=["'](\/images\/[^"']+\.webp)["'][^>]*fetchpriority=["']high["']/i)
+        if (firstImgMatch) {
+          head.push(['link', { rel: 'preload', as: 'image', href: firstImgMatch[1], fetchpriority: 'high' }])
+        }
+      }
+    }
+
     // hreflang 标签（仅对双向真实存在且内容对等的页面输出）
     const pair = getBilingualPair(relativePath)
     if (pair) {

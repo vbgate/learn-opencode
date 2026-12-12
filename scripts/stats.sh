@@ -35,7 +35,7 @@ while IFS= read -r file; do
 done < <(find docs -name "*.md" -type f ! -path "*/\.vitepress/*")
 
 # 统计 4K 高清笔记数量
-notes=$(find docs/public/images -name "*-notes.jpeg" ! -name "*.mini.jpeg" 2>/dev/null | wc -l | tr -d ' ')
+notes=$(find docs/public/images \( -name "*-notes.webp" -o -name "*-notes.jpeg" \) ! -name "*.mini.*" 2>/dev/null | wc -l | tr -d ' ')
 
 # 生成 JSON
 cat > docs/data/stats.json <<EOF

@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/coder-daily-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-daily-notes.mini.webp"
      alt="B1 Developer Daily Notes"
-     data-zoom-src="/images/4-scenarios/coder-daily-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-daily-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

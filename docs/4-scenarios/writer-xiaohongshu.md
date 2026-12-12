@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-xiaohongshu-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-xiaohongshu-notes.mini.webp"
      alt="A3 小红书运营学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-xiaohongshu-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-xiaohongshu-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 演示位：小红书运营演示 -->
 <!-- TODO: 待录制演示 GIF -->

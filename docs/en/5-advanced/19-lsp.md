@@ -23,9 +23,9 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/5-advanced/lsp-notes.mini.jpeg" 
+<img src="/images/5-advanced/lsp-notes.mini.webp" 
      alt="5.19 LSP Server Notes" 
-     data-zoom-src="/images/5-advanced/lsp-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/lsp-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

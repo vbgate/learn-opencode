@@ -24,7 +24,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/02b-agent-patterns-notes.mini.jpeg" alt="Agent Design Patterns Study Notes" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.jpeg" />
+<img src="/images/5-advanced/02b-agent-patterns-notes.mini.webp" alt="Agent Design Patterns Study Notes" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

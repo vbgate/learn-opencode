@@ -11,9 +11,9 @@ description: "Learn OpenCode configuration. This reference covers opencode.json,
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/config-ref-notes.mini.jpeg"
+<img src="/images/appendix/config-ref-notes.mini.webp"
      alt="Configuration Options Reference Notes"
-     data-zoom-src="/images/appendix/config-ref-notes.jpeg" />
+     data-zoom-src="/images/appendix/config-ref-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

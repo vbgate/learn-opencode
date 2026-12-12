@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/23-web-search-notes.mini.jpeg"
+<img src="/images/5-advanced/23-web-search-notes.mini.webp"
      alt="网络搜索与获取学霸笔记"
-     data-zoom-src="/images/5-advanced/23-web-search-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/23-web-search-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

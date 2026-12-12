@@ -24,7 +24,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/06a-themes-notes.mini.jpeg" alt="主题系统学霸笔记" data-zoom-src="/images/5-advanced/06a-themes-notes.jpeg" />
+<img src="/images/5-advanced/06a-themes-notes.mini.webp" alt="主题系统学霸笔记" data-zoom-src="/images/5-advanced/06a-themes-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

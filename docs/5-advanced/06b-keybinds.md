@@ -24,7 +24,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/06b-keybinds-notes.mini.jpeg" alt="快捷键学霸笔记" data-zoom-src="/images/5-advanced/06b-keybinds-notes.jpeg" />
+<img src="/images/5-advanced/06b-keybinds-notes.mini.webp" alt="快捷键学霸笔记" data-zoom-src="/images/5-advanced/06b-keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

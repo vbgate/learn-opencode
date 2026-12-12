@@ -6,9 +6,9 @@
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/22-debugging-notes.mini.jpeg"
+<img src="/images/5-advanced/22-debugging-notes.mini.webp"
      alt="Debugging and Diagnostic Tools Notes"
-     data-zoom-src="/images/5-advanced/22-debugging-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/22-debugging-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

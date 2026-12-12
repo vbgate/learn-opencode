@@ -24,7 +24,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/07a-mcp-basics-notes.mini.jpeg" alt="MCP Basics Notes" data-zoom-src="/images/5-advanced/07a-mcp-basics-notes.jpeg" />
+<img src="/images/5-advanced/07a-mcp-basics-notes.mini.webp" alt="MCP Basics Notes" data-zoom-src="/images/5-advanced/07a-mcp-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

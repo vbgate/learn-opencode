@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/3-workflow/agents-notes.mini.jpeg"
+<img src="/images/3-workflow/agents-notes.mini.webp"
      alt="认识 Agent：你的专属团队学霸笔记"
-     data-zoom-src="/images/3-workflow/agents-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/agents-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

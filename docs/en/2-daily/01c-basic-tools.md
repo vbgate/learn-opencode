@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/basic-tools-notes.mini.jpeg" 
+<img src="/images/2-daily/basic-tools-notes.mini.webp" 
      alt="AI's Basic Tools Study Notes" 
-     data-zoom-src="/images/2-daily/basic-tools-notes.jpeg" />
+     data-zoom-src="/images/2-daily/basic-tools-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

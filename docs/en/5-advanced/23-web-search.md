@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/23-web-search-notes.mini.jpeg"
+<img src="/images/5-advanced/23-web-search-notes.mini.webp"
      alt="Web Search & Fetch Notes"
-     data-zoom-src="/images/5-advanced/23-web-search-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/23-web-search-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

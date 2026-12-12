@@ -24,7 +24,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/07a-mcp-basics-notes.mini.jpeg" alt="MCP基础学霸笔记" data-zoom-src="/images/5-advanced/07a-mcp-basics-notes.jpeg" />
+<img src="/images/5-advanced/07a-mcp-basics-notes.mini.webp" alt="MCP基础学霸笔记" data-zoom-src="/images/5-advanced/07a-mcp-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

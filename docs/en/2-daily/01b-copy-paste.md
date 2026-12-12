@@ -25,7 +25,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/01b-copy-paste-notes.mini.jpeg" alt="Copy operations cheat sheet" data-zoom-src="/images/2-daily/01b-copy-paste-notes.jpeg" />
+<img src="/images/2-daily/01b-copy-paste-notes.mini.webp" alt="Copy operations cheat sheet" data-zoom-src="/images/2-daily/01b-copy-paste-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -2,10 +2,10 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const images = [
-  '/hero/b1.png',
-  '/hero/b2.png',
-  '/hero/b3.png',
-  '/hero/b4.png'
+  '/hero/b1.webp',
+  '/hero/b2.webp',
+  '/hero/b3.webp',
+  '/hero/b4.webp'
 ]
 
 const currentIndex = ref(0)
@@ -29,7 +29,12 @@ onUnmounted(() => {
       :key="src"
       :src="src"
       :class="{ active: index === currentIndex }"
-      alt="Hero Image"
+      width="800"
+      height="588"
+      :loading="index === 0 ? 'eager' : 'lazy'"
+      :fetchpriority="index === 0 ? 'high' : 'low'"
+      decoding="async"
+      alt="OpenCode Tutorial Preview"
     />
   </div>
 </template>
@@ -39,6 +44,7 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   max-width: 400px;
+  aspect-ratio: 800 / 588;
 }
 
 .hero-carousel img {

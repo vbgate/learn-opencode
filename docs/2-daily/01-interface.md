@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/interface-notes.mini.jpeg" 
+<img src="/images/2-daily/interface-notes.mini.webp" 
      alt="界面与基础操作学霸笔记" 
-     data-zoom-src="/images/2-daily/interface-notes.jpeg" />
+     data-zoom-src="/images/2-daily/interface-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

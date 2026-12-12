@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/01b-copy-paste-notes.mini.jpeg" alt="复制操作学霸笔记" data-zoom-src="/images/2-daily/01b-copy-paste-notes.jpeg" />
+<img src="/images/2-daily/01b-copy-paste-notes.mini.webp" alt="复制操作学霸笔记" data-zoom-src="/images/2-daily/01b-copy-paste-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -11,9 +11,9 @@ description: 快速定位和解决 OpenCode 使用中的常见问题。涵盖 AP
 
 本课核心知识点整理：
 
-<img src="/images/appendix/troubleshoot-notes.mini.jpeg"
+<img src="/images/appendix/troubleshoot-notes.mini.webp"
      alt="故障排除学霸笔记"
-     data-zoom-src="/images/appendix/troubleshoot-notes.jpeg" />
+     data-zoom-src="/images/appendix/troubleshoot-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

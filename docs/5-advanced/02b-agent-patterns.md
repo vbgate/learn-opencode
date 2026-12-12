@@ -24,7 +24,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/02b-agent-patterns-notes.mini.jpeg" alt="Agent设计模式学霸笔记" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.jpeg" />
+<img src="/images/5-advanced/02b-agent-patterns-notes.mini.webp" alt="Agent设计模式学霸笔记" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

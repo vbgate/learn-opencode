@@ -22,9 +22,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/13-custom-tools-notes.mini.jpeg"
+<img src="/images/5-advanced/13-custom-tools-notes.mini.webp"
      alt="5.13 自定义工具学霸笔记"
-     data-zoom-src="/images/5-advanced/13-custom-tools-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/13-custom-tools-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

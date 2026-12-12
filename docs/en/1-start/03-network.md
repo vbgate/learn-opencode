@@ -27,9 +27,9 @@ Please comply with your organization's network usage policies and local regulati
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/network-notes.mini.jpeg" 
+<img src="/images/1-start/network-notes.mini.webp" 
      alt="Network Configuration: Proxy and Environment Variables Notes" 
-     data-zoom-src="/images/1-start/network-notes.jpeg" />
+     data-zoom-src="/images/1-start/network-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

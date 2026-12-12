@@ -23,7 +23,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/02a-agent-quickstart-notes.mini.jpeg" alt="Agent Quick Start Notes" data-zoom-src="/images/5-advanced/02a-agent-quickstart-notes.jpeg" />
+<img src="/images/5-advanced/02a-agent-quickstart-notes.mini.webp" alt="Agent Quick Start Notes" data-zoom-src="/images/5-advanced/02a-agent-quickstart-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

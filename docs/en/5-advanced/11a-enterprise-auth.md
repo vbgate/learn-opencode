@@ -26,9 +26,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/enterprise-auth-notes.mini.jpeg"
+<img src="/images/5-advanced/enterprise-auth-notes.mini.webp"
      alt="5.11a Enterprise Authentication Integration Notes"
-     data-zoom-src="/images/5-advanced/enterprise-auth-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/enterprise-auth-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -53,9 +53,9 @@ This lesson gives you 3 paths (from simplest to most flexible):
 - Use `/.well-known/opencode` to distribute default configurations to your team (e.g., force internal AI gateway)
 - Distinguish: when environment variables are enough, when to use well-known, and when you must write an authentication plugin
 
-<img src="/images/5-advanced/11a-auth-3ways.mini.jpeg"
+<img src="/images/5-advanced/11a-auth-3ways.mini.webp"
      alt="Three Integration Methods Comparison"
-     data-zoom-src="/images/5-advanced/11a-auth-3ways.jpeg" />
+     data-zoom-src="/images/5-advanced/11a-auth-3ways.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
 ---
 
@@ -232,9 +232,9 @@ If your tokens are very short-lived (e.g., 1 hour expiration), Method C is more 
 If an SSO-protected well-known endpoint or `remote_config` returns an HTML login page instead of JSON, OpenCode recognizes it as missing or expired authentication and prompts you to run `opencode auth login <url>` again. The URL-based login path for that command does not first load the project instance that uses the old token, so reauthentication can proceed directly.
 :::
 
-<img src="/images/5-advanced/11a-auth-wellknown-flow.mini.jpeg"
+<img src="/images/5-advanced/11a-auth-wellknown-flow.mini.webp"
      alt="well-known Workflow"
-     data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.jpeg" />
+     data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
 #### 3.1 Prepare `/.well-known/opencode` Response
 

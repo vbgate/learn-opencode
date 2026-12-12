@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/3-workflow/init-notes.mini.jpeg"
+<img src="/images/3-workflow/init-notes.mini.webp"
      alt="项目初始化：让 AI 读懂你的项目学霸笔记"
-     data-zoom-src="/images/3-workflow/init-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/init-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

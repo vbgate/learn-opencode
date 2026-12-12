@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/01d-images-notes.mini.jpeg" 
+<img src="/images/2-daily/01d-images-notes.mini.webp" 
      alt="使用图片与 AI 对话学霸笔记" 
-     data-zoom-src="/images/2-daily/01d-images-notes.jpeg" />
+     data-zoom-src="/images/2-daily/01d-images-notes.webp" width="1200" height="670" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-novel-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-novel-notes.mini.webp"
      alt="A6 小说创作(进阶)学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-novel-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-novel-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 演示位：小说创作演示 -->
 <!-- TODO: 待录制演示 GIF -->

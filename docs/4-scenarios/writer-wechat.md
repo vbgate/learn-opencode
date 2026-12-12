@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-wechat-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-wechat-notes.mini.webp"
      alt="A2 公众号创作学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-wechat-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-wechat-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 演示位：公众号创作演示 -->
 <!-- TODO: 待录制演示 GIF -->

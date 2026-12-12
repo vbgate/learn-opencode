@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/office-files-notes.mini.jpeg"
+<img src="/images/4-scenarios/office-files-notes.mini.webp"
      alt="C1 文件整理学霸笔记"
-     data-zoom-src="/images/4-scenarios/office-files-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/office-files-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

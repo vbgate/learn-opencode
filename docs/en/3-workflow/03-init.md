@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/3-workflow/init-notes.mini.jpeg"
+<img src="/images/3-workflow/init-notes.mini.webp"
      alt="Project Initialization: Let AI Understand Your Project - Notes"
-     data-zoom-src="/images/3-workflow/init-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/init-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

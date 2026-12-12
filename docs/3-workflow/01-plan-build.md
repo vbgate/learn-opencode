@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/3-workflow/plan-build-notes.mini.jpeg"
+<img src="/images/3-workflow/plan-build-notes.mini.webp"
      alt="Plan vs Build：规划与执行学霸笔记"
-     data-zoom-src="/images/3-workflow/plan-build-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/plan-build-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

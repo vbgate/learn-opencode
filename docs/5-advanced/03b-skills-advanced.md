@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/03b-skills-advanced-notes.mini.jpeg" alt="Skill 进阶学霸笔记" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.jpeg" />
+<img src="/images/5-advanced/03b-skills-advanced-notes.mini.webp" alt="Skill 进阶学霸笔记" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

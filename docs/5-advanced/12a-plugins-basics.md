@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/plugins-basics-notes.mini.jpeg"
+<img src="/images/5-advanced/plugins-basics-notes.mini.webp"
      alt="5.12a 插件基础学霸笔记"
-     data-zoom-src="/images/5-advanced/plugins-basics-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/plugins-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -117,10 +117,22 @@ prerequisite:
 
 ### npm 插件
 
-启动时使用 Bun 自动安装。包及其依赖缓存在：
+首次加载插件时，OpenCode 会自动从 npm 安装。包及其依赖缓存在：
 
 ```
-~/.cache/opencode/node_modules/
+~/.cache/opencode/packages/
+```
+
+**安装后不会自动更新**，而是锁定在首次安装时的版本。如需更新，请手动重新安装：
+
+```bash
+opencode plugin install <plugin-name>
+```
+
+或删除缓存后重新加载：
+
+```bash
+rm -rf ~/.cache/opencode/packages/<plugin-name>
 ```
 
 ### 本地插件
@@ -208,7 +220,7 @@ export const MyPlugin: Plugin = async ({ project, client, $, directory, worktree
 }
 ```
 
-插件包会在启动时自动安装到 `.opencode/node_modules/`。
+插件包需要在 `.opencode/` 目录手动安装，或删除缓存后让 OpenCode 首次加载时安装。
 
 ### 插件导出规范（重要！）
 
@@ -301,7 +313,7 @@ export const MyPlugin = async ({ client }) => {
 |-----|-----|-----|
 | 插件未加载 | 文件扩展名错误 | 确保是 `.js` 或 `.ts` 文件 |
 | 依赖找不到 | 未配置 package.json | 在 `.opencode/` 目录添加 `package.json` |
-| TypeScript 类型错误 | 插件包未安装 | OpenCode 启动后会自动安装，或手动运行 `bun add @opencode-ai/plugin` |
+| TypeScript 类型错误 | 插件包未安装 | 手动运行 `bun add @opencode-ai/plugin`，或删除缓存后重启 OpenCode |
 | 插件重复执行 | 同时使用 npm 和本地插件 | 检查配置文件和插件目录是否有重复 |
 | 环境变量未生效 | 本地插件无法访问外部包 | 在 `.opencode/package.json` 中声明依赖 |
 | `fn is not a function` | 插件导出了多个非函数值 | 只保留 `export default`，移除其他导出 |

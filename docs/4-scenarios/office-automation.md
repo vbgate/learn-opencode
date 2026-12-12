@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/office-automation-notes.mini.jpeg"
+<img src="/images/4-scenarios/office-automation-notes.mini.webp"
      alt="C4 自动化脚本学霸笔记"
-     data-zoom-src="/images/4-scenarios/office-automation-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/office-automation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

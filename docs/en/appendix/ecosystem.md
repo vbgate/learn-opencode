@@ -13,9 +13,9 @@ description: "OpenCode community plugins, projects and resources"
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/ecosystem-notes.mini.jpeg"
+<img src="/images/appendix/ecosystem-notes.mini.webp"
      alt="Ecosystem course notes"
-     data-zoom-src="/images/appendix/ecosystem-notes.jpeg" />
+     data-zoom-src="/images/appendix/ecosystem-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

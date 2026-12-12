@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/10a-sdk-basics-notes.mini.jpeg"
+<img src="/images/5-advanced/10a-sdk-basics-notes.mini.webp"
      alt="5.10a SDK 基础学霸笔记"
-     data-zoom-src="/images/5-advanced/10a-sdk-basics-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/10a-sdk-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

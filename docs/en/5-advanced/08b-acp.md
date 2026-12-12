@@ -25,7 +25,7 @@ prerequisite:
 
 Key points from this lesson:
 
-<img src="/images/5-advanced/08b-acp-notes.mini.jpeg" alt="ACP Protocol Course Notes" data-zoom-src="/images/5-advanced/08b-acp-notes.jpeg" />
+<img src="/images/5-advanced/08b-acp-notes.mini.webp" alt="ACP Protocol Course Notes" data-zoom-src="/images/5-advanced/08b-acp-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

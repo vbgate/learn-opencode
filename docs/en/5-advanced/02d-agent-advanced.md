@@ -25,7 +25,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/02d-agent-advanced-notes.mini.jpeg" alt="Agent Advanced Techniques Notes" data-zoom-src="/images/5-advanced/02d-agent-advanced-notes.jpeg" />
+<img src="/images/5-advanced/02d-agent-advanced-notes.mini.webp" alt="Agent Advanced Techniques Notes" data-zoom-src="/images/5-advanced/02d-agent-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

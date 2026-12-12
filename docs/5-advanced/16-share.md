@@ -20,9 +20,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/share-notes.mini.jpeg" 
+<img src="/images/5-advanced/share-notes.mini.webp" 
      alt="5.16 会话分享学霸笔记" 
-     data-zoom-src="/images/5-advanced/share-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/share-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 OpenCode 的分享功能允许你创建对话的公开链接，便于与团队协作或寻求帮助。
 

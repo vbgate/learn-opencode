@@ -25,9 +25,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/04-global-rules-notes.mini.jpeg" 
+<img src="/images/2-daily/04-global-rules-notes.mini.webp" 
      alt="全局提示词学霸笔记" 
-     data-zoom-src="/images/2-daily/04-global-rules-notes.jpeg" />
+     data-zoom-src="/images/2-daily/04-global-rules-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

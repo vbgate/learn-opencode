@@ -26,9 +26,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/skills-patterns-notes.mini.jpeg" 
+<img src="/images/5-advanced/skills-patterns-notes.mini.webp" 
      alt="Skill 高级模式学霸笔记" 
-     data-zoom-src="/images/5-advanced/skills-patterns-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/skills-patterns-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/zhipu-notes.mini.jpeg" 
+<img src="/images/1-start/zhipu-notes.mini.webp" 
      alt="GLM-5 Connection Notes" 
-     data-zoom-src="/images/1-start/zhipu-notes.jpeg" />
+     data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

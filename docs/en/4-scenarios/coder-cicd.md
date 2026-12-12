@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/coder-cicd-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-cicd-notes.mini.webp"
      alt="B4 CI/CD Integration Notes"
-     data-zoom-src="/images/4-scenarios/coder-cicd-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-cicd-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/claudecode-relay-notes.mini.jpeg"
+<img src="/images/1-start/claudecode-relay-notes.mini.webp"
      alt="Third-Party Relay (Claude Code Compatible) Notes"
-     data-zoom-src="/images/1-start/claudecode-relay-notes.jpeg" />
+     data-zoom-src="/images/1-start/claudecode-relay-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 This page does one thing: connect a third-party relay that "claims Claude Code compatibility" to OpenCode.
 

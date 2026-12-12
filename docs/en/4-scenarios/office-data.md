@@ -25,9 +25,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/office-data-notes.mini.jpeg"
+<img src="/images/4-scenarios/office-data-notes.mini.webp"
      alt="C2 Data Processing Course Notes"
-     data-zoom-src="/images/4-scenarios/office-data-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/office-data-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -23,7 +23,7 @@ prerequisite:
 
 Key knowledge points from this lesson:
 
-<img src="/images/5-advanced/05-permissions-notes.mini.jpeg" alt="Permission Control Course Notes" data-zoom-src="/images/5-advanced/05-permissions-notes.jpeg" />
+<img src="/images/5-advanced/05-permissions-notes.mini.webp" alt="Permission Control Course Notes" data-zoom-src="/images/5-advanced/05-permissions-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

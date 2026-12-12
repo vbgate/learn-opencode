@@ -25,9 +25,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/coder-docs-git-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-docs-git-notes.mini.webp"
      alt="B3 Documentation & Git Notes"
-     data-zoom-src="/images/4-scenarios/coder-docs-git-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-docs-git-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

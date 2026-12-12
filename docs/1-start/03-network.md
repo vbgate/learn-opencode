@@ -26,9 +26,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/1-start/network-notes.mini.jpeg" 
+<img src="/images/1-start/network-notes.mini.webp" 
      alt="网络配置：代理与环境变量学霸笔记" 
-     data-zoom-src="/images/1-start/network-notes.jpeg" />
+     data-zoom-src="/images/1-start/network-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

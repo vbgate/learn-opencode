@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/24-cli-automation-notes.mini.jpeg"
+<img src="/images/5-advanced/24-cli-automation-notes.mini.webp"
      alt="CLI Automation Notes"
-     data-zoom-src="/images/5-advanced/24-cli-automation-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/24-cli-automation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/3-workflow/plan-build-notes.mini.jpeg"
+<img src="/images/3-workflow/plan-build-notes.mini.webp"
      alt="Plan vs Build: Planning and Execution Notes"
-     data-zoom-src="/images/3-workflow/plan-build-notes.jpeg" />
+     data-zoom-src="/images/3-workflow/plan-build-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

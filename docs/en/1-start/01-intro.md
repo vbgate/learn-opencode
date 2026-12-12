@@ -20,9 +20,9 @@ prerequisite: []
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/intro-notes.mini.jpeg" 
+<img src="/images/1-start/intro-notes.mini.webp" 
      alt="OpenCode in 5 Minutes - Lesson Notes" 
-     data-zoom-src="/images/1-start/intro-notes.jpeg" />
+     data-zoom-src="/images/1-start/intro-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

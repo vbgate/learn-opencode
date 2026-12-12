@@ -11,9 +11,9 @@ description: OpenCode 命令行工具完整参考
 
 本课核心知识点整理：
 
-<img src="/images/appendix/cli-notes.mini.jpeg"
+<img src="/images/appendix/cli-notes.mini.webp"
      alt="CLI 命令参考学霸笔记"
-     data-zoom-src="/images/appendix/cli-notes.jpeg" />
+     data-zoom-src="/images/appendix/cli-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

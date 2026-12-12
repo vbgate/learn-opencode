@@ -24,7 +24,7 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/06a-themes-notes.mini.jpeg" alt="Theme System Notes" data-zoom-src="/images/5-advanced/06a-themes-notes.jpeg" />
+<img src="/images/5-advanced/06a-themes-notes.mini.webp" alt="Theme System Notes" data-zoom-src="/images/5-advanced/06a-themes-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

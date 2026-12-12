@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-copywriting-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-copywriting-notes.mini.webp"
      alt="A4 营销文案学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-copywriting-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-copywriting-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -13,9 +13,9 @@ description: "Complete list of 75+ model providers supported by OpenCode"
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/providers-notes.mini.jpeg"
+<img src="/images/appendix/providers-notes.mini.webp"
      alt="Model Provider Notes"
-     data-zoom-src="/images/appendix/providers-notes.jpeg" />
+     data-zoom-src="/images/appendix/providers-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

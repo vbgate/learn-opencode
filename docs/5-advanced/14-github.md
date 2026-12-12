@@ -24,9 +24,9 @@ OpenCode 与 GitHub 工作流深度集成。在 Issue 或 PR 的评论中提及 
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/github-notes.mini.jpeg"
+<img src="/images/5-advanced/github-notes.mini.webp"
      alt="5.14 GitHub 集成学霸笔记"
-     data-zoom-src="/images/5-advanced/github-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/github-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ## 功能
 

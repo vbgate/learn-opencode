@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/03-shortcuts-notes.mini.jpeg" 
+<img src="/images/2-daily/03-shortcuts-notes.mini.webp" 
      alt="Essential shortcuts cheat sheet" 
-     data-zoom-src="/images/2-daily/03-shortcuts-notes.jpeg" />
+     data-zoom-src="/images/2-daily/03-shortcuts-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

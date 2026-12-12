@@ -25,9 +25,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/04-global-rules-notes.mini.jpeg" 
+<img src="/images/2-daily/04-global-rules-notes.mini.webp" 
      alt="Global Instructions Course Notes" 
-     data-zoom-src="/images/2-daily/04-global-rules-notes.jpeg" />
+     data-zoom-src="/images/2-daily/04-global-rules-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/08b-acp-notes.mini.jpeg" alt="ACP协议学霸笔记" data-zoom-src="/images/5-advanced/08b-acp-notes.jpeg" />
+<img src="/images/5-advanced/08b-acp-notes.mini.webp" alt="ACP协议学霸笔记" data-zoom-src="/images/5-advanced/08b-acp-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -24,9 +24,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/4-scenarios/writer-workflow-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-workflow-notes.mini.webp"
      alt="A1 创作工作流学霸笔记"
-     data-zoom-src="/images/4-scenarios/writer-workflow-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-workflow-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 演示位：写作工作流演示 -->
 <!-- TODO: 待录制演示 GIF -->

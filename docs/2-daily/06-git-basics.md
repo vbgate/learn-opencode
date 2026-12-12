@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/2-daily/git-basics-notes.mini.jpeg"
+<img src="/images/2-daily/git-basics-notes.mini.webp"
      alt="Git 入门：第一次提交并同步到 GitHub学霸笔记"
-     data-zoom-src="/images/2-daily/git-basics-notes.jpeg" />
+     data-zoom-src="/images/2-daily/git-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

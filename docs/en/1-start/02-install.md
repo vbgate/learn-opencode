@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/1-start/install-notes.mini.jpeg" 
+<img src="/images/1-start/install-notes.mini.webp" 
      alt="Installation: Done in 5 Minutes - Notes" 
-     data-zoom-src="/images/1-start/install-notes.jpeg" />
+     data-zoom-src="/images/1-start/install-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

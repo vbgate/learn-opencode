@@ -11,9 +11,9 @@ description: "Quickly diagnose and fix common OpenCode issues. Covers API errors
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/troubleshoot-notes.mini.jpeg"
+<img src="/images/appendix/troubleshoot-notes.mini.webp"
      alt="Troubleshooting Course Notes"
-     data-zoom-src="/images/appendix/troubleshoot-notes.jpeg" />
+     data-zoom-src="/images/appendix/troubleshoot-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

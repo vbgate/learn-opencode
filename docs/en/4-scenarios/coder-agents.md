@@ -25,9 +25,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/coder-agents-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-agents-notes.mini.webp"
      alt="B5 Dedicated Development Agents - Course Notes"
-     data-zoom-src="/images/4-scenarios/coder-agents-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-agents-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

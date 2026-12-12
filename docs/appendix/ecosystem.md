@@ -18,9 +18,9 @@ description: OpenCode 社区插件、项目和资源
 
 本课核心知识点整理：
 
-<img src="/images/appendix/ecosystem-notes.mini.jpeg"
+<img src="/images/appendix/ecosystem-notes.mini.webp"
      alt="生态系统学霸笔记"
-     data-zoom-src="/images/appendix/ecosystem-notes.jpeg" />
+     data-zoom-src="/images/appendix/ecosystem-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

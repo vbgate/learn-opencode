@@ -23,9 +23,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/env-management-notes.mini.jpeg" 
+<img src="/images/2-daily/env-management-notes.mini.webp" 
      alt="Managing Your AI Environment Course Notes" 
-     data-zoom-src="/images/2-daily/env-management-notes.jpeg" />
+     data-zoom-src="/images/2-daily/env-management-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

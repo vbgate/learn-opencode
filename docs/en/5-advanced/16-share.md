@@ -20,9 +20,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/share-notes.mini.jpeg" 
+<img src="/images/5-advanced/share-notes.mini.webp" 
      alt="5.16 Session Sharing Notes" 
-     data-zoom-src="/images/5-advanced/share-notes.jpeg" />
+     data-zoom-src="/images/5-advanced/share-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 OpenCode's sharing feature allows you to create public links to conversations, making it easy to collaborate with your team or get help.
 

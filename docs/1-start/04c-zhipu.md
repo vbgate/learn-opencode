@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/1-start/zhipu-notes.mini.jpeg" 
+<img src="/images/1-start/zhipu-notes.mini.webp" 
      alt="连接 GLM-5 学霸笔记" 
-     data-zoom-src="/images/1-start/zhipu-notes.jpeg" />
+     data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

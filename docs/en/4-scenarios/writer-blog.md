@@ -24,9 +24,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/writer-wechat-notes.mini.jpeg"
+<img src="/images/4-scenarios/writer-wechat-notes.mini.webp"
      alt="A2 Blog & Newsletter Writing Notes"
-     data-zoom-src="/images/4-scenarios/writer-wechat-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/writer-wechat-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 <!-- 📹 Demo: Blog writing workflow -->
 <!-- TODO: Demo GIF to be recorded -->

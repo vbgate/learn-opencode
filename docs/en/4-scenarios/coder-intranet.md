@@ -27,9 +27,9 @@ prerequisite:
 
 Key takeaways from this lesson:
 
-<img src="/images/4-scenarios/coder-intranet-notes.mini.jpeg"
+<img src="/images/4-scenarios/coder-intranet-notes.mini.webp"
      alt="B6 Air-gapped / On-premise Deployment Notes"
-     data-zoom-src="/images/4-scenarios/coder-intranet-notes.jpeg" />
+     data-zoom-src="/images/4-scenarios/coder-intranet-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -23,7 +23,7 @@ prerequisite:
 
 Key concepts from this lesson:
 
-<img src="/images/5-advanced/03a-skills-basics-notes.mini.jpeg" alt="Skill Basics Study Notes" data-zoom-src="/images/5-advanced/03a-skills-basics-notes.jpeg" />
+<img src="/images/5-advanced/03a-skills-basics-notes.mini.webp" alt="Skill Basics Study Notes" data-zoom-src="/images/5-advanced/03a-skills-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

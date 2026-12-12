@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/02d-agent-advanced-notes.mini.jpeg" alt="Agent高级技巧学霸笔记" data-zoom-src="/images/5-advanced/02d-agent-advanced-notes.jpeg" />
+<img src="/images/5-advanced/02d-agent-advanced-notes.mini.webp" alt="Agent高级技巧学霸笔记" data-zoom-src="/images/5-advanced/02d-agent-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

@@ -13,9 +13,9 @@ description: OpenCode 所有快捷键的完整参考
 
 本课核心知识点整理：
 
-<img src="/images/appendix/keybinds-notes.mini.jpeg"
+<img src="/images/appendix/keybinds-notes.mini.webp"
      alt="快捷键速查表学霸笔记"
-     data-zoom-src="/images/appendix/keybinds-notes.jpeg" />
+     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

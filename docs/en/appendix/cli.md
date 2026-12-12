@@ -11,9 +11,9 @@ description: "Learn the OpenCode CLI. This reference covers interactive and Mini
 
 Key takeaways from this lesson:
 
-<img src="/images/appendix/cli-notes.mini.jpeg"
+<img src="/images/appendix/cli-notes.mini.webp"
      alt="CLI Command Reference Notes"
-     data-zoom-src="/images/appendix/cli-notes.jpeg" />
+     data-zoom-src="/images/appendix/cli-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 

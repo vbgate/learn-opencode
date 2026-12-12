@@ -115,7 +115,7 @@ Make sure the version is 146 or later by entering `chrome://version` in Chrome's
 
 The page should look roughly like this:
 
-![Chrome remote debugging settings page](/images/mcp-chrome-remote-debugging.png)
+![Chrome remote debugging settings page](/images/mcp-chrome-remote-debugging.webp)
 
 **You should see**:
 

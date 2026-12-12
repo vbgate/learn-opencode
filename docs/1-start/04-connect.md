@@ -23,9 +23,9 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/1-start/connect-notes.mini.jpeg" 
+<img src="/images/1-start/connect-notes.mini.webp" 
      alt="连接模型：第一次对话学霸笔记" 
-     data-zoom-src="/images/1-start/connect-notes.jpeg" />
+     data-zoom-src="/images/1-start/connect-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
