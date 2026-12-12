@@ -1,91 +1,101 @@
 ---
-title: "Third-Party Relay (Claude Code Compatible)"
+title: "Third-Party Relay (Claude Code Compatible): Setup Guide"
 subtitle: "baseURL (.../v1) + API Key (Choose One)"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
 lesson: "1.4f"
-duration: "15 minutes"
-practice: "5 minutes"
+duration: "15 min"
+practice: "5 min"
 level: "Beginner"
-description: "Connect to Anthropic-compatible interfaces using third-party relays/gateways to use Claude models in OpenCode."
+description: "Learn to connect Anthropic-compatible third-party relays and gateways in OpenCode v2.5.1 with native providers config, plus v1 key compatibility."
 tags:
-  - Model
-  - Claude
-  - Anthropic
-  - Relay
-  - baseURL
+  - "Model"
+  - "Claude"
+  - "Anthropic"
+  - "Relay"
+  - "baseURL"
 prerequisite:
   - "1.2 Installation"
 ---
 
 # Third-Party Relay (Claude Code Compatible)
 
-## 📝 Course Notes
+::: tip Have an Official Claude Code Subscription? No Manual Relay Needed!
+Starting with **OpenCode v2.2.3+**, OpenCode natively includes the **Claude Agent** provider: as long as Claude Code is installed locally and you've run `claude auth login`, simply type `/connect` inside OpenCode and select **Claude Agent** to reuse your local session directly—**no relay configuration or token extraction required**.
+
+👉 See [1.4e Connect Claude (Claude Agent / Anthropic)](/en/1-start/04e-claude) for the native setup steps.
+
+If you're using a third-party relay provider or a self-hosted enterprise gateway (where you only have a `baseURL` + `API Key`), continue following this guide.
+:::
+
+## 📝 Study Notes
 
 Key takeaways from this lesson:
 
 <img src="/images/1-start/claudecode-relay-notes.mini.webp"
-     alt="Third-Party Relay (Claude Code Compatible) Notes"
+     alt="Third-Party Relay (Claude Code Compatible) - Study Notes"
      data-zoom-src="/images/1-start/claudecode-relay-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
-This page does one thing: connect a third-party relay that "claims Claude Code compatibility" to OpenCode.
+This lesson focuses on one task: connecting a third-party relay that claims compatibility with the Claude Code / Anthropic Messages protocol to OpenCode.
 
-## What You'll Be Able to Do
+## What You'll Learn
 
 You will complete 3 tasks:
 
-1. Configure an independent provider (e.g., `claudecode-relay`) pointing `baseURL` to the relay's `.../v1`
-2. Configure API Key (**Choose one**: write in `opencode.json` or store in `auth.json`)
-3. Select model in `/models` and verify with a test message
+1. Configure an independent provider (for example, `claudecode-relay`) in `opencode.json` pointing `baseURL` to the relay's `.../v1` endpoint
+2. Configure your API Key (**choose one**: write it in `opencode.json` or save it to OpenCode's credential store via `opencode auth login`)
+3. Select a model in `/models` and verify with a test message
 
 ---
 
-## 🎒 Before You Start
+## 🎒 Prerequisites
 
-- [ ] Completed [1.2 Installation](./02-install), able to run `opencode`
-- [ ] You have obtained `baseURL` and `API Key` from the relay service
+- [ ] Completed [1.2 Installation](/en/1-start/02-install) and can run `opencode`
+- [ ] Obtained a `baseURL` and `API Key` from your relay service
 
-Get two things from the relay service:
+Gather two values from your relay provider:
 
-1. **baseURL**: The interface address provided by the relay
-2. **API Key**: Usually in the format `k-...`
+1. **baseURL**: The API endpoint URL provided by the relay
+2. **API Key**: Typically formatted like `sk-...` or `k-...`
 
-Rules for filling in baseURL (two common formats):
+Rules for formatting `baseURL` (two common patterns):
 
-1) If given up to `/v1`, use as-is: e.g., `https://url.com/v1`
-2) If only domain is given, append `/v1`: e.g., `https://url.com` → `https://url.com/v1`
+1. If the provider already includes `/v1`, use it as-is: e.g., `https://url.com/v1`
+2. If only the domain is provided, append `/v1`: e.g., `https://url.com` → `https://url.com/v1`
 
-> Tip: Many Claude/Anthropic compatible relay message interfaces include `.../v1/messages` in the path, which you can use to verify if baseURL is missing `/v1`.
+> Tip: Most Claude / Anthropic-compatible relays expose their messages endpoint at `.../v1/messages`, which makes it easy to check whether your `baseURL` is missing `/v1`.
 
 ---
 
 ## Follow Along
 
-### Step 1: Configure an Independent Provider in opencode.json
+### Step 1: Configure an Independent Provider in `opencode.json`
 
-Edit `~/.config/opencode/opencode.json` and add a custom provider (using `claudecode-relay` as the provider ID here):
+Edit your global configuration file `~/.config/opencode/opencode.json` (`opencode.jsonc` is also supported, as are project-level `opencode.json` or `.opencode/opencode.json`; OpenCode hot-reloads changes automatically on save, or you can run `/reload` manually).
+
+Below is a custom provider using **OpenCode v2.5.1 native configuration keys** (using `claudecode-relay` as the provider ID):
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "claudecode-relay": {
-      "npm": "@ai-sdk/anthropic",
-      "options": {
+      "package": "@opencode/ai/providers/anthropic-compatible",
+      "settings": {
         "baseURL": "https://url.com/v1"
       },
       "models": {
-        "claude-opus-4-5-20251101": {
-          "name": "Relay's opus 4.5",
+        "claude-sonnet-4-6": {
+          "name": "Relay Sonnet 4.6",
           "limit": {
             "context": 200000,
             "output": 64000
           },
-          "modalities": {
+          "capabilities": {
             "input": ["text", "image"],
             "output": ["text"]
           },
-          "options": {
+          "settings": {
             "thinking": {
               "type": "enabled",
               "budgetTokens": 16000
@@ -100,36 +110,49 @@ Edit `~/.config/opencode/opencode.json` and add a custom provider (using `claude
 
 Notes:
 
-- `npm` tells OpenCode which "protocol/SDK driver" to use for requests. Claude/Anthropic compatible relays typically use `@ai-sdk/anthropic`; if you remove this line, OpenCode may treat the provider as OpenAI-compatible by default, causing request failures.
-- You can also modify `provider.anthropic` directly to use the relay; this essentially uses the same Anthropic protocol, but is not recommended (see "Supplementary Notes" at the end).
-- The configured key (e.g., `claude-opus-4-5-20251101`) is **both** the "model ID" you see in OpenCode **and** the model name sent to the relay API
-- `models.<key>.name` is the display name, you can write it in any language (e.g., "Relay's opus 4.5")
-- `limit.context` and `limit.output` define the model's context window and maximum output length. **If not configured, defaults to 0, which disables auto-compaction**. Recommended values in the table below.
+- `package` tells OpenCode which protocol driver to use for requests. For Claude / Anthropic Messages-compatible relays, use the built-in native package `@opencode/ai/providers/anthropic-compatible` (which supports both standard `x-api-key` and `authToken` authentication headers). If you omit this line, OpenCode cannot send Anthropic-protocol requests and calls will fail.
+- Each key under `models` (such as `claude-sonnet-4-6`, `claude-opus-4-6`, or a date-stamped ID from your relay like `claude-opus-4-5-20251101`) is **both** the model ID shown in OpenCode **and** the default model name sent to the relay API—match your relay's documentation exactly.
+- `models.<key>.name` is the display label; set it to any easy-to-recognize name (such as `"Relay Sonnet 4.6"`).
+- `limit.context` and `limit.output` define the model's context window and max output length. **If left unconfigured, they default to 0, which disables auto-compaction.** Reference values for common Claude models are below (confirm exact caps with your relay):
 
-| Model | context | output |
-|-------|---------|--------|
-| claude-opus-4-5 | 200000 | 64000 |
-| claude-sonnet-4-5 | 200000 | 64000 |
+| Model | `context` (Reference) | `output` (Reference) |
+| --- | --- | --- |
+| `claude-sonnet-5-5` / `claude-opus-5-5` | 200000 (or 1000000) | 64000 (or 128000) |
+| `claude-sonnet-4-6` / `claude-opus-4-6` | 200000 (or 1000000) | 64000 (or 128000) |
+| `claude-opus-4-5-20251101` / `claude-sonnet-4-5` | 200000 | 64000 |
 
-> 💡 Want to learn more about context compression and the `limit` parameter? See [5.20 Context Compression](/en/5-advanced/20-compaction).
+> 💡 Want to understand how context compaction works and why `limit` matters? See [5.20 Context Compaction](/en/5-advanced/20-compaction).
 
-### Optional: For Image Input, `modalities` Must Be at Model Level
+::: details Is Legacy v1 Config Syntax Still Compatible? (`provider` / `npm` / `options` / `modalities`)
+**Yes.** OpenCode v2.5.1's configuration normalizer (`ConfigNormalize`) automatically stays compatible with and migrates legacy v1 syntax. If you already have a working v1 config file, it will keep working after upgrading to v2.5.1 with no urgent rewrite required:
 
-If you want the model to receive image input, `modalities` must be written in `models.<modelID>.modalities`, not at provider level, and not inside `options`.
+| Legacy v1 Key (Still Supported) | OpenCode v2.5.1 Native Key (Recommended) |
+| --- | --- |
+| `provider` | `providers` |
+| `npm: "@ai-sdk/anthropic"` | `package: "@opencode/ai/providers/anthropic-compatible"` |
+| `options` (provider & model levels) | `settings` |
+| `models.<id>.modalities` | `models.<id>.capabilities` |
 
-✅ Correct (will work):
+For new configurations, use the native v2.5.1 syntax shown above and avoid mixing legacy and native keys.
+:::
+
+### Optional: Place `capabilities` at the Model Level for Image / PDF Input
+
+In OpenCode v2.5.1, custom models already default `capabilities.input` to `["text", "image"]`. If you want to explicitly declare image or PDF input support, place `capabilities` under `models.<modelID>.capabilities`—not at the provider level, and not inside `settings`.
+
+✅ Correct (takes effect):
 
 ```jsonc
 {
-  "provider": {
+  "providers": {
     "claudecode-relay": {
       "models": {
-        "claude-opus-4-5-20251101": {
-          "modalities": {
-            "input": ["text", "image"],
+        "claude-sonnet-4-6": {
+          "capabilities": {
+            "input": ["text", "image", "pdf"],
             "output": ["text"]
           },
-          "options": {
+          "settings": {
             "thinking": {
               "type": "enabled",
               "budgetTokens": 16000
@@ -144,24 +167,24 @@ If you want the model to receive image input, `modalities` must be written in `m
 
 ❌ Common mistakes:
 
-- `provider.claudecode-relay.modalities` (too shallow, will cause config error)
-- `provider.claudecode-relay.models.<modelID>.options.modalities` (too deep, no error but won't work)
+- `providers.claudecode-relay.capabilities` (too shallow—ignored or triggers validation errors)
+- `providers.claudecode-relay.models.<modelID>.settings.capabilities` (too deep—not recognized as a capability declaration)
 
 ---
 
-### Step 2: Configure API Key (**Choose One**)
+### Step 2: Configure Your API Key (**Choose One**)
 
-You only need to choose one of the following methods:
+Choose just one of the following options to set your key:
 
-#### Option 1: Write Key in `opencode.json` (Simplest)
+#### Option 1: Put the Key in `opencode.json` (Simplest)
 
-##### Method A: Write Key Directly (Fastest)
+##### Approach A: Inline Key (Fastest)
 
 ```jsonc
 {
-  "provider": {
+  "providers": {
     "claudecode-relay": {
-      "options": {
+      "settings": {
         "baseURL": "https://url.com/v1",
         "apiKey": "your-api-key"
       }
@@ -170,21 +193,21 @@ You only need to choose one of the following methods:
 }
 ```
 
-Just paste the key from the relay provider.
+If your relay requires `Authorization: Bearer <token>` instead of the `x-api-key` header, replace `apiKey` with `authToken` (do not set both at the same time).
 
-::: warning Security Note
-The key will be stored in plain text in the config file. If security is a concern, use Method B.
+::: warning Security Tip
+Writing the key directly stores it in plain text inside your config file. For better security, use Approach B or Option 2.
 :::
 
-##### Method B: Use Environment Variable (More Secure)
+##### Approach B: Environment Variable (More Secure)
 
-If you don't want to store the key in plain text, use an environment variable:
+To avoid storing your key in plain text inside the config file, reference it with an `{env:...}` placeholder:
 
 ```jsonc
 {
-  "provider": {
+  "providers": {
     "claudecode-relay": {
-      "options": {
+      "settings": {
         "baseURL": "https://url.com/v1",
         "apiKey": "{env:CLAUDECODE_RELAY_API_KEY}"
       }
@@ -193,48 +216,46 @@ If you don't want to store the key in plain text, use an environment variable:
 }
 ```
 
-Then add to your shell config file (`~/.bashrc` or `~/.zshrc`):
+Then add the export to your shell profile (`~/.bashrc` or `~/.zshrc`):
 
 ```bash
 export CLAUDECODE_RELAY_API_KEY="your-api-key"
 ```
 
-After saving, run `source ~/.bashrc` (or restart terminal) for the environment variable to take effect.
+After saving, run `source ~/.zshrc` (or `~/.bashrc`, or restart your terminal) so the variable takes effect.
 
-#### Option 2: Store Key in OpenCode Authentication (`auth.json`)
+#### Option 2: Store the Key in OpenCode's Credential Store
 
-Run:
+As soon as you add `claudecode-relay` to `opencode.json` in Step 1 and save, OpenCode v2.5.1 automatically registers it as a login-capable integration (you no longer need to pick `Other` as in v1).
+
+Run directly in your terminal:
 
 ```bash
-opencode auth login
+opencode auth login claudecode-relay
 ```
 
-In the interactive interface:
+(Or type `/connect` inside OpenCode and search for `claudecode-relay`), then paste your API Key and press Enter.
 
-1. Select `Other`
-2. Enter provider ID: `claudecode-relay`
-3. Paste your API Key
-
-It will write the key to OpenCode's authentication file `auth.json`. You can use the following command to see "where it was actually written" (the path will be shown in the output):
+OpenCode v2 stores credentials in a local SQLite database (no longer legacy v1's `auth.json`). Verify active credentials with:
 
 ```bash
 opencode auth list
 ```
 
-::: warning Important: Don't Write in Both Places
-To avoid "thinking you changed the key but it didn't take effect", keep only one method.
+::: warning Important: Don't Configure Both
+To avoid the confusion of updating a key only to find it didn't take effect, stick to one method:
 
-- If you chose Option 1 (`opencode.json` has `options.apiKey`), don't do `auth login`.
-- If you chose Option 2 (store in `auth.json`), don't write `options.apiKey` in `opencode.json`.
+- If you chose Option 1 (`settings.apiKey` in `opencode.json`), do not run `opencode auth login` for `claudecode-relay`.
+- If you chose Option 2 (saved via `opencode auth login` / `/connect`), omit `settings.apiKey` from `opencode.json`.
 
-Reason: When `options.apiKey` exists in `opencode.json`, it takes priority.
+Why: In OpenCode v2.5.1, whenever a credential saved via `opencode auth login` exists, request resolution **prioritizes the stored credential** and overrides `settings.apiKey`.
 :::
 
 ---
 
-### Step 3: Select Model and Verify
+### Step 3: Select a Model and Verify
 
-Start OpenCode:
+Launch OpenCode (if it is already running, saving the config reloads automatically, or you can run `/reload`):
 
 ```bash
 opencode
@@ -246,7 +267,7 @@ Enter:
 /models
 ```
 
-Select `claudecode-relay/claude-opus-4-5-20251101`, then send a test message:
+Select `claudecode-relay/claude-sonnet-4-6` (or the model ID you configured) and send a quick test message:
 
 ```text
 Hello, please briefly introduce yourself
@@ -254,41 +275,42 @@ Hello, please briefly introduce yourself
 
 ---
 
-## Checklist ✅
+## Checkpoint ✅
 
-- [ ] Can see `claudecode-relay/...` in `/models` and select it successfully
-- [ ] Sending a message receives an AI response
+- [ ] `claudecode-relay/...` appears in `/models` and can be selected
+- [ ] Sending a message returns an AI reply
 
 ---
 
-## Common Issues
+## Troubleshooting
 
 | Symptom | Cause | Solution |
-|---------|-------|----------|
-| 404 / Not Found | Wrong baseURL | First check if `baseURL` should be `.../v1`, and confirm it forms `.../v1/messages` |
-| 401 / Unauthorized | Invalid/no permission Key | Regenerate key, or check plan/permissions |
-| Error when selecting model | Model name not supported | Check if configured key (e.g., `claude-opus-4-5-20251101`) exactly matches the relay's model name |
-| `Unrecognized key: "modalities" provider.xxx` | `modalities` at provider level | Move to `provider.xxx.models.<modelID>.modalities` |
-| `this model does not support image input` | `modalities` in `options` or not configured | Use model level: `models.<modelID>.modalities.input` includes `image` |
+| --- | --- | --- |
+| 404 / Not Found | Incorrect `baseURL` | Check whether `baseURL` should end with `.../v1` and resolves to `.../v1/messages` |
+| 401 / Unauthorized | Invalid key, missing permissions, or wrong auth header | Verify your key and balance; if the relay expects a Bearer token, switch `apiKey` to `authToken` |
+| Error immediately after selecting a model | Unsupported model name | Confirm the configured model key matches the relay's exact model ID |
+| Changing `apiKey` in `opencode.json` has no effect | An older key is still saved via `opencode auth login` | Run `opencode auth logout claudecode-relay` to remove the stored credential, or switch entirely to Option 2 |
+| Image input fails | `capabilities` at the wrong nesting level or missing `image` | Place it at the model level: ensure `models.<modelID>.capabilities.input` includes `"image"` |
 
 ---
 
 ## Configuring Multiple Relay Providers
 
-OpenCode supports configuring multiple relay providers simultaneously. You can add multiple independent providers under `provider`:
+OpenCode supports configuring multiple relays simultaneously—just add separate entries under `providers`:
 
 ```jsonc
 {
-  "provider": {
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
     "relay-a": {
-      "npm": "@ai-sdk/anthropic",
-      "options": {
+      "package": "@opencode/ai/providers/anthropic-compatible",
+      "settings": {
         "baseURL": "https://relay-a.com/v1",
-        "apiKey": "your-relay-a-key"
+        "apiKey": "{env:RELAY_A_API_KEY}"
       },
       "models": {
-        "claude-opus-4-5-20251101": {
-          "name": "Relay A's opus 4.5",
+        "claude-opus-4-6": {
+          "name": "Relay A Opus 4.6",
           "limit": {
             "context": 200000,
             "output": 64000
@@ -297,14 +319,14 @@ OpenCode supports configuring multiple relay providers simultaneously. You can a
       }
     },
     "relay-b": {
-      "npm": "@ai-sdk/anthropic",
-      "options": {
+      "package": "@opencode/ai/providers/anthropic-compatible",
+      "settings": {
         "baseURL": "https://relay-b.com/v1",
-        "apiKey": "your-relay-b-key"
+        "apiKey": "{env:RELAY_B_API_KEY}"
       },
       "models": {
-        "claude-sonnet-4-5-20250514": {
-          "name": "Relay B's sonnet 4.5",
+        "claude-sonnet-4-6": {
+          "name": "Relay B Sonnet 4.6",
           "limit": {
             "context": 200000,
             "output": 64000
@@ -316,32 +338,53 @@ OpenCode supports configuring multiple relay providers simultaneously. You can a
 }
 ```
 
-After configuration, you can see in `/models`:
-- `relay-a/claude-opus-4-5-20251101`
-- `relay-b/claude-sonnet-4-5-20250514`
+Once configured, `/models` will show:
+- `relay-a/claude-opus-4-6`
+- `relay-b/claude-sonnet-4-6`
 
-**Use Cases**:
-- Different relays have different prices/speeds, switch as needed
-- One relay is down, quickly switch to another
-- Test and compare results from different relays
+**When this helps**:
+- Switch on demand when relays differ in pricing or speed
+- Fail over quickly to a backup relay if one goes down
+- Benchmark stability and latency across different relays side by side
 
 ---
 
-## Supplementary Notes: Why Not Modify `provider.anthropic` Directly
+## Note: Why Not Modify `providers.anthropic` Directly?
 
-You can certainly put the relay in `provider.anthropic`, but it's not recommended:
+You technically can point `providers.anthropic` at a relay, but it's not recommended:
 
-- It will also replace your original `anthropic` config with the relay (not good for switching back to official or comparing/troubleshooting)
-- Easier to store the key to the wrong providerID during `opencode auth login` (e.g., mistakenly storing as `anthropic`), making troubleshooting more complex
+- It redirects your official `anthropic` provider configuration to the relay, making it harder to switch back to the official API or compare behavior when debugging
+- It makes it easy to accidentally store a relay key under the official `anthropic` integration during `opencode auth login`, creating confusion when switching accounts later
 
-Using an independent providerID (e.g., `claudecode-relay` in this chapter) isolates "relay config" from "official anthropic config".
+Using a dedicated provider ID (such as `claudecode-relay` in this lesson) keeps your relay settings completely isolated from official `anthropic` and `claude-agent` configurations.
 
 ---
 
 ## Next Steps
 
-- Return to [1.4 Overview](./04-connect) to choose your next path, or proceed to [2.1 Interface & Basic Operations](../2-daily/01-interface)
+- Return to [1.4 Connect Models Overview](/en/1-start/04-connect) to pick another provider path, or proceed to [2.1 Interface & Basic Operations](/en/2-daily/01-interface)
 
-::: tip Having Issues?
-Stuck on relay configuration? [Join the community](/en/community) and connect with 2000+ fellow learners for real-time Q&A.
+::: tip Stuck on Something?
+Need help with your relay setup? [Join the community](/en/community) to connect with 2,000+ fellow learners for real-time Q&A.
 :::
+
+---
+
+## Appendix: Source Code References
+
+<details>
+<summary><strong>Click to expand source locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Config file discovery paths (`~/.config/opencode/opencode.json(c)` & project configs) | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/discovery.ts#L13-L186) | 13-186 |
+| Native v2 `providers` configuration schema | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L75-L126) | 75-126 |
+| Automatic v1 `provider` / `npm` / `options` / `modalities` compatibility migration | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L181-L190) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L120-L265) | 181-190, 120-265 |
+| Custom provider auto-registration & `opencode auth login` entry | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L36-L56) | 36-56 |
+| Built-in `@opencode/ai/providers/anthropic-compatible` driver (`apiKey` / `authToken`) | [`packages/ai/src/providers/anthropic-compatible.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/providers/anthropic-compatible.ts#L9-L30) | 9-30 |
+| Resolution precedence: stored credentials over `settings.apiKey` | [`packages/core/src/model-resolver.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-resolver.ts#L341-L348) | 341-348 |
+| `{env:VAR}` & `{file:path}` config variable substitution | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L27-L52) | 27-52 |
+
+</details>

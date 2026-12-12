@@ -1,16 +1,17 @@
 ---
-title: "连接 Claude（Anthropic）：5 分钟接入 Claude 3.5/3.7 | OpenCode 教程"
-subtitle: "连接 Claude（Anthropic）"
+title: "连接 Claude：Claude Agent 原生接入与 API Key 指南 | OpenCode 教程"
+subtitle: "连接 Claude（Claude Agent / Anthropic）"
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.4e"
 duration: 15 分钟
 practice: 5 分钟
 level: 新手
-description: 学习配置 Anthropic Claude 提供商，获取 API Key，了解 Claude 3.5/3.7 模型特点，完成首次对话。
+description: 学习在 OpenCode v2.5.1 中接入 Claude 模型：原生支持通过 Claude Agent 直接复用本地 Claude Code 登录态，同时保留官方 Anthropic API Key 配置与模型选择指南。
 tags:
   - 模型
   - Claude
+  - Claude Agent
   - Anthropic
   - API Key
 prerequisite:
@@ -18,84 +19,153 @@ prerequisite:
   - 1.3 网络配置
 ---
 
-# 连接 Claude（Anthropic）
+# 连接 Claude（Claude Agent / Anthropic）
 
-Claude 是 Anthropic 的大模型，在复杂代码任务上表现出色，拥有 200K tokens 的长上下文窗口。
+Claude 在复杂代码生成、架构重构和长上下文理解上表现很稳。在 OpenCode v2.5.1 中，连接官方 Claude 有两条路径：
 
-在国内网络环境下，通常需要先完成 [1.3 网络配置](./03-network)，否则可能出现连接超时。
+| 接入方式 | 适用人群 | 计费方式 | 需不需要配 API Key |
+|---------|---------|---------|-------------------|
+| **方式 1：Claude Agent（推荐，v2.2.3+ 原生支持）** | 已有 Claude Pro / Max 订阅（或已配好本地 Claude Code） | 复用 Claude Code 订阅额度 | ❌ 不需要，直接复用 `claude auth login` 登录态 |
+| **方式 2：Anthropic API Key** | 按量付费、团队共享 API、或远程无本地 CLI 环境 | Anthropic Console 按 Token 计费 | ✅ 需要 `sk-ant-...` API Key |
+
+在国内网络环境下，使用这两种官方方式通常都需要先完成 [1.3 网络配置](./03-network)，否则可能出现连接超时。如果你使用的是国内第三方中转站，可以直接看下一课 [1.4f 第三方中转（Claude Code 兼容）](./04f-claudecode-relay)。
 
 ---
 
 ## 学完你能做什么
 
-- 获取 Anthropic API Key 并配置到 OpenCode
-- 了解 Claude 3.5 Sonnet、Claude 3.7 Sonnet 等模型的特点
-- 使用 Claude 模型完成首次对话
-
-## 你现在的困境
-
-你可能已经：
-
-- 听说过 Claude 的代码生成能力很强
-- 有 Anthropic 的 API Key 或 Claude Max 订阅
-- 想在 OpenCode 中使用 Claude 模型
-
-但不知道怎么配置，或者不知道选哪个模型。
-
-## 什么时候用这一招
-
-- 已有 Anthropic API Key 或 Claude Max 订阅
-- 需要使用 Claude 的长上下文能力（200K tokens）
-- 对代码质量和推理能力有较高要求
+- 用 **Claude Agent** 直接复用本地 Claude Code 登录态（无需 API Key、无需第三方中转）
+- 了解 OpenCode v2.5.1 在 Claude 订阅额度耗尽时的准确行为与重置时间提示
+- 用官方 **Anthropic API Key**（环境变量或 `/connect`）接入 Claude
+- 看懂当前 Claude 5.5 / 4.6 系列模型的区别并完成首次对话
 
 ---
 
 ## 🎒 开始前的准备
 
 ::: warning 前置条件
-- **Anthropic 账号**：需要在 [console.anthropic.com](https://console.anthropic.com) 注册
-- **API Key 或 Claude Max 订阅**：两者选其一
-- **网络环境**：需要访问 Anthropic API（可能需要科学上网）
+根据你选的方式准备其中一项即可：
+
+- **走方式 1（Claude Agent）**：本地已安装 [Claude Code](https://code.claude.com/docs/en/setup)（要求版本 `≥ 2.1.248`，建议保持最新），并拥有可用的 Claude 订阅或 Claude Code 账号
+- **走方式 2（Anthropic API Key）**：在 [console.anthropic.com](https://console.anthropic.com) 注册账号并创建 API Key
+- **网络环境**：终端能正常访问 Anthropic 服务（国内环境参考 [1.3 网络配置](./03-network)）
 :::
 
 ---
 
-## 核心思路
+## 方式 1：通过 Claude Agent 原生接入 Claude Code 登录态（推荐）
 
-配置 Anthropic Claude 提供商的流程：
+从 **OpenCode v2.2.3+** 开始，OpenCode 内置了 **Claude Agent** 提供商，可以直接调用你本机的 `claude` CLI 并复用它的登录态。
 
+::: info 🤔 Claude Agent 的工作原理是什么？
+你不需要把任何订阅 Token 复制进 OpenCode。登录态和凭据完全归本地 `claude` CLI 自己保管，OpenCode 只记录「你启用了 Claude Agent」并自动同步你账号下可用的模型列表与推理强度档位（`low` / `medium` / `high` / `xhigh` / `max`）。
+:::
+
+### 第 1 步：安装并更新 Claude Code
+
+如果本机还没装 Claude Code，先按 [Claude Code 官方安装文档](https://code.claude.com/docs/en/setup) 完成安装；如果以前装过旧版本，建议先升级一下：
+
+```bash
+# 检查版本（OpenCode v2.5.1 要求 Claude Code >= 2.1.248）
+claude --version
+
+# 版本偏旧时执行升级
+claude update
 ```
-获取 API Key → 配置到 OpenCode → 验证连接
+
+> 提示：Claude Code `2.1.248+` 才支持所需的提示词直传能力，`2.1.257+` 还会自动探测每个模型的精确上下文窗口大小。
+
+### 第 2 步：在终端登录 Claude Code
+
+在终端执行登录命令：
+
+```bash
+claude auth login
 ```
+
+按提示在浏览器中登录你的 Claude 账号并完成授权。
+
+### 第 3 步：在 OpenCode 中连接 Claude Agent
+
+你有两种连接入口（任选其一）：
+
+**在 OpenCode 界面里连接（推荐）**：
+
+1. 启动 `opencode`，输入 `/connect`
+2. 在 Popular 列表中选择 **Claude Agent**
+3. 选择 **Claude Code login (claude auth login)** 并回车确认
+
+**或者直接在终端命令行连接**：
+
+```bash
+opencode auth login claude-agent
+```
+
+**你应该看到**：连接成功后，OpenCode 会自动探测你本地 `claude` 账号下可用的模型列表并缓存下来（后续启动无需重复等待）。
+
+### 第 4 步：选择模型并开始对话
+
+在 OpenCode 里输入：
+
+```text
+/models
+```
+
+在 **Claude Agent** 分组下选择任意可用模型（前缀为 `claude-agent/...`），发送一句话验证：
+
+```text
+帮我写一个简单的 HTTP 服务器
+```
+
+::: tip v2.5.1 额度耗尽行为：直接提示重置时间，不傻等重试
+如果你用 Claude Pro / Max 订阅跑重活时触发了 5 小时窗口或周额度上限，OpenCode v2.5.1 会把该错误识别为**类型化配额耗尽错误（`provider.quota`）**：
+
+- **不会自动陷入无意义的重试循环**（因为订阅限额往往要等几小时甚至更久）
+- **直接在错误提示里给出你的本地时区重置时间**（形如 `Resets at ...`）
+
+看到重置时间提示后，直接按 `/models` 切到其他可用模型就能继续工作。
+:::
+
+::: details 进阶：多 Claude 账号目录自动轮换
+如果你本地通过不同的 `CLAUDE_CONFIG_DIR` 目录登录了多个 Claude Code 账号，可以在 `~/.config/opencode/opencode.json` 中为 `claude-agent` 配置目录列表：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "claude-agent": {
+      "settings": {
+        "configDir": ["~/.claude-work", "~/.claude-personal"]
+      }
+    }
+  }
+}
+```
+
+当其中一个账号在尚未输出任何回复前触发订阅限额时，OpenCode 会自动切换到列表里的下一个账号目录重试。
+:::
 
 ---
 
-## 跟我做
+## 方式 2：使用官方 Anthropic API Key
+
+如果你使用按量付费（Pay-as-you-go）的 Anthropic API、团队共享 API 额度，或者运行在无法安装本地 `claude` CLI 的远程服务器上，使用官方 API Key 最稳妥。
 
 ### 第 1 步：获取 Anthropic API Key
 
-访问 Anthropic 控制台获取 API Key：
-
-1. 打开 [console.anthropic.com](https://console.anthropic.com)
-2. 登录或注册账号
-3. 点击 **API Keys** → **Create Key**
-4. 复制生成的 API Key（格式：`sk-ant-...`）
+1. 打开 [console.anthropic.com](https://console.anthropic.com) 并登录
+2. 点击 **API Keys** → **Create Key**
+3. 复制生成的 API Key（格式：`sk-ant-...`）
 
 ::: warning 安全提示
-- API Key 只显示一次，请立即保存
-- 不要将 API Key 提交到代码仓库
-- 定期轮换 API Key
+- API Key 只在创建时完整显示一次，请立即妥善保存
+- 不要把 API Key 提交到 Git 仓库
+- 建议在控制台设置月度消费上限并定期轮换 Key
 :::
 
-**你应该看到**：类似 `sk-ant-api03-xxxx-xxxx-xxxx` 的字符串
+### 第 2 步：配置到 OpenCode（二选一）
 
-### 第 2 步：配置到 OpenCode
-
-OpenCode 提供两种配置方式，选择适合你的：
-
-#### 方式 1：使用环境变量（推荐）
-
-将 API Key 设置为环境变量：
+#### 选项 A：使用环境变量
 
 ::: code-group
 
@@ -105,7 +175,7 @@ opencode
 ```
 
 ```bash [macOS/Linux（永久）]
-# 添加到 ~/.bashrc 或 ~/.zshrc
+# 添加到 ~/.zshrc（或 ~/.bashrc）
 echo 'export ANTHROPIC_API_KEY=sk-ant-api03-your-key-here' >> ~/.zshrc
 source ~/.zshrc
 opencode
@@ -117,209 +187,127 @@ opencode
 ```
 
 ```powershell [Windows（永久）]
-# 添加到系统环境变量
 [System.Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", "sk-ant-api03-your-key-here", "User")
 ```
 
 :::
 
-#### 方式 2：使用 OpenCode 认证命令
+#### 选项 B：使用 `/connect` 或 `opencode auth login` 保存凭证
 
-运行认证命令，OpenCode 会将 API Key 保存到本地：
+在 OpenCode 内输入 `/connect` → 选择 **Anthropic** → 粘贴 API Key；或者在终端运行：
 
 ```bash
-opencode auth login
+opencode auth login anthropic
 ```
 
-然后：
+粘贴 API Key 并回车，看到 `Done` 即表示保存成功。
 
-1. 选择 `Anthropic`
-2. 粘贴 API Key
-3. 按回车完成
-
-**你应该看到**：`Done` 或 `Login successful`
-
-::: details 认证存储位置
-OpenCode 将认证信息存储在：
-- **所有平台**：`~/.local/share/opencode/auth.json`（遵循 XDG 规范）
+::: details 凭证存储在哪里？（OpenCode v2）
+OpenCode v2 将通过 `/connect` 或 `opencode auth login` 保存的凭证写入本地 SQLite 数据库，而不是旧版 v1 的 `auth.json`。你可以用 `opencode debug paths db` 查看数据库路径，用 `opencode auth export` / `opencode auth import` 备份或迁移凭证。
 :::
 
-### 第 3 步：验证配置
+### 第 3 步：验证配置并查看可用模型
 
-验证 Anthropic 提供商是否配置成功：
+验证已连接的提供商：
 
 ```bash
 opencode auth list
 ```
 
-**你应该看到**：
+**你应该看到**类似按列展示的连接记录（也支持 `opencode auth list --format json`）：
 
-```
-Credentials ~/.local/share/opencode/auth.json
-● Anthropic api
-
-Environment
-● Anthropic ANTHROPIC_API_KEY
+```text
+Claude Agent   Claude Code login (claude auth login)   stored
+Anthropic      ANTHROPIC_API_KEY                       environment
 ```
 
-这表示你已经成功配置了 Anthropic 提供商。
-
-### 第 4 步：查看可用模型
-
-查看 Anthropic 提供的所有模型：
+查看当前所有可用模型 ID：
 
 ```bash
 opencode models
 ```
 
-**你应该看到**类似：
-
-```
-anthropic/claude-3-5-haiku-20241022
-anthropic/claude-3-5-sonnet-20241022
-anthropic/claude-3-7-sonnet-20250219
-anthropic/claude-opus-4-20250514
-...
-```
-
-::: tip 查看完整模型信息
-使用 `opencode models --verbose` 可查看模型名称、成本等详细元数据。
-:::
-
-### 第 5 步：进行首次对话
-
-启动 OpenCode 并选择 Claude 模型：
-
-```bash
-cd /path/to/your/project
-opencode
-```
-
-在 OpenCode 界面中，输入你的第一个问题：
-
-```
-帮我写一个简单的 HTTP 服务器
-```
-
-**你应该看到**：
-
-1. AI 开始生成回复（使用 Claude 模型）
-2. 可能会调用工具创建文件
-3. 给出完整的代码和说明
+**你应该看到**包含 `anthropic/...` 或 `claude-agent/...` 的模型列表。如果想查看每个模型的价格、上下文窗口和支持的多模态/推理能力，在 OpenCode 界面中输入 `/models` 即可实时查看详情。
 
 ---
 
-## Claude 模型选择指南
+## Claude 模型选择指南（基于 OpenCode v2.5.1 目录）
 
-Anthropic 提供多个 Claude 模型，根据你的需求选择：
+官方 `anthropic` 提供商在 OpenCode v2.5.1 中内置的主要活跃模型如下（全部支持推理与工具调用）：
 
-| 模型 | 模型 ID | 上下文窗口 | 特点 | 适合场景 |
-|------|---------|-----------|------|---------|
-| Claude 3.7 Sonnet | `claude-3-7-sonnet-20250219` | 200K | 最新最强，推理能力出色 | 复杂任务、代码生成、重构 |
-| Claude 3.5 Sonnet | `claude-3-5-sonnet-20241022` | 200K | 平衡性能和成本 | 日常开发、代码审查 |
-| Claude Opus 4 | `claude-opus-4-20250514` | 200K | 旗舰级性能，最昂贵 | 超复杂任务、研究性工作 |
-| Claude 3.5 Haiku | `claude-3-5-haiku-20241022` | 200K | 快速响应，成本低 | 简单任务、快速问答 |
+| 模型名称 | 模型 ID（`anthropic/...`） | 上下文 / 最大输出 | 定位与适用场景 |
+|---------|---------------------------|------------------|---------------|
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | 1M / 128K | **日常主力推荐**：速度、代码质量与成本最均衡 |
+| Claude Opus 5.5 | `claude-opus-5-5` | 1M / 128K | **重度复杂任务**：大型重构、系统架构设计与深度排查 |
+| Claude Haiku 5.5 | `claude-haiku-5-5` | 1M / 128K | **极速低成本**：简单问答、快速改小文件、批量处理 |
+| Claude Sonnet 4.6 | `claude-sonnet-4-6` | 1M / 128K | 稳定 4.x 系列主力，适合习惯 4.6 风格的团队 |
+| Claude Opus 4.6 | `claude-opus-4-6` | 1M / 128K | 稳定 4.x 系列旗舰 |
+| Claude Haiku 4.5 | `claude-haiku-4-5` | 200K / 64K | 4.x 系列轻量模型 |
 
-::: tip 推荐选择
-- **默认选择**：Claude 3.7 Sonnet（性能最强）
-- **成本敏感**：Claude 3.5 Sonnet（性价比高）
-- **快速响应**：Claude 3.5 Haiku（速度最快）
+::: tip 说明
+- 早期教程常见的 `claude-3-5-sonnet`、`claude-3-7-sonnet`、`claude-opus-4-5` 等旧模型已退出 OpenCode v2.5.1 默认活跃列表。
+- 如果你走 **Claude Agent** 方式，实际可见的模型 ID 由你本地 `claude` 账号权限动态探测生成，一切以 `/models` 列表为准。
 :::
 
 ---
 
 ## 检查点 ✅
 
-完成以上步骤后，你应该能够：
+完成配置后，确认以下项目：
 
-- [ ] 在 `opencode auth list` 中看到 Anthropic 提供商
-- [ ] 在 `opencode models` 中看到 Claude 系列模型
-- [ ] 启动 OpenCode 并使用 Claude 模型对话
-- [ ] 看到模型返回使用 Claude 的标识
+- [ ] 运行 `opencode auth list` 能看到 `Claude Agent` 或 `Anthropic`
+- [ ] 在 OpenCode 中输入 `/models` 能看到对应 Claude 模型
+- [ ] 发送一条消息能正常收到 Claude 的流式回复
 
 ---
 
 ## 踩坑提醒
 
-### API Key 无效
+### Claude Agent 提示 `Claude Code is not installed` 或版本过旧
 
-**症状**：提示 `Authentication failed` 或 `Invalid API Key`
+- **原因**：本机未安装 `claude` CLI，未加入 `PATH`，或版本低于 `2.1.248`。
+- **解决**：
+  1. 在终端运行 `which claude`（Windows 用 `where claude`）确认可执行文件在 `PATH` 中
+  2. 运行 `claude update` 升级到最新版本
+  3. 重新在 OpenCode 中连接或运行 `/reload`
 
-**原因**：
-- API Key 格式错误（未以 `sk-ant-` 开头）
-- API Key 过期或被撤销
-- API Key 没有权限访问指定模型
+### Claude Agent 提示 `Claude Code is not logged in`
 
-**解决**：
-1. 检查 API Key 格式是否正确
-2. 在 Anthropic 控制台重新生成 API Key
-3. 确认账号有足够余额或有效订阅
+- **原因**：本地 Claude Code 尚未登录，或登录会话已失效。
+- **解决**：在终端运行 `claude auth login` 重新完成授权即可，无需重新配置 OpenCode。
 
-### 网络连接失败
+### 远程环境里找不到 Claude Agent
 
-**症状**：提示 `Network error` 或 `Connection timeout`
+- **原因**：Claude Agent 需要启动本机的 `claude` 进程，因此 OpenCode 会在远程无本地进程环境下自动跳过它。
+- **解决**：远程/容器环境请改用方式 2（`ANTHROPIC_API_KEY`）或 OpenCode Zen。
 
-**原因**：
-- 无法访问 Anthropic API（需要科学上网）
-- 网络不稳定
+### API Key 报 `Authentication failed` / 网络超时
 
-**解决**：
-1. 检查网络连接
-2. 配置代理（如需要）：
-
-```bash
-export HTTP_PROXY=http://your-proxy:port
-export HTTPS_PROXY=http://your-proxy:port
-```
-
-### 模型不可用
-
-**症状**：提示 `Model not found` 或模型列表为空
-
-**原因**：
-- API Key 没有访问该模型的权限
-- 模型已下线或更名
-
-**解决**：
-1. 检查 Anthropic 控制台的模型访问权限
-2. 使用 `opencode models` 查看可用模型
-3. 升级账号套餐以访问更多模型
+- **原因**：API Key 填错、余额不足，或网络无法直连 Anthropic。
+- **解决**：
+  1. 确认 Key 以 `sk-ant-` 开头且 Anthropic 控制台余额充足
+  2. 国内网络请先按 [1.3 网络配置](./03-network) 配置好终端代理（`HTTP_PROXY` / `HTTPS_PROXY`）
 
 ---
 
 ## 本课小结
 
-这节课你学会了：
+这节课你学会了两种接入官方 Claude 的方式：
 
-1. **获取 API Key**：从 Anthropic 控制台获取 API Key
-2. **配置认证**：使用环境变量或 `opencode auth login` 配置
-3. **验证连接**：确认配置成功并查看可用模型
-4. **模型选择**：了解不同 Claude 模型的特点和使用场景
-
-**关键命令**：
-
-| 命令 | 作用 |
-|------|------|
-| `opencode auth login` | 配置提供商认证 |
-| `opencode auth list` | 查看已配置的提供商 |
-| `opencode models` | 查看可用模型 |
-
-**Claude 模型特点**：
-
-- ✅ 长上下文窗口（200K tokens）
-- ✅ 代码生成能力强
-- ✅ 推理能力出色（Claude 3.7 Sonnet）
+1. **Claude Agent（v2.2.3+ 原生支持）**：安装 Claude Code → `claude auth login` → `/connect` 选 **Claude Agent**，零中转复用订阅，并在 v2.5.1 额度用尽时直接获知本地重置时间
+2. **Anthropic API Key**：通过 `ANTHROPIC_API_KEY` 或 `opencode auth login anthropic` 接入按量付费 API
+3. **验证与选型**：用 `opencode auth list`、`opencode models` 和 `/models` 检查连接与挑选主力模型
 
 ---
 
 ## 下一课预告
 
-> 下一课我们学习 **[Claude Code 中转](./04f-claudecode-relay)**。
+> 如果你手头只有国内第三方中转商的 `baseURL` 和 `API Key`，下一课学习 **[第三方中转（Claude Code 兼容）](./04f-claudecode-relay)**。
 >
 > 你会学到：
-> - 什么是 Claude Code 中转服务
-> - 如何配置中转端点
-> - 中转与官方 API 的区别
+> - 如何在 `opencode.json` 中为第三方中转配置独立 provider
+> - v2.5.1 原生配置键与旧版写法的兼容关系
+> - 同时配置多个中转商并按需切换
 
 ---
 
@@ -328,19 +316,23 @@ export HTTPS_PROXY=http://your-proxy:port
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 更新时间：2026-02-14
+> 基准版本：OpenCode `v2.5.1`
 
 | 功能 | 文件路径 | 行号 |
 |------|---------|------|
-| Anthropic 提供商定义 | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/main/packages/opencode/src/provider/provider.ts) | 93-103 |
-| 环境变量检测 | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/main/packages/opencode/src/provider/provider.ts) | 841-850 |
-| 模型数据加载 | [`src/provider/models.ts`](https://github.com/anomalyco/opencode/blob/main/packages/opencode/src/provider/models.ts) | 87-104 |
-| 认证管理 | [`src/auth/index.ts`](https://github.com/anomalyco/opencode/blob/main/packages/opencode/src/auth/index.ts) | 37-70 |
+| Claude Agent 集成注册与 `claude-login` 认证方式 | [`packages/core/src/plugin/provider/claude-agent/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/integration.ts#L11-L62) | 11-62 |
+| Claude Agent 提供商定义、模型缓存与变体映射 | [`packages/core/src/plugin/provider/claude-agent/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/provider.ts#L13-L178) | 13-178 |
+| Claude Agent 本地环境检查与插件入口 | [`packages/core/src/plugin/provider/claude-agent/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/index.ts#L20-L70) | 20-70 |
+| Claude Code 最低版本校验（`2.1.248`）与上下文探测（`2.1.257`） | [`packages/core/src/plugin/provider/claude-agent/claude/probe.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/probe.ts#L21-L120) | 21-120 |
+| 订阅额度耗尽解析与本地重置时间提示 | [`packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts#L18-L58) | 18-58 |
+| 配额耗尽转为 `QuotaExceededError`（不自动重试） | [`packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts#L25-L37) | 25-37 |
+| 多 `configDir` 账号限额自动轮换 | [`packages/core/src/plugin/provider/claude-agent/claude/accounts.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/accounts.ts#L25-L67) | 25-67 |
+| 内置 Anthropic 提供商驱动注册 | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/provider.ts#L52-L53) | 52-53 |
+| CLI `opencode auth list` 与 `opencode models` 实现 | [`packages/cli/src/commands/handlers/auth/list.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/list.ts#L19-L51) / [`models.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/models.ts#L10-L25) | 19-51, 10-25 |
 
-**关键配置**：
-
-- **环境变量名**：`ANTHROPIC_API_KEY`
-- **认证类型**：仅支持 API Key（不支持 OAuth）
-- **自动加载**：`false`（需要手动配置 API Key）
+**关键常量与配置**：
+- `ClaudeProvider.ID` = `"claude-agent"`；认证方式 ID：`claude-login`
+- `MINIMUM_VERSION = "2.1.248"`：Claude Code 最低兼容版本；`CONTEXT_DISCOVERY_VERSION = "2.1.257"`
+- Anthropic 环境变量：`ANTHROPIC_API_KEY`（集成 ID：`anthropic`）
 
 </details>
