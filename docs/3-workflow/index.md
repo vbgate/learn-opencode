@@ -29,6 +29,8 @@ description: 掌握 Plan/Build 模式切换、Agent 协作调用、项目初始�
 | [3.1 Plan vs Build](./01-plan-build) | 规划模式与执行模式 | 15 分钟 |
 | [3.2 认识 Agent](./02-agents) | 你的专属 AI 团队 | 15 分钟 |
 | [3.3 项目初始化](./03-init) | 让 AI 读懂你的项目 | 15 分钟 |
+| [3.4 目标驱动与后台并发](./04-goal-mode) | `/goal` 目标验收、后台并发 Subagents 与超时 Shell 转后台 | 24 分钟 |
+| [3.5 自动化任务](./05-automations) | `/automation` 定时/Cron/MCP 事件触发与桌面管理面板 | 26 分钟 |
 
 ## 🎒 你将收获
 

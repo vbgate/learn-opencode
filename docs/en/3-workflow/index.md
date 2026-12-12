@@ -29,6 +29,8 @@ description: "Master Plan/Build mode switching, Agent collaboration, and project
 | [3.1 Plan vs Build](./01-plan-build) | Planning mode and execution mode | 15 min |
 | [3.2 Meet Agents](./02-agents) | Your dedicated AI team | 15 min |
 | [3.3 Project Initialization](./03-init) | Help AI understand your project | 15 min |
+| [3.4 Goal Mode & Background Subagents](./04-goal-mode) | `/goal` reviewer loop, background Subagents & shell auto-backgrounding | 24 min |
+| [3.5 Automations](./05-automations) | `/automation` timer, cron & MCP event triggers + Desktop dashboard | 26 min |
 
 ## 🎒 What You'll Gain
 

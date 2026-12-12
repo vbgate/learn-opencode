@@ -403,12 +403,13 @@ export default defineConfig({
           { text: '2.1 界面与操作', link: '/2-daily/01-interface' },
           { text: '2.1b 如何复制内容', link: '/2-daily/01b-copy-paste' },
           { text: '2.1c AI 的基础工具', link: '/2-daily/01c-basic-tools' },
-          { text: '2.1d 使用图片与 AI 对话', link: '/2-daily/01d-images' },
+          { text: '2.1d 多模态与图片对话', link: '/2-daily/01d-images' },
           { text: '2.2 管理对话', link: '/2-daily/02-sessions' },
           { text: '2.3 常用快捷键', link: '/2-daily/03-shortcuts' },
           { text: '2.4 全局提示词', link: '/2-daily/04-global-rules' },
           { text: '2.5 环境管理', link: '/2-daily/05-env-management' },
           { text: '2.6 Git 入门', link: '/2-daily/06-git-basics' },
+          { text: '2.7 Desktop 与内置浏览器', link: '/2-daily/07-desktop-app' },
         ]
       },
       {
@@ -419,6 +420,8 @@ export default defineConfig({
           { text: '3.1 Plan vs Build', link: '/3-workflow/01-plan-build' },
           { text: '3.2 认识 Agent', link: '/3-workflow/02-agents' },
           { text: '3.3 项目初始化', link: '/3-workflow/03-init' },
+          { text: '3.4 目标驱动与后台并发', link: '/3-workflow/04-goal-mode' },
+          { text: '3.5 自动化任务', link: '/3-workflow/05-automations' },
         ]
       },
       {
@@ -736,11 +739,13 @@ export default defineConfig({
               { text: '2.1 Interface & Controls', link: '/en/2-daily/01-interface' },
               { text: '2.1b Copy & Paste', link: '/en/2-daily/01b-copy-paste' },
               { text: '2.1c AI Basic Tools', link: '/en/2-daily/01c-basic-tools' },
+              { text: '2.1d Multimodal & Images', link: '/en/2-daily/01d-images' },
               { text: '2.2 Session Management', link: '/en/2-daily/02-sessions' },
               { text: '2.3 Keyboard Shortcuts', link: '/en/2-daily/03-shortcuts' },
               { text: '2.4 Global Rules', link: '/en/2-daily/04-global-rules' },
               { text: '2.5 Environment Mgmt', link: '/en/2-daily/05-env-management' },
               { text: '2.6 Git Basics', link: '/en/2-daily/06-git-basics' },
+              { text: '2.7 Desktop & Built-in Browser', link: '/en/2-daily/07-desktop-app' },
             ]
           },
           {
@@ -751,6 +756,8 @@ export default defineConfig({
               { text: '3.1 Plan vs Build', link: '/en/3-workflow/01-plan-build' },
               { text: '3.2 Understanding Agents', link: '/en/3-workflow/02-agents' },
               { text: '3.3 Project Init', link: '/en/3-workflow/03-init' },
+              { text: '3.4 Goal Mode & Subagents', link: '/en/3-workflow/04-goal-mode' },
+              { text: '3.5 Automations', link: '/en/3-workflow/05-automations' },
             ]
           },
           {
