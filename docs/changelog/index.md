@@ -7,12 +7,20 @@ description: "OpenCode 中文版本更新记录，汇总各版本发布日期、
 
 OpenCode 版本更新记录，帮助你了解每个版本的新功能和改进。
 
-> 升级命令：`opencode upgrade`
+> 升级命令：`opencode upgrade`（从 1.x 升级到 OpenCode 2 请运行 `opencode upgrade --major`）
 
 ## 最新版本
 
+> 说明：自 `v1.18.23` 与 OpenCode 2 起，更新日志按 Minor 版本聚合维护；`v1.18.22` 及之前的历史单页均原样保留。
+
 | 版本 | 发布日期 | 更新亮点 |
 | --- | --- | --- |
+| [v2.5.x（至 v2.5.1）](/changelog/v2.5) | 2026-12-09 | 远程 MCP 跨目录单连接池、Copilot Auto 三分级、Desktop 全服搜索与多标签提速、`plugin.use` 策略加固 |
+| [v2.4.x（至 v2.4.6）](/changelog/v2.4) | 2026-11-23 ～ 2026-12-08 | 内置桌面浏览器、Automations 自动化、视频生成与 Gemini 音视频直读、新 TUI 外观与 MCP 断线自愈 |
+| [v2.3.x（至 v2.3.2）](/changelog/v2.3) | 2026-11-13 ～ 2026-11-18 | 后台子代理与后台压缩默认开启、超时 Shell 转后台、重新兼容 `CLAUDE.md` 与 GPT-6.2 缓存修复 |
+| [v2.2.x（至 v2.2.7）](/changelog/v2.2) | 2026-10-27 ～ 2026-11-10 | Desktop 插件与持久终端、`/goal` 目标模式、内置 Claude Agent、生图工具、Copilot Auto 与 MCP 连接池 |
+| [v1.19.x（至 v1.19.6）](/changelog/v1.19) | 2026-10-11 ～ 2026-11-17 | OpenCode 2 手动升级引导、正式停用会话分享、Bun 1.4.4 安全升级与大图防超限 |
+| [v1.18.x（v1.18.23 ～ v1.18.35）](/changelog/v1.18) | 2026-08-25 ～ 2026-10-06 | Azure Entra ID 免密登录、GPT-6 适配、5 分钟默认超时、Bedrock/Cloudflare 修复与 macOS 签名 |
 | [v1.18.22](./v1.18.22.md) | 2026-08-24 | 设备登录、Provider 参数与 Bedrock 兼容性修复 |
 | [v1.18.21](./v1.18.21.md) | 2026-08-21 | 响应恢复、Vertex AI 路由与 Desktop 搜索修复 |
 | [v1.18.20](./v1.18.20.md) | 2026-08-21 | 子代理恢复、网络重试与 Cerebras 输出修复 |
