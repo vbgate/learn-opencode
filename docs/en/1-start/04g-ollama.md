@@ -1,36 +1,40 @@
 ---
-title: "Connect Ollama (Local Models)"
+title: "Connect Ollama Local Models: Zero-Config & Offline Setup"
 subtitle: "Fully offline, completely free"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
 lesson: "1.4g"
-duration: "30 minutes"
-practice: "10 minutes"
+duration: "25 min"
+practice: "10 min"
 level: "Beginner"
-description: "Install Ollama, choose a suitable local model, and complete your first offline conversation in OpenCode."
+description: "Learn to connect local Ollama models offline in OpenCode v2.5.1 with zero-config auto-discovery, native opencode.json providers, and direct /models access."
 tags:
-  - "Models"
+  - "Model"
   - "Ollama"
   - "Local"
   - "Offline"
+  - "Configuration"
 prerequisite:
   - "1.2 Installation"
 ---
 
 # Connect Ollama (Local Models)
 
-Ollama lets you run local models on your own computer: **all data stays on your machine, ideal for sensitive information and confidential projects**. No API Key needed, works offline.
+Ollama lets you run AI models directly on your own computer: **your data never leaves your machine, making it ideal for sensitive information and confidential projects**. No API key is needed, and it works completely offline.
+
+In **OpenCode v2.5.1**, connecting local Ollama is dramatically simpler than in earlier releases:
+
+- **Zero-config auto-discovery on the default local port**: The built-in `OllamaPlugin` automatically detects every chat model running on local `http://127.0.0.1:11434`—you don't even have to write an `opencode.json` file.
+- **Config-only providers go straight to `/models` without `/connect` (v2.4.1+)**: If you connect to a LAN/remote Ollama host or customize model display names and context limits in `opencode.json`, simply save the file and open `/models` to select your models directly—no `/connect` login required.
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-> No hype, just things you can do right away
-
-- Use OpenCode to handle sensitive data in a completely offline environment where data never leaves your machine
-- Install and verify that Ollama is working properly
-- Choose and download a suitable local model based on your hardware
-- Configure and use Ollama local models in OpenCode, completing your first conversation
+- Use OpenCode to work with sensitive data in a fully offline environment where nothing leaves your machine
+- Install Ollama and verify that the runtime works properly
+- Choose and download a local model matched to your hardware
+- Connect local Ollama via zero-config auto-discovery or `opencode.json` (using v2.5.1 native configuration keys) without `/connect`, and complete your first conversation
 
 <!-- 📹 Demo: Local Ollama + OpenCode first conversation -->
 
@@ -38,13 +42,11 @@ Ollama lets you run local models on your own computer: **all data stays on your 
 
 ## Your Current Dilemma
 
-> If you're experiencing these, this lesson is for you
-
-- You have many sensitive files on your desktop (financial data, customer information, personal privacy, etc.) and don't want to upload them to third-party AI models
-- You're developing highly confidential projects where code and documents **absolutely cannot** leave company computers
-- You have strict data privacy requirements—even if AI providers promise not to save data, you don't want any data leaving your machine
-- Your network environment is restricted and you need to use AI assistants offline
-- You entered `/connect` looking for local Ollama but only see **Ollama Cloud** and don't know what to do next
+- You have sensitive files on your desktop (financial spreadsheets, customer records, personal documents) and don't want to upload them to third-party AI providers
+- You're working on confidential projects where source code and documentation **must never** leave company hardware
+- You have strict privacy requirements—even when cloud providers promise zero data retention, you want zero data leaving your machine
+- Your network environment is air-gapped or restricted, so you need an AI assistant that runs offline
+- You ran `/connect` looking for local Ollama, saw only **Ollama Cloud**, and weren't sure what to do next
 
 ---
 
@@ -53,60 +55,52 @@ Ollama lets you run local models on your own computer: **all data stays on your 
 > Core value of local models: **Privacy First**
 
 - When you need to:
-  - Handle sensitive data (financial reports, customer data, personal privacy)
-  - Develop confidential projects (trade secrets, patent code, security systems)
-  - Ensure data never leaves your machine (zero-trust principle, compliance requirements)
+  - Process sensitive data (financial reports, customer records, personal privacy data)
+  - Develop confidential projects (trade secrets, proprietary code, security systems)
+  - Keep all data strictly on-device (zero-trust policies, compliance mandates)
 
 - And you don't want to:
-  - Upload desktop files or Excel content to third parties
-  - Let project code leave your computer
-  - Depend on network connection to use AI
+  - Upload local files or Excel sheets to external services
+  - Let project source code leave your computer
+  - Rely on an internet connection to use AI
 
-::: tip 💡 Local Models vs Cloud Models
+::: tip 💡 Local Models vs. Cloud Models
 | Scenario | Local Model (Ollama) | Cloud Model |
-|-----|------------------|---------|
-| Processing sensitive Excel data | ✅ Data stays local | ❌ Needs upload |
-| Developing confidential projects | ✅ Code processed locally | ❌ Needs upload |
-| Daily development tasks | ⚠️ Weaker capability | ✅ Stronger capability |
-| Fully offline use | ✅ Supported | ❌ Requires network |
+| --- | --- | --- |
+| Processing sensitive Excel data | ✅ Data stays local | ❌ Requires upload |
+| Developing confidential projects | ✅ Code stays on-device | ❌ Requires upload |
+| General daily coding tasks | ⚠️ More limited capability | ✅ Stronger capability |
+| Fully offline operation | ✅ Supported | ❌ Requires internet |
 :::
 
 ---
 
-## 🎒 Before You Start
+## 🎒 Prerequisites
 
-> Make sure you've completed the following, otherwise stop here
-
-- [ ] Completed [1.2 Installation](./02-install), can run `opencode --version`
-- [ ] Your hard drive has at least 10GB free space (model files get big quickly)
-- [ ] You roughly know your machine's RAM/VRAM capacity (not critical if you don't, recommendations below)
+- [ ] Completed [1.2 Installation](/en/1-start/02-install) and can run `opencode --version`
+- [ ] At least 10 GB of free disk space (model weights grow quickly)
+- [ ] A rough idea of your machine's RAM / VRAM capacity (no worries if you're unsure—hardware recommendations are included below)
 
 ---
 
 ## Core Concept
 
-> First explain "how to think", not commands
-
-- **Core advantage of local models: Privacy and Confidentiality**
-  - All data is processed locally, nothing is sent to third-party servers
-  - Suitable for: financial data, customer information, personal privacy, trade secrets, patent code, etc.
-- `/connect` is only for saving API keys (that's why you see Ollama Cloud); local Ollama doesn't need a key, you need to configure the provider in `opencode.json` to make it appear in `/models`
-- Running local models mainly depends on **RAM/VRAM**: larger models need more resources
-- Don't chase 70B right away as a beginner: start with 7B/8B to get the workflow working, then upgrade
-- When choosing models, consider both:
-  - **Parameter size (B)**: Generally larger means stronger
-  - **Use case**: For coding, prefer `*-coder`; for general chat, choose `llama`/`qwen`/`gemma`
+- **Privacy and confidentiality are the core strengths of local models**: every file, line of code, and conversation is processed locally and never transmitted to external servers.
+- **Why does `/connect` only list Ollama Cloud?**  
+  `/connect` manages external integrations that require authentication (OAuth or API keys, persisted in the local SQLite database `opencode.db`). **Ollama Cloud** (`ollama-cloud`) is Ollama's hosted cloud service and requires `OLLAMA_API_KEY`, whereas **local Ollama does not require `/connect`**.
+- **Both local setup paths skip `/connect`**:
+  1. Default local port `127.0.0.1:11434`: `OllamaPlugin` automatically discovers your pulled chat models and exposes them in `/models`.
+  2. Custom URL / remote host / explicit model overrides: configure `providers` in `opencode.json`. Starting in OpenCode v2.4.1+, config-only providers are treated as connected automatically, hot-reloaded on save, and ready immediately in `/models`.
+- **Local performance hinges on RAM / VRAM**: start with a 7B/8B model to validate the workflow, then scale up according to your hardware. For coding, prefer `*-coder` models with tool-calling (`tools`) support; for general chat, pick `llama`, `qwen`, or `gemma`.
 
 ---
 
 ## Follow Along
 
-> Step by step, assuming you might make mistakes
-
 ### Step 1: Install Ollama
 
 **Why**  
-You need a local model runtime that will start a service on your machine, so OpenCode can connect to it.
+You need a local model runtime serving an HTTP API on your machine so OpenCode can talk to it.
 
 ::: code-group
 
@@ -119,281 +113,377 @@ curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ```powershell [Windows]
-# Download installer from official website
+# Download the installer from the official website
 # https://ollama.com/download
 ```
 
 :::
 
-Verify installation:
+Verify the installation:
 
 ```bash
 ollama --version
 ```
 
-**You should see**: Version number output (e.g., `ollama version x.y.z`).
+**What you should see**: A version string (for example, `ollama version x.y.z`).
 
-### Step 2: Choose a Model Suitable for Your Hardware and Download
+---
+
+### Step 2: Choose and Download a Model for Your Hardware
 
 **Why**  
-If you choose a model that's too large, common results are: long download time, slow execution, or even insufficient memory/VRAM.
+Picking a model that exceeds your hardware capacity typically leads to long downloads, sluggish responses, or out-of-memory errors.
 
-First, remember this selection rule (experience-based, good enough for beginners):
+Keep this practical rule of thumb in mind:
 
-- **3B~8B**: Entry-level/lightweight, can run on 16GB RAM computers
-- **14B**: Noticeably stronger, usually needs 16GB VRAM or 32GB+ RAM for comfortable use
-- **27B~32B**: High-quality local assistant, recommends 24GB~32GB VRAM or 48GB+ RAM
-- **70B/72B**: Local "ceiling" level, usually needs 48GB+ VRAM (or multi-card/CPU hybrid offload, speed will drop noticeably)
+- **3B–8B**: Entry-level and lightweight; runs smoothly on 16 GB RAM machines
+- **14B**: Noticeably more capable; works best with 16 GB VRAM or 32 GB+ RAM
+- **27B–32B**: High-quality local assistant; recommended for 24 GB–32 GB VRAM or 48 GB+ RAM
+- **70B/72B**: Top-tier local quality; typically needs 48 GB+ VRAM (or multi-GPU / CPU hybrid offload at significantly lower speed)
 
-::: tip Download Size ≠ Runtime Usage
-The GB shown on Ollama model pages is "download file size". Runtime also needs additional KV cache (longer context uses more RAM/VRAM).
+::: tip Download Size ≠ Runtime Memory
+The GB listed on Ollama's model library is the **download file size**. At runtime, inference also consumes memory for the KV cache (longer context windows require more RAM/VRAM).
 
-Recommend reserving at least 1.2~1.5x "download size" as available RAM/VRAM headroom.
+Plan to keep at least 1.2–1.5x the download size in available RAM/VRAM as headroom.
 :::
 
-**Popular Model Recommendations (by Use Case)**:
+**Popular Models by Use Case**:
 
-- General chat (lightweight): `llama3.2:3b` (~2.0GB download)
-- General chat (stronger): `llama3.1:8b` (~4.9GB download)
-- Chinese/General capability: `qwen2.5:7b` (~4.7GB download), `qwen2.5:14b` (~9.0GB download)
-- Coding priority: `qwen2.5-coder:7b` (~4.7GB download), `qwen2.5-coder:14b` (~9.0GB download), `qwen2.5-coder:32b` (~20GB download)
-- Other common: `gemma2:9b` (~5.4GB download), `mistral:7b` (~4.4GB download)
+- General chat (lightweight): `llama3.2:3b` (~2.0 GB download)
+- General chat (stronger): `llama3.1:8b` (~4.9 GB download)
+- Multilingual / Chinese & general tasks: `qwen2.5:7b` (~4.7 GB download), `qwen2.5:14b` (~9.0 GB download)
+- Coding-focused: `qwen2.5-coder:7b` (~4.7 GB download), `qwen2.5-coder:14b` (~9.0 GB download), `qwen2.5-coder:32b` (~20 GB download)
+- Other popular picks: `gemma2:9b` (~5.4 GB download), `mistral:7b` (~4.4 GB download)
 
-**Choose by Hardware (Experience-Based)**:
+**Quick Pick by Hardware (Rule of Thumb)**:
 
-| Your Hardware | Recommended Parameter Size | Recommended Models (Examples) |
-|---|---|---|
-| MacBook (Apple Silicon) 16GB Unified Memory (e.g., M4 16GB) | 3B~8B | `llama3.2:3b` / `llama3.1:8b` / `qwen2.5-coder:7b` |
-| Discrete GPU 16GB VRAM (e.g., 16GB VRAM NVIDIA/AMD) | 7B~14B | `qwen2.5-coder:14b` / `qwen2.5:14b` / `gemma2:9b` |
-| Discrete GPU 24GB VRAM | 14B~32B | `qwen2.5-coder:32b` / `qwen2.5:32b` / `gemma2:27b` |
-| Discrete GPU 32GB VRAM (e.g., RTX 5090 32GB) | 32B | `qwen2.5-coder:32b` / `qwen2.5:32b` |
-| Discrete GPU 48GB+ VRAM | 70B/72B | `llama3.1:70b` / `qwen2.5:72b` |
+| Your Hardware | Recommended Size | Recommended Models (Examples) |
+| --- | --- | --- |
+| MacBook (Apple Silicon) with 16 GB Unified Memory (e.g., M4 16 GB) | 3B–8B | `llama3.2:3b` / `llama3.1:8b` / `qwen2.5-coder:7b` |
+| Dedicated GPU with 16 GB VRAM (NVIDIA / AMD) | 7B–14B | `qwen2.5-coder:14b` / `qwen2.5:14b` / `gemma2:9b` |
+| Dedicated GPU with 24 GB VRAM | 14B–32B | `qwen2.5-coder:32b` / `qwen2.5:32b` / `gemma2:27b` |
+| Dedicated GPU with 32 GB VRAM (e.g., RTX 5090 32 GB) | 32B | `qwen2.5-coder:32b` / `qwen2.5:32b` |
+| Dedicated GPU with 48 GB+ VRAM | 70B/72B | `llama3.1:70b` / `qwen2.5:72b` |
 
-::: warning About "What Can a 5090 Run"
-The key isn't the model number, but your **VRAM size**.
+::: warning About "What Size Can an RTX 5090 Run?"
+What matters isn't the GPU model name—it's the **VRAM capacity**.
 
-If your 5090 has 24GB~32GB VRAM, it's generally better suited for 32B class; 70B/72B often needs 48GB+ VRAM, or CPU hybrid offload (will run but slower).
+With 24 GB–32 GB of VRAM on a 5090, 32B-class models are the sweet spot. Running 70B/72B models generally requires 48 GB+ VRAM or CPU hybrid offload (which works, but runs noticeably slower).
 :::
 
-Start downloading (choose one, recommend getting the workflow working first):
+Download a model to get started (pick one to verify the end-to-end flow first):
 
 ```bash
-# Coding priority (recommended)
+# Coding-focused (recommended)
 ollama pull qwen2.5-coder:7b
 
 # General chat
 ollama pull llama3.1:8b
 
-# Lighter weight
+# Lightweight option
 ollama pull llama3.2:3b
 ```
 
-**You should see**: Download progress and success message like `pulling manifest ... success`.
+**What you should see**: Progress output ending with `pulling manifest ... success`.
 
-### Step 3: Start Ollama Service
+---
+
+### Step 3: Start the Ollama Service
 
 **Why**  
-OpenCode needs to communicate with Ollama through a local HTTP service.
+OpenCode communicates with Ollama over its local HTTP endpoint.
 
-Run in terminal:
+Run in your terminal:
 
 ```bash
 ollama serve
 ```
 
-**You should see**: `Listening on 127.0.0.1:11434` (keep this terminal window open).
+**What you should see**: `Listening on 127.0.0.1:11434` (if Ollama is already running as a background system service or desktop app, you can skip starting another instance).
 
-### Step 4: Configure "Local Ollama Provider" in OpenCode (Copy-Paste Ready)
+---
 
-**Why**  
-Only seeing **Ollama Cloud** in `/connect` is normal: `/connect` only handles saving API keys (to `~/.local/share/opencode/auth.json`).
+### Step 4: Connect Local Ollama in OpenCode (Choose One)
 
-Local Ollama doesn't need a key, so the correct approach is: configure a provider in `opencode.json`, putting Ollama's OpenAI-compatible address in it.
+#### Option A: Zero-Config Auto-Discovery on the Default Local Port (Easiest)
 
-**Where to Put the Config? (Choose One)**
+If Ollama is running locally at the default address `http://127.0.0.1:11434`, **you don't need to touch any configuration file**.
 
-- Global: `~/.config/opencode/opencode.json` (works for all projects)
-- Project-level: put `opencode.json` in the current project root (only affects this project)
+OpenCode v2.5.1's built-in `OllamaPlugin` handles everything automatically:
 
-If you're unsure which path OpenCode is reading, you can run:
+1. Polls `/api/tags` every **30 seconds** in the background and fetches each model's metadata via `/api/show`
+2. Filters out embedding-only models (such as `nomic-embed`), keeping only chat models with `completion` capability
+3. Detects tool-calling support (`tools`), image input (`vision`), and context window size (`*.context_length`) per model
+4. Marks `Ollama` enabled immediately (`activation: "enabled"`) so it shows up automatically in `/models`
+
+Jump straight to Step 5 and start chatting!
+
+---
+
+#### Option B: Configure Manually in `opencode.json` (Remote Ollama / Custom Limits / Other Local Servers)
+
+Configure `opencode.json` when you need extra flexibility:
+
+- Ollama runs on a LAN machine, remote server, custom port, or behind a reverse proxy
+- You want custom display names, explicit context/output caps (`limit.context` / `limit.output`), or custom capability overrides
+- You want to connect any keyless local OpenAI-compatible inference server to OpenCode
+
+::: info ✨ New in v2.4.1: Config-Only Providers Open `/models` Directly Without `/connect`
+In older versions, if you hadn't signed in to any cloud provider via `/connect` and only defined a local provider in `opencode.json`, opening `/models` misclassified your setup as "no provider connected" and popped up the free-model onboarding flow.
+
+Starting in **OpenCode v2.4.1**, declaring any provider with non-deprecated models under `providers` in `opencode.json` automatically treats that provider as connected—**no `/connect` required**. The sidebar onboarding card collapses automatically, and `/models` immediately lists and switches your local models.
+:::
+
+**Where should you place the config file? (Choose one)**
+
+- Global: `~/.config/opencode/opencode.json` (or `.jsonc`, applies across all projects)
+- Project-level: `opencode.json` or `.opencode/opencode.json` in your current project root (applies only to that project; see [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) for precedence rules)
+
+If you're unsure which config directory OpenCode reads, run:
 
 ```bash
 opencode debug paths
 ```
 
-**Copy-Paste Ready Config (Local Ollama)**:
+**Example 1: Full Local Ollama Configuration (OpenCode v2.5.1 Native Keys, Copy-Paste Ready)**
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Ollama (local)",
-      "options": {
-        "baseURL": "http://localhost:11434/v1"
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:11434/v1"
       },
       "models": {
-        "qwen2.5-coder:7b": { "name": "Qwen2.5 Coder 7B (local)" },
-        "llama3.1:8b": { "name": "Llama 3.1 8B (local)" },
-        "llama3.2:3b": { "name": "Llama 3.2 3B (local)" }
+        "qwen2.5-coder:7b": {
+          "name": "Qwen2.5 Coder 7B (local)",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        },
+        "llama3.1:8b": {
+          "name": "Llama 3.1 8B (local)"
+        },
+        "llama3.2:3b": {
+          "name": "Llama 3.2 3B (local)"
+        }
       }
     }
   }
 }
 ```
 
-::: tip Two Easily Overlooked Points
-1. The key in `models` (e.g., `qwen2.5-coder:7b`) should match the model name you `ollama pull`ed.
-2. This config only "declares the list of available models" in OpenCode; it doesn't download models for you. Downloading still requires `ollama pull ...`.
+**Example 2: Minimal Config (Remote / Proxy URL While Keeping Auto-Discovery)**
+
+If Ollama runs on a LAN host or behind a reverse proxy and you only want to override the endpoint (plus an optional Bearer token) without listing every model by hand, define just `settings`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "ollama": {
+      "settings": {
+        "baseURL": "http://192.168.1.50:11434/v1",
+        "apiKey": "{env:OLLAMA_PROXY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+`OllamaPlugin` automatically reads `providers.ollama.settings.baseURL` (stripping any trailing `/v1` or `/api` before calling `/api/tags` and `/api/show`) and syncs every chat model from that remote Ollama host into `/models`.
+
+::: details Are Legacy v1 Config Keys (`provider` / `npm` / `options`) Still Supported?
+**Fully compatible.** OpenCode v2.5.1's configuration normalizer (`ConfigNormalize`) automatically recognizes and migrates legacy v1 syntax, so existing setups keep working after upgrading with no urgent rewrite needed:
+
+| Legacy v1 Key (Auto-Compatible) | OpenCode v2.5.1 Native Key (Recommended) | Notes |
+| --- | --- | --- |
+| `provider` | `providers` | Top-level provider map |
+| `npm: "@ai-sdk/openai-compatible"` | `package: "@opencode/ai/providers/openai-compatible"` | Built-in native driver path (legacy npm names are rewritten automatically) |
+| `options` (including `options.baseURL`) | `settings` (including `settings.baseURL`) | Provider and model runtime settings |
+| `models.<id>.modalities` / `tool_call` | `models.<id>.capabilities` | Input/output modalities and tool capabilities |
+
+Note: Use v2.5.1 native keys for new configurations, and **do not define the same provider ID under both `provider` and `providers` in the same file** (when both exist, the normalizer prefers native `providers` and reports a conflict diagnostic).
 :::
 
-**You should see**: After saving the config and restarting OpenCode, models under `Ollama (local)` will appear in `/models` (verify in next step).
+::: tip Two Easy-to-Miss Details
+1. When declaring `models` manually, each key (such as `qwen2.5-coder:7b`) must match the exact model tag you downloaded with `ollama pull`.
+2. Adding entries to `opencode.json` only declares or overrides model metadata in OpenCode—it does not download weights. Always pull models with `ollama pull ...` first.
+:::
 
-### Step 5: Restart OpenCode, Select Local Model, and Send First Message
+**What you should see**: Once you save `opencode.json`, OpenCode watches for file changes and **hot-reloads automatically**—no restart needed. If the UI hasn't updated immediately, enter `/reload` to force a reload.
 
-**Why**  
-OpenCode reads `opencode.json` at startup; you usually need to restart once after changing config.
+---
 
-Open a new terminal:
+### Step 5: Select a Local Model and Send Your First Message
+
+If OpenCode isn't running yet, open a new terminal and launch it:
 
 ```bash
 opencode
 ```
 
-Enter:
+In the input box, type:
 
-```
+```text
 /models
 ```
 
-Select the model you just downloaded and configured, then send:
+Pick a model under **Ollama** (or your custom `Ollama (local)` group), then send:
 
-```
+```text
 Hello, please introduce yourself
 ```
 
-**You should see**: The model starts outputting a response (local models might be a bit slower than cloud).
+**What you should see**: The model streams a reply (loading a local model into VRAM/RAM for the first time takes a few seconds before tokens start appearing). To make a local Ollama model your default, you can also add `"model": "ollama/qwen2.5-coder:7b"` at the top level of `opencode.json`.
 
-<!-- 📹 Operation demo: from downloading model to first conversation -->
+<!-- 📹 Demo: From pulling a model to your first conversation -->
 
 ---
 
 ## Why Use Local Models?
 
-> Local models vs Cloud models: Choosing the right scenario matters
+> Local vs. Cloud Models: Picking the right tool for the job matters
 
-### Two Core Values of Local Models
+### Two Core Strengths of Local Models
 
 **1. Privacy Protection: Data Never Leaves Your Machine**
 
-When using local models, all your data (including file contents, code, conversation history) is processed on your own computer, not sent to any third-party servers.
+With local models, every piece of data—file contents, code, and chat history—is processed on your own hardware and never sent to third-party servers.
 
 **Typical Use Cases:**
-- Processing sensitive Excel data (financial reports, customer data, payroll, etc.)
-- Analyzing desktop files and folders (containing personal privacy or trade secrets)
-- Organizing personal documents (ID numbers, bank information, health records, etc.)
+- Analyzing sensitive Excel files (financial statements, customer lists, payroll)
+- Inspecting desktop files and folders containing personal or confidential information
+- Organizing personal documents (ID numbers, banking details, medical records)
 
 ::: warning ⚠️ Why This Matters
-Even if AI service providers promise "not to save your data", the data does **get transmitted to their servers**. For strict compliance requirements (like finance, healthcare, government), this may violate regulations.
+Even when cloud AI vendors promise not to retain your data, that data is still **transmitted to their servers**. In strictly regulated environments (finance, healthcare, government), transmitting sensitive data externally may violate compliance policies.
 :::
 
 **2. Project Confidentiality: Code Never Leaves Your Machine**
 
-When developing highly confidential projects, using local models ensures code and documents are always processed on your computer.
+For confidential projects, running locally guarantees your code and documentation stay strictly inside your machine.
 
 **Typical Use Cases:**
-- Developing trade secret projects (unreleased products, patent technology)
-- Security-related development (security tools, encryption systems, protection systems)
-- Client-commissioned projects (signed NDAs, code cannot be shared)
-- Enterprise internal projects (source code contains internal secrets)
+- Developing trade-secret projects (unreleased products, patented algorithms)
+- Security engineering (security tooling, cryptography, defensive systems)
+- Client projects under strict NDAs prohibiting external code sharing
+- Internal enterprise repositories containing proprietary business logic
 
-::: tip 💡 When You Must Use Local Models
-If any of these apply, **strongly recommend using local models**:
-- ✅ Project has NDA or compliance requirements
-- ✅ Code involves patent technology or trade secrets
-- ✅ Data involves personal privacy (ID, bank cards, medical records)
-- ✅ Data belongs to clients or partners (needs confidentiality)
-- ✅ Company security policy prohibits uploading data to external services
+::: tip 💡 When Local Models Are a Must
+If any of the following apply, **strongly prefer local models**:
+- ✅ The project is governed by an NDA or strict compliance standards
+- ✅ The code involves patented technology or trade secrets
+- ✅ The data includes personal privacy details (IDs, bank cards, medical records)
+- ✅ The data belongs to clients or partners under confidentiality agreements
+- ✅ Company security policy forbids uploading data to external services
 :::
 
 ### Limitations of Local Models
 
-While local models are great for privacy, they have limitations:
+While local models excel at privacy, they do come with trade-offs:
 
-| Aspect | Local Models | Cloud Models |
-|-----|---------|---------|
-| **Privacy & Security** | ⭐⭐⭐⭐⭐ Data stays local | ⭐⭐ Data needs upload |
-| **Model Capability** | ⭐⭐⭐ Relatively weaker | ⭐⭐⭐⭐⭐ Stronger |
-| **Response Speed** | ⭐⭐ Depends on hardware | ⭐⭐⭐⭐⭐ Faster |
-| **Cost** | ⭐⭐⭐⭐⭐ Free (needs hardware) | ⭐⭐ Requires payment |
-| **Network Requirement** | ⭐⭐⭐⭐⭐ Works offline | ⭐ Needs network |
+| Dimension | Local Models | Cloud Models |
+| --- | --- | --- |
+| **Privacy & Security** | ⭐⭐⭐⭐⭐ Data stays on-device | ⭐⭐ Data leaves your machine |
+| **Model Capability** | ⭐⭐⭐ More limited | ⭐⭐⭐⭐⭐ Much stronger |
+| **Response Speed** | ⭐⭐ Depends on your hardware | ⭐⭐⭐⭐⭐ Faster |
+| **Usage Cost** | ⭐⭐⭐⭐⭐ Free (hardware required) | ⭐⭐ Paid per token or plan |
+| **Network Requirement** | ⭐⭐⭐⭐⭐ Works offline | ⭐ Requires internet |
 
-::: tip 💡 Recommended Usage Strategy
+::: tip 💡 Recommended Strategy
 **For most users:**
-- Sensitive data, confidential projects → Local models
-- Daily development, non-sensitive tasks → Cloud models (stronger capability)
+- Sensitive data and confidential projects → Local models
+- Everyday development and non-sensitive tasks → Cloud models (higher capability)
 
-**Hybrid strategy:**
-1. First use local models for sensitive parts
-2. Then use cloud models for non-sensitive parts (if needed)
+**Hybrid approach:**
+1. Use a local model for sensitive sections first
+2. Switch to a cloud model for non-sensitive work when higher reasoning quality helps
 :::
 
 ---
 
 ## Checklist ✅
 
-> Must pass all items to continue; if any fails, go back to the corresponding step
-
 - [ ] `ollama --version` outputs a version number
-- [ ] `ollama serve` listens on `127.0.0.1:11434`
-- [ ] `opencode.json` has `baseURL: http://localhost:11434/v1` configured
-- [ ] In OpenCode, `/models` shows `Ollama (local)` and your configured models
-- [ ] Sending a message receives a response
+- [ ] `ollama serve` is listening on `127.0.0.1:11434` (or your configured remote host)
+- [ ] Without running `/connect`, entering `/models` in OpenCode lists `Ollama` and your local models
+- [ ] Sending a message returns a reply
 
 ---
 
 ## Common Pitfalls
 
-> 80% of people get stuck here
-
 | Symptom | Cause | Solution |
-|-----|-----|-----|
-| Only Ollama Cloud in `/connect` | `/connect` only saves API keys | Configure `opencode.json` per Step 4, then use `/models` to select local model |
-| Can't see `Ollama (local)` in `/models` | Config file location wrong / JSON syntax error / didn't restart OpenCode | Run `opencode debug paths` to find config directory; check JSON; restart OpenCode |
-| `connection refused` | Ollama service not started | Run `ollama serve` first, then go back to OpenCode `/models` |
-| Download very slow | Network issues or slow mirror | Try again at different time; download smaller model first (3B/7B) |
-| Freezes / out of memory error | Model too large | Go down one tier (e.g., 14B → 7B/8B; 32B → 14B) |
-| Response very slow | Running on CPU / insufficient resources / first load | Close resource-heavy apps first; try smaller model; first load being slow is normal |
-| Port already in use | `ollama serve` already running | Don't start multiple times; keep one service process |
+| --- | --- | --- |
+| Only **Ollama Cloud** appears in `/connect` | `/connect` is for external integrations requiring API keys or OAuth, and Ollama Cloud is Ollama's hosted cloud service | Local Ollama does not need `/connect`; make sure `ollama serve` is running (or configure `opencode.json` per Step 4) and go straight to `/models` |
+| A newly pulled model via `ollama pull` isn't in `/models` yet | Still within the 30-second polling interval, or it's an embedding-only model without `completion` capability | Wait a moment or run `/reload`; verify the model is a chat/coding model (embedding models like `nomic-embed` are filtered out automatically) |
+| Edited `opencode.json`, but `/models` didn't update | Invalid JSON syntax, file saved in the wrong directory, or conflict between legacy `provider` and native `providers` keys | Run `opencode debug paths` to verify the config path, validate your JSON without mixing legacy and native keys, then run `/reload` |
+| `connection refused` | The Ollama service isn't running, or the configured host/port doesn't match | Start `ollama serve` and verify that `settings.baseURL` matches the actual listening address |
+| Very slow downloads | Network congestion or slow registry mirror | Retry later or start with a smaller model (3B/7B) |
+| System freezes or out-of-memory errors | Model is too large or context window is set too high | Step down a size tier (e.g., 14B → 7B/8B; 32B → 14B), or lower `models.<id>.limit.context` (see [5.20 Context Compaction](/en/5-advanced/20-compaction)) |
+| Very slow replies | Running on CPU, spilling out of VRAM via offload, or cold-loading the model for the first time | Close GPU-heavy apps, try a smaller model, and note that initial cold loads are normally slower |
+| Port already in use | Another `ollama serve` process or the Ollama desktop app is already running in the background | Don't start a duplicate instance; keep a single background service running |
 
 ::: warning Ollama Notes
-1. Before using OpenCode each time, start `ollama serve` first
-2. Local models aren't as capable as Claude, DeepSeek; may struggle with complex tasks
-3. If your computer gets hot and fans spin loudly, that's normal
+1. Ensure the Ollama service is running (either as a background service or via `ollama serve`) before calling local models
+2. Smaller local models trail flagship cloud models on complex tool calling and multi-file refactoring—switch models based on task complexity
+3. Increased heat and fan speed during local inference are completely normal
 :::
 
 ---
 
 ## Lesson Summary
 
-You learned:
+You learned how to:
 
-1. Understand the core value of local models: **Privacy protection and project confidentiality**
-2. Install and verify Ollama
-3. Choose and download suitable local models based on hardware
-4. Configure and use Ollama local models in `opencode.json` to complete first conversation
+1. Understand the core value of local models: **privacy protection and project confidentiality**
+2. Install Ollama and download a local model suited to your hardware
+3. Connect local Ollama with zero-config auto-discovery, or configure remote/custom models using **v2.5.1 native configuration keys** (`providers` / `package` / `settings`)
+4. Leverage **v2.4.1+** config-only provider recognition (direct `/models` access without `/connect`) and automatic configuration hot-reload
 
 ---
 
 ## Next Lesson Preview
 
-> You've got the local model workflow working. Next is the final lesson of Stage 1: Auto-update.
+> You've completed the local model path. Up next is the final lesson of Stage 1: auto-updates.
 
 ::: tip Quick Preview
-OpenCode auto-updates by default, usually nothing to worry about. Want to know more? → [1.5 Auto-update](./05-update)
+OpenCode updates automatically by default, so you rarely need to manage upgrades manually. Want the details? → [1.5 Auto-Update](/en/1-start/05-update) (or return to [1.4 Model Connection Overview](/en/1-start/04-connect) to compare other providers)
 :::
 
-::: tip Having Issues?
-Local model loading slow? [Join the community](/en/community) and connect with 2000+ fellow learners for real-time Q&A.
+::: tip Need Help?
+Local models loading slowly? [Join the community](/en/community) and connect with 2,000+ fellow learners for real-time Q&A.
 :::
+
+---
+
+## Appendix: Source Code References
+
+<details>
+<summary><strong>Click to expand source locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Built-in `OllamaPlugin` (default `http://127.0.0.1:11434`, `/api/tags` + `/api/show` capability and context auto-probing) | [`packages/core/src/plugin/provider/ollama.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/ollama.ts#L44-L92) | 44-92 |
+| Local provider discovery engine (30s polling, reading `providers.ollama.settings`, `config.updated` hot-reload, and `activation: "enabled"`) | [`packages/core/src/plugin/provider/local.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/local.ts#L30-L194) / [`#L230-L253`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/local.ts#L230-L253) | 30-194, 230-253 |
+| Built-in `@opencode/ai/providers/openai-compatible` driver and `activation === "enabled"` keyless availability check | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/provider.ts#L143) / [`#L498-L520`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/provider.ts#L498-L520) | 143, 498-520 |
+| `Model.Service` building the `/models` list from available provider snapshots | [`packages/core/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model.ts#L148-L150) / [`#L244-L307`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model.ts#L244-L307) | 148-150, 244-307 |
+| `ConfigProviderPlugin` merging `providers` from `opencode.json` and setting `activation = "enabled"` | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L68-L158) / [`#L195-L221`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L195-L221) | 68-158, 195-221 |
+| v2.4.1 config-only provider connected check without `/connect` (TUI `/models` and desktop app parity) | [`packages/tui/src/util/connected-provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/util/connected-provider.ts#L5-L15) / [`dialog-model.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-model.tsx#L63-L70) / [`providers.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/providers/catalog/providers.ts#L93-L100) | 5-15, 63-70, 93-100 |
+| v2.5.1 native config schema (`$schema`, `providers`, `package`, `settings`, `models`, `limit`) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L27-L36) / [`#L120`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L120) / [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L54-L126) | 27-36, 120, 54-126 |
+| Legacy v1 key (`provider` / `npm` / `options` / `modalities`) auto-migration and conflict rules | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L181-L190) / [`#L613-L641`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L613-L641) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L120-L265) / [`aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/aisdk-native.ts#L117-L138) | 181-190, 613-641, 120-265, 117-138 |
+| Config file discovery paths and `opencode debug paths` command | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/discovery.ts#L13-L186) / [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) | 13-186, 8-23 |
+
+**Key Constants & Functions**:
+- `OllamaPlugin` (ID: `opencode.provider.ollama`): default probe address `http://127.0.0.1:11434`, automatically strips trailing `/v1` or `/api`, polls every `30 seconds`
+- `hasConnectedProvider()` / `anyConnection()`: added in v2.4.1—treats any non-`opencode` config-defined provider with non-deprecated models as connected
+- `ConfigNormalize.normalize()` / `ConfigMigrateV1.migrateProvider()` / `AISDKNative.rewrite()`: automatic compatibility pipeline from v1 keys and driver names to v2.5.1 native syntax
+
+</details>

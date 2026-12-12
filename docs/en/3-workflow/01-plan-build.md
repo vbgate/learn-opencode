@@ -1,43 +1,43 @@
 ---
-title: "Plan vs Build: Permissions and Workflow | OpenCode Tutorial"
-subtitle: "Two modes, two purposes"
+title: "Plan vs Build: Planning & Execution | OpenCode Tutorial"
+subtitle: "Two modes, two distinct workflows"
 course: "OpenCode Practical Course"
 stage: "Stage 3"
 lesson: "3.1"
-duration: "10 min"
-practice: "15 min"
+duration: "10 minutes"
+practice: "15 minutes"
 level: "Beginner"
-description: "Learn how Plan Agent performs read-only analysis, Build Agent executes with write access, permission prompts work, and Tab switches modes for AI coding."
+description: "Understand OpenCode v2 Plan and Build Agents: switch via Shift+Tab or Cmd+., use ~/.opencode/plan/, configure v2 permissions, and chain /goal workflows."
 tags:
   - "Plan"
   - "Build"
-  - "Mode"
+  - "Modes"
 prerequisite:
-  - "2.1 Interface and Basic Operations"
+  - "2.1 Interface & Basic Operations"
 ---
 
 # Plan vs Build: Planning and Execution
 
-> 💡 **One-liner**: Plan Agent is read-only analysis, Build Agent is read-write execution. Press <kbd>Tab</kbd> to switch.
+> 💡 **In one sentence**: Plan Agent performs read-only analysis and discusses solutions directly in chat, while Build Agent executes with read-write access. Switch with <kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI, or <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop.
 
 ## 📝 Course Notes
 
 Key takeaways from this lesson:
 
 <img src="/images/3-workflow/plan-build-notes.mini.webp"
-     alt="Plan vs Build: Planning and Execution Notes"
+     alt="Plan vs Build: Planning and Execution Study Notes"
      data-zoom-src="/images/3-workflow/plan-build-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-- Understand the difference between Plan and Build Primary Agents
-- Know when to use Plan and when to use Build
-- Proficiently switch Agents with <kbd>Tab</kbd>
-- Let AI track complex task progress with TODO
+- Understand the roles and permission boundaries of the two built-in Primary Agents: Plan and Build
+- Master OpenCode v2 switching shortcuts: <kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI, and <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop
+- Understand Plan mode's default "chat-first discussion" behavior and the `~/.opencode/plan/` plan-file storage rule
+- Hand an approved plan smoothly to Build + `/goal` verification + concurrent background Subagents to drive complex tasks to completion
 
-<!-- 📹 Demo: Mode switching demo -->
+<!-- 📹 Demo slot: Mode switching demo -->
 <!-- TODO: Demo GIF to be recorded -->
 <!-- ![Plan vs Build Demo](/images/3-workflow/plan-build-demo.gif) -->
 
@@ -45,281 +45,282 @@ Key takeaways from this lesson:
 
 ## Your Current Challenges
 
-- AI modifies files immediately, sometimes incorrectly
-- Want AI to analyze before acting, but don't know how to control it
-- Don't know when AI should be read-only vs read-write
-- Complex tasks get stuck halfway, don't know AI's progress
+- The AI starts editing files right away, forcing rework when its approach misses the mark
+- You want the AI to analyze first before touching code, but don't know how to lock down its write access
+- Pressing `Tab` from older guides no longer switches modes, and you aren't sure what key replaced it
+- Even after agreeing on a plan for a complex task, switching to Build still leaves you nudging the AI step by step to finish and run tests
 
 ---
 
 ## When to Use This
 
-- When you need to: control whether AI modifies files
-- And you don't want: AI to change code before you've thought it through
+- When you need to: align on scope, trade-offs, and risks before letting the AI touch your codebase
+- And you don't want: the AI modifying source files before you've signed off on the plan
 
 ---
 
-## 🎒 Prerequisites
+## 🎒 Before You Start
 
-> Make sure you've completed the following:
+> Make sure you have completed the following:
 
-- [ ] Completed [2.1 Interface and Basic Operations](../2-daily/01-interface)
-- [ ] Have a project directory with code
+- [ ] Completed [2.1 Interface & Basic Operations](/en/2-daily/01-interface)
+- [ ] Have a project directory containing source code
 
 ---
 
 ## Core Concepts
 
-### What are Plan and Build
+### What Are Plan and Build?
 
-Plan and Build are two built-in **Primary Agents** in OpenCode.
+Plan and Build are OpenCode's two built-in **Primary Agents** (verified against `v2.5.1` source code).
 
-- **Primary Agent**: A main assistant you can directly converse with, switch with <kbd>Tab</kbd>
-- **Subagent**: An expert assistant invoked by Primary Agent, mentioned with `@` (see [3.2 Understanding Agents](./02-agents))
-
-OpenCode provides two Primary Agents by default:
+- **Primary Agent**: The main assistant you converse with directly. Switch in the TUI with <kbd>Shift</kbd>+<kbd>Tab</kbd> (or `/agents`), and in Desktop with <kbd>Cmd</kbd>+<kbd>.</kbd> (macOS) / <kbd>Ctrl</kbd>+<kbd>.</kbd> (Windows/Linux) (or `/agent`).
+- **Subagent**: Background specialist assistants dispatched on demand by the primary agent (such as `@explore` and `@general`); see [3.2 Understanding Agents](/en/3-workflow/02-agents).
 
 | Agent | Type | Description |
 | --- | --- | --- |
-| **Build** | Primary | Default assistant, all tools available, suitable for development work |
-| **Plan** | Primary | Restricted assistant, permission-based, suitable for analysis and planning |
+| **Build** | Primary | Default assistant with full read, write, and execution tool access—built for everyday development and implementation |
+| **Plan** | Primary | Read-only planning assistant that discusses approaches in chat first and is blocked from modifying project source code |
 
-### Permission System
+### Permission System & Default Plan Behavior
 
-Plan Agent uses a **permission isolation** mechanism to protect your code—it cannot edit source code and may edit only project-level or global plan files:
+Plan Agent protects your repository with a dual safeguard: **permission isolation + system instructions**.
 
-| Permission | Plan Agent | Build Agent |
+| Permission / Capability | Plan Agent | Build Agent |
 | --- | --- | --- |
-| `edit` (write/modify files) | **deny** (source code forbidden, plan files only) | allow |
-| `bash` (execute commands) | allow | allow |
-| `read`, `grep`, `glob`, etc. | allow | allow |
+| `edit` (covers `edit` / `write` / `patch`) | Allows only `~/.opencode/plan/*`; everything else is **`deny`** | `allow` |
+| `shell` (execute system commands) | Inherits default rules (can be refined via permission rules) | Inherits default rules |
+| `read` (files and directories), `grep`, `glob`, `webfetch`, `websearch` | `allow` (reading `.env` / `.env.*` defaults to `ask`; `.env.example` is `allow`) | Same as Plan |
+| `question` (ask clarifying questions) | `allow` | `allow` |
 
-> ⚠️ **Note**: Plan Agent can edit project-level `.opencode/plans/*.md` files and plan files in the global data directory, but it cannot edit project source code.
+::: warning ⚠️ Two Key Plan Mode Behaviors in OpenCode v2
+1. **Chat-first by default—no automatic plan files**: v2's Plan system instructions explicitly instruct the AI to discuss the design directly in chat with you; it **will not create or update a plan file unless you explicitly ask**. When you do ask it to write the plan down, it may only write inside `~/.opencode/plan/`—it cannot modify any other file, nor ask a Subagent to edit files on its behalf.
+2. **Manual switch required to exit Plan mode**: `v2.5.1` removed the legacy experimental `plan_exit` tool. If you tell the AI to "start editing code" while still in Plan mode, it will decline and remind you to switch agents manually (<kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI; <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop). Once you switch away, OpenCode automatically injects an exit instruction that lifts Plan restrictions.
+:::
 
 ### When to Use Plan
 
-- Analyze code structure without modifications
-- Let AI do planning and design
-- Code review
-- Understand unfamiliar codebases
+- Mapping out an architecture change and blast radius across multiple modules before editing
+- Exploring an unfamiliar codebase and tracing call chains
+- Running code reviews where you want a hard guarantee that the AI won't modify repository files
+- Iterating on design details in conversation before deciding whether to persist a plan document
 
 ### When to Use Build
 
-- Let AI write new features
-- Let AI fix bugs
-- Let AI refactor code
-- Let AI create/modify files
+- Requirements are clear and you're ready to build a feature or fix a bug directly
+- You've finalized the plan in Plan mode and are switching back to write code and run tests
+- Rapid prototyping and validation
 
 ### Mode Selection Quick Reference
 
-| Your Need | Recommended Mode | Reason |
+| Your Need | Recommended Mode | Why |
 | --- | --- | --- |
-| Write new feature | Build | Direct development is efficient |
-| Fix simple bug | Build | Impact scope is clear |
-| Refactor core module | Plan first, then Build | Analyze impact before acting |
-| Learn new codebase | Plan | Safe exploration, no accidental changes |
-| Unsure of change impact | Plan | Analyze first, then decide |
-| Quick prototype validation | Build | Iteration speed priority |
-| Team collaboration task | Plan first, then Build | Plan is reviewable, execution is traceable |
-| Code review | Plan | Read-only analysis, no modifications |
+| Well-scoped feature or simple bug fix | Build | Impact is clear—editing directly is fastest |
+| Refactoring a core module | Plan first, then Build | Lock down design and acceptance criteria before writing code |
+| Learning a new codebase / code review | Plan | Permission layer blocks source edits for safe exploration |
+| Complex multi-file overhaul | Plan → Build + `/goal` | Finalize the plan in Plan, then run `/goal` in Build to execute and verify end-to-end |
 
-**Simple rule**: Unsure → Use Plan first; Confirmed → Use Build directly
+**Rule of thumb**: Still figuring things out → start in Plan to hash out the design; ready to implement → switch to Build and ship.
 
 ---
 
 ## Available Tools
 <AdInArticle />
 
-Plan Agent can read and search files and run shell commands, but it cannot edit source code by default. Build Agent can use all tools:
+Plan Agent and Build Agent share the same built-in toolset; the difference is that Plan's permission rules block source-file writes:
 
 ### Read-Only Tools (Available to Both Plan and Build)
 
 | Tool | Description |
 | --- | --- |
-| `read` | Read file contents |
-| `grep` | Search file contents |
-| `glob` | Find files by pattern |
-| `list` | List directory contents |
-| `webfetch` | Fetch web content |
+| `read` | Read file contents **or list directory entries** (v2 merges the legacy `list` capability into `read`) |
+| `grep` | Search file contents by regex or literal text |
+| `glob` | Find file paths using glob patterns |
+| `webfetch` | Fetch web page content |
+| `websearch` | Search the web for information |
 
-### Write Tools (Only Build by Default)
-
-| Tool | Description |
-| --- | --- |
-| `write` | Create new files |
-| `edit` | Modify existing files |
-
-### Execution Tools (Available to Both Plan and Build)
+### Write Tools (Full Project Access in Build; Restricted to `~/.opencode/plan/*` in Plan)
 
 | Tool | Description |
 | --- | --- |
-| `bash` | Execute shell commands; individual commands remain subject to permission rules |
+| `write` | Create or overwrite a file |
+| `edit` | Apply targeted in-place replacements inside a file |
+| `patch` | Apply multi-file patches |
+
+> At the permission layer, all three tools map to the `edit` action. Attempting to modify any file outside `~/.opencode/plan/` in Plan mode is immediately blocked with `Cannot use <tool> to modify files outside the Plan directory`.
+
+### Execution & Collaboration Tools
+
+| Tool | Description |
+| --- | --- |
+| `shell` | Execute system shell commands (v2 standard tool name; legacy `bash` entries in older configs map automatically) |
+| `question` | Present structured multiple-choice prompts to clarify ambiguous requirements |
+| `subagent` | Dispatch concurrent background subagents; Plan mode instructions forbid asking subagents to modify project files |
 
 ---
 
 ## Configuration (Optional)
 
-The default configuration is sufficient for daily use. If you need to customize Agent behavior, configure in `opencode.jsonc`:
+The default configuration works well out of the box. If you want to customize the model, request parameters, or permissions for `build` or `plan` in `opencode.jsonc`, use OpenCode v2's native schema (plural top-level `agents`, ordered `permissions` rule array, and model inference parameters under `request.body`):
 
 ```jsonc title="opencode.jsonc"
 {
   "$schema": "https://opencode.ai/config.json",
-  "agent": {
+  "agents": {
     // Build Agent configuration
     "build": {
       "mode": "primary",
-      "model": "anthropic/claude-opus-4-5-thinking",
-      "temperature": 0.3,
-      "permission": {
-        "edit": "allow",
-        "bash": "allow"
-      }
+      "model": "anthropic/claude-opus-4-6",
+      "request": {
+        "body": {
+          "temperature": 0.3
+        }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" }
+      ]
     },
     // Plan Agent configuration
     "plan": {
       "mode": "primary",
-      "model": "anthropic/claude-opus-4-5-thinking",
-      "temperature": 0.1,
-      "permission": {
-        "edit": {
-          "*": "deny",                    // Deny editing all source code
-          ".opencode/plans/*.md": "allow" // Only allow editing plan files
-        },
-        "bash": "allow"
-      }
+      "model": "anthropic/claude-opus-4-6",
+      "request": {
+        "body": {
+          "temperature": 0.1
+        }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" }
+      ]
     }
   }
 }
 ```
 
-**Configuration Options**:
+**Configuration options explained**:
 
-- `model`: Model to use, format is `provider/model-id`
-- `temperature`: A finite number that controls randomness. The valid range depends on the model and Provider; for many models, lower values produce more focused output
-- `permission.edit`: File edit permission
-  - `"allow"`: Allow editing
-  - `"deny"`: Deny editing
-  - Can also specify path rules, e.g., `{ "*": "deny", ".opencode/plans/*.md": "allow" }`
-- `permission.bash`: Command execution permission (`allow`/`deny`)
+- `agents.<id>.model`: The model to use—accepts `"provider/model"` or `"provider/model#variant"` shorthand, as well as the `{ providerID, model, variant }` object syntax
+- `agents.<id>.request.body`: Parameters forwarded directly in the model request body (such as `temperature`; support depends on the specific model and provider)
+- `agents.<id>.permissions`: An ordered array of permission rules evaluated **last-match-wins**; each rule specifies `action`, `resource`, and `effect` (`"allow"` / `"deny"` / `"ask"`). Leading `~/` in path-based actions (`edit`, `read`, `external_directory`) expands automatically to your home directory
 
-> 💡 **Tip**: The configuration file supports JSONC format, you can add `//` comments.
+> 💡 **Compatibility note**: OpenCode v2 still migrates legacy v1 fields (`agent`, `permission`, `temperature`, `bash`), but new configurations should use the native v2 format above. Changes hot-reload automatically on save—no need to restart OpenCode.
 
 ---
 
 ## Follow Along
 
-### Step 1: Confirm Current Agent
+### Step 1: Confirm Your Active Agent
 
 **Why**  
-First see which Agent is currently active.
+Check which Primary Agent is currently active before sending a prompt.
 
-Look at the right side of the status bar, it will show `Plan` or `Build`.
+Look at the status indicator beneath the input box—it shows `Build` by default.
 
 ### Step 2: Switch to Plan Agent
 
 **Why**  
-Preparing for read-only analysis.
+Lock down source-file writes before doing read-only analysis and planning.
 
-Press <kbd>Tab</kbd> until the status bar shows `Plan`.
+- **TUI Terminal**: Press <kbd>Shift</kbd>+<kbd>Tab</kbd> until `Plan` appears below the input box (or run `/agents` to pick from the list).
+- **Desktop App**: Press <kbd>Cmd</kbd>+<kbd>.</kbd> (macOS) or <kbd>Ctrl</kbd>+<kbd>.</kbd> (Windows/Linux), or run `/agent` (see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app)).
 
-### Step 3: Analyze Code with Plan Agent
-
-**Why**  
-Experience read-only analysis, AI won't modify any files.
-
-Enter:
-
-```
-@src/main.ts Analyze this file's structure, list all functions and their purposes
-```
-
-**You should see**: AI uses the `read` tool to read the file and analyze structure. Since Plan Agent is prohibited from editing source code, AI won't directly modify files.
-
-### Step 4: Switch to Build Agent
+### Step 3: Analyze Code and Discuss the Plan with Plan Agent
 
 **Why**  
-Preparing to let AI modify code.
+Experience read-only analysis and collaborative planning without risking edits to your repository.
 
-Press <kbd>Tab</kbd>, status bar shows `Build`.
+Type:
 
-### Step 5: Refactor Code with Build Agent
+```
+@src/main.ts Analyze this file's structure, list every function and its responsibility, and propose a plan to add JSDoc comments and extract duplicated logic
+```
+
+**You should see**: The AI inspects the file using read-only tools like `read` and `grep`, then presents its plan directly in chat for your feedback—it will **not** automatically create files or edit source code.
+
+If you want the finalized plan saved as a standalone Markdown document, follow up with:
+
+```
+The plan looks good—please save it to a plan file
+```
+
+Plan Agent will then write the plan to a file under `~/.opencode/plan/`.
+
+### Step 4: Switch Back to Build Agent
 
 **Why**  
-Experience read-write mode, AI will actually modify files.
+Once the plan is finalized, switch back to execution mode so the AI can edit code.
 
-Enter:
+- **TUI Terminal**: Press <kbd>Shift</kbd>+<kbd>Tab</kbd> again to switch back to `Build`.
+- **Desktop App**: Press <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> to return to `Build`.
+
+### Step 5: Implement Changes with Build Agent
+
+**Why**  
+Put read-write mode to work and let the AI implement the plan you just approved.
+
+Type:
 
 ```
-Add detailed JSDoc comments to @src/main.ts
+Implement the approved plan above, then run type-checking and tests once the edits are complete
 ```
 
-**You should see**: AI uses the `edit` tool to modify the file and add comments. You can review the changes and decide whether to accept.
+**You should see**: The AI uses `edit` / `write` to update the code and runs validation commands with `shell`. You can type `/diff` anytime to review every change.
 
 ### Step 6: Undo Changes (Optional)
 
 **Why**  
-If not satisfied, you can undo.
+If you aren't happy with the outcome, roll back the session and file patches in one step.
 
 ```
 /undo
 ```
 
-`/undo` returns to the previous user message and rolls back file patches associated with everything after that message. If you undo too far, use `/redo` to restore both the session and its files. File restoration depends on snapshots: `snapshot: false` disables file undo/redo, but it does not disable undo/redo for session messages.
+`/undo` reverts the current session to the previous user message and uses snapshots to restore any files modified after that point. If you undo too far, run `/redo` to restore them. File rollback relies on snapshots: setting `"snapshots": false` in `opencode.jsonc` disables file snapshots and file rollback, without disabling undo/redo for session messages themselves.
 
 ---
 
-## Tip: Let AI Track Task Progress
+## Going Further: Drive Approved Plans to Completion with `/goal` and Background Subagents
 
-For complex tasks, explicitly tell AI to track progress with TODO:
+For small tasks touching 1–2 files, switching back to Build and finishing in a single turn is plenty. For **long-running workflows**—like refactoring across 10 files, writing a full unit test suite, or hunting down tangled build failures—Build pairs naturally with two OpenCode v2 power tools:
 
-| What You Say | What AI Does |
-| --- | --- |
-| "Track progress with TODO" | Creates task list, updates status step by step |
-| "Complete in steps" | Automatically breaks down tasks, updates while working |
-| "How's the current progress?" | Reports completed/in-progress/pending |
+### 1. Define Boundaries in Plan → Run `/goal` in Build to Execute and Verify Automatically
 
-**Example Conversation**:
+While in Plan mode, agree on both the implementation checklist and what "done" means (for example, `pnpm typecheck && pnpm test` passing cleanly). Once you switch back to Build, hand the objective directly to `/goal`:
 
-```
-You: Help me refactor the user authentication module, track progress with TODO
-
-AI: Sure, I'll create a task list first:
-    ✅ 1. Analyze existing code structure
-    🔄 2. Design new authentication flow
-    ⏳ 3. Rewrite authentication logic
-    ⏳ 4. Update test cases
-    ⏳ 5. Verify functionality
-
-    Starting the first item...
-
-You: Current progress?
-
-AI: Let me check...
-    ✅ 1. Analyze existing code structure (completed)
-    ✅ 2. Design new authentication flow (completed)
-    🔄 3. Rewrite authentication logic (in progress, ~5 min remaining)
-    ⏳ 4. Update test cases
-    ⏳ 5. Verify functionality
+```text
+/goal Refactor the user authentication module according to the approved plan, add unit tests for error paths, and ensure pnpm typecheck && pnpm test pass completely
 ```
 
-**When to Use This Tip**:
+- `/goal` keeps driving work forward in the current session, with an independent Reviewer evaluating real terminal output after each round—continuing to fix issues automatically until every check passes.
+- You can take back control anytime with `/goal pause`, `/goal resume`, or `/goal clear`.
 
-- Task requires more than 3 steps
-- You might leave midway and want to know progress when returning
-- You want AI to execute methodically without missing steps
+For the full walkthrough—including the five Reviewer verdicts and spend-control guardrails—continue with [3.4 Goal-Driven Execution & Background Concurrency: `/goal` and Background Subagents](/en/3-workflow/04-goal-mode).
 
-> 💡 **How it works**: AI uses the `todowrite` tool to maintain and read the current todo list. You do not need to manage the tool directly—just say "track with TODO" in your prompt.
+### 2. Parallelize Work with Concurrent Background Subagents
+
+In OpenCode v2, the `subagent` tool **always runs concurrently in the background by default**. When executing a large plan in Build mode, your primary session can dispatch multiple non-overlapping subagents simultaneously (for instance, `@explore` tracing all call sites across the repo while `@general` writes unit tests for an isolated module). Your main session never blocks waiting—each subagent reports back automatically via `<background-result kind="subagent">`.
+
+### 3. Hand Off Recurring Post-Release Checks to `/automation`
+
+If you also want daily scheduled checks on build health or error logs—or automatic investigations triggered by MCP events—set up persistent timed or event-driven tasks with `/automation`. See [3.5 Automations: Scheduled & Event-Driven Workflows with `/automation`](/en/3-workflow/05-automations).
+
+::: details What Happened to the Legacy TODO List (`todowrite`)?
+In OpenCode `v2.5.1`, `todowrite` is classified as an `optInOnly` experimental feature and is **disabled by default across all builds** (it is only registered if you set `OPENCODE_FLAGS=todo` or enable `experimental.todo: true` in config). For tracking complex tasks day-to-day, prefer **Plan files + `/goal` verification**, which verifies that each step actually passes rather than just ticking checkboxes.
+:::
 
 ---
 
 ## Checklist ✅
 
-> All must pass to continue
+> Complete every item before continuing
 
-- [ ] <kbd>Tab</kbd> can switch between Plan Agent and Build Agent
-- [ ] Plan Agent is prohibited from editing source code and can edit only project-level or global plan files
-- [ ] Build Agent can freely modify files and execute commands
-- [ ] Know how to let AI track task progress with TODO
+- [ ] Can switch between Plan and Build using <kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI (or <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop)
+- [ ] Understand that Plan discusses solutions in chat by default and only saves a plan file to `~/.opencode/plan/` when explicitly asked
+- [ ] Confirmed Plan cannot modify project source files, while Build can execute code edits
+- [ ] Know how to chain Plan → Build with `/goal` and concurrent background Subagents for complex, multi-step tasks
 
 ---
 
@@ -327,109 +328,55 @@ AI: Let me check...
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| Want AI to modify files but it doesn't | Might be in Plan Agent, which is prohibited from editing source code | Press Tab to switch to Build |
-| AI modified files it shouldn't | In Build Agent, permission is `allow` | Use `/undo` to revert, use Plan to analyze first next time |
-| Plan Agent can't edit source code | This is by design; by default, Plan can edit only project-level or global plan files | Switch to Build to make modifications |
+| Pressing `Tab` doesn't toggle Plan and Build | v2 changed the default TUI `agent.cycle` keybind to `Shift+Tab` | Press <kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI, or <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop |
+| Asked the AI to edit files, and it says you must switch agents first | You're still in Plan mode, and v2 does not auto-exit Plan | Manually switch back to Build, then ask it to implement |
+| Finished planning in Plan mode, but no `.md` plan file was created | v2 Plan defaults to in-chat discussion without writing files automatically | Explicitly say "Please save the plan to a plan file"—it will be written to `~/.opencode/plan/` |
+| Editing project source code in Plan mode fails with a permission error | Plan's `edit` permission only allows `~/.opencode/plan/*` | This is intentional safety isolation—switch back to Build to edit source files |
+| AI edited the wrong files in Build mode | Build allows writing project files by default | Run `/undo` to roll back via snapshots, and start complex changes in Plan next time |
 
 ---
 
-## Advanced Features (Just Be Aware)
+## Advanced Features (Good to Know)
 
-### temperature: Control Randomness
+### `steps`: Limit Automatic Iterations
 
-Plan Agent typically uses lower `temperature` (e.g., 0.1) for more focused and deterministic output; Build Agent uses medium values (e.g., 0.3) to balance focus and creativity.
+Set `steps` to a positive integer to cap how many automatic iterations an Agent can take in a single turn. Once the limit is reached, OpenCode disables tools and prompts the AI to produce a plain-text summary (covering what's done, what remains, and suggested next steps). Because a single iteration can include multiple tool calls, `steps` caps model reasoning steps rather than total tool invocations.
 
-### steps: Limit Automatic Iterations
-
-Set `steps` to a positive integer to limit an Agent's automatic iterations. Once it reaches the limit, the Agent produces a final plain-text response. A single iteration can contain multiple tool calls, so this is not a hard limit on the number of tool calls.
-
-```jsonc
+```jsonc title="opencode.jsonc"
 {
-  "agent": {
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
     "plan": {
-      "steps": 5  // Maximum 5 automatic iterations
+      "steps": 5 // Maximum of 5 automatic iterations
     }
   }
 }
 ```
 
-### Custom Keybinds
+### Customize TUI Agent-Switching Shortcuts
 
-By default, <kbd>Tab</kbd> switches Agents, but you can change the `agent_cycle` keybinding in a separate `tui.jsonc` file:
+In OpenCode v2, TUI client settings live in the global **`~/.config/opencode/cli.json`** (or `$XDG_CONFIG_HOME/opencode/cli.json`; project-level TUI configs are no longer used. If you still have a legacy `tui.json` with snake_case keys like `agent_cycle`, OpenCode automatically migrates it into `cli.json` and converts keys to dot notation on startup after upgrading).
 
-```jsonc title="tui.jsonc"
+If you prefer different keys for switching agents, override `agent.cycle` and `agent.cycle.reverse` in `cli.json`:
+
+```jsonc title="~/.config/opencode/cli.json"
 {
-  "$schema": "https://opencode.ai/tui.json",
+  "$schema": "https://opencode.ai/v2/cli.json",
   "keybinds": {
-    "agent_cycle": "tab",           // Switch to next Agent (default)
-    "agent_cycle_reverse": "shift+tab"  // Switch to previous Agent (default)
+    "agent.cycle": "shift+tab",      // Switch to next Primary Agent (v2 default)
+    "agent.cycle.reverse": "none"    // Switch to previous Primary Agent (unbound by default)
   }
 }
 ```
 
-Since v1.17.0, `theme`, `keybinds`, and the legacy `tui` field no longer belong in the main `opencode.json`/`opencode.jsonc`. When the TUI starts, it migrates these legacy fields by configuration directory: if the destination `tui.json` already exists, that directory is skipped; after a successful write, it backs up the original main configuration and removes the legacy fields from it. The separate TUI configuration continues to load at the global, custom, project, and `.opencode` levels, and you can also use `tui.jsonc` directly.
-
-### plan_exit: Let the Plan Agent Request Execution
-
-::: warning ⚠️ Experimental Feature
-`plan_exit` is currently an **experimental feature** and requires all of the following conditions:
-
-1. Enable experimental mode: Set `OPENCODE_EXPERIMENTAL=true` or `OPENCODE_EXPERIMENTAL_PLAN_MODE=true`
-2. Use CLI client: Run OpenCode in terminal (not Web/IDE integration)
-
-Future versions may officially release this feature, and this tutorial will be updated accordingly.
-:::
-
-Enter the Plan Agent manually with <kbd>Tab</kbd> (or your configured Agent-switching key). The target version does not implement a `plan_enter` tool. After planning, the Plan Agent can call `plan_exit` to request a return to Build:
-
-| Tool | Purpose | Available To |
-| --- | --- | --- |
-| `plan_exit` | Exit Plan mode, return to Build | Plan Agent |
-
-**Workflow**:
-
-```
-You: [Press Tab to switch to the Plan Agent]
-    → AI analyzes code in Plan mode
-    → Generates plan file .opencode/plans/xxx.md
-
-You: The plan looks good, start implementing
-
-AI: [Calls plan_exit tool]
-    → Confirmation popup: Switch to Build mode?
-    → You choose Yes
-    → AI executes modifications in Build mode
-```
-
-**In Plan mode, AI can edit only project-level or global plan files by default**, not source code. This ensures safe separation between "planning" and "execution."
-
 ### Plan File Storage Location
 
-In Plan mode, AI-generated plan files are saved to:
-
-| Level | Path | Description |
-| --- | --- | --- |
-| Project-level | `.opencode/plans/<created>-<slug>.md` | Saved in project directory, follows project |
-| Global-level | `<Global.Path.data>/plans/<created>-<slug>.md` | Saved in OpenCode's global data directory and shared across projects |
-
-> `created` is a 13-digit millisecond timestamp, and `slug` is a URL-friendly version of the plan title. Example: `1736854321000-refactor-auth.md`. A common Linux default for the data directory is `~/.local/share/opencode`, but the actual path depends on the platform and XDG environment variables. Run `opencode debug paths` and check `data` to find it.
-
-::: tip Storage Location Rules
-- **Project has Git (or other VCS)** → Saved to project-level `.opencode/plans/`
-- **Project has no VCS** → Saved to `<Global.Path.data>/plans/`
-:::
-
-View plan files:
+Whenever you explicitly ask Plan Agent to save a plan file, it is stored under **`~/.opencode/plan/`** in your home directory (computed via `path.join(global.home, ".opencode", "plan")`, replacing the older split between project-level `.opencode/plans/` and the global data directory).
 
 ```bash
-# View project-level plans
-cat .opencode/plans/*.md
-
-# View the global data directory, then append plans/ to the reported data path
-opencode debug paths
+# View saved plan files
+ls -la ~/.opencode/plan/
 ```
-
-> 💡 These features can be explored in depth later, understanding them at this stage is sufficient.
 
 ---
 
@@ -437,13 +384,10 @@ opencode debug paths
 
 You learned:
 
-1. Plan and Build are two Primary Agents
-2. Switch between Agents with <kbd>Tab</kbd> (or configured `agent_cycle`)
-3. Plan is for analysis and planning (prohibited from editing source code), Build is for development and execution (all tools available)
-4. By default, Plan Agent can edit only project-level or global plan files, not source code
-5. For complex tasks, tell AI to "track progress with TODO" for methodical execution
-
----
+1. Plan and Build are OpenCode's two built-in Primary Agents—handling read-only planning and read-write execution respectively
+2. v2 switching shortcuts: <kbd>Shift</kbd>+<kbd>Tab</kbd> in the TUI, and <kbd>Cmd</kbd>+<kbd>.</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> in Desktop
+3. Plan discusses approaches in chat by default, only writes plan files to `~/.opencode/plan/` on explicit request, and requires a manual switch to return to Build
+4. For complex, multi-step tasks, finalizing a design in Plan and switching to Build with `/goal`, concurrent background Subagents, and `/automation` lets OpenCode execute and verify end-to-end
 
 ---
 
@@ -452,43 +396,30 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Last updated: 2026-02-14
+> Baseline version: OpenCode `v2.5.1`
 
 | Feature | File Path | Line Numbers |
 | --- | --- | --- |
-| Build Agent definition | [`packages/opencode/src/agent/agent.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/agent.ts#L77-L91) | 77-91 |
-| Plan Agent definition | [`packages/opencode/src/agent/agent.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/agent.ts#L92-L114) | 92-114 |
-| Default permission rules | [`packages/opencode/src/agent/agent.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/agent.ts#L55-L73) | 55-73 |
-| plan_exit tool | [`packages/opencode/src/tool/plan.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/tool/plan.ts#L13-L79) | 13-79 |
-| Plan mode prompt | [`packages/opencode/src/session/prompt.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/prompt.ts#L1451-L1455) | 1451-1455 |
-| undo/revert and file-patch rollback | [`packages/opencode/src/session/revert.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L38-L88) | 38-88 |
-| redo/unrevert and file restoration | [`packages/opencode/src/session/revert.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L91-L98) | 91-98 |
-| Scope of `snapshot: false` | [`packages/core/src/v1/config/config.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L52-L55) | 52-55 |
-| Automatic TUI configuration migration | [`packages/opencode/src/config/tui-migrate.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/config/tui-migrate.ts#L24-L67) | 24-67 |
-| TUI configuration loading hierarchy | [`packages/opencode/src/config/tui.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/config/tui.ts#L171-L209) | 171-209 |
+| Agent service & default `build` selection logic | [`packages/core/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/agent.ts#L13-L110) | 13-110 |
+| Built-in Build / Explore / General agent registration | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/agent.ts#L52-L95) | 52-95 |
+| Plan Agent definition, chat-discussion instructions & `~/.opencode/plan` permissions | [`packages/core/src/plugin/plan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/plan.ts#L11-L50) | 11-50 |
+| Default base agent permissions (`*` and `.env` rules) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L48-L62) | 48-62 |
+| v2 `agents` & `snapshots` config schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L63-L75) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L11-L26) | 63-75, 11-26 |
+| v2 permission rule array schema (`Permission.Ruleset`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/permission.ts#L56-L67) | 56-67 |
+| Agent config loading, `~/` path expansion & v1 migration | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L63-L132) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L29-L63) | 63-132, 29-63 |
+| TUI default `agent.cycle` keybind (`shift+tab`) | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L177-L179) | 177-179 |
+| Desktop default `agent.cycle` keybind (`mod+.`) | [`packages/app/src/composer/commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/composer/commands.tsx#L226-L242) | 226-242 |
+| `cli.json` path, schema & legacy `tui.json` migration | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L31-L34) / [`schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L62-L116) | 31-34, 4-10, 62-116 |
+| `steps` max-iteration check & plain-text wrap-up prompt | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L307) / [`max-steps.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/max-steps.ts#L1-L16) | 307, 1-16 |
+| `/undo` & `/redo` snapshot rollback implementation | [`packages/core/src/session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts#L22-L84) / [`session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L1310-L1354) | 22-84, 1310-1354 |
+| Concurrent background `subagent` tool & default-off `todowrite` flag | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/subagent.ts#L17-L57) / [`flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L11-L56) | 17-57, 11-56 |
 
-**Key Constants**:
-- `plan_exit`: Tool to switch from Plan to Build
-
-**Permission Actions**:
-- `allow`: Allow execution
-- `deny`: Deny execution
-- `ask`: Ask user for confirmation
-
-**Plan Agent Permission Configuration** (source code definition):
+**Plan Agent Permission Rules** (defined in `packages/core/src/plugin/plan.ts`):
 ```typescript
-{
-  question: "allow",                        // Can ask you questions
-  plan_exit: "allow",                       // Can exit Plan mode
-  external_directory: {
-    [Global.Path.data + "/plans/*"]: "allow",  // Allow access to global plans directory
-  },
-  edit: {
-    "*": "deny",                           // Deny editing all files
-    ".opencode/plans/*.md": "allow",       // Allow editing project plan files
-    [Global.Path.data + "/plans/*.md"]: "allow", // Allow editing global plan files
-  },
-}
+item.permissions.push({ action: "question", resource: "*", effect: "allow" })
+item.permissions.push({ action: "edit", resource: "*", effect: "deny" })
+item.permissions.push({ action: "edit", resource: path.join(directory, "*"), effect: "allow" })
+// directory = path.join(global.home, ".opencode", "plan")
 ```
 
 </details>
@@ -497,4 +428,4 @@ You learned:
 
 ## Next Lesson Preview
 
-> In the next lesson, we'll explore the Agent system and learn how to invoke different experts to complete tasks.
+> In the next lesson, we'll learn **[3.2 Understanding Agents](/en/3-workflow/02-agents)** and see how to team up with different specialist assistants to tackle complex work.

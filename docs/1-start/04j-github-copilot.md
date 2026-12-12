@@ -1,74 +1,77 @@
 ---
-title: 连接 GitHub Copilot
+title: "连接 GitHub Copilot：Auto 分级路由与 Token 接入指南 | OpenCode 教程"
 subtitle: 复用已有订阅
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.4j"
-duration: 10 分钟
+duration: 15 分钟
 practice: 5 分钟
 level: 新手
-description: 如果你已有 GitHub Copilot 订阅，可以在 OpenCode 中复用，无需额外购买 API。
+description: 学习在 OpenCode v2.5.1 中连接 GitHub Copilot：支持 OAuth 设备码与 COPILOT_GITHUB_TOKEN 免交互连接，详解 Copilot Auto 智能选模与三大分级变体，以及 GPT-6.2 缓存与超长请求自动恢复机制。
 tags:
   - 模型
   - GitHub
   - Copilot
   - OAuth
+  - Auto
 prerequisite:
   - 1.2 安装
 ---
 
 # 连接 GitHub Copilot
 
-> 预计时间：5-10 分钟
+> 预计时间：10-15 分钟
 
-如果你**已经订阅了 GitHub Copilot**（个人版 $10/月或企业版），可以在 OpenCode 中复用这个订阅来调用 GPT-4o、Claude 等模型，无需额外购买 API。
+如果你**已有 GitHub Copilot 资格**（包括 Copilot Free、个人 Pro / Pro+、Business 或 GitHub Enterprise 席位），可以直接在 OpenCode 中复用它来调用 Claude、GPT、Gemini、Grok 等模型，无需单独购买各家 API。
 
-::: tip 适合谁？
-- 已有 GitHub Copilot 订阅的用户
-- 不想单独购买 OpenAI/Anthropic API 的用户
-- 想在终端里复用 Copilot 模型的用户
-:::
+在 OpenCode v2.5.1 中，连接 GitHub Copilot 有两条路径：
 
-如果你没有 Copilot 订阅，建议跳过这篇，去看其他连接教程。
+| 接入方式 | 适用场景 | 是否需要浏览器 | 说明 |
+|---------|---------|---------------|------|
+| **方式 1：`/connect` OAuth 设备码登录（推荐）** | 个人电脑日常开发、多账号切换、GitHub Enterprise | ✅ 需要 | 通过设备码授权，凭证保存在本地 SQLite 凭证库 |
+| **方式 2：`COPILOT_GITHUB_TOKEN` 环境变量（v2.5.0+）** | CI/CD、远程容器、无头服务器或脚本自动化 | ❌ 不需要 | 导出环境变量后自动识别并加载完整 Copilot 模型列表 |
+
+如果你还没有开通 Copilot（哪怕是免费的 Copilot Free 也可先去 GitHub 开通），建议先开通或参考 [1.4 总览](./04-connect) 选择其他模型路线。
 
 ---
 
 ## 学完你能做什么
 
-- 在 OpenCode 中连接 GitHub Copilot
-- 使用 Copilot 提供的模型（GPT-4o、Claude 等）
-- 发送第一句话并收到回复
+- 通过 `/connect`（OAuth 设备码）或 `COPILOT_GITHUB_TOKEN` 环境变量连接 GitHub Copilot
+- 使用 **Copilot Auto** 智能路由模型，按需切换 `efficiency`、`balance`、`intelligence` 三大分级变体并享受 Auto 折扣
+- 了解 OpenCode v2.5.1 针对 Copilot 的多协议分流、GPT-6.2 Prompt Caching 与 HTTP 408 超长请求自动恢复机制
+- 完成连接验证并管理多个 Copilot 账号
 
 ---
 
 ## 🎒 开始前的准备
 
+::: warning 前置条件
 - [ ] 完成了 [1.2 安装](./02-install)，能运行 `opencode`
-- [ ] **已有 GitHub Copilot 订阅**（个人版或企业版）
-- [ ] 能访问 `github.com`
+- [ ] 拥有已开通 Copilot 的 GitHub 账号（Copilot Free / Pro / Pro+ / Business / Enterprise 均可）
+- [ ] 终端能正常访问 `github.com` 及 Copilot API 端点（国内网络受限时先看 [1.3 网络配置](./03-network)）
+:::
 
 ---
 
-## 跟我做
+## 方式 1：通过 `/connect` 完成 OAuth 设备码登录（推荐）
 
-### 第 1 步：确认你的 Copilot 订阅
+OpenCode 对 GitHub Copilot 移除了通用的手动 API Key 表单，交互式登录统一采用官方 OAuth 设备码（Device Flow）方式，同时支持公有云 `GitHub.com` 和企业版 `GitHub Enterprise`（数据驻留或自托管）。
 
-访问 GitHub 设置页面确认：
+### 第 1 步：确认你的 Copilot 状态
+
+访问 GitHub Copilot 设置页面确认账号已开通：
 
 https://github.com/settings/copilot
 
-你应该能看到类似这样的状态：
+在 OpenCode v2.5.1 中，授权完成后会自动请求 `/copilot_internal/user` 检查账号的 `chat_enabled` 状态和专属 API 端点：
 
-```
-GitHub Copilot
-Status: Active
-```
-
-如果显示未订阅，需要先订阅 GitHub Copilot 才能继续。
+- 如果账号尚未开通 Copilot，OpenCode 会直接拦截登录并提示前往 `https://github.com/features/copilot/plans` 开通 Copilot Free，或联系组织管理员分配席位。
+- 如果你从个人版升级为商业版/企业版，OpenCode 每次刷新都会重读账号最新的 API 端点，无需手动改地址。
 
 ---
 
-### 第 2 步：在 OpenCode 中启动连接
+### 第 2 步：启动连接并选择部署类型
 
 启动 OpenCode：
 
@@ -76,87 +79,164 @@ Status: Active
 opencode
 ```
 
-在输入框输入：
+在输入框中输入：
 
-```
+```text
 /connect
 ```
 
-在提供商列表中搜索 `GitHub Copilot`，选择它。
+在 Popular 列表中找到并选择 **GitHub Copilot**（也可以直接在终端运行 `opencode auth login github-copilot`）。
+
+接下来 OpenCode 会让你选择 GitHub 部署类型（`Select GitHub deployment type`）：
+
+- **GitHub.com**（Public）：绝大多数个人与组织用户选这一项
+- **GitHub Enterprise**（Data residency or self-hosted）：企业独立域名或自托管实例选这一项，随后按提示输入企业域名或完整 URL（例如 `company.ghe.com` 或 `https://company.ghe.com`）
 
 ---
 
-### 第 3 步：完成 OAuth 授权
+### 第 3 步：完成浏览器设备码授权
 
-选择 GitHub Copilot 后，OpenCode 会显示一个授权链接：
+选好部署类型后，OpenCode 会向 GitHub 请求设备码并在界面上显示授权链接和验证码：
 
-```
-Please visit: https://github.com/login/device
-And enter code: XXXX-XXXX
+```text
+https://github.com/login/device
+Enter code: XXXX-XXXX
+Waiting for authorization…
 ```
 
 **操作步骤**：
 
-1. 打开浏览器，访问 `https://github.com/login/device`
-2. 输入屏幕上显示的设备码（如 `XXXX-XXXX`）
-3. 点击「Authorize」授权 OpenCode
+1. 按 `c` 键一键复制设备码（OpenCode 会自动提取类似 `XXXX-XXXX` 的验证码到剪贴板）
+2. 按 `Enter` 键（旧界面布局为 `o` 键）在默认浏览器中打开授权页面；如果终端无法拉起浏览器，手动复制链接打开即可
+3. 在浏览器中粘贴设备码，点击「Authorize」完成授权
 
-::: info 自动打开浏览器
-如果你的终端支持，OpenCode 会自动打开浏览器。如果没有自动打开，手动复制链接即可。
+::: info 凭证存在哪里？
+OpenCode v2 将 OAuth 凭证持久化保存在本地 SQLite 数据库（默认位于数据目录的 `opencode.db`，运行 `opencode debug paths` 可查看 `db` 路径），不再使用旧版 v1 的 `~/.local/share/opencode/auth.json`。你可以放心在 `/connect` 中管理多个 Copilot 账号并随时切换。
 :::
 
-授权成功后，OpenCode 会显示：
-
-```
-✓ Provider added successfully!
-```
+**你应该看到**：浏览器点击确认后几秒内，OpenCode 弹出 `Connected GitHub Copilot` 成功提示，并自动拉取你账号下的实时模型列表。
 
 ---
 
-### 第 4 步：选择模型
+## 方式 2：使用 `COPILOT_GITHUB_TOKEN` 环境变量连接（v2.5.0+）
 
-连接成功后，输入：
+如果你在 CI/CD 流水线、Docker 容器或远程服务器上运行 OpenCode，不方便走浏览器 OAuth 流程，可以直接通过环境变量接入。
 
+::: info 🤔 为什么是 `COPILOT_GITHUB_TOKEN` 而不是 `GITHUB_TOKEN`？
+很多开发环境和 GitHub Actions 都会默认注入 `GITHUB_TOKEN`，但那个 Token 通常只用于 Git 读写或 API 调用，并不具备 Copilot 访问权限。因此 OpenCode v2.5.1 刻意不读取通用的 `GITHUB_TOKEN`，而是与 GitHub Copilot CLI 保持一致，只认专属环境变量 `COPILOT_GITHUB_TOKEN`。
+:::
+
+在终端中导出环境变量（或写入 `~/.zshrc` / `~/.bashrc`）：
+
+```bash
+export COPILOT_GITHUB_TOKEN="你的 Copilot Token"
 ```
+
+从 **OpenCode v2.5.0** 开始，使用 `COPILOT_GITHUB_TOKEN` 连接时，OpenCode 会像 OAuth 登录一样完整执行账号发现流程：
+
+1. 自动携带该 Token 查询 `/copilot_internal/user`，解析你当前套餐对应的 API 端点
+2. 自动拉取账号实时可用的完整 `/models` 模型列表（而不再只停留在静态快照）
+3. 自动同步 `/meta` 里的 Copilot Auto 分级变体配置
+
+你可以用下面命令验证环境变量是否已被识别：
+
+```bash
+opencode auth list
+```
+
+**你应该看到**：输出列表中包含 `GitHub Copilot`，来源列显示 `COPILOT_GITHUB_TOKEN`，类型为 `environment`。
+
+---
+
+## 选择模型与 Copilot Auto 三大分级变体（v2.2.7 / v2.5.0）
+
+连接成功后，在 OpenCode 中输入：
+
+```text
 /models
 ```
 
-你会看到 GitHub Copilot 提供的模型：
+OpenCode 会结合你账号实时返回的 `/models` 接口动态生成模型列表（不同订阅等级、组织策略与地区可见的模型不同）。当前 v2.5.1 内置目录覆盖了主流多厂商模型家族，例如：
 
-| 模型 | 说明 |
-|------|------|
-| `gpt-4o` | 推荐，旗舰多模态模型 |
-| `gpt-4o-mini` | 快速，低成本 |
-| `claude-sonnet-4-5` | Claude 最新平衡版 |
-| `claude-3-5-haiku` | Claude 快速版 |
-| `o1` | 推理增强模型 |
-| `o1-mini` | 快速推理 |
+| 模型家族 | 常见示例（以你账号 `/models` 实时返回为准） | 底层自动路由协议 |
+|---------|------------------------------------------|----------------|
+| **Copilot Auto** | `Auto`（模型 ID：`github-copilot/auto`） | 由 `/auto` 路由器动态分派 |
+| **Claude 系列** | `claude-sonnet-5.5`、`claude-opus-5.5`、`claude-sonnet-4.6`、`claude-haiku-4.5` | `/v1/messages`（Anthropic 协议） |
+| **GPT 系列** | `gpt-6.2-sol`、`gpt-6.2-astra`、`gpt-6-luna`、`gpt-5.3-codex` | `/responses`（OpenAI Responses 协议） |
+| **Gemini / 其他** | `gemini-4-hydrogen`、`gemini-3.8-flash`、`grok-4.7`、`kimi-k3`、`mai-code-2` | `/chat/completions` 或 `/responses` |
 
-选择一个模型即可开始对话。
-
-::: warning 部分模型需要 Pro+ 订阅
-像 `o1`、`claude-sonnet-4-5` 等高级模型可能需要 GitHub Copilot Pro+ 订阅。如果你用的是普通订阅，可能只能用部分模型。
+::: tip 两个省心的默认优化
+1. **自动隐藏冲突别名**：`gpt-5-chat-latest` 仅限 Chat 接口，会与 Copilot 的 GPT-5 Responses 路由冲突，OpenCode v2.5.1 会自动在 Copilot 目录下将其隐藏。
+2. **会话标题免费生成**：当你未单独给 `title` Agent 指定模型时，OpenCode 会自动调用 Copilot 免费的 `gpt-4o-mini` 工具路径生成会话标题，不消耗高级模型配额。
 :::
+
+### 使用 Copilot Auto 与三大分级变体
+
+::: info 🤔 什么是 Copilot Auto？
+**Auto**（`github-copilot/auto`）是 OpenCode v2.2.7 引入、v2.5.0 增强的虚拟路由模型。只要你账号的 `/models` 列表中存在支持 Auto 池的模型（标记了 `auto: true` 或 `billing.auto_discount`），模型选择器里就会自动出现 **Auto**。
+
+选中 **Auto** 后，OpenCode 会把当前对话消息（以及是否包含图片）提交给 Copilot 路由接口 `POST <baseURL>/auto`，由服务端为本会话挑选底层模型并返回专属的 `Copilot-Session-Token` 请求头，让你直接享受 **Copilot Auto 折扣**。对部分 **Copilot Free** 账号来说，单个模型可能不会出现在选择器里，`Auto` 就是开箱可用的首选入口。
+:::
+
+从 **OpenCode v2.5.0** 起，选中 `Auto` 后会进一步弹出变体选择器（`Select variant`），你可以按任务难度在默认模式和**三大分级变体**之间切换：
+
+| 变体 ID（源码精确名） | 说明 | 适用场景 | CLI / 配置写法 |
+|---------------------|------|---------|---------------|
+| `Default`（不传 `tier`） | 交给 Copilot 路由器默认自动选模 | 日常混合问答与开发 | `github-copilot/auto` |
+| `efficiency` | 效率优先档位 | 简单问答、快速改小段代码、节省额度 | `github-copilot/auto#efficiency` |
+| `balance` | 均衡档位 | 日常功能开发、代码审查、性价比均衡 | `github-copilot/auto#balance` |
+| `intelligence` | 智能优先档位 | 复杂架构设计、疑难 Bug 排查、长链路推理 | `github-copilot/auto#intelligence` |
+
+#### Auto 的路由粘性与精确回退逻辑
+
+了解以下机制，可以避免你在切换档位或遇到服务波动时产生困惑：
+
+1. **会话内固定模型，4 种情况才会重新路由**：
+   路由器选定底层模型后，本会话会复用同一模型与 `Copilot-Session-Token`（直到 Token 过期前 5 分钟）。只有出现以下 4 种情况之一才会重新请求 `/auto`：
+   - 会话 Token 临近过期（提前 5 分钟刷新）
+   - 会话执行了上下文压缩（压缩请求本身继续用旧 Token，压缩完成后下一条消息重新路由）
+   - 你主动切换了 Auto 分级变体（例如从 `efficiency` 切到 `intelligence`）
+   - 你切换了当前激活的 GitHub Copilot 登录账号
+2. **档位列表发现与旧部署兼容**：
+   OpenCode 会请求 `GET <baseURL>/meta` 读取你账号实际启用的 `auto.tiers`。如果服务端部署较旧、`/meta` 返回 `404` / `405`，或 `/meta` 尚未加载完成，OpenCode 会回退展示标准三档 `["efficiency", "balance", "intelligence"]`。如果 `/meta` 明确显示某个档位在当前账号未启用，强行指定会直接提示 `Copilot Auto tier '<tier>' is not enabled for this account`。
+3. **路由失败时的回退规则（显式档位 vs 默认模式不同）**：
+   - 如果当前会话已有未过期的上一次路由缓存，优先沿用旧路由和旧 Token，并在下一条请求再重试 `/auto`。
+   - 如果没有可用缓存，且你**显式指定了某个档位**（如 `efficiency` / `balance` / `intelligence`），路由失败时 OpenCode **不会静默降级**到其他模型，而是直接报错（`Copilot Auto could not select tier '<tier>'`），防止在不知情的情况下用错档位额度。
+   - 如果没有可用缓存，且使用的是 **`Default`（未指定档位）**，OpenCode 会自动回退到模型池中首个标记了 `is_chat_fallback` 的模型；若没有，再回退到首个带 `billing.auto_discount` 的模型（5 分钟后重试路由）。
 
 ---
 
-### 第 5 步：发送第一句话（验证成功）
+## v2.5.1 底层增强：GPT-6.2 缓存与超长请求自动恢复
 
-在输入框输入：
+在 OpenCode v2.5.1 中，使用 GitHub Copilot 跑长会话和最新 GPT 模型时，以下三项底层改进会自动生效，无需手动配置：
 
-```
+1. **GPT-6.2 Prompt Caching 命中保障**：
+   在 Open Responses 协议（`/responses`）中，OpenCode 会把系统提示词放在 `input` 数组首位作为 `role: "developer"` 消息发送，而不是顶层 `instructions` 字段，因为 GPT-6.2 系列模型不会缓存顶层 `instructions`。
+2. **中途切换推理强度不破 Prompt Cache**：
+   同步 Copilot 远端模型时，OpenCode 会保留内置目录的 `compatibility` 标记。对于声明支持 `capabilities.reasoning.updates` 的 Copilot GPT 模型（如 `gpt-6.2-sol`、`gpt-6-luna`），当你在对话中途调整思考深度（参考 [5.21 思考深度调节](/5-advanced/21-thinking-depth)）时，OpenCode 会冻结初始 `reasoning.effort` 并在消息流中插入 `configuration_update` 条目，避免整段历史缓存失效重算。
+3. **Copilot 408 超长请求自动恢复与 PDF 能力校准**：
+   - 当会话附带过多截图或上下文过大时，Copilot 网关可能返回 **HTTP 408** 及错误码 `user_request_timeout`（提示 `use a smaller request size`）。OpenCode v2.5.0+ 会将其精准归类为 `payload-too-large`（普通网络 408 仍按瞬时错误重试），在模型未开始输出前**先自动裁剪较早的内联媒体附件并重试**；若依然超出限制，再**自动触发上下文压缩并重试**（原理见 [5.20 上下文压缩](/5-advanced/20-compaction)）。
+   - 对于仅走 `/chat/completions` 的模型（如 Gemini 系列），OpenCode v2.5.0+ 不再错误宣告 PDF 输入能力，只有走 `/v1/messages`（Claude）和 `/responses`（GPT-5/6 等）的 Copilot 模型才发送 PDF，避免网关直接报错拒绝。
+
+---
+
+## 发送第一句话（验证成功）
+
+在 `/models` 中选好 `Auto`（或任意具体模型），回到输入框发送：
+
+```text
 你好，请介绍一下你自己
 ```
 
-能收到回复就说明连接成功。
+**你应该看到**：模型正常流式输出回复，顶部状态栏显示你当前选中的 Copilot 模型（如果选的是 `Auto` 变体，也会显示对应变体档位）。
 
 ---
 
 ## 检查点 ✅
 
-- [ ] `/models` 里能看到 Copilot 提供的模型
-- [ ] 发送消息能收到 AI 回复
-- [ ] 没有报错（如 `unauthorized` / `subscription required`）
+- [ ] `opencode auth list` 或 `/connect` 中能看到 `GitHub Copilot` 已连接（`stored` 或 `environment`）
+- [ ] `/models` 里能看到账号实时同步的 Copilot 模型（以及支持的 `Auto` 与分级变体）
+- [ ] 发送第一句话能正常收到 AI 回复，没有报错
 
 ---
 
@@ -164,31 +244,39 @@ And enter code: XXXX-XXXX
 
 | 现象 | 原因 | 解决 |
 |-----|------|------|
-| `unauthorized` | OAuth 授权失败或过期 | 重新运行 `/connect` 选择 GitHub Copilot |
-| `subscription required` | 没有 Copilot 订阅 | 先订阅 GitHub Copilot |
-| 找不到某个模型 | 订阅等级不够 | 升级到 Pro+ 或换用其他模型 |
-| 授权页面显示错误 | 设备码过期 | 重新运行 `/connect`，在 5 分钟内完成授权 |
-| 提示 `reauthenticate` | Token 过期 | 重新授权 |
+| 提示 `not signed up for GitHub Copilot` 或 `does not have GitHub Copilot access` | 账号未开通 Copilot 或组织未分配席位 | 访问 `https://github.com/features/copilot/plans` 开通 Copilot Free/付费版，或联系组织管理员分配席位后重连 |
+| 配置了 `GITHUB_TOKEN` 但 Copilot 仍未连接 | OpenCode 刻意不读取通用 `GITHUB_TOKEN` | 改用专属环境变量 `COPILOT_GITHUB_TOKEN`，再用 `opencode auth list` 确认 |
+| 提示 `Copilot Auto tier '...' is not enabled for this account` | 当前套餐或组织策略未启用该 Auto 档位 | 在 `/models` 重新选择 `Auto`，改选 `Default` 或账号实际已启用的档位 |
+| 指定某 Auto 档位时报 `Copilot Auto could not select tier '...'` | `/auto` 路由接口暂时不可用或返回了不可用模型，且显式档位不静默降级 | 稍后重试、切换为 `Default`，或直接指定具体模型（如 `claude-sonnet-5.5` / `gpt-6.2-sol`） |
+| `/models` 中找不到某个高级模型 | 订阅等级不够，或组织后台禁用了该模型策略 | 在 GitHub Copilot 设置中检查模型策略，或升级订阅 / 改用 `Auto` |
+| GitHub Enterprise 连接失败 | 企业版选成了 `GitHub.com`，或域名填写有误 | 重新运行 `/connect`，选择 `GitHub Enterprise` 并填写正确域名（如 `company.ghe.com`） |
+| 授权页面显示设备码无效 | 设备码超过有效期 | 重新执行 `/connect` 或 `opencode auth login github-copilot` 获取新设备码并及时授权 |
 
 ---
 
-## 重新授权
+## 多账号管理与重新授权
 
-如果 Token 过期或授权出问题，可以用以下方式重新认证：
+如果 Token 失效、需要切换个人/公司两个 Copilot 账号，或者要彻底登出，可以用以下方式管理：
 
-**方式一：TUI 内重新连接**
+**方式一：TUI 内管理（支持多账号）**
 
-```
-/connect
-```
+输入 `/connect` 并选择 **GitHub Copilot**，已连接时会进入账号管理界面：
 
-选择 GitHub Copilot，按提示重新授权。
+- 选择 **Add account**：追加登录另一个 Copilot 账号（例如同时挂一个 GitHub.com 和一个 GitHub Enterprise）
+- 选中已有账号回车：切换当前激活的账号
+- 使用底部快捷键重命名（`rename`）或移除账号（`remove account`）
 
-**方式二：终端命令**
+**方式二：终端命令行**
 
 ```bash
-opencode auth login
-# 选择 GitHub Copilot
+# 重新登录或追加账号
+opencode auth login github-copilot
+
+# 查看当前已连接的所有集成与环境变量来源
+opencode auth list
+
+# 登出并移除已保存的 Copilot 凭证
+opencode auth logout github-copilot
 ```
 
 ---
@@ -200,3 +288,35 @@ opencode auth login
 ::: tip 遇到问题？
 配置过程中卡住了？[加入社群](/community)，和 2000+ 同路人一起交流，实时答疑。
 :::
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+|------|---------|------|
+| OAuth 设备码登录流程（`GitHub.com` / `GitHub Enterprise`）与 `/copilot_internal/user` 校验 | [`packages/core/src/plugin/provider/github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L59-L166) / [`#L531-L546`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L531-L546) | 59-166, 531-546 |
+| 移除通用 `key` 方式、注册 `COPILOT_GITHUB_TOKEN` 环境变量与 `copilotToken()` 识别 | [`packages/core/src/plugin/provider/github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L296-L305) / [`#L548-L552`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L548-L552) | 296-305, 548-552 |
+| 账号端点、实时 `/models` 与 `/meta` 分级列表动态刷新 | [`packages/core/src/plugin/provider/github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L184-L294) | 184-294 |
+| Auto 路由（`POST /auto`）、`Copilot-Session-Token`、重路由条件与精确回退逻辑 | [`packages/core/src/plugin/provider/github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L356-L468) | 356-468 |
+| 隐藏 `gpt-5-chat-latest` 与免费 `gpt-4o-mini` 会话标题工具调用 | [`packages/core/src/plugin/provider/github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L347-L355) / [`#L472-L493`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L472-L493) | 347-355, 472-493 |
+| `standardTiers`（`efficiency`/`balance`/`intelligence`）、`/meta` 发现与 `autoModel()` 构造 | [`packages/core/src/github-copilot/models.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/github-copilot/models.ts#L66-L97) / [`#L161-L185`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/github-copilot/models.ts#L161-L185) | 66-97, 161-185 |
+| 多协议分流（`/v1/messages`、`/responses`、`/chat/completions`）、保留 `compatibility` 与 Chat 禁 PDF | [`packages/core/src/github-copilot/models.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/github-copilot/models.ts#L196-L291) | 196-291 |
+| GPT-6.2 Prompt Caching（`role: "developer"`）与中途切换推理强度保缓存（`configuration_update`） | [`packages/ai/src/protocols/open-responses.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/protocols/open-responses.ts#L776-L786) / [`#L839-L855`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/protocols/open-responses.ts#L839-L855) / [`#L1581`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/protocols/open-responses.ts#L1581) | 776-786, 839-855, 1581 |
+| Copilot HTTP 408 `user_request_timeout` 分类为 `payload-too-large` | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L72-L73) / [`#L270-L275`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L270-L275) | 72-73, 270-275 |
+| `payload-too-large` 自动裁剪内联媒体并回退上下文压缩重试 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L243-L272) | 243-272 |
+| SQLite 凭证库管理、数据库路径与 `/connect` TUI 设备码/多账号交互 | [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential.ts#L36-L81) / [`database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L4-L13) / [`dialog-integration.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-integration.tsx#L180-L312) | 36-81, 4-13, 180-312 |
+
+**关键常量与函数**：
+- `standardTiers = ["efficiency", "balance", "intelligence"]`：Copilot Auto 标准三级变体 ID（`/meta` 返回 404/405 或未就绪时的回退列表）
+- `CopilotModels.auto` = `"auto"`：虚拟路由模型 ID（完整引用 `github-copilot/auto` 或 `github-copilot/auto#<tier>`）
+- `COPILOT_GITHUB_TOKEN`：唯一识别的 Copilot 专属环境变量（不读取通用 `GITHUB_TOKEN`）
+- `utilityTitleModels = ["gpt-4o-mini"]`：Copilot 免费会话标题工具模型
+- `copilotEntitlementError()` / `copilotToken()` / `routeFor()`：订阅资格校验、凭证解析与协议路由核心函数
+
+</details>
