@@ -1,577 +1,533 @@
 ---
-title: "SDK V2: Complete Guide to the Next-Generation API | OpenCode Tutorial"
-subtitle: "Complete Guide to the Next-Generation SDK V2 API"
+title: "OpenCode v2 SDK, Client & @opencode/ai Guide | OpenCode Tutorial"
+subtitle: "Complete Guide to OpenCode v2 SDK, Client, and @opencode/ai"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.10c"
 duration: "30 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode SDK V2 (@opencode-ai/sdk/v2), including its two client layers, Permission and Question APIs, Session3, Sync, Worktree, and V1 coexistence."
+description: "Learn OpenCode v2.5.1's three public packages: in-process @opencode/sdk, remote @opencode/client, and Promise-first @opencode/ai, plus image/decisions APIs."
 tags:
   - "SDK"
+  - "Client"
+  - "AI SDK"
   - "V2"
   - "API"
-  - "Experimental"
 prerequisite:
   - "5.10a SDK Basics"
   - "5.10b API Reference"
 ---
 
-# 5.10c SDK V2: The Next-Generation API
+# 5.10c SDK V2: Inside the OpenCode v2 Programmatic Ecosystem
 
-> **One-line summary**: V2 is the next-generation OpenCode SDK entry point. It retains V1 while extending APIs for sessions, questions, the current location, event streams, paginated history, runtime operations, and permission requests.
+> **In one sentence**: OpenCode v2 splits its programmatic stack into three well-scoped public packages—`@opencode/sdk` for embedding the full runtime in-process, `@opencode/client` for remote HTTP communication, and `@opencode/ai` for direct multi-provider model calls—all unified around Promise-first root entry points.
 
-::: warning ⚠️ Version boundary
-`v1.18.22` exports both `@opencode-ai/sdk` and `@opencode-ai/sdk/v2`. V2 continues to evolve, so pin the SDK version when using it. V1 has **not been removed** from the target version, and existing integrations do not need to migrate immediately simply because V2 has expanded. This chapter is based specifically on `packages/sdk/js/src/v2/` at the `v1.18.22` tag.
+::: warning ⚠️ Version Boundary (Important)
+Earlier `v1.x` releases shipped two coexisting entry points (`@opencode-ai/sdk` and `@opencode-ai/sdk/v2`) and split endpoints across two layers (`client.session` and `client.v2.session`). OpenCode v2 completely redesigned the package architecture, npm scope (now `@opencode/*`), and HTTP contract.
+
+This lesson is pinned strictly to OpenCode **`v2.5.1`** source code:
+- Starting in **`v2.2.0`**, the root entry point of `@opencode/ai` switched to a Promise API. The Effect API moved to `@opencode/ai/effect`, while `@opencode/ai/promise` and wildcard subpath exports (`./*`) were removed.
+- `@opencode/client` is now a public package rather than an internal private package.
+- Legacy v1 usage applies only when maintaining older integrations—see [5.10a SDK Basics](/en/5-advanced/10a-sdk-basics) and [5.10b API Reference](/en/5-advanced/10b-sdk-reference).
 :::
 
 ---
 
 ## What You'll Learn
 
-- Distinguish V1 from V2 and choose the right one for each situation
-- Create a client with `@opencode-ai/sdk/v2`
-- Understand the two access layers, `client.*` and `client.v2.*`
-- Use the standalone Permission and Question modules
-- Call enhanced Session3 methods such as `interrupt`, `wait`, and `compact`
-- Migrate from V1 to V2
+- Distinguish the roles and selection boundaries of `@opencode/sdk`, `@opencode/client`, and `@opencode/ai`
+- Embed OpenCode in-process in Node or Bun with zero network overhead using `@opencode/sdk`, and configure per-session isolated plugin instances
+- Connect to a local background service or remote OpenCode Server with `@opencode/client` to manage sessions, permissions, and event streams
+- Use the correct import paths for `@opencode/ai` (Promise root entry) and `@opencode/ai/effect` (Effect subpath entry)
+- Call the experimental image generation (`image`) and decisions generation (`decisions`) APIs
+- Smoothly migrate legacy `@opencode-ai/sdk/v2` and pre-`v2.2.0` `@opencode/ai` code to `v2.5.1`
 
 ---
 
-## What Is V2?
+## The Three v2 Core Packages at a Glance
 
-### How V1 and V2 Fit Together
+If you previously worked with `v1.x`'s `@opencode-ai/sdk/v2`, the biggest surprise is that both package names and responsibilities have been cleanly separated. Each package now owns a distinct concern with zero functional overlap:
 
-The OpenCode SDK package (`@opencode-ai/sdk`) exposes two entry points through the `exports` field in `package.json`:
-
-| Entry Point | Version | Status | Best For |
-| --- | --- | --- | --- |
-| `@opencode-ai/sdk` | V1 | Retained | Existing integrations and code that uses legacy routes |
-| `@opencode-ai/sdk/v2` | V2 | Coexists with V1 and continues to evolve | Advanced users who need new capabilities and are willing to pin and validate a version |
-
-> Source: [`packages/sdk/js/package.json:12-20`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/package.json#L12-L20)
-
-V2 redesigns the API structure and is not fully compatible with V1. Because `package.json` exports both `.` and `./v2`, both entry points coexist in `v1.18.22`.
-
-### V2's Two-Layer Client Structure (Important)
-
-The defining feature of the V2 client is its **two access layers**. Understanding them is the key to understanding V2:
-
-```
-client                         OpencodeClient (27 modules)
-├── session  → Session2        Legacy routes /session/* (basic methods)
-├── permission → Permission    /permission/* (cross-session permissions)
-├── question → Question        /question/* (cross-session questions)
-├── part     → Part            Message-part CRUD
-├── sync     → Sync            Workspace synchronization
-├── worktree → Worktree        Git worktrees
-├── experimental → Experimental Experimental feature collection
-├── ...
-└── v2       → V2              New /api/* route namespace (17 submodules)
-    ├── session    → Session3  /api/session/* (enhanced methods)
-    ├── permission → Permission3 /api/session/{}/permission
-    ├── question   → Question3 /api/session/{}/question
-    ├── health     → Health    /api/health
-    ├── agent      → Agent     /api/agent
-    ├── model      → Model     /api/model
-    ├── fs         → Fs        /api/fs/*
-    └── ...
+```text
+Your application code
+├── Run the full OpenCode runtime in-process (no port, zero network hops)
+│     └─► @opencode/sdk              (Promise root / ./effect / ./workerd)
+│
+├── Talk over HTTP/SSE to a local background service or remote OpenCode Server
+│     └─► @opencode/client           (Promise root / ./service / ./effect / ./solid)
+│
+└── Bypass sessions and agent loops to call multi-provider LLMs directly with schemas
+      └─► @opencode/ai               (Promise root / ./effect / ./providers)
 ```
 
-**Key distinctions**:
+| Package | Role | Root Entry (`.`) Style | Effect Entry | Typical Use Cases |
+| --- | --- | --- | --- | --- |
+| `@opencode/sdk` | In-process embedded host | Promise | `@opencode/sdk/effect` | CI/CD scripts, server-embedded agents, Cloudflare Durable Objects |
+| `@opencode/client` | Remote HTTP/SSE client | Promise (zero Effect dependencies) | `@opencode/client/effect` | Web/Desktop UIs, custom CLIs, connecting to remote `opencode serve` |
+| `@opencode/ai` | Schema-first model calling layer | Promise (since `v2.2.0`) | `@opencode/ai/effect` | One-shot text/structured output, custom tool loops, direct image/decisions/embedding calls |
 
-| Access Path | Class | Routes | Purpose |
-| --- | --- | --- | --- |
-| `client.session` | Session2 | `/session/*` | Basic methods: list, create, and prompt |
-| `client.v2.session` | Session3 | `/api/session/*` | **Enhanced methods**: interrupt, wait, compact, and switchModel |
-| `client.permission` | Permission | `/permission/*` | Cross-session permission management |
-| `client.v2.permission` | Permission3 | `/api/session/{}/permission` | Session-level permissions |
-
-> Source: [`sdk.gen.ts:6990-7075`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L6990-L7075) (V2 class), [`sdk.gen.ts:7077-7219`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219) (`OpencodeClient` class)
-
-::: tip Remember it in one sentence
-**Enhanced session methods live under `client.v2.session`**, not `client.session`. `client.session` provides the basic methods for compatibility with legacy routes.
-:::
-
-### Parameter Style: Follow the Generated Signature
-
-Most V2 methods no longer use V1's generic `{ path: {...}, body: {...} }` structure. Instead, `buildClientParams` distributes fields among the path, query string, and body. However, not every parameter is flat: some endpoints still use a `body` wrapper or request-body types such as `worktreeCreateInput`. Always follow the generated TypeScript signature for the endpoint you are calling.
-
-```typescript
-// ❌ V1 style (not valid in V2)
-client.permission.reply({
-  path: { requestID: "req-1" },
-  body: { response: "always" },
-})
-
-// ✅ V2 style (flat)
-client.permission.reply({
-  requestID: "req-1",
-  reply: "always",
-})
-```
-
-> Source: [`sdk.gen.ts:3121-3144`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3121-L3144) (`buildClientParams` distribution)
-
----
-
-## Getting Started with V2
-
-### Installation
-
-V1 and V2 ship in the same npm package, so no additional package is required:
-
-```bash
-npm install @opencode-ai/sdk
-```
-
-### Create a Client
-
-```typescript
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
-
-const client = createOpencodeClient({
-  baseUrl: "http://localhost:4096",
-  directory: "/path/to/my-project",        // Project directory
-  experimental_workspaceID: "ws-123",      // Optional: workspace identifier
-})
-```
-
-**Client configuration options**:
-
-| Option | Type | Description |
-| --- | --- | --- |
-| `baseUrl` | `string` | Server URL; defaults to `http://localhost:4096` |
-| `directory` | `string` | Project directory, passed in the `X-Opencode-Directory` header |
-| `experimental_workspaceID` | `string` | Workspace identifier, passed in the `X-Opencode-Workspace` header |
-| `fetch` | `function` | Custom fetch implementation |
-| `headers` | `object` | Custom request headers |
-
-> Source: [`v2/client.ts:50-92`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/client.ts#L50-L92)
-
-::: details How are directory and workspaceID transmitted?
-After encoding, `directory` is placed in the `X-Opencode-Directory` header, while `experimental_workspaceID` is placed in `X-Opencode-Workspace`. For `GET` / `HEAD` requests, the client interceptor also adds them to the query string. For `/api/*`, it adds both the regular keys and `location[directory]` / `location[workspace]`; other methods still retain the headers.
+::: info 🤔 Why Do All Three Packages Standardize on Promises at the Root?
+OpenCode's core runtime is written in Effect, but the vast majority of external scripts, web apps, and automation pipelines are standard `async/await` codebases. After `@opencode/ai` moved its Promise API to the root in `v2.2.0`, every package's root entry exposes standard Promises and `AsyncIterable` streams with no Effect dependency required. If your project already runs on Effect, simply append `/effect` to any package name to get the native Effect API with zero adapter overhead.
 :::
 
 ---
 
-## Overview of the 27 OpencodeClient Modules
+## 1. `@opencode/ai`: v2.2.0 Entry Redesign and Direct Multimodal Calls
 
-V2's `OpencodeClient` exposes 27 module properties.
+### v2.2.0 Breaking Changes at a Glance
 
-> Source: [`sdk.gen.ts:7077-7219`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219)
+In `v2.1.x` and earlier, `@opencode/ai` exported the Effect API from its root, placed the Promise API at `@opencode/ai/promise`, and exposed a broad `./*` wildcard export in `package.json`. Starting in **`v2.2.0`**, the export contract was tightened to an explicit allowlist:
 
-### V1-Compatible Modules (19)
-
-`global` `project` `pty` `config` `tool` `instance` `path` `vcs` `command` `provider` `find` `file` `app` `mcp` `lsp` `formatter` `tui` `auth` `event`
-
-These modules are largely unchanged from V1. See [5.10b API Reference](/en/5-advanced/10b-sdk-reference) for usage.
-
-### New or Enhanced V2 Modules (8)
-
-| Module | Access Path | Description |
+| Change | Legacy (`v2.1.x` & Earlier) | `v2.5.1` Correct Usage |
 | --- | --- | --- |
-| **session** | `client.session` / `client.v2.session` | Two layers: basic Session2 plus enhanced Session3 |
-| **permission** | `client.permission` | Cross-session permission management |
-| **question** | `client.question` | Cross-session question management |
-| **part** | `client.part` | Message-part CRUD |
-| **sync** | `client.sync` | Workspace synchronization |
-| **worktree** | `client.worktree` | Git worktree management |
-| **experimental** | `client.experimental` | Collection of experimental capabilities |
-| **v2** | `client.v2` | Namespace for new `/api/*` routes, with 17 submodules |
+| Promise API | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"` |
+| Effect API | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"` |
+| Internal / arbitrary subpaths | `@opencode/ai/xxx` (relied on `./*` wildcard) | ❌ Removed; use only subpaths explicitly exported in `package.json` |
+| Provider imports | Mixed internal paths | `import { openai } from "@opencode/ai/providers"` or `@opencode/ai/providers/<name>` |
 
-The following sections cover each one in detail.
+At `v2.5.1`, `packages/ai/package.json` explicitly exports these core subpaths:
 
----
+- `.`: Promise-first API (`ai`, `AI.make`, `tool`, `Media`, `Api`, `Provider`, `AIError`, `Message`, and more)
+- `./effect`: Effect-native API (isomorphic `ai`, `AI` Layer, `tool`, `ToolRuntime`, and more)
+- `./providers` and `./providers/<provider>[/<capability>]`: Model provider and capability-specific entry points (such as `./providers/openai/images`, `./providers/openai/decisions`, `./providers/anthropic`)
+- `./apis`, `./testing`, `./experimental` (`Extraction` and `Realtime`), `./internal`
 
-## Core V2 Capabilities
+### Basic Usage via the Promise Root Entry
 
-### 1. Standalone Permission Module
-
-In V1, responding to a permission request requires the lengthy `postSessionIdPermissionsPermissionId()` method and can address only a request in a specific session. V2 promotes permission management to a standalone module that supports cross-session queries and responses.
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `permission.list()` | `GET /permission` | List pending permission requests from every session |
-| `permission.reply()` | `POST /permission/{requestID}/reply` | Respond to a permission request |
-| `permission.respond()` | `POST /session/{sessionID}/permissions/{permissionID}` | ⚠️ Deprecated; use `reply` instead |
-
-> Source: [`sdk.gen.ts:3085-3193`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3085-L3193)
+The default `ai` singleton runs directly on `globalThis.fetch`—you don't need to bootstrap or tear down a runtime manually. `ai.file` and `ai.write` lazily load `node:fs/promises` on first use without requiring an Effect `FileSystem` layer:
 
 ```typescript
-// List all pending permission requests across sessions
-const pending = await client.permission.list()
-for (const request of pending.data ?? []) {
-  console.log(`[${request.sessionID}] ${request.permission}: ${request.patterns.join(", ")}`)
+import { ai, AI, AIError, Message } from "@opencode/ai"
+import { openai } from "@opencode/ai/providers"
+
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
+const model = provider.model("gpt-4o-mini")
+
+// 1. Get plain text directly (throws AIError on length truncation or content moderation)
+const answer = await ai.text({ model, prompt: "Introduce OpenCode in one sentence." })
+console.log(answer)
+
+// 2. Get the full response (including message, usage, and finish metadata)
+const response = await ai.generate({ model, prompt: "List 3 refactoring principles." })
+console.log(Message.text(response.message), response.usage?.totalTokens, response.finish.reason)
+
+// 3. Stream output (AsyncIterable<StreamEvent>)
+for await (const event of ai.stream({ model, prompt: "Write quicksort pseudocode." })) {
+  if (event.type === "text-delta") process.stdout.write(event.text)
 }
 
-// Respond to a permission request (the field is reply, not response)
-await client.permission.reply({
-  requestID: "req-123",
-  reply: "always",     // "once" | "always" | "reject"
+// 4. Create an isolated instance with AI.make when you need custom fetch or shared middleware
+const custom = AI.make({
+  middleware: async (request, next) => {
+    request.headers.set("x-team", "platform")
+    return next(request)
+  },
 })
-```
-
-::: warning Watch the field name
-The body field for `reply()` is **`reply`**, not `response`. `response` belongs to the deprecated `respond()` method.
-:::
-
-**Compared with V1**:
-
-| Operation | V1 | V2 |
-| --- | --- | --- |
-| List permission requests | ❌ Not supported | ✅ `permission.list()` |
-| Respond to permission | `postSessionIdPermissionsPermissionId({path:{id,permissionID},body:{response}})` | `permission.reply({requestID, reply})` |
-| Query across sessions | ❌ | ✅ |
-
-### 2. Standalone Question Module
-
-Agents can ask you questions through the `question` tool. V1 has no unified management API; V2 adds a standalone module.
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `question.list()` | `GET /question` | List all unanswered questions |
-| `question.reply()` | `POST /question/{requestID}/reply` | Answer a question |
-| `question.reject()` | `POST /question/{requestID}/reject` | Reject a question |
-
-> Source: [`sdk.gen.ts:2982-3084`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L2982-L3084)
-
-```typescript
-// View every unanswered question
-const questions = await client.question.list()
-for (const q of questions.data ?? []) {
-  console.log(`[${q.sessionID}] ${q.questions[0]?.header ?? "(no question)"}`)
+try {
+  await custom.text({ model, prompt: "Ping" })
+} finally {
+  await custom.dispose()
 }
-
-// Answer a question
-await client.question.reply({
-  requestID: "q-456",
-  answers: [["Option A"]],
-})
-
-// Reject a question
-await client.question.reject({ requestID: "q-456" })
 ```
 
-::: tip Permissions vs. questions
-- **Permission**: The agent wants to perform an **operation**, such as running a command or editing a file, and asks for authorization.
-- **Question**: The agent needs **information**, such as a choice or preference, and asks you for it.
-:::
+### Using the Effect Subpath (`@opencode/ai/effect`)
 
-### 3. Enhanced Sessions (`client.v2.session`)
-
-This is the easiest V2 detail to get wrong. Enhanced session methods belong to **`client.v2.session`** (the Session3 class), not `client.session` (the Session2 class).
-
-**Session2 (`client.session`)**: Compatible with legacy `/session/*` routes and provides basic methods such as list, create, prompt, and messages.
-
-**Session3 (`client.v2.session`)**: Uses the new `/api/session/*` routes. Along with control methods, the target version can create and retrieve sessions, list sessions and messages with cursors, manage session-level questions and permission requests, paginate history, and stream events. The current location belongs to `client.v2.location` in the same V2 namespace; it is not a Session3 method.
-
-> Source: [`sdk.gen.ts:5038-5058`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5038-L5058) (current location), [`sdk.gen.ts:5171-5424`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5171-L5424) (permissions and questions), [`sdk.gen.ts:5426-5873`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5873) (Session3)
-
-**New Session3 methods**:
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `interrupt()` | `POST /api/session/{sessionID}/interrupt` | Interrupt the current execution |
-| `wait()` | `POST /api/session/{sessionID}/wait` | Wait for the session to become idle |
-| `compact()` | `POST /api/session/{sessionID}/compact` | Trigger context compaction |
-| `context()` | `GET /api/session/{sessionID}/context` | Get the current context |
-| `history()` | `GET /api/session/{sessionID}/history` | Get history |
-| `switchModel()` | `POST /api/session/{sessionID}/model` | Switch models |
-| `switchAgent()` | `POST /api/session/{sessionID}/agent` | Switch agents |
-| `events()` | `GET /api/session/{sessionID}/event` | Stream session-level events |
-
-`list()` and `messages()` support cursor pagination. `history({ sessionID, limit, after })` returns a bounded page of events after a specified aggregate sequence number, while `events({ sessionID, after })` replays earlier events and then continues streaming new ones.
-
-> Source: [`sdk.gen.ts:5426-5517`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5517), [`sdk.gen.ts:5715-5793`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5715-L5793)
+In Effect codebases, switch the import path to `@opencode/ai/effect`. The method names and namespaces mirror the Promise API while returning `Effect` and `Stream` values:
 
 ```typescript
-const sessionID = "sess-abc"
+import { Effect } from "effect"
+import { ai, AI, Message } from "@opencode/ai/effect"
+import { openai } from "@opencode/ai/providers"
 
-// Note: all these methods live under client.v2.session (Session3)
-await client.v2.session.interrupt({ sessionID })
-await client.v2.session.wait({ sessionID })
-await client.v2.session.compact({ sessionID })
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
 
-// Switch models
-await client.v2.session.switchModel({
-  sessionID,
-  model: { providerID: "anthropic", id: "claude-sonnet-4-20250514" },
+const program = Effect.gen(function* () {
+  const response = yield* ai.generate({
+    model: provider.model("gpt-4o-mini"),
+    system: "Keep responses concise.",
+    prompt: "Explain how Prompt Caching works.",
+    maxTokens: 120,
+  })
+  console.log(Message.text(response.message))
 })
 
-// Switch agents
-await client.v2.session.switchAgent({ sessionID, agent: "plan" })
-
-// Get the context
-const ctx = await client.v2.session.context({ sessionID })
+await Effect.runPromise(program.pipe(Effect.provide(AI.fetchLayer)))
 ```
-
-::: danger The most common mistake
-Putting enhanced methods on `client.session` causes an error. Remember:
-- `client.session.prompt()` ✅ (basic method on Session2)
-- `client.v2.session.interrupt()` ✅ (enhanced method on Session3)
-- `client.session.interrupt()` ❌ (Session2 has no such method)
-:::
-
-### 4. Part Module (Message-Part CRUD)
-
-V2 adds fine-grained operations for message **parts**. A message contains multiple Parts, and V2 can update or delete an individual Part.
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `part.delete()` | `DELETE /session/{sessionID}/message/{messageID}/part/{partID}` | Delete a part |
-| `part.update()` | `PATCH /session/{sessionID}/message/{messageID}/part/{partID}` | Update a part |
-
-> Source: [`sdk.gen.ts:4330-4406`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4330-L4406)
-
-```typescript
-// Update a text part
-await client.part.update({
-  sessionID: "sess-abc",
-  messageID: "msg-1",
-  partID: "part-3",
-  part: { type: "text", text: "Updated content" },
-})
-
-// Delete a part
-await client.part.delete({
-  sessionID: "sess-abc",
-  messageID: "msg-1",
-  partID: "part-3",
-})
-```
-
-### 5. Sync Module (Workspace Synchronization)
-
-Sync is V2's event-synchronization mechanism for multiple workspaces.
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `sync.start()` | `POST /sync/start` | Start the synchronization loop |
-| `sync.replay()` | `POST /sync/replay` | Replay synchronization events |
-| `sync.steal()` | `POST /sync/steal` | Transfer a session to the current workspace |
-| `sync.history.list()` | `POST /sync/history` | List synchronization event history |
-
-> Source: [`sdk.gen.ts:4448-4576`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4448-L4576) (Sync class), [`sdk.gen.ts:4407-4446`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4407-L4446) (History class)
-
-::: tip Note
-`sync.history` is a **getter property** that returns a History instance, not a method. Call `sync.history.list()`.
-:::
-
-```typescript
-// Start synchronization
-await client.sync.start()
-
-// Read synchronization event history (history is a getter; then call list)
-const history = await client.sync.history.list({
-  body: { "sess-abc": 10 },  // Return events whose seq is greater than 10
-})
-```
-
-::: details When would you use Sync?
-If OpenCode is running in multiple workspaces, sessions may need to move between them. Sync provides an event log so those moves are traceable and replayable. It is designed for future distributed or clustered deployments and is generally unnecessary for single-machine users.
-
-In the target version, adapters create and discover workspaces, and the built-in adapter is `worktree`. Session warp can use `copyChanges` to copy the current patch. The v1.16.0 release introduced managed cloning that preserved dirty and untracked files, but a later adapter/worktree implementation replaced that path. Do not treat the old behavior as current `v1.18.22` behavior.
-
-> Current implementation: [`adapters/index.ts:5-18`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/adapters/index.ts#L5-L18), [`workspace.ts:492-538`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L492-L538), [`workspace.ts:559-620`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L559-L620), [`workspace.ts:728-739`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L728-L739). Historical boundary: [`v1.16.0 Release`](https://github.com/anomalyco/opencode/releases/tag/v1.16.0), commit `5661af203487b90cf9ee0844b198b03cce26c412`.
-:::
-
-### 6. Worktree Module (Git Worktree Management)
-
-V2 adds a complete API for managing Git worktrees.
-
-| Method | Route | Description |
-| --- | --- | --- |
-| `worktree.list()` | `GET /experimental/worktree` | List all worktrees |
-| `worktree.create()` | `POST /experimental/worktree` | Create a worktree |
-| `worktree.remove()` | `DELETE /experimental/worktree` | Delete a worktree and its branch |
-| `worktree.reset()` | `POST /experimental/worktree/reset` | Reset to the default branch |
-
-> Source: [`sdk.gen.ts:1582-1723`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1582-L1723), [`types.gen.ts:2167-2187`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/types.gen.ts#L2167-L2187)
-
-```typescript
-// List all worktrees
-const worktrees = await client.worktree.list()
-
-// Create a worktree
-await client.worktree.create({
-  worktreeCreateInput: { name: "feature-experiment" },
-})
-
-// Delete one
-await client.worktree.remove({
-  worktreeRemoveInput: { directory: "/path/to/worktree" },
-})
-```
-
-::: tip Relationship to Lesson 5.25 on Git worktrees
-This section covers the SDK programming interface. For manual worktree usage, see [5.25 Git Worktree Workflow](/en/5-advanced/25-git-worktree).
-:::
-
-### 7. Experimental Module Collection
-
-`client.experimental` is an aggregate module containing leading-edge capabilities such as workspace, resource, capabilities, console, and control-plane APIs.
-
-| Subfeature | Route Prefix | Description |
-| --- | --- | --- |
-| workspace | `/experimental/workspace` | Multi-workspace management |
-| resource | `/experimental/resource` | MCP resource queries |
-| capabilities | `/experimental/capabilities` | Capability declarations |
-| console | `/experimental/console` | Console and organization switching |
-| controlPlane | `/experimental/control-plane` | Control plane and session migration |
-| session | `/experimental/session` | Experimental sessions and background subagents |
-
-> Source: [`sdk.gen.ts:1243-1278`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1243-L1278)
-
-The experimental session `background` method can detach a blocking subagent and let it continue in the background:
-
-```typescript
-// Move a blocking subagent to the background so it can continue running
-await client.experimental.session.background({ sessionID: "sess-abc" })
-```
-
-This endpoint detaches only the synchronous subagent currently blocking the session. Background subagents still require `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true` (or the global `OPENCODE_EXPERIMENTAL=true` switch); otherwise, the endpoint returns `false`. In addition, `subagent_depth` defaults to `1`, preventing subagents from launching more subagents. Increase it explicitly to allow deeper nesting.
-
-> Source: [`runtime-flags.ts:10-14,43`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/effect/runtime-flags.ts#L10-L14), [`experimental handler:159-170`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/server/routes/instance/httpapi/handlers/experimental.ts#L159-L170), [`task.ts:96-115`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/tool/task.ts#L96-L115), [`config.ts:84-86`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L84-L86), [`sdk.gen.ts:805-886`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L805-L886)
 
 ---
 
-## Complete Example: Build an Automation Assistant with V2
+## 2. `@opencode/sdk`: In-Process Embedded Host
+
+`@opencode/sdk` runs OpenCode Server's full HTTP route graph directly inside your process memory—**it opens no local port and incurs zero network overhead**. Its return values, error type (`ClientError`), request signatures, and `AsyncIterable` event streams match `@opencode/client`.
+
+### Export Paths at a Glance
+
+| Import Path | Purpose |
+| --- | --- |
+| `@opencode/sdk` | Promise-based embedded host (`OpenCode.create`, `Tool`, `ClientError`, `OpenCodeEvent`) |
+| `@opencode/sdk/effect` | Effect-native embedded host (`OpenCode.create`, `OpenCode.layer`, `WorkspaceDriver`, etc.) |
+| `@opencode/sdk/environment` / `/effect` | Custom execution environment drivers (file and command execution isolation) |
+| `@opencode/sdk/workerd` / `/effect` | Dedicated Cloudflare Durable Object runtime (`OpenCodeWorkerd.create`, `fetch`, `alarm`) |
+
+### Basic Usage
 
 ```typescript
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
+import { OpenCode } from "@opencode/sdk"
 
-const client = createOpencodeClient({
-  baseUrl: "http://localhost:4096",
-  directory: "/path/to/my-project",
+// Supports automatic disposal via `await using`, or call `await opencode.close()` in `finally`
+await using opencode = await OpenCode.create({
+  database: { path: "./sessions.db" }, // Defaults to an in-memory database (`:memory:`) when omitted
+  log: {
+    level: "warn",
+    emit: (entry) => console.error(entry.message, entry.attributes, entry.cause),
+  },
 })
 
-async function runTask(task: string) {
-  // 1. Create a session (client.session is Session2, for basic methods)
-  const session = await client.session.create({
+// Create a session: prefer `opencode.sessions` (legacy alias `opencode.session` is deprecated)
+const session = await opencode.sessions.create({
+  location: { directory: "/path/to/my-project" },
+  title: "Automated code audit",
+})
+
+// Send a prompt (flat parameters—no nested `body` wrapper)
+await opencode.sessions.prompt({
+  sessionID: session.id,
+  text: "Inspect src/ for any unhandled Promise rejections.",
+})
+
+// Wait until the session becomes idle
+await opencode.experimental.session.wait({ sessionID: session.id })
+```
+
+::: tip 🔌 Dynamic Plugin Registration & Per-Session Plugin Isolation
+- **Global host plugins**: Pass Promise plugins at startup via `OpenCode.create({ plugins: [myPlugin] })`, or register them afterward with `await opencode.plugin(myPlugin)` (note that `opencode.plugin` is callable as a function to register a plugin while also exposing `list` / `check` / `update` / `gui` methods).
+- **Per-session plugin selection (`instances`)**: When a single working directory serves multiple external threads or tenants concurrently (such as separate Slack threads), pass `instances: { key(session), configure(key) }`. `key` must synchronously derive a stable identifier from `session.metadata`, and `configure` builds a dedicated plugin set per `(key, location)` on cache misses—automatically reconstructing the right plugins from the persisted database after restarts.
+:::
+
+### Cloudflare Workerd Embedded Entry
+
+Inside a Cloudflare Durable Object, use `@opencode/sdk/workerd` to maintain a single long-lived host per DO instance instead of instantiating a new host on every request:
+
+```typescript
+import { OpenCodeWorkerd } from "@opencode/sdk/workerd"
+import myPlugin from "./my-plugin"
+
+export class OpenCodeDO {
+  private readonly opencode: Promise<OpenCodeWorkerd.Interface>
+
+  constructor(state: DurableObjectState) {
+    this.opencode = state.blockConcurrencyWhile(() =>
+      OpenCodeWorkerd.create({
+        storage: state.storage,
+        config: { default_agent: "build" },
+        plugins: [myPlugin],
+      }),
+    )
+  }
+
+  async fetch() {
+    const opencode = await this.opencode
+    return Response.json(await opencode.server.info())
+  }
+
+  async alarm() {
+    const opencode = await this.opencode
+    await opencode.alarm()
+  }
+}
+```
+
+---
+
+## 3. `@opencode/client`: The Public Remote HTTP Client
+
+Unlike earlier releases, `@opencode/client` is a **public package** in `v2.5.1`, code-generated directly from OpenCode's authoritative Effect `HttpApi` contract. Every endpoint lives under `/api/*`, **eliminating the legacy two-layer split between `client.session` and `client.v2.session`**.
+
+### Export Paths at a Glance
+
+| Import Path | Characteristics & Purpose |
+| --- | --- |
+| `@opencode/client` (same as `./promise`) | Zero-Effect-dependency Promise client built on `fetch`; exports `OpenCode.make`, `ClientError`, `OpenCodeEvent` |
+| `@opencode/client/service` | Local background service discovery and lifecycle management (`discover`, `ensure`, `stop`, `headers`) with no Effect dependency |
+| `@opencode/client/effect` | Effect-native HTTP client that re-exports canonical `@opencode/schema` types (`Session.ID`, `Location.Ref`, `Prompt`, etc.); browser-bundleable |
+| `@opencode/client/solid` | SolidJS reactive connection and state bindings (used by the Desktop and Web UIs) |
+| `@opencode/client/mcp` | MCP client helpers |
+
+### Creating a Remote Client
+
+You can connect directly to a known `baseUrl`, or use `@opencode/client/service` to auto-discover or start the local `opencode serve --service` background daemon:
+
+```typescript
+import { OpenCode } from "@opencode/client"
+import { ensure, headers } from "@opencode/client/service"
+
+// Option A: Connect to a known remote or local server URL
+const remote = OpenCode.make({
+  baseUrl: "http://localhost:4096",
+  headers: { authorization: "Basic ..." }, // Optional: pass when auth is enabled
+})
+
+// Option B: Automatically reuse or launch the local background service
+const endpoint = await ensure()
+const local = OpenCode.make({
+  baseUrl: endpoint.url,
+  headers: headers(endpoint),
+})
+```
+
+### Core Namespaces Quick Reference
+
+The client returned by `OpenCode.make(...)` covers all standard HTTP groups on OpenCode Server. Here are the modules you'll use most often:
+
+| Module | Representative Methods | Description |
+| --- | --- | --- |
+| `session` | `list` / `create` / `get` / `remove` / `fork` / `prompt` / `command` / `synthetic` / `shell` / `compact` / `interrupt` / `switchModel` / `switchAgent` / `context` / `diff` / `revert.*` / `inbox.*` / `form.*` | Full session lifecycle and control (flat namespace, no `v2.` prefix) |
+| `message` | `list({ sessionID, limit?, order?, cursor?, type? })` | Cursor-paginated session message history |
+| `permission` | `request.list` / `list` / `get` / `reply` / `saved.*` | Permission inspection, approval responses, and persistent allowlist management |
+| `event` | `subscribe({ types? })` | Shared SSE event stream (`AsyncIterable<OpenCodeEvent>`) |
+| `plugin` | `list` / `gui` / `check` / `update` | Inspect active plugins, check for updates, and trigger package plugin upgrades |
+| `worktree` | `list` / `create` / `remove` / `refresh` | Git worktree management (for daily workflows, see [5.25 Git Worktree](/en/5-advanced/25-git-worktree)) |
+| `experimental` | `session.*` / `generate.*` / `voice.*` / `mcp.*` / `file.*` / `config.*` / `usage.*` | Experimental capability suite (`wait`, dynamic instruction entries, image/video/decisions generation, etc.) |
+| Other core domains | `server`, `location`, `agent`, `model`, `provider`, `integration`, `mcp`, `credential`, `project`, `form`, `file`, `command`, `skill`, `rpc`, `pty`, `shell`, `reference`, `vcs`, `websearch`, `config` | Server configuration and workspace capabilities |
+
+::: warning ⚠️ Watch Out for Deprecated Top-Level Aliases
+In the `v2.5.1` generated client, top-level `client.generate.*`, `client.voice.*`, `client.session.wait`, and `client.session.instructions` exist only as `@deprecated` compatibility aliases and are marked in source for removal in the next minor release. Always call them via `client.experimental.*` in new code (for example, `client.experimental.session.wait` and `client.experimental.generate.image`).
+:::
+
+### Permission Approvals and Forms (`v2.5.1` Field Alignment)
+
+Legacy `v1` code used `response` or `reply` as the permission reply field. In `v2.5.1`, this is standardized on **`decision`**, and both `sessionID` and `requestID` are required:
+
+```typescript
+// List all pending permission requests for a working directory
+const pending = await local.permission.request.list({
+  location: { directory: "/path/to/my-project" },
+})
+
+for (const req of pending.data) {
+  console.log(`[${req.sessionID}] ${req.action}: ${req.resources.join(", ")}`)
+
+  // Reply to a permission request: decision is "once" | "always" | "reject"
+  if (req.action === "read") {
+    await local.permission.reply({
+      sessionID: req.sessionID,
+      requestID: req.id,
+      decision: "always",
+    })
+  }
+}
+```
+
+---
+
+## 4. Experimental Generation APIs: Images and Decisions
+
+OpenCode `v2.5.1` exposes stateless generation endpoints on both the **Server/Client side** (`client.experimental.generate.*`) and the **direct model side** (`@opencode/ai`)—creating no session, adding nothing to conversation history, and running no tool loop:
+
+- **Via `client.experimental.generate.*` (or `opencode.experimental.generate.*`)**: Reuses the provider credentials, model catalog, and enterprise policies already configured on OpenCode Server.
+- **Via `@opencode/ai`**: Your application manages its own API keys and calls provider endpoints directly without needing an OpenCode Server.
+
+### Image Generation
+
+#### Option A: Via `@opencode/client` / `@opencode/sdk`
+
+`POST /api/experimental/generate/image` accepts `model` and `prompt`, plus optional reference/edit base `images`, count `n`, aspect ratio `aspect`, and quality tier `resolution` (`"1K" | "2K" | "4K"`, etc.):
+
+```typescript
+import { writeFile } from "node:fs/promises"
+
+const result = await local.experimental.generate.image({
+  model: { providerID: "openai", id: "gpt-image-2" },
+  prompt: "Flat vector illustration of a coastal lighthouse in a clean blue-and-white palette",
+  aspect: "16:9",
+  resolution: "1K",
+  n: 1,
+})
+
+// Returns { images: [{ type: "image", data: base64, mime, name? }], cost?, tokens?, native? }
+const first = result.images[0]
+if (first) {
+  await writeFile("./lighthouse.png", Buffer.from(first.data, "base64"))
+}
+```
+
+#### Option B: Direct Call via `@opencode/ai`
+
+```typescript
+import { ai } from "@opencode/ai"
+import { openai } from "@opencode/ai/providers"
+
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
+
+const generated = await ai.image.generate({
+  model: provider.image("gpt-image-2"),
+  prompt: "A robot tending a rooftop garden",
+  aspect: "1:1",
+  resolution: "1K",
+})
+
+// Write the returned Media.Asset directly to disk; ai.bytes / ai.base64 / ai.dataUrl are also available
+await ai.write(generated.images[0], "./garden.png")
+```
+
+> The same namespace also provides text generation (`experimental.generate.text`) and asynchronous video generation (`experimental.generate.video.create` / `.get`). Note that video generation is currently available only on the server and client—`ctx.experimental.generate` inside plugin contexts does not include `video`.
+
+### Decisions Generation
+
+For support ticket triage, content moderation, or risk scoring, prompting a chat model to output JSON and parsing it manually is brittle and gives you no probability distribution over alternatives. OpenCode `v2.5.1` provides a dedicated **Decisions Generation API** that evaluates three strongly typed question kinds against the same input (supporting `text`, `json`, and media parts such as images) in a single call:
+
+| Question Type (`type`) | Answer Payload | Typical Use Cases |
+| --- | --- | --- |
+| `predicate` | Yes/no `probability` (0–1), optionally bounded with `criteria: { true, false }` | Refund request detection, sensitive-data screening |
+| `choice` | Selected `choice` plus per-option `probabilities` | Ticket routing by team, intent classification |
+| `score` | Ordinal `score` across `levels`, per-level probabilities, and `confidence` | Urgency tiering, content quality scoring |
+
+#### Option A: Via `@opencode/client` / `@opencode/sdk`
+
+```typescript
+const decision = await local.experimental.generate.decisions({
+  model: { providerID: "opencode", id: "jev-1.14" },
+  input: [
+    { type: "text", text: "My order was charged twice. Please refund the duplicate charge right away." },
+    { type: "json", value: { orderId: "ORD-9021", amount: 199 } },
+  ],
+  questions: [
+    {
+      name: "refund",
+      type: "predicate",
+      instructions: "Is the customer requesting a refund?",
+    },
+    {
+      name: "department",
+      type: "choice",
+      instructions: "Which team should handle this ticket?",
+      choices: [
+        { value: "billing", description: "Billing and refunds" },
+        { value: "technical", description: "Technical issues" },
+      ],
+    },
+    {
+      name: "urgency",
+      type: "score",
+      instructions: "How urgent is this issue?",
+      levels: [
+        { label: "Can wait in queue" },
+        { label: "Needs timely response" },
+        { label: "Revenue-blocking, handle immediately" },
+      ],
+    },
+  ],
+})
+
+// `answers` are returned in the same order as `questions`
+for (const ans of decision.answers) {
+  console.log(ans.name, ans.type, ans)
+}
+```
+
+#### Option B: Direct Call via `@opencode/ai`
+
+```typescript
+import { ai } from "@opencode/ai"
+import { opencode } from "@opencode/ai/providers"
+
+const response = await ai.decision.generate({
+  model: opencode({ apiKey: process.env.OPENCODE_API_KEY }).decision("jev-1.14"),
+  input: [{ type: "text", text: "I was charged twice. Please refund the duplicate payment." }],
+  questions: [
+    { name: "refund", type: "predicate", instructions: "Is the customer asking for a refund?" },
+  ],
+})
+
+console.log(response.answers)
+```
+
+---
+
+## Complete Example: Building an In-Process Automation Assistant with `@opencode/sdk`
+
+The following script demonstrates a full end-to-end loop with `@opencode/sdk`: spin up an embedded host, create a session, send a task, auto-approve read-only permissions via event subscription, wait for completion, and inspect token usage and cost:
+
+```typescript
+import { OpenCode } from "@opencode/sdk"
+
+async function runTask(directory: string, task: string) {
+  await using opencode = await OpenCode.create()
+
+  // 1. Create a session
+  const session = await opencode.sessions.create({
+    location: { directory },
     title: task.slice(0, 50),
     agent: "build",
   })
-  const sessionID = session.data!.id
 
-  // 2. Send the task asynchronously (flat parameters)
-  await client.session.promptAsync({
-    sessionID,
-    parts: [{ type: "text", text: task }],
-    model: { providerID: "anthropic", modelID: "claude-sonnet-4-20250514" },
-  })
-
-  // 3. Poll permission requests and automatically allow read-only operations
-  const poll = setInterval(async () => {
-    const pending = await client.permission.list()
-    for (const req of pending.data ?? []) {
-      // permission is the operation type (such as "read" or "grep"); patterns contains match patterns
-      if (req.permission === "read" || req.permission === "grep") {
-        await client.permission.reply({
-          requestID: req.id,
-          reply: "always",   // Note that the field is named reply
+  // 2. Subscribe to permission prompts and auto-approve read-only actions
+  const controller = new AbortController()
+  const watcher = (async () => {
+    for await (const event of opencode.events.subscribe({
+      types: ["permission.asked"],
+      signal: controller.signal,
+    })) {
+      if (event.data.sessionID !== session.id) continue
+      if (event.data.action === "read" || event.data.action === "grep") {
+        await opencode.permission.reply({
+          sessionID: session.id,
+          requestID: event.data.id,
+          decision: "always",
         })
       }
     }
-  }, 1000)
+  })().catch(() => {})
 
-  // 4. Wait for the session to finish (enhanced methods are under client.v2.session)
-  await client.v2.session.wait({ sessionID })
-  clearInterval(poll)
+  try {
+    // 3. Send the task prompt
+    await opencode.sessions.prompt({
+      sessionID: session.id,
+      text: task,
+    })
 
-  // 5. Get the result (return to client.session for the basic method)
-  const messages = await client.session.messages({ sessionID })
-  const last = messages.data?.at(-1)
-
-  // 6. Read token usage and cost (supported by both V1 and V2)
-  if (last?.info.role === "assistant") {
-    console.log(`Cost: $${last.info.cost}`)
-    console.log(`Tokens: input ${last.info.tokens.input} / output ${last.info.tokens.output}`)
+    // 4. Wait for the session to finish (experimental API lives under `experimental.session`)
+    await opencode.experimental.session.wait({ sessionID: session.id })
+  } finally {
+    controller.abort()
+    await watcher
   }
 
-  return last
+  // 5. Read the latest assistant message along with token and cost metrics
+  const page = await opencode.message.list({ sessionID: session.id, limit: 20, order: "desc" })
+  const assistant = page.data.find((msg) => msg.type === "assistant")
+
+  if (assistant) {
+    console.log(`Cost: $${assistant.cost ?? 0}`)
+    if (assistant.tokens) {
+      console.log(`Tokens: input ${assistant.tokens.input} / output ${assistant.tokens.output}`)
+    }
+  }
+
+  return assistant
 }
 
-const result = await runTask("Analyze the project structure and generate a README")
-console.log(result)
+await runTask("/path/to/my-project", "Analyze the project layout and summarize core module responsibilities")
 ```
-
-> **Key point**: Basic methods—create, promptAsync, and messages—live under `client.session`; enhanced methods—wait, interrupt, and compact—live under `client.v2.session`. Switch access paths carefully when combining them.
 
 ---
 
-## V1 → V2 Migration Guide
+## Legacy → `v2.5.1` Migration Reference
 
-### Import Path
+If you are upgrading legacy `@opencode-ai/sdk/v2` or `v2.1.x` `@opencode/ai` integrations to `v2.5.1`, double-check these key changes:
 
-```typescript
-// V1
-import { createOpencodeClient } from "@opencode-ai/sdk"
-
-// V2
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
-```
-
-### Parameter Structure
-
-```typescript
-// V1: nested structure
-await client.session.create({ body: { title: "xxx" } })
-await client.session.prompt({ path: { id: "sess-1" }, body: { parts: [...] } })
-
-// V2: flat structure
-await client.session.create({ title: "xxx" })
-await client.session.prompt({ sessionID: "sess-1", parts: [...] })
-```
-
-### Permission Responses
-
-```typescript
-// V1: long method name and nested parameters
-await client.postSessionIdPermissionsPermissionId({
-  path: { id: sessionID, permissionID: "perm-1" },
-  body: { response: "always" },
-})
-
-// V2: standalone module and flat parameters
-await client.permission.reply({
-  requestID: "req-1",
-  reply: "always",   // Field renamed: response → reply
-})
-```
-
-### Session Control
-
-```typescript
-// V1: interruption and compaction already exist under different method names
-await client.session.abort({ path: { id: sessionID } })
-await client.session.summarize({ path: { id: sessionID } })
-// V1 has no wait method, so you must poll manually
-
-// V2: enhanced methods live under client.v2.session
-await client.v2.session.interrupt({ sessionID })
-await client.v2.session.wait({ sessionID })
-await client.v2.session.compact({ sessionID })
-await client.v2.session.switchModel({ sessionID, model: { ... } })
-await client.v2.session.switchAgent({ sessionID, agent: "plan" })
-```
-
-### Capability Comparison
-
-| Capability | V1 | V2 |
+| Migration Area | Legacy Usage | `v2.5.1` Correct Usage |
 | --- | --- | --- |
-| Respond to permissions | `postSessionIdPermissionsPermissionId` | `permission.reply` |
-| List permissions | ❌ | `permission.list` |
-| Manage questions | ❌ | `question.list/reply/reject` |
-| Interrupt a session | `session.abort` | `v2.session.interrupt` |
-| Wait for completion | ❌ (poll manually) | `v2.session.wait` |
-| Trigger compaction | `session.summarize` | `v2.session.compact` |
-| Switch models | ❌ | `v2.session.switchModel` |
-| Switch agents | ❌ | `v2.session.switchAgent` |
-| Message-part CRUD | ❌ | `part.update/delete` |
-| Worktrees | ❌ | `worktree.list/create/remove/reset` |
-| Workspace synchronization | ❌ | `sync.start/replay/steal/history.list` |
+| Remote client package | `import { createOpencodeClient } from "@opencode-ai/sdk/v2"` | `import { OpenCode } from "@opencode/client"` + `OpenCode.make({ baseUrl })` |
+| In-process embedded host | Subprocess-spawning `createOpencode()` | `import { OpenCode } from "@opencode/sdk"` + `await OpenCode.create()` |
+| `@opencode/ai` Promise entry | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"` (since `v2.2.0`) |
+| `@opencode/ai` Effect entry | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"` (since `v2.2.0`) |
+| Session control methods | Split across `client.session.*` and `client.v2.session.*` | Unified under `client.session.*` (prefer `opencode.sessions.*` in the SDK) |
+| Wait for session idle | `client.v2.session.wait({ sessionID })` | `client.experimental.session.wait({ sessionID })` |
+| Read message history | `client.session.messages({ sessionID })` | `client.message.list({ sessionID })` |
+| Permission approval fields | `client.permission.reply({ requestID, reply })` | `client.permission.reply({ sessionID, requestID, decision })` |
+| Assistant message discriminator | `msg.info.role === "assistant"` | `msg.type === "assistant"` |
 
 ---
 
@@ -579,14 +535,13 @@ await client.v2.session.switchAgent({ sessionID, agent: "plan" })
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| `createOpencodeClient is not exported` | Wrong import path | Use `@opencode-ai/sdk/v2` for V2 |
-| `client.session.interrupt is not a function` | Wrong access path | Enhanced methods live under `client.v2.session` |
-| Parameter type error | Reused another endpoint's parameter shape | Check that method's generated signature; most parameters are flat, but some retain request-body wrappers |
-| `permission.reply` reports a field error | Used `response` as the field name | The V2 field is `reply` |
-| `sync.history is not a function` | `history` is a getter, not a method | Call `sync.history.list()` |
-| Request returns HTML | Connected to a V1 server that does not support `/api/*` | Confirm that the server version supports V2 |
-| V2 method signature differs from the documentation | V2 is experimental and its API changes | Treat `sdk.gen.ts` as the source of truth |
-| `v2.session.wait` blocks indefinitely | The session is still running | Call `v2.session.interrupt` first or set a timeout |
+| `Package subpath './promise' is not defined` | Still importing `@opencode/ai/promise` after upgrading to `v2.2.0+` | Import the Promise API directly from `@opencode/ai` |
+| Effect code receives a `Promise` instead of an `Effect` after upgrading | `@opencode/ai`'s root entry switched to Promises | Change the import path to `@opencode/ai/effect` |
+| Importing `@opencode/ai/<internal-path>` fails | `v2.2.0` removed the `./*` wildcard export | Use only explicit entry points declared in `package.json` (`./providers/...`, `./effect`, `./experimental`, etc.) |
+| `client.v2` is `undefined` | Carrying over v1's two-layer `@opencode-ai/sdk/v2` hierarchy | `@opencode/client` is flat—call `client.session.*` and `client.experimental.*` directly |
+| `permission.reply` fails validation | Missing `sessionID`, or used `reply` / `response` as the field name | Pass `{ sessionID, requestID, decision: "once" \| "always" \| "reject" }` |
+| Process hangs after `OpenCode.create()` | Embedded host and background fibers were never disposed | Use `await using opencode = ...` or call `await opencode.close()` in a `finally` block |
+| Deprecation warning when accessing `opencode.session` in the SDK | Singular `session` / `event` aliases on the SDK are slated for removal in the next minor release | Switch to the plural properties `opencode.sessions` and `opencode.events` |
 
 ---
 
@@ -594,20 +549,19 @@ await client.v2.session.switchAgent({ sessionID, agent: "plan" })
 
 You learned:
 
-1. **V2 positioning**: An evolving next-generation API that coexists with V1 in the same npm package
-2. **Two-layer structure**: `client.*` for basic methods and new concepts, and `client.v2.*` for new `/api/*` routes
-3. **Parameter style**: Most methods use endpoint fields directly, while a few retain request-body wrappers; follow the generated signature
-4. **Core new capabilities**: Standalone Permission and Question modules, enhanced Session3 methods under `client.v2.session`, Part CRUD, Sync, and Worktree
-5. **Migration essentials**: Differences in import paths, parameter structures, permission field names, and session access paths
+1. **v2 three-package separation**: `@opencode/sdk` for in-process embedding, `@opencode/client` as the public remote client, and `@opencode/ai` for direct multi-provider model calls
+2. **`@opencode/ai` `v2.2.0` redesign**: Promise API promoted to the root entry, Effect API moved to `@opencode/ai/effect`, and `./promise` plus `./*` wildcards removed
+3. **Practical `@opencode/sdk` and `@opencode/client` patterns**: `OpenCode.create` / `OpenCode.make`, flat `/api/*` namespaces, per-session plugin isolation (`instances`), and the Workerd entry point
+4. **Experimental generation APIs**: Image generation (`experimental.generate.image` / `ai.image.generate`) and decisions generation (`experimental.generate.decisions` / `ai.decision.generate`)
 
 ---
 
 ## Related Resources
 
-- [5.10a SDK Basics](/en/5-advanced/10a-sdk-basics) - Introduction to the V1 SDK
-- [5.10b API Reference](/en/5-advanced/10b-sdk-reference) - Complete V1 API documentation
-- [V2 Type Definitions Source (v1.18.22)](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/types.gen.ts)
-- [Generated V2 SDK Source (v1.18.22)](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts)
+- [5.10a SDK Basics](/en/5-advanced/10a-sdk-basics) — Background on the legacy V1 SDK
+- [5.10b API Reference](/en/5-advanced/10b-sdk-reference) — Legacy V1 API reference
+- [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics) — Writing v2 plugins for `@opencode/sdk`
+- [5.25 Git Worktree Workflow](/en/5-advanced/25-git-worktree) — Pairing the `worktree` API with isolated workspaces
 
 ---
 
@@ -616,34 +570,32 @@ You learned:
 <details>
 <summary><strong>Click to expand source locations</strong></summary>
 
-> Target version: v1.18.22 (2026-08-24)
+> Target version: OpenCode `v2.5.1`
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| V1/V2 exports configuration | [`packages/sdk/js/package.json`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/package.json#L12-L20) | 12-20 |
-| V2 index (`createOpencode`) | [`packages/sdk/js/src/v2/index.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/index.ts#L1-L23) | 1-23 |
-| V2 client (`createOpencodeClient`) | [`packages/sdk/js/src/v2/client.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/client.ts#L50-L92) | 50-92 |
-| V2 server (`ServerOptions`) | [`packages/sdk/js/src/v2/server.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/server.ts#L5-L30) | 5-30 |
-| 27 `OpencodeClient` modules | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219) | 7077-7219 |
-| V2 namespace (17 submodules) | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L6990-L7075) | 6990-7075 |
-| Permission module | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3085-L3193) | 3085-3193 |
-| Question module | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L2982-L3084) | 2982-3084 |
-| Session3 module | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5873) | 5426-5873 |
-| Session2 module (basic methods) | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3362-L4329) | 3362-4329 |
-| Part module (update/delete) | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4330-L4406) | 4330-4406 |
-| Sync module and History class | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4407-L4576) | 4407-4576 |
-| Worktree module | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1582-L1723) | 1582-1723 |
-| Workspace module (experimental) | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1006-L1242) | 1006-1242 |
-| Experimental aggregate module | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1243-L1278) | 1243-1278 |
+| `@opencode/ai` explicit exports manifest | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/package.json#L19-L160) | 19-160 |
+| `@opencode/ai` Promise root entry (`AI.make`, `ai`, `tool`) | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/index.ts#L59-L446) | 59-446 |
+| `@opencode/ai/effect` Effect entry | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/effect.ts#L9-L39) | 9-39 |
+| `@opencode/ai/experimental` (`Extraction` / `Realtime`) | [`packages/ai/src/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/experimental.ts#L1-L23) | 1-23 |
+| Image generation schemas and event definitions | [`packages/ai/src/image.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/image.ts#L37-L100) | 37-100 |
+| Decisions generation question and probabilistic answer schemas | [`packages/ai/src/decision.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/decision.ts#L38-L100) | 38-100 |
+| `@opencode/sdk` exports and public package config | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/package.json#L12-L25) | 12-25 |
+| `@opencode/sdk` root exports | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/index.ts#L1-L6) | 1-6 |
+| `OpenCode.create`, `InstanceOptions`, and `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
+| `@opencode/sdk/effect` entry and `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/effect/opencode.ts#L14-L55) | 14-55 |
+| `@opencode/sdk/workerd` Durable Object entry | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/workerd.ts#L16-L45) | 16-45 |
+| `@opencode/client` public exports config | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/package.json#L12-L28) | 12-28 |
+| `@opencode/client` Promise root export and `OpenCode.make` | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
+| `@opencode/client/service` local background service discovery and startup | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/service.ts#L18-L80) | 18-80 |
+| `@opencode/client/effect` entry and Schema re-exports | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
+| `experimental.generate.*` (`text` / `image` / `video` / `decisions`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L1278-L1357) | 1278-1357 |
+| `permission.*` (including `reply` using `decision`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L2712-L2818) | 2712-2818 |
+| Deprecated top-level compatibility aliases (`generate`, `session.wait`, etc.) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L3312-L3409) | 3312-3409 |
 
-**Key classes**:
-- `OpencodeClient`: Main V2 client class with 27 module properties
-- `V2`: The `client.v2` namespace with 17 `/api/*` submodules
-- `Session2` (`client.session`): Basic methods for legacy routes
-- `Session3` (`client.v2.session`): Enhanced methods for new routes: interrupt, wait, compact, switchModel, and switchAgent
-- `Permission` (`client.permission`): Cross-session permission management
-- `Question` (`client.question`): Cross-session question management
-
-**Note**: `packages/client/` (`@opencode-ai/client`) is a private package generated from Effect HttpApi, not the public SDK, and is outside this chapter's scope.
+**Key Exports**:
+- `OpenCode.create()` (`@opencode/sdk`): Creates an in-process embedded host exposed via `sessions` / `events` / `plugin`, supporting `await using`
+- `OpenCode.make()` (`@opencode/client`): Creates a zero-Effect `fetch`-based remote client targeting unified `/api/*` routes
+- `ai` / `AI.make()` (`@opencode/ai`): Promise-first multi-provider model entry point with built-in `text`, `generate`, `stream`, `loop`, `image`, `decision`, `embedding`, `video`, `speech`, and `transcription`
 
 </details>

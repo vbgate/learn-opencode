@@ -1,577 +1,533 @@
 ---
-title: "SDK V2：下一代 API 完整指南 | OpenCode 教程"
-subtitle: SDK V2 下一代 API 完整指南
+title: "OpenCode v2 SDK、Client 与 @opencode/ai 完整指南 | OpenCode 教程"
+subtitle: OpenCode v2 SDK、Client 与 @opencode/ai 完整指南
 course: OpenCode 中文实战课
 stage: 第五阶段
 lesson: "5.10c"
 duration: 30 分钟
 practice: 40 分钟
 level: 进阶
-description: 学习 OpenCode SDK V2（@opencode-ai/sdk/v2）。本教程覆盖两层客户端结构、Permission/Question、Session3、Sync/Worktree 等能力，并说明 V1 与 V2 的并存边界。
+description: 学习 OpenCode v2.5.1 三大核心包：进程内宿主 @opencode/sdk、公开远程客户端 @opencode/client，以及 v2.2.0 起默认 Promise 化的 @opencode/ai，涵盖图像与决策生成 API 及 v1 迁移要点。
 tags:
   - SDK
+  - Client
+  - AI SDK
   - V2
   - API
-  - 实验性
 prerequisite:
   - 5.10a SDK 基础
   - 5.10b API 参考
 ---
 
-# 5.10c SDK V2：下一代 API
+# 5.10c SDK V2：OpenCode v2 编程生态全解
 
-> **一句话总结**：V2 是 OpenCode SDK 的下一代入口，在保留 V1 的同时扩展了会话、问题、当前位置、事件流、历史分页、运行时操作和权限请求等 API。
+> **一句话总结**：OpenCode v2 把编程能力拆成了三个边界清晰的公开包：`@opencode/sdk` 负责进程内嵌入完整运行时，`@opencode/client` 负责远程 HTTP 通信，`@opencode/ai` 负责直连多厂商模型，三者的根入口已统一为 Promise-first API。
 
-::: warning ⚠️ 版本边界
-`v1.18.22` 同时导出 `@opencode-ai/sdk` 和 `@opencode-ai/sdk/v2`。V2 接口仍在演进，使用时应固定 SDK 版本；V1 在目标版本中**没有移除**，现有集成不必因为 V2 扩展而立即迁移。本章固定以 `v1.18.22` tag 的 `packages/sdk/js/src/v2/` 为准。
+::: warning ⚠️ 版本边界（重要）
+早期的 `v1.x` 使用 `@opencode-ai/sdk` 与 `@opencode-ai/sdk/v2` 两套并存入口，并把接口拆成 `client.session` 和 `client.v2.session` 两层。OpenCode v2 已彻底重构包结构、作用域（改为 `@opencode/*`）与 HTTP 契约。
+
+本章固定以 OpenCode **`v2.5.1`** 源码为准：
+- `@opencode/ai` 根入口自 **`v2.2.0`** 起改为 Promise API，Effect API 移至 `@opencode/ai/effect`，同时移除了 `@opencode/ai/promise` 与通配符子路径导出（`./*`）。
+- `@opencode/client` 已成为公开包，不再是内部私有包。
+- 旧版 v1 用法仅用于维护遗留集成，参见 [5.10a SDK 基础](./10a-sdk-basics) 与 [5.10b API 参考](./10b-sdk-reference)。
 :::
 
 ---
 
 ## 学完你能做什么
 
-- 区分 V1 和 V2，知道什么时候用哪个
-- 用 `@opencode-ai/sdk/v2` 创建客户端
-- 理解 `client.*` 和 `client.v2.*` 两层访问路径
-- 使用 Permission、Question 独立模块
-- 调用 Session3 的增强方法（interrupt、wait、compact 等）
-- 从 V1 迁移到 V2
+- 分清 `@opencode/sdk`、`@opencode/client` 和 `@opencode/ai` 各自的职责与选型边界
+- 用 `@opencode/sdk` 在 Node / Bun 进程内零网络开销地嵌入 OpenCode，并配置按会话隔离的插件实例
+- 用 `@opencode/client` 连接本地后台服务或远程 OpenCode Server，完成会话、权限与事件流操作
+- 掌握 `@opencode/ai`（Promise 根入口）与 `@opencode/ai/effect`（Effect 子入口）的正确导入方式
+- 调用实验性图像生成（`image`）与决策生成（`decisions`）API
+- 把旧版 `@opencode-ai/sdk/v2` 与旧版 `@opencode/ai` 代码平滑迁移到 `v2.5.1`
 
 ---
 
-## V2 是什么
+## 一张图看懂 v2 三大核心包
 
-### V1 和 V2 的定位
+如果你以前用过 `v1.x` 的 `@opencode-ai/sdk/v2`，最容易懵的地方是包名变了、职责也拆清楚了。现在三者各自管一摊事，没有功能重叠：
 
-OpenCode SDK 包（`@opencode-ai/sdk`）通过 `package.json` 的 `exports` 暴露两个入口：
-
-| 入口路径 | 版本 | 状态 | 适合谁 |
-|---------|------|------|--------|
-| `@opencode-ai/sdk` | V1 | 保留 | 现有集成、使用旧路由的代码 |
-| `@opencode-ai/sdk/v2` | V2 | 与 V1 并存、持续演进 | 需要新能力、愿意固定版本验证的进阶用户 |
-
-> 来源：[`packages/sdk/js/package.json:12-20`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/package.json#L12-L20)
-
-V2 重新设计了 API 结构，和 V1 不完全兼容。`package.json` 同时导出 `.` 和 `./v2`，因此两个入口在 `v1.18.22` 中并存。
-
-### V2 的两层客户端结构（重要）
-
-V2 客户端最大的特点是**两层访问路径**，理解这个就理解了 V2 的核心：
-
-```
-client                         OpencodeClient（27 个模块）
-├── session  → Session2        旧路由 /session/*（基础方法）
-├── permission → Permission    /permission/*（跨 session 权限）
-├── question → Question        /question/*（跨 session 提问）
-├── part     → Part            消息部件 CRUD
-├── sync     → Sync            workspace 同步
-├── worktree → Worktree        git worktree
-├── experimental → Experimental 实验功能集合
-├── ...
-└── v2       → V2              新路由 /api/* 命名空间（17 个子模块）
-    ├── session    → Session3  /api/session/*（增强方法）
-    ├── permission → Permission3 /api/session/{}/permission
-    ├── question   → Question3 /api/session/{}/question
-    ├── health     → Health    /api/health
-    ├── agent      → Agent     /api/agent
-    ├── model      → Model     /api/model
-    ├── fs         → Fs        /api/fs/*
-    └── ...
+```text
+你的应用代码
+├── 想在进程内直接跑完整 OpenCode（无端口、无网络跳数）
+│     └─► @opencode/sdk              （Promise 根入口 / ./effect / ./workerd）
+│
+├── 想通过 HTTP/SSE 连本地后台服务或远程 OpenCode Server
+│     └─► @opencode/client           （Promise 根入口 / ./service / ./effect / ./solid）
+│
+└── 想绕过会话与代理循环，直接按 Schema 调用各厂商大模型
+      └─► @opencode/ai               （Promise 根入口 / ./effect / ./providers）
 ```
 
-**关键区分**：
+| 包名 | 定位 | 根入口（`.`）风格 | Effect 入口 | 典型场景 |
+|------|------|------------------|------------|---------|
+| `@opencode/sdk` | 进程内嵌入式 Host | Promise | `@opencode/sdk/effect` | CI/CD 脚本、服务端内嵌 Agent、Cloudflare Durable Object |
+| `@opencode/client` | 远程 HTTP/SSE 客户端 | Promise（零 Effect 依赖） | `@opencode/client/effect` | Web/Desktop 前端、自定义 CLI、连接远程 `opencode serve` |
+| `@opencode/ai` | Schema-first 模型调用层 | Promise（`v2.2.0` 起） | `@opencode/ai/effect` | 单次文本/结构化输出、自定义工具循环、图像/决策/向量直调 |
 
-| 访问路径 | 类 | 路由 | 用途 |
-|---------|-----|------|------|
-| `client.session` | Session2 | `/session/*` | 基础方法（list/create/prompt） |
-| `client.v2.session` | Session3 | `/api/session/*` | **增强方法**（interrupt/wait/compact/switchModel） |
-| `client.permission` | Permission | `/permission/*` | 跨 session 权限管理 |
-| `client.v2.permission` | Permission3 | `/api/session/{}/permission` | session 级权限 |
-
-> 来源：[`sdk.gen.ts:6990-7075`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L6990-L7075)（V2 类定义）、[`sdk.gen.ts:7077-7219`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219)（OpencodeClient 定义）
-
-::: tip 一句话记忆
-**增强的 session 方法在 `client.v2.session`**，不是 `client.session`。`client.session` 是兼容旧路由的基础方法。
+::: info 🤔 为什么三者根入口都统一成了 Promise？
+OpenCode 内部用 Effect 编写核心运行时，但绝大多数外部脚本、Web 应用和自动化集成都是普通 `async/await` 项目。自 `v2.2.0` 调整 `@opencode/ai` 后，三个包的根入口全部是标准 Promise 和 `AsyncIterable`，不需要引入 Effect 就能直接用；如果你本身在写 Effect 工程，只需在包名后加 `/effect` 即可拿到零适配损耗的原生 Effect API。
 :::
 
-### 参数风格：以生成签名为准
+---
 
-V2 多数方法不再使用 V1 通用的 `{ path: {...}, body: {...} }` 结构，而是由 `buildClientParams` 把字段分发到 path、query 和 body。不过并非所有参数都平铺：部分端点仍使用 `body` 或 `worktreeCreateInput` 等请求体包装。调用时应以生成的 TypeScript 签名为准。
+## 1. `@opencode/ai`：v2.2.0 入口重构与多模态直调
+
+### v2.2.0 破坏性变更一览
+
+在 `v2.1.x` 及更早版本中，`@opencode/ai` 根入口导出的是 Effect API，Promise 版本放在 `@opencode/ai/promise`，并且 `package.json` 暴露了宽泛的 `./*` 通配符导出。自 **`v2.2.0`** 起，导出契约收紧为显式清单：
+
+| 变更点 | 旧写法（v2.1.x 及之前） | v2.5.1 正确写法 |
+|--------|------------------------|----------------|
+| Promise API | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"` |
+| Effect API | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"` |
+| 内部/任意子路径 | `@opencode/ai/xxx`（依赖 `./*` 通配符） | ❌ 已移除；只能使用 `package.json` 显式导出的子路径 |
+| Provider 导入 | 混用内部路径 | `import { openai } from "@opencode/ai/providers"` 或 `@opencode/ai/providers/<name>` |
+
+`v2.5.1` 的 `packages/ai/package.json` 显式公开了这些核心子路径：
+
+- `.`：Promise-first API（`ai`、`AI.make`、`tool`、`Media`、`Api`、`Provider`、`AIError`、`Message` 等）
+- `./effect`：Effect-native API（同构 `ai`、`AI` Layer、`tool`、`ToolRuntime` 等）
+- `./providers` 及 `./providers/<provider>[/<capability>]`：各模型厂商与细分能力入口（如 `./providers/openai/images`、`./providers/openai/decisions`、`./providers/anthropic`）
+- `./apis`、`./testing`、`./experimental`（`Extraction` 与 `Realtime`）、`./internal`
+
+### Promise 根入口基础用法
+
+默认导出的 `ai` 单例直接基于 `globalThis.fetch` 运行，不需要手动创建或销毁运行时。`ai.file` 和 `ai.write` 在首次调用时按需加载 `node:fs/promises`，不用额外配置 Effect `FileSystem`：
 
 ```typescript
-// ❌ V1 风格（V2 中不适用）
-client.permission.reply({
-  path: { requestID: "req-1" },
-  body: { response: "always" },
-})
+import { ai, AI, AIError, Message } from "@opencode/ai"
+import { openai } from "@opencode/ai/providers"
 
-// ✅ V2 风格（平铺）
-client.permission.reply({
-  requestID: "req-1",
-  reply: "always",
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
+const model = provider.model("gpt-4o-mini")
+
+// 1. 直接取文本（遇到长度截断或内容审核会抛出 AIError）
+const answer = await ai.text({ model, prompt: "用一句话介绍 OpenCode。" })
+console.log(answer)
+
+// 2. 获取完整响应（含 message、usage、finish）
+const response = await ai.generate({ model, prompt: "列出 3 个重构原则。" })
+console.log(Message.text(response.message), response.usage?.totalTokens, response.finish.reason)
+
+// 3. 流式输出（AsyncIterable<StreamEvent>）
+for await (const event of ai.stream({ model, prompt: "写一段快排伪代码。" })) {
+  if (event.type === "text-delta") process.stdout.write(event.text)
+}
+
+// 4. 需要自定义 fetch 或统一请求中间件时，用 AI.make 建独立实例
+const custom = AI.make({
+  middleware: async (request, next) => {
+    request.headers.set("x-team", "platform")
+    return next(request)
+  },
 })
+try {
+  await custom.text({ model, prompt: "Ping" })
+} finally {
+  await custom.dispose()
+}
 ```
 
-> 来源：[`sdk.gen.ts:3121-3144`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3121-L3144)（`buildClientParams` 自动分发）
+### Effect 子入口用法（`@opencode/ai/effect`）
+
+Effect 项目把导入路径切到 `@opencode/ai/effect`，方法和命名空间与 Promise 版保持一致，只是返回 `Effect` 和 `Stream`：
+
+```typescript
+import { Effect } from "effect"
+import { ai, AI, Message } from "@opencode/ai/effect"
+import { openai } from "@opencode/ai/providers"
+
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
+
+const program = Effect.gen(function* () {
+  const response = yield* ai.generate({
+    model: provider.model("gpt-4o-mini"),
+    system: "回答保持简洁。",
+    prompt: "解释 Prompt Cache 的作用。",
+    maxTokens: 120,
+  })
+  console.log(Message.text(response.message))
+})
+
+await Effect.runPromise(program.pipe(Effect.provide(AI.fetchLayer)))
+```
 
 ---
 
-## 开始使用 V2
+## 2. `@opencode/sdk`：进程内嵌入式 Host
 
-### 安装
+`@opencode/sdk` 直接在当前进程内存中运行 OpenCode Server 的完整 HTTP 路由图，**不会监听本地端口，也没有任何网络开销**。它的值、错误类型（`ClientError`）、请求参数与 `AsyncIterable` 事件流都和 `@opencode/client` 保持一致。
 
-V2 和 V1 在同一个 npm 包里，不需要额外安装：
+### 导出路径一览
 
-```bash
-npm install @opencode-ai/sdk
-```
+| 导入路径 | 用途 |
+|---------|------|
+| `@opencode/sdk` | Promise 嵌入式 Host（`OpenCode.create`、`Tool`、`ClientError`、`OpenCodeEvent`） |
+| `@opencode/sdk/effect` | Effect 原生嵌入式 Host（`OpenCode.create`、`OpenCode.layer`、`WorkspaceDriver` 等） |
+| `@opencode/sdk/environment` / `/effect` | 自定义执行环境驱动（文件、命令执行隔离） |
+| `@opencode/sdk/workerd` / `/effect` | Cloudflare Durable Object 专用运行时（`OpenCodeWorkerd.create`、`fetch`、`alarm`） |
 
-### 创建客户端
+### 基础调用方式
 
 ```typescript
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
+import { OpenCode } from "@opencode/sdk"
 
-const client = createOpencodeClient({
+// 支持显式 await using 自动回收，也可以在 finally 中调用 await opencode.close()
+await using opencode = await OpenCode.create({
+  database: { path: "./sessions.db" }, // 省略时默认使用内存数据库 :memory:
+  log: {
+    level: "warn",
+    emit: (entry) => console.error(entry.message, entry.attributes, entry.cause),
+  },
+})
+
+// 创建会话：推荐用 opencode.sessions（旧别名 opencode.session 已废弃）
+const session = await opencode.sessions.create({
+  location: { directory: "/path/to/my-project" },
+  title: "自动代码巡检",
+})
+
+// 发送提示词（平铺参数，不再嵌套 body）
+await opencode.sessions.prompt({
+  sessionID: session.id,
+  text: "检查 src/ 目录下是否有未处理的 Promise 异常。",
+})
+
+// 等待会话空闲
+await opencode.experimental.session.wait({ sessionID: session.id })
+```
+
+::: tip 🔌 动态注册插件与按会话隔离插件
+- **全局宿主插件**：创建时通过 `OpenCode.create({ plugins: [myPlugin] })` 传入 Promise 插件，或创建后调用 `await opencode.plugin(myPlugin)` 注册（注意 `opencode.plugin` 既可直接作为函数注册插件，也保留了 `list` / `check` / `update` / `gui` 方法）。
+- **按会话选择插件（`instances`）**：如果同一个工作目录要同时服务多个外部线程或租户（如不同 Slack 线程），可以传入 `instances: { key(session), configure(key) }`。`key` 必须同步从 `session.metadata` 提取稳定标识，`configure` 在缓存未命中时按 `(key, location)` 构建专属插件集合，重启后也能根据持久化数据库自动重建。
+:::
+
+### Cloudflare Workerd 嵌入式入口
+
+在 Cloudflare Durable Object 中，应当用 `@opencode/sdk/workerd` 为每个 DO 实例持有一个常驻宿主，不要每次请求重新创建：
+
+```typescript
+import { OpenCodeWorkerd } from "@opencode/sdk/workerd"
+import myPlugin from "./my-plugin"
+
+export class OpenCodeDO {
+  private readonly opencode: Promise<OpenCodeWorkerd.Interface>
+
+  constructor(state: DurableObjectState) {
+    this.opencode = state.blockConcurrencyWhile(() =>
+      OpenCodeWorkerd.create({
+        storage: state.storage,
+        config: { default_agent: "build" },
+        plugins: [myPlugin],
+      }),
+    )
+  }
+
+  async fetch() {
+    const opencode = await this.opencode
+    return Response.json(await opencode.server.info())
+  }
+
+  async alarm() {
+    const opencode = await this.opencode
+    await opencode.alarm()
+  }
+}
+```
+
+---
+
+## 3. `@opencode/client`：公开的远程 HTTP 客户端
+
+和早期版本不同，`@opencode/client` 在 `v2.5.1` 中已经是**公开包**，直接从 OpenCode 权威的 Effect `HttpApi` 契约代码生成。所有端点统一在 `/api/*` 下，**不再存在旧版 `client.session` 与 `client.v2.session` 的两层割裂**。
+
+### 导出路径一览
+
+| 导入路径 | 特点与用途 |
+|---------|-----------|
+| `@opencode/client`（同 `./promise`） | 零 Effect 运行时依赖的 Promise 客户端，基于 `fetch`，导出 `OpenCode.make`、`ClientError`、`OpenCodeEvent` |
+| `@opencode/client/service` | 本地后台服务发现与托管（`discover`、`ensure`、`stop`、`headers`），不依赖 Effect |
+| `@opencode/client/effect` | Effect 原生 HTTP 客户端，重新导出 `@opencode/schema` 规范类型（`Session.ID`、`Location.Ref`、`Prompt` 等），支持浏览器打包 |
+| `@opencode/client/solid` | SolidJS 响应式连接与数据状态绑定（Desktop / Web UI 使用） |
+| `@opencode/client/mcp` | MCP 客户端辅助能力 |
+
+### 创建远程客户端
+
+你可以直接连指定的 `baseUrl`，也可以用 `@opencode/client/service` 自动发现或拉起本机后台 `opencode serve --service`：
+
+```typescript
+import { OpenCode } from "@opencode/client"
+import { ensure, headers } from "@opencode/client/service"
+
+// 方式 A：连接已知远程/本地服务地址
+const remote = OpenCode.make({
   baseUrl: "http://localhost:4096",
-  directory: "/path/to/my-project",        // 项目目录
-  experimental_workspaceID: "ws-123",      // 可选：workspace 标识
+  headers: { authorization: "Basic ..." }, // 可选：开启鉴权时传入
+})
+
+// 方式 B：自动复用或启动本机后台服务
+const endpoint = await ensure()
+const local = OpenCode.make({
+  baseUrl: endpoint.url,
+  headers: headers(endpoint),
 })
 ```
 
-**客户端配置参数**：
+### 核心命名空间速查
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `baseUrl` | `string` | 服务器 URL，默认 `http://localhost:4096` |
-| `directory` | `string` | 项目目录，通过 `X-Opencode-Directory` header 传递 |
-| `experimental_workspaceID` | `string` | workspace 标识，通过 `X-Opencode-Workspace` header 传递 |
-| `fetch` | `function` | 自定义 fetch 实现 |
-| `headers` | `object` | 自定义请求头 |
+`OpenCode.make(...)` 返回的客户端覆盖了 OpenCode Server 的全部标准 HTTP 分组，常用模块如下：
 
-> 来源：[`v2/client.ts:50-92`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/client.ts#L50-L92)
-
-::: details directory 和 workspaceID 怎么传递的？
-`directory` 被编码后放入 `X-Opencode-Directory` header，`experimental_workspaceID` 放入 `X-Opencode-Workspace` header。对 `GET` / `HEAD` 请求，客户端拦截器还会把它们写入 query string；`/api/*` 会同时补普通键和 `location[directory]` / `location[workspace]`，其他方法仍保留 header。
-:::
-
----
-
-## OpencodeClient 27 个模块总览
-
-V2 的 `OpencodeClient` 暴露 27 个模块属性。
-
-> 来源：[`sdk.gen.ts:7077-7219`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219)
-
-### 兼容 V1 的模块（19 个）
-
-`global` `project` `pty` `config` `tool` `instance` `path` `vcs` `command` `provider` `find` `file` `app` `mcp` `lsp` `formatter` `tui` `auth` `event`
-
-这些模块和 V1 基本一致，用法参考 [5.10b API 参考](./10b-sdk-reference)。
-
-### V2 新增/增强的模块（8 个）
-
-| 模块 | 访问路径 | 说明 |
+| 模块 | 代表方法 | 说明 |
 |------|---------|------|
-| **session** | `client.session` / `client.v2.session` | 两层：Session2 基础 + Session3 增强 |
-| **permission** | `client.permission` | 跨 session 权限管理 |
-| **question** | `client.question` | 跨 session 提问管理 |
-| **part** | `client.part` | 消息部件 CRUD |
-| **sync** | `client.sync` | workspace 同步 |
-| **worktree** | `client.worktree` | git worktree 管理 |
-| **experimental** | `client.experimental` | 实验功能集合 |
-| **v2** | `client.v2` | /api/* 新路由命名空间（17 个子模块） |
+| `session` | `list` / `create` / `get` / `remove` / `fork` / `prompt` / `command` / `synthetic` / `shell` / `compact` / `interrupt` / `switchModel` / `switchAgent` / `context` / `diff` / `revert.*` / `inbox.*` / `form.*` | 会话完整生命周期与控制（全部平级，无需 `v2.` 前缀） |
+| `message` | `list({ sessionID, limit?, order?, cursor?, type? })` | 游标分页读取会话消息历史 |
+| `permission` | `request.list` / `list` / `get` / `reply` / `saved.*` | 权限查询、审批响应与持久白名单管理 |
+| `event` | `subscribe({ types? })` | 共享 SSE 事件流（`AsyncIterable<OpenCodeEvent>`） |
+| `plugin` | `list` / `gui` / `check` / `update` | 查询运行中插件、检查与触发包插件更新 |
+| `worktree` | `list` / `create` / `remove` / `refresh` | Git Worktree 管理（日常工作流见 [5.25 Git Worktree](./25-git-worktree)） |
+| `experimental` | `session.*` / `generate.*` / `voice.*` / `mcp.*` / `file.*` / `config.*` / `usage.*` | 实验性能力集合（含 `wait`、动态指令条目、图像/视频/决策生成等） |
+| 其余基础域 | `server`、`location`、`agent`、`model`、`provider`、`integration`、`mcp`、`credential`、`project`、`form`、`file`、`command`、`skill`、`rpc`、`pty`、`shell`、`reference`、`vcs`、`websearch`、`config` | 对应服务器配置与工作区能力 |
 
-下面逐一详解。
+::: warning ⚠️ 注意已废弃的顶层别名
+在 `v2.5.1` 的生成客户端中，顶层 `client.generate.*`、`client.voice.*` 以及 `client.session.wait`、`client.session.instructions` 仅保留为 `@deprecated` 兼容别名，源码已明确标注将在下个 minor 版本移除。新代码请统一通过 `client.experimental.*` 调用（例如 `client.experimental.session.wait`、`client.experimental.generate.image`）。
+:::
+
+### 权限审批与表单交互（v2.5.1 字段校准）
+
+旧版 `v1` 把权限回复字段写过 `response` 或 `reply`，在 `v2.5.1` 中统一为 **`decision`**，并且需要同时传入 `sessionID` 和 `requestID`：
+
+```typescript
+// 查询某工作目录下所有待处理权限请求
+const pending = await local.permission.request.list({
+  location: { directory: "/path/to/my-project" },
+})
+
+for (const req of pending.data) {
+  console.log(`[${req.sessionID}] ${req.action}: ${req.resources.join(", ")}`)
+
+  // 响应权限请求：decision 取值 "once" | "always" | "reject"
+  if (req.action === "read") {
+    await local.permission.reply({
+      sessionID: req.sessionID,
+      requestID: req.id,
+      decision: "always",
+    })
+  }
+}
+```
 
 ---
 
-## V2 核心新能力详解
+## 4. 实验性生成 API 概述：图像与决策生成
 
-### 1. Permission 独立模块
+OpenCode `v2.5.1` 同时在 **Server/Client 侧**（`client.experimental.generate.*`）和 **模型直连侧**（`@opencode/ai`）提供了无状态生成能力，不创建会话、不污染历史、也不运行工具循环：
 
-V1 响应权限请求要用超长的 `postSessionIdPermissionsPermissionId()`，且只能响应特定 session 的请求。V2 把权限管理提升为独立模块，支持跨 session 查询和响应。
+- **走 `client.experimental.generate.*`（或 `opencode.experimental.generate.*`）**：直接复用 OpenCode Server 已经配好的 Provider 凭据、模型目录与企业策略。
+- **走 `@opencode/ai`**：应用自行管理 API Key，脱离 OpenCode Server 独立调用厂商接口。
 
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `permission.list()` | `GET /permission` | 列出所有 session 的待处理权限请求 |
-| `permission.reply()` | `POST /permission/{requestID}/reply` | 响应权限请求 |
-| `permission.respond()` | `POST /session/{sessionID}/permissions/{permissionID}` | ⚠️ 已废弃，用 `reply` 代替 |
+### 图像生成（Image Generation）
 
-> 来源：[`sdk.gen.ts:3085-3193`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3085-L3193)
+#### 方式 A：通过 `@opencode/client` / `@opencode/sdk`
+
+`POST /api/experimental/generate/image` 接受 `model`、`prompt`，以及可选的参考图/编辑底图 `images`、数量 `n`、宽高比 `aspect` 和清晰度档位 `resolution`（`"1K" | "2K" | "4K"` 等）：
 
 ```typescript
-// 列出所有待处理的权限请求（跨 session）
-const pending = await client.permission.list()
-for (const request of pending.data ?? []) {
-  console.log(`[${request.sessionID}] ${request.permission}: ${request.patterns.join(", ")}`)
+import { writeFile } from "node:fs/promises"
+
+const result = await local.experimental.generate.image({
+  model: { providerID: "openai", id: "gpt-image-2" },
+  prompt: "一座海边灯塔的扁平矢量插画，清爽蓝白配色",
+  aspect: "16:9",
+  resolution: "1K",
+  n: 1,
+})
+
+// 返回 { images: [{ type: "image", data: base64, mime, name? }], cost?, tokens?, native? }
+const first = result.images[0]
+if (first) {
+  await writeFile("./lighthouse.png", Buffer.from(first.data, "base64"))
 }
-
-// 响应某个权限请求（注意：字段名是 reply，不是 response）
-await client.permission.reply({
-  requestID: "req-123",
-  reply: "always",     // "once" | "always" | "reject"
-})
 ```
 
-::: warning 字段名注意
-`reply()` 方法的 body 字段名是 **`reply`**（不是 `response`）。`response` 是已废弃的 `respond()` 方法的字段名。
-:::
-
-**和 V1 的对比**：
-
-| 操作 | V1 | V2 |
-|------|----|----|
-| 列出权限请求 | ❌ 不支持 | ✅ `permission.list()` |
-| 响应权限 | `postSessionIdPermissionsPermissionId({path:{id,permissionID},body:{response}})` | `permission.reply({requestID, reply})` |
-| 跨 session 查询 | ❌ | ✅ |
-
-### 2. Question 独立模块
-
-Agent 可以通过 `question` 工具向你提问。V1 没有统一管理接口，V2 新增独立模块。
-
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `question.list()` | `GET /question` | 列出所有待回答的提问 |
-| `question.reply()` | `POST /question/{requestID}/reply` | 回答提问 |
-| `question.reject()` | `POST /question/{requestID}/reject` | 拒绝提问 |
-
-> 来源：[`sdk.gen.ts:2982-3084`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L2982-L3084)
+#### 方式 B：通过 `@opencode/ai` 直调
 
 ```typescript
-// 查看所有待回答的提问
-const questions = await client.question.list()
-for (const q of questions.data ?? []) {
-  console.log(`[${q.sessionID}] ${q.questions[0]?.header ?? "(no question)"}`)
+import { ai } from "@opencode/ai"
+import { openai } from "@opencode/ai/providers"
+
+const provider = openai({ apiKey: process.env.OPENAI_API_KEY })
+
+const generated = await ai.image.generate({
+  model: provider.image("gpt-image-2"),
+  prompt: "A robot tending a rooftop garden",
+  aspect: "1:1",
+  resolution: "1K",
+})
+
+// 直接把返回的 Media.Asset 写入文件，也支持 ai.bytes / ai.base64 / ai.dataUrl
+await ai.write(generated.images[0], "./garden.png")
+```
+
+> 同命名空间下还有文本生成 `experimental.generate.text` 和异步视频生成 `experimental.generate.video.create` / `.get`（视频生成接口目前仅限服务端与客户端，插件上下文中的 `ctx.experimental.generate` 不含 `video`）。
+
+### 决策生成（Decisions Generation）
+
+做工单分流、内容审核或风险评分时，传统做法是让聊天模型输出 JSON 再手工解析，既不稳定也拿不到各选项的概率。OpenCode `v2.5.1` 专门提供了**决策生成 API**，针对同一份输入（支持 `text`、`json` 和图片等媒体部件）一次性回答三类强类型问题：
+
+| 问题类型（`type`） | 回答内容 | 典型场景 |
+|-------------------|---------|---------|
+| `predicate` | 是/否判断的概率值 `probability`（0-1），可用 `criteria: { true, false }` 明确边界 | 是否要求退款、是否含敏感信息 |
+| `choice` | 选中的 `choice` 及每个选项的 `probabilities` | 工单分派给哪个部门、意图分类 |
+| `score` | 有序等级 `levels` 上的得分 `score`、各档概率与置信度 `confidence` | 紧急程度分级、内容质量打分 |
+
+#### 方式 A：通过 `@opencode/client` / `@opencode/sdk`
+
+```typescript
+const decision = await local.experimental.generate.decisions({
+  model: { providerID: "opencode", id: "jev-1.14" },
+  input: [
+    { type: "text", text: "订单被重复扣款两次，请尽快退还多收的费用。" },
+    { type: "json", value: { orderId: "ORD-9021", amount: 199 } },
+  ],
+  questions: [
+    {
+      name: "refund",
+      type: "predicate",
+      instructions: "用户是否在申请退款？",
+    },
+    {
+      name: "department",
+      type: "choice",
+      instructions: "应转交哪个团队处理？",
+      choices: [
+        { value: "billing", description: "账单与退款" },
+        { value: "technical", description: "技术故障" },
+      ],
+    },
+    {
+      name: "urgency",
+      type: "score",
+      instructions: "问题紧急程度如何？",
+      levels: [
+        { label: "可排队处理" },
+        { label: "需尽快响应" },
+        { label: "阻断营收，立即处理" },
+      ],
+    },
+  ],
+})
+
+// answers 按 questions 顺序返回
+for (const ans of decision.answers) {
+  console.log(ans.name, ans.type, ans)
 }
-
-// 回答某个提问
-await client.question.reply({
-  requestID: "q-456",
-  answers: [["选项 A"]],
-})
-
-// 拒绝提问
-await client.question.reject({ requestID: "q-456" })
 ```
 
-::: tip 权限和提问的区别
-- **Permission**：Agent 要执行某个**操作**（如运行命令、编辑文件），请求你授权。
-- **Question**：Agent 需要**信息**（如选择方案、确认偏好），向你提问。
-:::
-
-### 3. Session 增强（client.v2.session）
-
-这是 V2 最容易踩坑的地方。增强的 session 方法在 **`client.v2.session`**（Session3 类），不是 `client.session`（Session2 类）。
-
-**Session2（client.session）**：兼容旧路由 `/session/*`，有 list/create/prompt/messages 等基础方法。
-
-**Session3（client.v2.session）**：新路由 `/api/session/*`。除控制方法外，目标版本还支持创建/获取会话、带游标的会话与消息列表、session 级问题和权限请求、历史分页及事件流。当前位置属于同一 V2 命名空间下的 `client.v2.location`，不是 Session3 方法。
-
-> 来源：[`sdk.gen.ts:5038-5058`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5038-L5058)（当前位置）、[`sdk.gen.ts:5171-5424`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5171-L5424)（权限与问题）、[`sdk.gen.ts:5426-5873`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5873)（Session3）
-
-**Session3 新增方法**：
-
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `interrupt()` | `POST /api/session/{sessionID}/interrupt` | 中断当前执行 |
-| `wait()` | `POST /api/session/{sessionID}/wait` | 等待 session 空闲 |
-| `compact()` | `POST /api/session/{sessionID}/compact` | 触发上下文压缩 |
-| `context()` | `GET /api/session/{sessionID}/context` | 获取当前上下文 |
-| `history()` | `GET /api/session/{sessionID}/history` | 获取历史记录 |
-| `switchModel()` | `POST /api/session/{sessionID}/model` | 切换模型 |
-| `switchAgent()` | `POST /api/session/{sessionID}/agent` | 切换 agent |
-| `events()` | `GET /api/session/{sessionID}/event` | session 级事件流 |
-
-其中 `list()` 和 `messages()` 支持游标分页，`history({ sessionID, limit, after })` 返回指定聚合序号之后的有限事件页；`events({ sessionID, after })` 会先回放再持续推送事件。
-
-> 来源：[`sdk.gen.ts:5426-5517`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5517)、[`sdk.gen.ts:5715-5793`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5715-L5793)
+#### 方式 B：通过 `@opencode/ai` 直调
 
 ```typescript
-const sessionID = "sess-abc"
+import { ai } from "@opencode/ai"
+import { opencode } from "@opencode/ai/providers"
 
-// 注意：这些方法都在 client.v2.session（Session3）
-await client.v2.session.interrupt({ sessionID })
-await client.v2.session.wait({ sessionID })
-await client.v2.session.compact({ sessionID })
-
-// 切换模型
-await client.v2.session.switchModel({
-  sessionID,
-  model: { providerID: "anthropic", id: "claude-sonnet-4-20250514" },
+const response = await ai.decision.generate({
+  model: opencode({ apiKey: process.env.OPENCODE_API_KEY }).decision("jev-1.14"),
+  input: [{ type: "text", text: "I was charged twice. Please refund the duplicate payment." }],
+  questions: [
+    { name: "refund", type: "predicate", instructions: "Is the customer asking for a refund?" },
+  ],
 })
 
-// 切换 agent
-await client.v2.session.switchAgent({ sessionID, agent: "plan" })
-
-// 获取上下文
-const ctx = await client.v2.session.context({ sessionID })
+console.log(response.answers)
 ```
-
-::: danger 最常见的坑
-把增强方法写在 `client.session` 上会报错。记住：
-- `client.session.prompt()` ✅（基础方法在 Session2）
-- `client.v2.session.interrupt()` ✅（增强方法在 Session3）
-- `client.session.interrupt()` ❌（Session2 没有这个方法）
-:::
-
-### 4. Part 模块（消息部件 CRUD）
-
-V2 新增了对消息**部件**（Part）的细粒度操作。一条消息由多个 Part 组成，V2 支持删除和更新单个 Part。
-
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `part.delete()` | `DELETE /session/{sessionID}/message/{messageID}/part/{partID}` | 删除部件 |
-| `part.update()` | `PATCH /session/{sessionID}/message/{messageID}/part/{partID}` | 更新部件 |
-
-> 来源：[`sdk.gen.ts:4330-4406`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4330-L4406)
-
-```typescript
-// 更新某个文本部件
-await client.part.update({
-  sessionID: "sess-abc",
-  messageID: "msg-1",
-  partID: "part-3",
-  part: { type: "text", text: "修改后的内容" },
-})
-
-// 删除某个部件
-await client.part.delete({
-  sessionID: "sess-abc",
-  messageID: "msg-1",
-  partID: "part-3",
-})
-```
-
-### 5. Sync 模块（workspace 同步）
-
-Sync 是 V2 的多 workspace 事件同步机制。
-
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `sync.start()` | `POST /sync/start` | 启动同步循环 |
-| `sync.replay()` | `POST /sync/replay` | 回放同步事件 |
-| `sync.steal()` | `POST /sync/steal` | 将 session 转移到当前 workspace |
-| `sync.history.list()` | `POST /sync/history` | 列出同步事件历史 |
-
-> 来源：[`sdk.gen.ts:4448-4576`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4448-L4576)（Sync 类）、[`sdk.gen.ts:4407-4446`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4407-L4446)（History 类）
-
-::: tip 注意
-`sync.history` 是一个 **getter 属性**（返回 History 类实例），不是方法。要调用 `sync.history.list()`。
-:::
-
-```typescript
-// 启动同步
-await client.sync.start()
-
-// 查看同步事件历史（history 是 getter，再调 list）
-const history = await client.sync.history.list({
-  body: { "sess-abc": 10 },  // 返回 seq > 10 的事件
-})
-```
-
-::: details Sync 是什么场景用的？
-当你同时在多个 workspace 运行 OpenCode，session 可能需要在不同 workspace 间迁移。Sync 提供事件日志机制，确保迁移可追溯、可回放。这是为未来的分布式/集群场景设计的，单机用户一般用不到。
-
-目标版本的 workspace 由 adapter 负责创建与发现，内置 adapter 是 `worktree`；会话 warp 可用 `copyChanges` 复制当前补丁。v1.16.0 Release 曾加入保留脏文件和未跟踪文件的 managed clone，但该实现已被后续 adapter/worktree 路径取代，不能当作 `v1.18.22` 的当前行为。
-
-> 当前实现：[`adapters/index.ts:5-18`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/adapters/index.ts#L5-L18)、[`workspace.ts:492-538`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L492-L538)、[`workspace.ts:559-620`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L559-L620)、[`workspace.ts:728-739`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/control-plane/workspace.ts#L728-L739)。历史边界：[`v1.16.0 Release`](https://github.com/anomalyco/opencode/releases/tag/v1.16.0)、commit `5661af203487b90cf9ee0844b198b03cce26c412`。
-:::
-
-### 6. Worktree 模块（git worktree 管理）
-
-V2 新增了 git worktree 的完整管理接口。
-
-| 方法 | 路由 | 说明 |
-|------|------|------|
-| `worktree.list()` | `GET /experimental/worktree` | 列出所有 worktree |
-| `worktree.create()` | `POST /experimental/worktree` | 创建 worktree |
-| `worktree.remove()` | `DELETE /experimental/worktree` | 删除 worktree 及分支 |
-| `worktree.reset()` | `POST /experimental/worktree/reset` | 重置到默认分支 |
-
-> 来源：[`sdk.gen.ts:1582-1723`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1582-L1723)、[`types.gen.ts:2167-2187`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/types.gen.ts#L2167-L2187)
-
-```typescript
-// 列出所有 worktree
-const worktrees = await client.worktree.list()
-
-// 创建新 worktree
-await client.worktree.create({
-  worktreeCreateInput: { name: "feature-experiment" },
-})
-
-// 删除
-await client.worktree.remove({
-  worktreeRemoveInput: { directory: "/path/to/worktree" },
-})
-```
-
-::: tip 和 5.25 Git Worktree 课程的关系
-本节是 SDK 编程接口。手动使用 worktree 请参考 [5.25 Git Worktree 工作流](./25-git-worktree)。
-:::
-
-### 7. Experimental 模块集合
-
-`client.experimental` 是聚合模块，包含 workspace、resource、capabilities、console、control-plane 等前沿功能。
-
-| 子功能 | 路由前缀 | 说明 |
-|--------|---------|------|
-| workspace | `/experimental/workspace` | 多工作空间管理 |
-| resource | `/experimental/resource` | MCP 资源查询 |
-| capabilities | `/experimental/capabilities` | 能力声明 |
-| console | `/experimental/console` | 控制台（组织切换） |
-| controlPlane | `/experimental/control-plane` | 控制平面（session 迁移） |
-| session | `/experimental/session` | 实验性会话（background 子代理） |
-
-> 来源：[`sdk.gen.ts:1243-1278`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1243-L1278)
-
-实验性 session 的 `background` 方法可以把阻塞的子代理转为后台执行：
-
-```typescript
-// 把阻塞的子代理转到后台继续运行
-await client.experimental.session.background({ sessionID: "sess-abc" })
-```
-
-该接口只会分离当前阻塞 session 的同步子代理。后台子代理能力仍受 `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true`（或总开关 `OPENCODE_EXPERIMENTAL=true`）控制；未启用时接口返回 `false`。此外，`subagent_depth` 默认是 `1`，会阻止子代理继续启动子代理；只有明确调高后才允许更深嵌套。
-
-> 来源：[`runtime-flags.ts:10-14,43`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/effect/runtime-flags.ts#L10-L14)、[`experimental handler:159-170`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/server/routes/instance/httpapi/handlers/experimental.ts#L159-L170)、[`task.ts:96-115`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/tool/task.ts#L96-L115)、[`config.ts:84-86`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L84-L86)、[`sdk.gen.ts:805-886`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L805-L886)
 
 ---
 
-## 完整示例：用 V2 构建自动化助手
+## 完整示例：用 `@opencode/sdk` 写一个进程内自动化助手
+
+下面这个例子展示如何用 `@opencode/sdk` 在单个脚本里完成「拉起嵌入宿主 → 建会话 → 发任务 → 自动批准只读权限 → 等待完成 → 读取费用与回复」的完整闭环：
 
 ```typescript
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
+import { OpenCode } from "@opencode/sdk"
 
-const client = createOpencodeClient({
-  baseUrl: "http://localhost:4096",
-  directory: "/path/to/my-project",
-})
+async function runTask(directory: string, task: string) {
+  await using opencode = await OpenCode.create()
 
-async function runTask(task: string) {
-  // 1. 创建 session（client.session 是 Session2，基础方法）
-  const session = await client.session.create({
+  // 1. 创建会话
+  const session = await opencode.sessions.create({
+    location: { directory },
     title: task.slice(0, 50),
     agent: "build",
   })
-  const sessionID = session.data!.id
 
-  // 2. 异步发送任务（平铺参数）
-  await client.session.promptAsync({
-    sessionID,
-    parts: [{ type: "text", text: task }],
-    model: { providerID: "anthropic", modelID: "claude-sonnet-4-20250514" },
-  })
-
-  // 3. 轮询权限请求，自动允许只读操作
-  const poll = setInterval(async () => {
-    const pending = await client.permission.list()
-    for (const req of pending.data ?? []) {
-      // permission 是操作类型（如 "read"、"grep"），patterns 是匹配模式
-      if (req.permission === "read" || req.permission === "grep") {
-        await client.permission.reply({
-          requestID: req.id,
-          reply: "always",   // 注意字段名是 reply
+  // 2. 订阅权限询问事件，自动放行只读操作
+  const controller = new AbortController()
+  const watcher = (async () => {
+    for await (const event of opencode.events.subscribe({
+      types: ["permission.asked"],
+      signal: controller.signal,
+    })) {
+      if (event.data.sessionID !== session.id) continue
+      if (event.data.action === "read" || event.data.action === "grep") {
+        await opencode.permission.reply({
+          sessionID: session.id,
+          requestID: event.data.id,
+          decision: "always",
         })
       }
     }
-  }, 1000)
+  })().catch(() => {})
 
-  // 4. 等待 session 完成（增强方法在 client.v2.session）
-  await client.v2.session.wait({ sessionID })
-  clearInterval(poll)
+  try {
+    // 3. 发送任务提示词
+    await opencode.sessions.prompt({
+      sessionID: session.id,
+      text: task,
+    })
 
-  // 5. 获取结果（基础方法回到 client.session）
-  const messages = await client.session.messages({ sessionID })
-  const last = messages.data?.at(-1)
-
-  // 6. 读取 Token 消耗和费用（V1/V2 都支持）
-  if (last?.info.role === "assistant") {
-    console.log(`费用: $${last.info.cost}`)
-    console.log(`Token: 输入 ${last.info.tokens.input} / 输出 ${last.info.tokens.output}`)
+    // 4. 等待会话完成（实验性接口位于 experimental.session）
+    await opencode.experimental.session.wait({ sessionID: session.id })
+  } finally {
+    controller.abort()
+    await watcher
   }
 
-  return last
+  // 5. 读取最后一条助手消息与 Token/费用统计
+  const page = await opencode.message.list({ sessionID: session.id, limit: 20, order: "desc" })
+  const assistant = page.data.find((msg) => msg.type === "assistant")
+
+  if (assistant) {
+    console.log(`费用: $${assistant.cost ?? 0}`)
+    if (assistant.tokens) {
+      console.log(`Token: 输入 ${assistant.tokens.input} / 输出 ${assistant.tokens.output}`)
+    }
+  }
+
+  return assistant
 }
 
-const result = await runTask("分析项目结构并生成 README")
-console.log(result)
+await runTask("/path/to/my-project", "分析项目目录结构并总结核心模块职责")
 ```
-
-> **核心要点**：基础方法（create/promptAsync/messages）在 `client.session`，增强方法（wait/interrupt/compact）在 `client.v2.session`。混用时注意切换路径。
 
 ---
 
-## V1 → V2 迁移指南
+## 旧版 → v2.5.1 迁移对照表
 
-### 导入路径
+如果你正在把旧版 `@opencode-ai/sdk/v2` 或 `v2.1.x` 的 `@opencode/ai` 升级到 `v2.5.1`，重点检查这几处：
 
-```typescript
-// V1
-import { createOpencodeClient } from "@opencode-ai/sdk"
-
-// V2
-import { createOpencodeClient } from "@opencode-ai/sdk/v2"
-```
-
-### 参数结构
-
-```typescript
-// V1：嵌套结构
-await client.session.create({ body: { title: "xxx" } })
-await client.session.prompt({ path: { id: "sess-1" }, body: { parts: [...] } })
-
-// V2：平铺结构
-await client.session.create({ title: "xxx" })
-await client.session.prompt({ sessionID: "sess-1", parts: [...] })
-```
-
-### 权限响应
-
-```typescript
-// V1：超长方法名 + 嵌套参数
-await client.postSessionIdPermissionsPermissionId({
-  path: { id: sessionID, permissionID: "perm-1" },
-  body: { response: "always" },
-})
-
-// V2：独立模块 + 平铺参数
-await client.permission.reply({
-  requestID: "req-1",
-  reply: "always",   // 字段名变了：response → reply
-})
-```
-
-### 会话控制
-
-```typescript
-// V1：已有中断和压缩能力，但方法名不同
-await client.session.abort({ path: { id: sessionID } })
-await client.session.summarize({ path: { id: sessionID } })
-// V1 没有 wait，需要自行轮询
-
-// V2：增强方法在 client.v2.session
-await client.v2.session.interrupt({ sessionID })
-await client.v2.session.wait({ sessionID })
-await client.v2.session.compact({ sessionID })
-await client.v2.session.switchModel({ sessionID, model: { ... } })
-await client.v2.session.switchAgent({ sessionID, agent: "plan" })
-```
-
-### 能力对照表
-
-| 功能 | V1 | V2 |
-|------|----|----|
-| 权限响应 | `postSessionIdPermissionsPermissionId` | `permission.reply` |
-| 权限列表 | ❌ | `permission.list` |
-| 提问管理 | ❌ | `question.list/reply/reject` |
-| 中断会话 | `session.abort` | `v2.session.interrupt` |
-| 等待完成 | ❌（自己轮询） | `v2.session.wait` |
-| 触发压缩 | `session.summarize` | `v2.session.compact` |
-| 切换模型 | ❌ | `v2.session.switchModel` |
-| 切换 agent | ❌ | `v2.session.switchAgent` |
-| 消息部件 CRUD | ❌ | `part.update/delete` |
-| worktree | ❌ | `worktree.list/create/remove/reset` |
-| workspace 同步 | ❌ | `sync.start/replay/steal/history.list` |
+| 迁移项 | 旧写法 | v2.5.1 正确写法 |
+|--------|--------|----------------|
+| 远程客户端包名 | `import { createOpencodeClient } from "@opencode-ai/sdk/v2"` | `import { OpenCode } from "@opencode/client"` + `OpenCode.make({ baseUrl })` |
+| 进程内嵌入宿主 | 启动子进程 `createOpencode()` | `import { OpenCode } from "@opencode/sdk"` + `await OpenCode.create()` |
+| `@opencode/ai` Promise 入口 | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"`（`v2.2.0` 起） |
+| `@opencode/ai` Effect 入口 | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"`（`v2.2.0` 起） |
+| 会话控制方法 | 拆分为 `client.session.*` 与 `client.v2.session.*` | 统一在 `client.session.*`（SDK 推荐 `opencode.sessions.*`） |
+| 等待会话空闲 | `client.v2.session.wait({ sessionID })` | `client.experimental.session.wait({ sessionID })` |
+| 读取消息列表 | `client.session.messages({ sessionID })` | `client.message.list({ sessionID })` |
+| 权限审批字段 | `client.permission.reply({ requestID, reply })` | `client.permission.reply({ sessionID, requestID, decision })` |
+| 助手消息判别字段 | `msg.info.role === "assistant"` | `msg.type === "assistant"` |
 
 ---
 
@@ -579,14 +535,13 @@ await client.v2.session.switchAgent({ sessionID, agent: "plan" })
 
 | 现象 | 原因 | 解决 |
 |-----|-----|-----|
-| `createOpencodeClient is not exported` | 导入路径错了 | V2 用 `@opencode-ai/sdk/v2` |
-| `client.session.interrupt is not a function` | 用错了访问路径 | 增强方法在 `client.v2.session` |
-| 参数报类型错误 | 套用了另一端点的参数结构 | 查看该方法的生成签名；多数参数平铺，部分仍有请求体包装 |
-| `permission.reply` 报字段错误 | 字段名写成了 `response` | V2 字段名是 `reply` |
-| `sync.history is not a function` | `history` 是 getter 不是方法 | 调用 `sync.history.list()` |
-| 请求返回 HTML | 连的是 V1 服务器，不支持 `/api/*` | 确认服务器版本支持 V2 |
-| V2 方法签名和文档不一致 | V2 是实验性，API 会变 | 以源码 `sdk.gen.ts` 为准 |
-| `v2.session.wait` 一直阻塞 | session 一直在运行 | 先 `v2.session.interrupt` 或设超时 |
+| `Package subpath './promise' is not defined` | 升级到 `v2.2.0+` 后仍导入 `@opencode/ai/promise` | 改为直接从 `@opencode/ai` 导入 Promise API |
+| Effect 代码升级后报返回 `Promise` 而非 `Effect` | 根入口 `@opencode/ai` 已改为 Promise API | 把导入路径改为 `@opencode/ai/effect` |
+| 导入 `@opencode/ai/<内部路径>` 报错 | `v2.2.0` 移除了 `./*` 通配符导出 | 只使用 `package.json` 显式声明的 `./providers/...`、`./effect`、`./experimental` 等入口 |
+| `client.v2` 为 `undefined` | 套用了 v1 的 `@opencode-ai/sdk/v2` 两层结构 | `@opencode/client` 已扁平化，直接调用 `client.session.*`、`client.experimental.*` |
+| `permission.reply` 校验失败 | 少了 `sessionID` 或字段写成了 `reply` / `response` | 传入 `{ sessionID, requestID, decision: "once" \| "always" \| "reject" }` |
+| `OpenCode.create()` 进程不退出 | 未释放内存中的宿主与后台 fiber | 使用 `await using opencode = ...` 或在 `finally` 中 `await opencode.close()` |
+| 在 SDK 里用 `opencode.session` 看到废弃提示 | `session` / `event` 在 SDK 上计划下个 minor 移除 | 改用复数形式 `opencode.sessions` 和 `opencode.events` |
 
 ---
 
@@ -594,20 +549,19 @@ await client.v2.session.switchAgent({ sessionID, agent: "plan" })
 
 你学会了：
 
-1. **V2 定位**：持续演进的下一代 API，和 V1 并存于同一个 npm 包
-2. **两层结构**：`client.*`（基础 + 新概念）和 `client.v2.*`（/api/* 新路由）
-3. **参数风格**：多数方法改为端点字段参数，少数仍保留请求体包装，以生成签名为准
-4. **核心新能力**：Permission/Question 独立模块、Session3 增强方法（在 `client.v2.session`）、Part CRUD、Sync、Worktree
-5. **迁移要点**：导入路径、参数结构、权限字段名、session 访问路径的差异
+1. **v2 三包分工**：`@opencode/sdk` 做进程内嵌入、`@opencode/client` 做公开远程客户端、`@opencode/ai` 做多厂商模型直调
+2. **`@opencode/ai` v2.2.0 重构**：根入口统一为 Promise API，Effect API 迁至 `@opencode/ai/effect`，移除 `./promise` 和 `./*` 通配符导出
+3. **`@opencode/sdk` 与 `@opencode/client` 真实用法**：`OpenCode.create` / `OpenCode.make`、扁平 `/api/*` 模块、按会话隔离插件（`instances`）与 Workerd 入口
+4. **实验性生成能力**：图像生成（`experimental.generate.image` / `ai.image.generate`）与决策生成（`experimental.generate.decisions` / `ai.decision.generate`）
 
 ---
 
 ## 相关资源
 
-- [5.10a SDK 基础](./10a-sdk-basics) - V1 SDK 入门
-- [5.10b API 参考](./10b-sdk-reference) - V1 完整 API 文档
-- [V2 类型定义源码（v1.18.22）](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/types.gen.ts)
-- [V2 SDK 生成源码（v1.18.22）](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts)
+- [5.10a SDK 基础](./10a-sdk-basics) - 早期 V1 SDK 背景
+- [5.10b API 参考](./10b-sdk-reference) - 早期 V1 API 查阅
+- [5.12a 插件基础](./12a-plugins-basics) - 为 `@opencode/sdk` 编写 v2 插件
+- [5.25 Git Worktree 工作流](./25-git-worktree) - 配合 `worktree` API 管理隔离工作区
 
 ---
 
@@ -616,34 +570,32 @@ await client.v2.session.switchAgent({ sessionID, agent: "plan" })
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 目标版本：v1.18.22（2026-08-24）
+> 基准版本：OpenCode `v2.5.1`
 
 | 功能 | 文件路径 | 行号 |
 |-----|---------|------|
-| V1/V2 exports 配置 | [`packages/sdk/js/package.json`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/package.json#L12-L20) | 12-20 |
-| V2 index（createOpencode） | [`packages/sdk/js/src/v2/index.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/index.ts#L1-L23) | 1-23 |
-| V2 客户端（createOpencodeClient） | [`packages/sdk/js/src/v2/client.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/client.ts#L50-L92) | 50-92 |
-| V2 服务器（ServerOptions） | [`packages/sdk/js/src/v2/server.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/server.ts#L5-L30) | 5-30 |
-| OpencodeClient 27 模块 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L7077-L7219) | 7077-7219 |
-| V2 命名空间（17 子模块） | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L6990-L7075) | 6990-7075 |
-| Permission 模块 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3085-L3193) | 3085-3193 |
-| Question 模块 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L2982-L3084) | 2982-3084 |
-| Session3 模块 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5873) | 5426-5873 |
-| Session2 模块（基础方法） | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L3362-L4329) | 3362-4329 |
-| Part 模块（update/delete） | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4330-L4406) | 4330-4406 |
-| Sync 模块 + History 类 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L4407-L4576) | 4407-4576 |
-| Worktree 模块 | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1582-L1723) | 1582-1723 |
-| Workspace 模块（experimental） | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1006-L1242) | 1006-1242 |
-| Experimental 模块（聚合） | [`sdk.gen.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L1243-L1278) | 1243-1278 |
+| `@opencode/ai` 显式 exports 清单 | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/package.json#L19-L160) | 19-160 |
+| `@opencode/ai` Promise 根入口（`AI.make`、`ai`、`tool`） | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/index.ts#L59-L446) | 59-446 |
+| `@opencode/ai/effect` Effect 入口 | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/effect.ts#L9-L39) | 9-39 |
+| `@opencode/ai/experimental`（Extraction / Realtime） | [`packages/ai/src/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/experimental.ts#L1-L23) | 1-23 |
+| 图像生成 Schema 与事件定义 | [`packages/ai/src/image.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/image.ts#L37-L100) | 37-100 |
+| 决策生成问题与概率回答 Schema | [`packages/ai/src/decision.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/decision.ts#L38-L100) | 38-100 |
+| `@opencode/sdk` exports 与公开配置 | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/package.json#L12-L25) | 12-25 |
+| `@opencode/sdk` 根导出 | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/index.ts#L1-L6) | 1-6 |
+| `OpenCode.create`、`InstanceOptions` 与 `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
+| `@opencode/sdk/effect` 入口与 `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/effect/opencode.ts#L14-L55) | 14-55 |
+| `@opencode/sdk/workerd` Durable Object 入口 | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/sdk/src/workerd.ts#L16-L45) | 16-45 |
+| `@opencode/client` 公开 exports 配置 | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/package.json#L12-L28) | 12-28 |
+| `@opencode/client` Promise 根导出与 `OpenCode.make` | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
+| `@opencode/client/service` 本地后台服务发现与拉起 | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/service.ts#L18-L80) | 18-80 |
+| `@opencode/client/effect` 入口与 Schema 再导出 | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
+| `experimental.generate.*`（text/image/video/decisions） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L1278-L1357) | 1278-1357 |
+| `permission.*`（含 `reply` 使用 `decision`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L2712-L2818) | 2712-2818 |
+| 已废弃的顶层兼容别名（`generate` / `session.wait` 等） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L3312-L3409) | 3312-3409 |
 
-**关键类**：
-- `OpencodeClient`：V2 客户端主类，27 个模块属性
-- `V2`：`client.v2` 命名空间，17 个 /api/* 子模块
-- `Session2`（`client.session`）：旧路由基础方法
-- `Session3`（`client.v2.session`）：新路由增强方法（interrupt/wait/compact/switchModel/switchAgent）
-- `Permission`（`client.permission`）：跨 session 权限管理
-- `Question`（`client.question`）：跨 session 提问管理
-
-**注意**：`packages/client/`（`@opencode-ai/client`）是私有包，基于 Effect HttpApi 生成，非公开 SDK，不在本章范围。
+**关键导出**：
+- `OpenCode.create()`（`@opencode/sdk`）：创建进程内嵌入式 Host，通过 `sessions` / `events` / `plugin` 操作，支持 `await using`
+- `OpenCode.make()`（`@opencode/client`）：创建基于 `fetch` 的零 Effect 远程客户端，统一访问 `/api/*`
+- `ai` / `AI.make()`（`@opencode/ai`）：Promise-first 多厂商模型调用入口，内置 `text`、`generate`、`stream`、`loop`、`image`、`decision`、`embedding`、`video`、`speech`、`transcription`
 
 </details>

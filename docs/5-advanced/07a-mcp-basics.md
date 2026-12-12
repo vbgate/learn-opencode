@@ -4,21 +4,22 @@ subtitle: 连接外部服务入门
 course: OpenCode 中文实战课
 stage: 第五阶段
 lesson: "5.7a"
-duration: 15 分钟
+duration: 18 分钟
 practice: 15 分钟
 level: 进阶
-description: 通过 MCP 连接外部服务，让 AI 调用数据库、搜索引擎、监控平台等任意工具。
+description: 基于 OpenCode v2.5.1 学习 MCP 配置：覆盖本地与远程服务器 Schema、环境变量替换、断线自愈与 30 天工具列表缓存，以及 MCP Apps ui:// 资源列表降噪。
 tags:
   - MCP
   - 扩展
   - 外部工具
+  - OpenCode v2
 prerequisite:
   - 5.1 配置全解
 ---
 
 # 5.7a MCP 基础
 
-> 💡 **一句话总结**：通过 MCP（Model Context Protocol）连接外部服务，让 AI 能调用数据库、搜索引擎、监控平台等任意工具。
+> 💡 **一句话总结**：通过 MCP（Model Context Protocol）连接外部服务，让 AI 能调用数据库、搜索引擎、监控平台等任意工具；在 OpenCode v2.5.1 中还内置了断线自动重连、30 天工具缓存与资源列表降噪。
 
 ## 📝 课程笔记
 
@@ -30,116 +31,149 @@ prerequisite:
 
 ## 学完你能做什么
 
-- 理解 MCP 协议的作用和架构
-- 配置本地 MCP 服务器
-- 配置远程 MCP 服务器
-- 查看 MCP 连接状态
+- 理解 MCP 协议的作用、架构与能力协商边界
+- 用 `opencode mcp add` 或标准 v2 配置 Schema 接入本地与远程 MCP 服务器
+- 读懂 5 种连接状态，排查超时、路径与鉴权问题
+- 理解 v2.4.5 引入的断线自愈与 30 天工具列表持久化缓存机制
+- 了解 v2.5.1 的 MCP Apps `ui://` 资源列表降噪行为
 
 ---
 
 ## 你现在的困境
 
-- AI 只能操作本地文件，访问不了外部服务
-- 想让 AI 查 Sentry 日志、搜索文档、操作数据库
-- 听说过 MCP，但不知道怎么配置和使用
+- AI 只能读写本地文件，查不了 Sentry 报错、官方文档库或业务数据库
+- 配了一堆 MCP 后，每次开新会话都要干等十几秒才能开工
+- 某个 MCP 进程中途崩了或网络抖了一下，工具就突然消失，只能重启 OpenCode
+- 听说过 MCP，但不确定 OpenCode v2 的配置字段和旧版有什么差别
 
 ---
 
 ## 什么是 MCP
 
-MCP（Model Context Protocol）是一种标准协议，让 AI 能调用外部工具和服务。
+**MCP（Model Context Protocol）** 是一种开放协议，用来统一 AI 客户端与外部工具服务的通信方式。你可以把它当成 AI 世界的「USB-C 接口」：只要服务按 MCP 协议封装好，OpenCode 就能直接接上并用起来。
 
-**核心概念**：
+**核心角色**：
 
-- **MCP 服务器**：提供工具的外部进程或远程服务
-- **MCP 工具**：服务器暴露的具体功能（如搜索、查询、操作）
-- **MCP 客户端**：OpenCode 内置的连接器
+- **MCP 服务器**：提供工具、资源或提示词的本地子进程或远程 HTTP 服务
+- **MCP 工具**：服务器暴露给模型的具体能力（如查库、搜文档、提 Issue）
+- **MCP 客户端**：OpenCode 内置的连接与调度引擎
 
-**工作原理**：
+**工作流程**：
 
+```text
+用户提问 → OpenCode → AI 决定调用 MCP 工具 → MCP 服务器执行 → 返回结果给 AI
 ```
-用户提问 → OpenCode → AI 决定调用 MCP 工具 → MCP 服务器执行 → 返回结果
-```
 
-### 注意事项
+### 上下文提醒
 
-- MCP 服务器会增加上下文消耗，工具越多 token 消耗越快
-- 某些 MCP（如 GitHub）会添加大量 token，容易超出上下文限制
-- 建议只启用必要的 MCP 服务器
+- OpenCode v2 默认通过 Code Mode 按需检索和调用 MCP 工具，相比把所有工具定义一股脑塞进上下文省了很多 Token，但仍然只建议启用真正需要的 MCP 服务器。
+- 如果你为某个工具极多的服务器显式关闭了 `codemode: false`，它的全部工具 Schema 会直接进入上下文，Token 消耗会明显增加。
 
 ---
 
 ## 配置文件位置
 
-OpenCode 会在多个位置查找配置文件，**后加载的会覆盖先加载的**（优先级从低到高）：
+OpenCode 会在多个位置发现 `opencode.json` 或 `opencode.jsonc`，**后加载的会覆盖先加载的同名配置**（优先级从低到高）：
 
 | 加载顺序 | 位置 | 用途 |
 |----------|------|------|
-| 1（最低） | `~/.config/opencode/opencode.json` | 全局配置，所有项目共享 |
-| 2 | `opencode.json` | 项目根目录配置 |
-| 3（最高） | `.opencode/opencode.json` | 项目级配置（推荐） |
+| 1（最低） | `~/.config/opencode/opencode.json(c)` | 全局配置，所有项目共享 |
+| 2 | `./opencode.json(c)` | 项目根目录配置 |
+| 3（最高，常用） | `./.opencode/opencode.json(c)` | 项目 `.opencode` 目录配置（推荐） |
 
-::: tip 为什么推荐 .opencode/opencode.json？
-它有最高优先级，且放在 `.opencode/` 目录下更整洁，方便与其他配置（如 agents、commands）一起管理。
+> 此外还支持企业受管配置目录与 `OPENCODE_CONFIG_CONTENT` 覆盖，完整合并顺序可参考 [5.1a 配置基础](./01a-config-basics)。
+
+::: tip 为什么推荐 `.opencode/opencode.json`？
+它放在 `.opencode/` 目录下更整洁，方便和自定义 Agents、Commands、Skills 一起管理，优先级也高于项目根目录的 `opencode.json`。
 :::
 
 ---
 
-## 交互式添加：opencode mcp add
+## 快速添加：`opencode mcp add`
 
-不想手动编辑 JSON？用交互式命令添加 MCP：
+不想手敲 JSON？可以直接用 CLI 命令把服务器写进配置文件的 `mcp.servers.<name>` 下。
+
+**添加本地 MCP 服务器**（命令和参数写在 `--` 后面）：
 
 ```bash
-opencode mcp add
+# 写入当前项目配置（自动查找或创建 opencode.json）
+opencode mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem /path/to/allowed/dir
+
+# 带环境变量并写入全局配置 ~/.config/opencode/opencode.json
+opencode mcp add postgres --env POSTGRES_CONNECTION_STRING="{env:DATABASE_URL}" --global -- npx -y @modelcontextprotocol/server-postgres
 ```
 
-按提示操作：
+**添加远程 MCP 服务器**（用 `--url` 指定地址）：
 
-```
-? Location: (Use arrow keys)
-❯ Current project
-    /path/to/project/.opencode/opencode.json
-  Global
-    ~/.config/opencode/opencode.json
+```bash
+# 远程免鉴权或 OAuth 服务器
+opencode mcp add context7 --url https://mcp.context7.com/mcp
 
-? MCP server name: filesystem
-
-? Select MCP server type:
-❯ Local
-  Remote
-
-? Enter command to run:
-opencode x @modelcontextprotocol/server-filesystem /path/to/allowed/dir
+# 带自定义请求头
+opencode mcp add my-remote --url https://mcp.example.com/mcp --header Authorization="Bearer {env:MY_API_KEY}"
 ```
 
-> ⚠️ **注意**：位置选择仅在 Git 项目中显示。非 Git 项目会直接写入全局配置。
+**命令参数规则**：
+
+- `--url` 和 `-- <command...>` 二选一，不能同时传。
+- `--env KEY=VALUE` 仅用于本地服务器；`--header NAME=VALUE` 仅用于远程服务器。
+- 不加 `--global` 时，命令会按 `opencode.json` → `opencode.jsonc` → `.opencode/opencode.json` → `.opencode/opencode.jsonc` 的顺序优先写入当前目录里已存在的配置，都不存在时默认新建 `./opencode.json`。
 
 **你应该看到**：
 
-```
-✓ MCP server "filesystem" added successfully
+```text
+MCP server "filesystem" added to /path/to/project/opencode.json
 ```
 
 ---
 
-## 本地 MCP 服务器
+## v2.5.1 配置结构总览
 
-本地 MCP 服务器运行在你的机器上，通过 stdio 通信。
-
-### 配置方式
-
-在 `opencode.json` 或 `.opencode/opencode.json` 的 `mcp` 下配置：
+在 OpenCode `v2.5.1` 的标准 Schema 中，所有 MCP 服务器都写在顶层 `mcp.servers` 下，还可以配一份同级的 `mcp.timeout` 作为所有服务器的默认超时（各服务器可单独覆盖）：
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "my-local-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-everything"],
-      "enabled": true,
-      "environment": {
-        "MY_ENV_VAR": "value"
+    // 可选：所有 MCP 服务器的默认分阶段超时（毫秒）
+    "timeout": {
+      "startup": 30000,      // 建立连接与握手超时，默认 30000（30 秒）
+      "catalog": 30000,      // 拉取 tools/list、prompts/list 等目录超时，默认 30000
+      "execution": 43200000  // 单次工具/提示词执行超时，默认 12 小时
+    },
+    "servers": {
+      "my-local-mcp": { /* 本地服务器配置 */ },
+      "my-remote-mcp": { /* 远程服务器配置 */ }
+    }
+  }
+}
+```
+
+::: info 兼容旧版 v1 写法吗？
+OpenCode v2 的配置归一化层仍兼容 v1 的扁平写法（在顶层 `mcp.<name>` 下写 `enabled: false`、单数字 `timeout` 或驼峰 `clientId`）；但如果你改用了 v2 的 `mcp.servers.<name>` 结构，请统一按本页的 v2 标准字段（如 `disabled`、`client_id`）书写，避免旧字段名被忽略。
+:::
+
+---
+
+## 本地 MCP 服务器
+
+本地 MCP 服务器作为子进程运行在你的机器上（或在对应的工作空间环境里），通过标准输入输出（stdio）通信。
+
+### 配置方式
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "my-local-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-everything"],
+        "disabled": false,
+        "environment": {
+          "MY_ENV_VAR": "value",
+          "API_TOKEN": "{env:MY_SECRET_TOKEN}" // 支持从环境变量替换
+        }
       }
     }
   }
@@ -150,54 +184,58 @@ opencode x @modelcontextprotocol/server-filesystem /path/to/allowed/dir
 
 <AdInArticle />
 
-| 选项 | 类型 | 必填 | 描述 |
-|------|------|------|------|
-| `type` | String | ✓ | 必须是 `"local"` |
-| `command` | Array | ✓ | 命令数组，如 `["npx", "-y", "xxx"]` 或 `["bun", "x", "xxx"]` |
-| `cwd` | String | | MCP 进程的工作目录；相对路径从当前 workspace 目录解析 |
-| `environment` | Object | | 环境变量键值对 |
-| `enabled` | Boolean | | 是否启用，默认 `true` |
-| `timeout` | Number | | 连接超时（毫秒），默认 30000 |
+| 选项 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `type` | `"local"` | ✓ | - | 固定为 `"local"` |
+| `command` | `string[]` | ✓ | - | 启动命令与参数数组，例如 `["npx", "-y", "xxx"]` |
+| `cwd` | `string` | | 当前 workspace 目录 | 子进程工作目录；支持 `~`，相对路径基于当前 workspace 目录解析 |
+| `environment` | `Record<string, string>` | | `{}` | 额外注入的环境变量键值对，启动时会合并当前运行环境的环境变量 |
+| `disabled` | `boolean` | | `false` | 设为 `true` 禁用该服务器（v2 启用/禁用开关） |
+| `codemode` | `boolean` | | `true` | 是否通过 Code Mode 暴露该服务器工具；设 `false` 直接向模型暴露独立工具 |
+| `timeout` | `TimeoutConfig` | | 见上方总览 | 分阶段超时对象 `{ startup?, catalog?, execution? }`（单位毫秒） |
+| `protocol` | `"auto" \| "legacy" \| "2026-07-28"` | | `"auto"` | 协议协商模式：`"auto"` 先探测 `2026-07-28` 失败则回退 `legacy` |
+| `pool` | `boolean` | | `false` | 是否跨目录共享同一子进程；本地默认关闭，详见 [5.7b MCP 进阶](./07b-mcp-advanced) |
 
-> ⚠️ **注意**：官方文档描述 timeout 默认值为 2000+ms，但源码实际默认值为 30000ms（30秒）。来源：`mcp/index.ts:29`
+> **变量替换技巧**：配置中的任何字符串值都支持 `{env:VAR_NAME}`（读取环境变量）和 `{file:./path/to/secret.txt}`（读取文件内容并自动去除首尾空白），不用把敏感密钥明文提交进仓库。
 
-未设置 `cwd` 时，本地 MCP 进程直接使用当前 workspace 目录。设置相对路径时，OpenCode 会以 workspace 目录为基准解析；绝对路径则直接使用。
+未设置 `cwd` 时，本地 MCP 进程直接使用当前 workspace 目录；设置相对路径时，OpenCode 会以 workspace 目录为基准解析；绝对路径或 `~` 开头路径会直接展开使用：
 
 ```jsonc
 {
   "mcp": {
-    "project-tools": {
-      "type": "local",
-      "command": ["npx", "-y", "my-project-mcp"],
-      "cwd": "tools/mcp"
+    "servers": {
+      "project-tools": {
+        "type": "local",
+        "command": ["npx", "-y", "my-project-mcp"],
+        "cwd": "tools/mcp"
+      }
     }
   }
 }
 ```
 
-源码：[MCP 本地配置的 `cwd` 定义](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/mcp.ts#L6-L23)、[workspace-relative 解析](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/mcp/index.ts#L340-L357)。
-
 ### Roots 与能力协商
 
-连接 MCP 服务器时，OpenCode 会声明 `roots` 客户端能力；服务器请求 roots 时，OpenCode 返回当前 workspace 目录对应的 `file://` URI。它不是额外的可编辑配置，也不会自动暴露任意目录。
+MCP `2026-07-28` 协议已经废弃了 `roots` 客户端能力。在 OpenCode `v2.5.1` 中：
 
-服务器能提供哪些内容则由它声明的 capabilities 决定。例如，只有声明 `tools` 才会发现工具，声明 `resources` 后才会出现资源相关能力。不要把“连接成功”等同于服务器支持所有 MCP 能力。
+- **非共享（私有）连接**：为兼容旧版服务器，OpenCode 仍会声明 `roots` 客户端能力；服务器调用 `roots/list` 时，OpenCode 返回当前目录对应的 `file://` URI。
+- **跨目录共享连接池**：因为同一连接服务于多个目录，不再声明 `roots`；如果某个旧服务器强依赖 `roots` 并拒绝共享握手，OpenCode 会自动降级为该目录的私有连接。
 
-源码：[客户端 capabilities](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/mcp/index.ts#L38-L50)、[roots 响应](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/mcp/index.ts#L75-L80)。
+服务器能提供哪些能力由它自己声明的 `capabilities` 决定。例如只有声明 `tools` 才会拉取工具列表，声明 `resources` 才会提供资源读取，声明 `io.modelcontextprotocol/events` 才支持事件推送。不要把「连接成功」等同于服务器支持所有 MCP 能力。
 
 ### 使用方式
 
-配置完成后，在对话中添加提示词引导 AI 使用：
+配置保存后，OpenCode 会监听配置文件变更并自动重载 MCP，无需手动重启。在对话里直接让 AI 用它即可：
 
-```
-use the my-local-mcp tool to do something
+```text
+用 my-local-mcp 工具帮我把 3 和 4 相加
 ```
 
 ---
 
 ## 远程 MCP 服务器
 
-远程 MCP 服务器通过 HTTP/SSE 协议连接。
+远程 MCP 服务器通过 Streamable HTTP 协议连接，适合接入官方托管的 SaaS 服务（如 Sentry、Context7、Linear 等）。
 
 ### 配置方式
 
@@ -205,12 +243,15 @@ use the my-local-mcp tool to do something
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "my-remote-mcp": {
-      "type": "remote",
-      "url": "https://mcp.example.com/mcp",
-      "enabled": true,
-      "headers": {
-        "Authorization": "Bearer {env:MY_API_KEY}"
+    "servers": {
+      "my-remote-mcp": {
+        "type": "remote",
+        "url": "https://mcp.example.com/mcp",
+        "disabled": false,
+        "headers": {
+          "Authorization": "Bearer {env:MY_API_KEY}"
+        },
+        "oauth": false
       }
     }
   }
@@ -219,34 +260,86 @@ use the my-local-mcp tool to do something
 
 ### 配置选项
 
-| 选项 | 类型 | 必填 | 描述 |
-|------|------|------|------|
-| `type` | String | ✓ | 必须是 `"remote"` |
-| `url` | String | ✓ | 远程 MCP 服务器 URL |
-| `enabled` | Boolean | | 是否启用，默认 `true` |
-| `headers` | Object | | 自定义请求头 |
-| `oauth` | Object/false | | OAuth 配置或禁用 OAuth |
-| `timeout` | Number | | 连接超时（毫秒），默认 30000 |
+| 选项 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `type` | `"remote"` | ✓ | - | 固定为 `"remote"` |
+| `url` | `string` | ✓ | - | 远程 MCP 服务器端点 URL（必须带 `http://` 或 `https://`） |
+| `headers` | `Record<string, string>` | | - | 自定义 HTTP 请求头，支持 `{env:VAR}` 与 `{file:path}` |
+| `oauth` | `OAuthConfig \| false` | | 自动启用 | OAuth 客户端配置（`client_id`、`client_secret`、`scope`、`callback_port`、`redirect_uri`、`auth_server_metadata_url`），设 `false` 禁用 OAuth |
+| `identity` | `string` | | - | 引用顶层 `identities` 中的企业身份名以发送 Bearer Token（需开启 `identities` 实验标志） |
+| `disabled` | `boolean` | | `false` | 设为 `true` 禁用该服务器 |
+| `codemode` | `boolean` | | `true` | 是否通过 Code Mode 暴露工具；设 `false` 直接暴露 |
+| `timeout` | `TimeoutConfig` | | 见上方总览 | 分阶段超时 `{ startup?, catalog?, execution? }` |
+| `protocol` | `"auto" \| "legacy" \| "2026-07-28"` | | `"auto"` | 协议协商策略 |
+| `pool` | `boolean` | | `true` | 远程服务器在 `2026-07-28` 协议下默认跨目录共享连接，详见 [5.7b MCP 进阶](./07b-mcp-advanced) |
 
 ---
 
 ## 连接状态
 
-MCP 连接有 5 种状态：
+OpenCode `v2.5.1` 中，每个 MCP 服务器有 **5 种**标准连接状态：
 
-| 状态 | 说明 |
-|------|------|
-| `connected` | 已连接，工具可用 |
-| `disabled` | 配置中 `enabled: false`，未连接 |
-| `failed` | 连接失败，查看错误信息 |
-| `needs_auth` | 需要 OAuth 认证 |
-| `needs_client_registration` | 需要预注册客户端 ID |
+| 状态 | 图标 | 说明 |
+|------|------|------|
+| `connected` | `✓` | 已连接，工具可正常调用 |
+| `pending` | `○` | 正在建立连接或等待握手完成 |
+| `disabled` | `○` | 配置中 `disabled: true`，或在交互面板手动断开 |
+| `failed` | `✗` | 连接失败或已断线，附带错误详情 |
+| `needs_auth` | `⚠` | 需要完成 OAuth 登录或凭据已失效 |
 
-查看当前状态：
+**查看状态的方法**：
 
 ```bash
+# 在终端列出当前目录所有 MCP 服务器及状态
 opencode mcp list
 ```
+
+如果在 TUI 对话界面中，可以直接输入 `/mcps` 打开管理弹窗，一键查看详情、重连或触发 OAuth 登录；在 Desktop 应用里则可在设置的 **Extensions → MCPs**（中文界面为 **扩展 → MCP**）子标签页查看。
+
+---
+
+## 断线自愈与 30 天工具列表缓存（v2.4.5+）
+
+用过早期版本的同学可能遇到过两个烦人问题：一是配了五六个 MCP 后，每次打开新会话都要卡着等所有服务器握手完；二是某个远程服务临时抖动断线，工具立刻从 AI 视野里消失。
+
+从 OpenCode `v2.4.5` 开始，内核引入了 **MCP 弹性恢复（Resilience）与持久化缓存机制**，直接把这两个痛点解决掉了。
+
+### 1. 断线不丢工具，下次调用自动重连
+
+```text
+已连接并缓存工具 ─▶ 服务器意外断线 ─▶ 工具仍保留在 AI 可用列表
+                                              │
+                                              ▼
+成功返回结果 ◀─ 自动按需重连(指数退避 1s→10s) ◀─ AI 下次调用该工具
+```
+
+- **保留可用工具**：当一个已连接的 MCP 服务器意外退出或网络中断时，OpenCode 不会立刻清空它的工具，而是保留最后一次拉取到的工具清单与 `instructions`。对 AI 来说，工具依然可见，不会因为一次偶发抖动就以为能力没了。
+- **按需自动重连**：当 AI 下一次真正调用该服务器的工具时，OpenCode 会先检查连接状态并自动发起重连。如果暂时连不上，重连会按指数退避节流（`1s → 2s → 4s → 8s`，上限 `10s`），避免把刚重启的服务打垮。
+- **冷启动异步重试**：如果某个服务器从启动起就没连上（且不是配置错误、需要登录或服务端明确返回 404/410 缺失），OpenCode 会在后续对话步骤中按 `2s → 8s → 32s → 128s → 512s → 2048s` 最多异步重试 6 次。如果检测到本地命令根本不存在或远程返回 404/410，则会立刻停止重试并清掉失效缓存。
+- **有副作用的调用不盲目重发**：对于传统 HTTP 会话过期（如服务端重启导致 Session ID 失效），OpenCode 会透明重建连接并重试请求；但如果工具调用发出后响应流中途断开、服务端可能已经执行过操作，OpenCode 不会偷偷重复执行，而是如实向 AI 报错提醒先核查状态。
+
+### 2. 30 天工具列表持久化缓存，新会话秒开工
+
+- **自动落盘 30 天**：每次连接成功或收到工具列表变更通知后，OpenCode 会把该服务器的工具定义与 `instructions` 写入本地 SQLite KV 存储（键前缀 `mcp/tools/`），有效期 **30 天**，过期记录由后台维护任务自动清理。
+- **按配置指纹精准隔离**：缓存键由当前 workspaceID、URL 或启动命令、`cwd`、请求头或环境变量、以及当前 OAuth 凭据 ID 共同算出 SHA-256 指纹。你改了命令、换了环境变量或切了账号，都会自动命中新键，不会读串。而只改超时时间、`pool` 或协议选项这类不影响工具清单的字段，缓存照样命中。
+- **秒级启动，不傻等**：新会话启动时，OpenCode 会先并行把缓存里的工具列表瞬间装入会话，同时在后台异步建立真实连接。已经有缓存的服务器**完全不会阻塞第一轮提问**；只有从未缓存过的全新服务器，首轮提问才会给它最多 **2 秒**（`STARTUP_GRACE_MS = 2000ms`）的启动宽限期。
+
+::: info 安全边界提醒
+使用企业 `identity` 令牌认证的远程 MCP 服务器不会把工具清单写入跨重启缓存，防止切换企业账号时误展示上一个账号的工具列表。
+:::
+
+---
+
+## MCP Apps `ui://` 资源列表降噪（v2.5.1）
+
+如果你用到了支持 **MCP Apps 扩展**（`io.modelcontextprotocol/ui`）的服务器，它会除了普通业务数据之外，额外通过 `ui://...` 地址提供 HTML 交互视图（MIME 类型为 `text/html;profile=mcp-app`），专门用来在 Desktop 客户端里渲染图表、表单等可视化卡片。
+
+以前，模型调用 `list_mcp_resources` 查服务器有什么资源时，这些 `ui://` 前端视图页面也会混在结果里返回，既白白消耗上下文 Token，又容易误导模型去读取一堆 HTML 源码。
+
+在 `v2.5.0` 剥离读取结果 `_meta` 的基础上，`v2.5.1` 进一步补齐了 `ui://` 列表过滤，形成两层自动降噪：
+
+1. **列表自动过滤 `ui://`**：模型调用 `list_mcp_resources` 时，OpenCode 会自动剔除所有以 `ui://` 开头的资源与资源模板，只把真正面向模型的文档、记录等数据资源返回给 AI。
+2. **读取剥离 UI 宿主元数据**：模型调用 `read_mcp_resource` 读取业务资源时，OpenCode 会自动剥离仅供 UI 宿主解析的 `_meta` 字段（例如页面 CSP 安全策略）。与此同时，Desktop 客户端的 MCP App 视图仍走专用的内部资源通道，完全不影响正常渲染。
 
 ---
 
@@ -258,9 +351,11 @@ opencode mcp list
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "everything": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-everything"]
+    "servers": {
+      "everything": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-everything"]
+      }
     }
   }
 }
@@ -268,8 +363,8 @@ opencode mcp list
 
 测试使用：
 
-```
-use the everything tool to add 3 and 4
+```text
+使用 everything MCP 工具帮我计算 3 + 4
 ```
 
 ### 示例 2：Context7 文档搜索
@@ -278,9 +373,11 @@ use the everything tool to add 3 and 4
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "context7": {
-      "type": "remote",
-      "url": "https://mcp.context7.com/mcp"
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      }
     }
   }
 }
@@ -288,8 +385,8 @@ use the everything tool to add 3 and 4
 
 测试使用：
 
-```
-use context7 查询 React hooks 最佳实践
+```text
+用 context7 查询 React hooks 最佳实践
 ```
 
 ### 示例 3：Grep 代码搜索
@@ -298,9 +395,11 @@ use context7 查询 React hooks 最佳实践
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "gh_grep": {
-      "type": "remote",
-      "url": "https://mcp.grep.app"
+    "servers": {
+      "gh_grep": {
+        "type": "remote",
+        "url": "https://mcp.grep.app"
+      }
     }
   }
 }
@@ -308,8 +407,8 @@ use context7 查询 React hooks 最佳实践
 
 测试使用：
 
-```
-use the gh_grep tool 搜索如何在 Node.js 中实现 JWT 验证
+```text
+用 gh_grep 搜索如何在 Node.js 中实现 JWT 验证
 ```
 
 ---
@@ -318,9 +417,12 @@ use the gh_grep tool 搜索如何在 Node.js 中实现 JWT 验证
 
 | 现象 | 原因 | 解决 |
 |-----|-----|-----|
-| MCP 连接超时 | timeout 设置过短或网络慢 | 增大 `timeout` 值，默认 30000ms |
-| 本地 MCP 启动失败 | 命令不存在或路径错误 | 确认 `command` 数组正确，检查 PATH |
-| 远程 MCP 连接失败 | URL 错误或服务器不可用 | 验证 URL 是否正确，检查网络 |
+| 改了配置没生效 | 写错了嵌套层级，或被更高优先级的 `.opencode/opencode.json` 覆盖 | 统一写在 `mcp.servers.<name>` 下，用 `opencode mcp list` 检查生效结果 |
+| MCP 连接超时 | `timeout.startup` 偏短或网络慢 | 调大 `timeout.startup` / `timeout.catalog`（默认均为 30000ms） |
+| 本地 MCP 启动失败 | 命令不存在、`command` 写成字符串或 `cwd` 路径错误 | 确认 `command` 是字符串数组（如 `["npx", "-y", "..."]`），检查 PATH 与 `cwd` |
+| 远程 MCP 显示 `needs_auth` | 服务器需要 OAuth 登录，或 Token 已失效 | 运行 `opencode mcp auth <name>` 或在 TUI 中输入 `/mcps` 完成登录 |
+| 远程 MCP 连接 404/410 | URL 拼错或服务端端点已下线 | 核对完整 `https://...` URL；404/410 会停止自动重试并清理缓存，修正配置后保存即重载 |
+| 想临时关闭某个 MCP | 沿用了旧字段或在错误层级写开关 | 在该服务器对象下设置 `"disabled": true` |
 
 ---
 
@@ -328,19 +430,56 @@ use the gh_grep tool 搜索如何在 Node.js 中实现 JWT 验证
 
 你学会了：
 
-1. **MCP 协议**：让 AI 连接外部服务的标准协议
-2. **配置位置**：项目级 vs 全局级，团队共享 vs 个人偏好
-3. **交互式添加**：`opencode mcp add` 命令
-4. **本地 MCP**：`type: "local"` + `command` 数组
-5. **远程 MCP**：`type: "remote"` + `url`
-6. **连接状态**：5 种状态及查看方法
+1. **MCP 协议**：让 AI 连接外部工具和服务的标准协议
+2. **添加方式**：用 `opencode mcp add` 快速写入，或手写 `mcp.servers.<name>` v2 标准 Schema
+3. **本地与远程配置**：分清 `type: "local"` 与 `type: "remote"` 字段、分阶段 `timeout`、环境变量 `{env:VAR}` 和 `disabled` 开关
+4. **连接状态**：`connected`、`pending`、`disabled`、`failed`、`needs_auth` 5 种状态与 `/mcps`、`opencode mcp list` 查看方式
+5. **弹性与提速（v2.4.5+）**：断线保留工具并按需自动重连，30 天工具列表持久化缓存让新会话秒开
+6. **资源降噪（v2.5.1）**：自动过滤 MCP Apps 的 `ui://` 视图资源与宿主元数据，减少上下文干扰
 
 ---
 
 ## 下一步
 
-- [5.7b MCP 进阶](./07b-mcp-advanced) - OAuth 认证、权限管理、更多 MCP 示例
+- [5.7b MCP 进阶](./07b-mcp-advanced) — OAuth 认证、跨目录连接池、MCP 事件推送与 `/automation` 联动、权限管控与常用服务
 
 ::: tip 遇到问题？
 MCP 配置卡住了？[加入社群](/community)，和 2000+ 同路人一起交流，实时答疑。
 :::
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+|-----|---------|------|
+| Config.MCP 顶层 Schema 入口 | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/mcp.ts#L1-L22) | 1-22 |
+| Local / Remote / OAuth / Timeout / Protocol / Status Schema | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L7-L100) | 7-100 |
+| MCP Apps 扩展标识与 MIME 定义 | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L181-L185) | 181-185 |
+| 全局 `mcp.timeout` 与 `mcp.servers` 配置合并 | [`packages/core/src/config/plugin/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/mcp.ts#L39-L56) | 39-56 |
+| v2 MCP 配置归一化与 v1 兼容迁移 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L273-L387) | 273-387 |
+| `{env:VAR}` 与 `{file:path}` 变量替换 | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L27-L96) | 27-96 |
+| `opencode mcp add` CLI 实现 | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/mcp/add.ts#L10-L68) | 10-68 |
+| 本地 MCP `cwd` 解析与子进程环境变量继承 | [`packages/core/src/mcp/stdio.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/stdio.ts#L43-L115) | 43-115 |
+| 默认分阶段超时常量与 `roots/list` 能力协商 | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/client.ts#L78-L80) / [`L445-L478`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/client.ts#L445-L478) | 78-80, 445-478 |
+| 断线退避重试与 30 天工具列表缓存（`SAVED_TTL_MS` / `savedKey` / `prune`） | [`packages/core/src/mcp/resilience.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/resilience.ts#L24-L141) | 24-141 |
+| 启动缓存预载、2s 宽限期、断线保留、失败退避与按需自愈重连 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L168) / [`L649-L822`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L649-L822) / [`L953-L981`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L953-L981) / [`L1236-L1266`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L1236-L1266) / [`L1400-L1463`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L1400-L1463) | 168, 649-822, 953-981, 1236-1266, 1400-1463 |
+| 跨目录连接池（含过期缓存清理任务 `maintenance`） | [`packages/core/src/mcp/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L50-L63) / [`L190-L192`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L190-L192) | 50-63, 190-192 |
+| `list_mcp_resources` 过滤 `ui://` 资源与模板、`read_mcp_resource` 剥离 `_meta` | [`packages/core/src/tool/plugin/mcp-resource.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/mcp-resource.ts#L19-L105) | 19-105 |
+
+**关键常量**：
+- `DEFAULT_STARTUP_TIMEOUT = 30_000` / `DEFAULT_CATALOG_TIMEOUT = 30_000` / `DEFAULT_EXECUTION_TIMEOUT = 12 * 60 * 60 * 1_000`：默认三阶段超时
+- `STARTUP_GRACE_MS = 2_000`：无缓存服务器首次启动时的最大等待宽限期
+- `SAVED_PREFIX = "mcp/tools/"`、`SAVED_TTL_MS = 30 * 24 * 60 * 60 * 1000`：工具列表本地持久化缓存键前缀与 30 天过期时长
+- `BACKOFF_MS = 1_000`、`MAX_BACKOFF_MS = 10_000`、`COLD_START_RETRIES = 6`：断线按需重连与冷启动重试退避参数
+
+**关键函数**：
+- `McpResilience.savedKey()` / `McpResilience.prune()`：计算配置指纹缓存键并清理超期缓存
+- `Mcp.awaitStartup()` / `revive()` / `drop()`：首轮启动宽限、断线保留快照与按需自愈重连
+
+</details>
