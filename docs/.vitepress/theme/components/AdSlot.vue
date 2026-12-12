@@ -1,49 +1,69 @@
 <template>
-  <div v-if="isEnabled" class="ad-container">
-
-    <ins ref="adRef" class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-1238777311285568"
-         data-ad-slot="8138079461"
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-  </div>
+  <aside v-if="isEnabled" class="ad-container" :aria-label="adLabel">
+    <div class="ad-label">{{ adLabel }}</div>
+    <div class="ad-container-inner">
+      <ins
+        ref="adRef"
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client="ca-pub-1238777311285568"
+        data-ad-slot="8138079461"
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      ></ins>
+    </div>
+  </aside>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { cancelAdPush, isAdHostAllowed, scheduleAdPush } from '../composables/useAdsense'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute } from 'vitepress'
+import { isAdEligiblePath, isAdHostAllowed, observeAndScheduleAd } from '../composables/useAdsense'
 
+const route = useRoute()
 const isEnabled = ref(false)
 const adRef = ref<HTMLElement | null>(null)
+let cleanup: (() => void) | null = null
+
+const adLabel = computed(() => (route.path.startsWith('/en/') ? 'Advertisement' : '广告'))
 
 onMounted(async () => {
-  if (!isAdHostAllowed()) {
+  if (!isAdHostAllowed() || !isAdEligiblePath(route.path)) {
     return
   }
 
   isEnabled.value = true
-
   await nextTick()
 
   if (adRef.value) {
-    scheduleAdPush(adRef.value)
+    cleanup = observeAndScheduleAd(adRef.value)
   }
 })
 
 onUnmounted(() => {
-  if (adRef.value) {
-    cancelAdPush(adRef.value)
-  }
+  cleanup?.()
+  cleanup = null
 })
 </script>
 
 <style scoped>
 .ad-container {
-  margin: 2rem 0;
-  padding: 1rem 0;
+  margin: 3rem 0 1.5rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--vp-c-divider);
 }
 
+.ad-label {
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--vp-c-text-3);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
 
+.ad-container-inner {
+  min-height: 100px;
+  overflow: hidden;
+}
 </style>

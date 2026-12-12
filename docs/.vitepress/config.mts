@@ -1,43 +1,97 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+
+const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const SITE_ORIGIN = 'https://learnopencode.com'
 
 // 页面路径判断：是否为英文版
 const isEnglishPage = (relativePath: string) => relativePath.startsWith('en/')
 
+// 将 markdown 相对路径转为与 cleanUrls: true 及 Cloudflare Pages 一致的规范路径
+const toCleanPath = (relativePath: string) => {
+  const normalized = relativePath.replace(/^\/+/, '')
+  if (normalized === '' || normalized === 'index.md') return '/'
+  if (normalized.endsWith('/index.md')) return `/${normalized.slice(0, -'index.md'.length)}`
+  return `/${normalized.replace(/\.md$/, '')}`
+}
+
+// 规范化 sitemap item.url（统一带前导 /，去 .html，保留目录尾 /）
+const normalizeSitemapPath = (url: string) => {
+  const trimmed = url.replace(/^\/+/, '').replace(/index\.html$/, '').replace(/\.html$/, '')
+  return trimmed === '' ? '/' : `/${trimmed}`
+}
+
 // 不需要 hreflang 的页面（内容不对等）
-const noHreflangPages = [
+const noHreflangPages = new Set([
   'en/4-scenarios/writer-wechat.md',      // stub: WeChat
   'en/4-scenarios/writer-xiaohongshu.md', // stub: Xiaohongshu
   'en/4-scenarios/writer-webnovel.md',    // stub: Web Novel
   'en/4-scenarios/writer-blog.md',        // new: English only
   'en/4-scenarios/writer-social.md',      // new: English only
-  'en/community.md',                       // rewritten: different content
+  'en/community.md',                      // rewritten: different content
   '4-scenarios/writer-wechat.md',
   '4-scenarios/writer-xiaohongshu.md',
   '4-scenarios/writer-webnovel.md',
   'community.md',
-]
+])
+
+const noHreflangCleanPaths = new Set(Array.from(noHreflangPages, toCleanPath))
+
+const getBilingualPair = (relativePath: string) => {
+  const zhRel = relativePath.replace(/^en\//, '')
+  const enRel = `en/${zhRel}`
+  if (noHreflangPages.has(zhRel) || noHreflangPages.has(enRel)) return null
+  if (!fs.existsSync(path.join(docsRoot, zhRel))) return null
+  if (!fs.existsSync(path.join(docsRoot, enRel))) return null
+  return {
+    zhUrl: `${SITE_ORIGIN}${toCleanPath(zhRel)}`,
+    enUrl: `${SITE_ORIGIN}${toCleanPath(enRel)}`,
+  }
+}
 
 export default defineConfig({
   title: 'OpenCode 中文教程',
   titleTemplate: ':title - AI 编程助手实战指南',
   description: 'OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。支持智谱、DeepSeek 等国产模型，完全免费开源。',
   lang: 'zh-CN',
-  
+
+  // 与 Cloudflare Pages 无 .html 干净路径保持 100% 一致，消除 308 循环重定向与 Canonical 冲突
+  cleanUrls: true,
+
+  // 排除内部说明文件，避免被编译成公开页面并写入 sitemap.xml
+  srcExclude: ['public/**', 'data/**'],
+
   // 构建配置：启用死链接检查（开发时检查 404）
   ignoreDeadLinks: false,
 
-  // 站点地图（多语言支持）
+  // 站点地图（仅对双向真实存在的页面生成准确的 hreflang）
   sitemap: {
-    hostname: 'https://learnopencode.com',
+    hostname: SITE_ORIGIN,
     transformItems(items) {
-      return items.map(item => ({
-        ...item,
-        links: [
-          { lang: 'zh-CN', url: item.url.replace(/^\/en\//, '/') },
-          { lang: 'en', url: item.url.startsWith('/en/') ? item.url : `/en${item.url}` }
-        ]
-      }))
-    }
+      const available = new Set(items.map(item => normalizeSitemapPath(item.url)))
+      return items.map(item => {
+        const current = normalizeSitemapPath(item.url)
+        const zhPath = current === '/en/' ? '/' : current.replace(/^\/en\//, '/')
+        const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`
+        const hasPair =
+          !noHreflangCleanPaths.has(zhPath) &&
+          !noHreflangCleanPaths.has(enPath) &&
+          available.has(zhPath) &&
+          available.has(enPath)
+
+        if (!hasPair) return item
+        return {
+          ...item,
+          links: [
+            { lang: 'zh-CN', url: zhPath },
+            { lang: 'en', url: enPath },
+            { lang: 'x-default', url: zhPath },
+          ],
+        }
+      })
+    },
   },
 
   head: [
@@ -82,44 +136,36 @@ export default defineConfig({
       }
     })],
 
-    // Google AdSense
-    ['script', {
-      async: 'true',
-      src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1238777311285568',
-      crossorigin: 'anonymous'
-    }],
-
-    // Google Analytics
-    ['script', { async: 'true', src: 'https://www.googletagmanager.com/gtag/js?id=G-1R6TQGK2HZ' }],
+    // Google Analytics（仅在主域名加载，防止外部镜像/内网 Fork 污染统计数据；AdSense 改由 useAdsense.ts 按域名 + 真实交互懒加载）
     ['script', {}, `
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-1R6TQGK2HZ');
+      (function() {
+        var h = window.location.hostname;
+        if (h !== 'learnopencode.com' && h !== 'www.learnopencode.com') return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-1R6TQGK2HZ');
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-1R6TQGK2HZ';
+        document.head.appendChild(s);
+      })();
     `],
-
-    // Baidu Analytics（仅中文版加载，通过 transformHead 控制）
   ],
 
   transformHead({ pageData }) {
     const head: any[] = []
     const relativePath = pageData.relativePath
-    
-    // Canonical URL
-    const canonicalUrl = `https://learnopencode.com/${relativePath}`
-      .replace(/index\.md$/, '')
-      .replace(/\.md$/, '.html')
-    
+
+    // Canonical URL（与 cleanUrls: true 及 Cloudflare Pages 无 .html 规范一致）
+    const canonicalUrl = `${SITE_ORIGIN}${toCleanPath(relativePath)}`
     head.push(['link', { rel: 'canonical', href: canonicalUrl }])
     head.push(['meta', { property: 'og:url', content: canonicalUrl }])
 
     // 英文版特殊处理
     if (isEnglishPage(relativePath)) {
-      // 英文版 OG locale
       head.push(['meta', { property: 'og:locale', content: 'en_US' }])
-      
-      // 英文版 JSON-LD
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
         "@context": "https://schema.org",
         "@type": "WebSite",
@@ -137,26 +183,14 @@ export default defineConfig({
           }
         }
       })])
-
-      // 英文版不加载百度统计（通过客户端脚本控制）
-      head.push(['script', {}, `
-        (function() {
-          // Disable Baidu Analytics for English pages
-          window._hmt = window._hmt || [];
-          window._hmt.push(['_setAutoPageview', false]);
-        })();
-      `])
     }
 
-    // hreflang 标签（不对等的页面不加）
-    if (!noHreflangPages.includes(relativePath)) {
-      const basePath = relativePath.replace(/^en\//, '').replace(/\.md$/, '')
-      const zhUrl = `https://learnopencode.com/${basePath}`
-      const enUrl = `https://learnopencode.com/en/${basePath}`
-      
-      head.push(['link', { rel: 'alternate', hreflang: 'zh-CN', href: zhUrl }])
-      head.push(['link', { rel: 'alternate', hreflang: 'en', href: enUrl }])
-      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: zhUrl }])
+    // hreflang 标签（仅对双向真实存在且内容对等的页面输出）
+    const pair = getBilingualPair(relativePath)
+    if (pair) {
+      head.push(['link', { rel: 'alternate', hreflang: 'zh-CN', href: pair.zhUrl }])
+      head.push(['link', { rel: 'alternate', hreflang: 'en', href: pair.enUrl }])
+      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: pair.zhUrl }])
     }
 
     return head

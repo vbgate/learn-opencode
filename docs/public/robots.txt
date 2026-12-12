@@ -3,11 +3,13 @@
 
 User-agent: *
 Allow: /
+Disallow: /.vitepress/
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
 
 # 站点地图
 Sitemap: https://learnopencode.com/sitemap.xml
-
-# 禁止抓取缓存和临时文件
-Disallow: /.vitepress/
-Disallow: /assets/*.js$
-Disallow: /assets/*.css$

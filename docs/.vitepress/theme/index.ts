@@ -1,5 +1,5 @@
 // https://vitepress.dev/guide/custom-theme
-import { h } from 'vue'
+import { defineComponent, h } from 'vue'
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import './style.css'
@@ -18,17 +18,25 @@ import AdSlot from './components/AdSlot.vue'
 import AdInArticle from './components/AdInArticle.vue'
 import AiChat from './components/AiChat.vue'
 
+const CustomLayout = defineComponent({
+  name: 'CustomLayout',
+  setup() {
+    const route = useRoute()
+    return () =>
+      h(DefaultTheme.Layout, null, {
+        // https://vitepress.dev/guide/extending-default-theme#layout-slots
+        'not-found': () => h(NotFound),
+        'home-hero-image': () => h(HeroCarousel),
+        // 绑定 route.path 作为 key，确保 SPA 路由切换时重新挂载/清理底部广告位
+        'doc-after': () => h(AdSlot, { key: route.path }),
+        'layout-bottom': () => h(AiChat),
+      })
+  },
+})
+
 export default {
   extends: DefaultTheme,
-  Layout: () => {
-    return h(DefaultTheme.Layout, null, {
-      // https://vitepress.dev/guide/extending-default-theme#layout-slots
-      'not-found': () => h(NotFound),
-      'home-hero-image': () => h(HeroCarousel),
-      'doc-after': () => h(AdSlot),
-      'layout-bottom': () => h(AiChat)
-    })
-  },
+  Layout: CustomLayout,
   setup() {
     const route = useRoute()
 
