@@ -48,6 +48,11 @@ onUnmounted(() => {
 
 <style scoped>
 .ad-in-article {
+  margin: 0;
+  padding: 0;
+}
+
+.ad-in-article:has(ins[data-ad-status='filled']) {
   margin: 2.5rem 0;
   padding: 0.75rem 0;
   border-top: 1px solid var(--vp-c-divider);
@@ -55,6 +60,7 @@ onUnmounted(() => {
 }
 
 .ad-label {
+  display: none;
   margin-bottom: 0.5rem;
   font-size: 0.75rem;
   line-height: 1;
@@ -63,8 +69,12 @@ onUnmounted(() => {
   letter-spacing: 0.04em;
 }
 
+.ad-in-article:has(ins[data-ad-status='filled']) .ad-label {
+  display: block;
+}
+
 .ad-in-article-inner {
-  min-height: 100px;
+  min-height: 0;
   overflow: hidden;
 }
 </style>

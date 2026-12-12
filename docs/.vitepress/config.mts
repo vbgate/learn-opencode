@@ -51,10 +51,75 @@ const getBilingualPair = (relativePath: string) => {
   }
 }
 
+const SITE_NAME_ZH = 'OpenCode 中文教程'
+const SITE_NAME_EN = 'OpenCode Tutorial'
+const DEFAULT_DESC_ZH =
+  'OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。支持智谱、DeepSeek 等国产模型，完全免费开源。'
+const DEFAULT_DESC_EN =
+  'OpenCode is a terminal-based AI coding assistant. Learn from scratch to write code, fix bugs, and automate workflows with Claude, OpenAI, DeepSeek, and local models.'
+
+const SECTION_LABELS: Record<string, { zh: string; en: string }> = {
+  '1-start': { zh: '第一阶段：快速起步', en: 'Stage 1: Quick Start' },
+  '2-daily': { zh: '第二阶段：日常使用', en: 'Stage 2: Daily Usage' },
+  '3-workflow': { zh: '第三阶段：高效工作流', en: 'Stage 3: Workflows' },
+  '4-scenarios': { zh: '第四阶段：场景实战', en: 'Stage 4: Real-World Scenarios' },
+  '5-advanced': { zh: '第五阶段：深度定制', en: 'Stage 5: Advanced Customization' },
+  appendix: { zh: '附录与速查', en: 'Appendix & Reference' },
+  changelog: { zh: '更新日志', en: 'Changelog' },
+}
+
+const mapProficiencyLevel = (level: unknown) => {
+  if (typeof level !== 'string') return undefined
+  const s = level.trim().toLowerCase()
+  if (s.includes('新手') || s.includes('入门') || s.includes('beginner')) return 'Beginner'
+  if (s.includes('进阶') || s.includes('中级') || s.includes('intermediate')) return 'Intermediate'
+  if (s.includes('高级') || s.includes('专家') || s.includes('expert') || s.includes('advanced')) return 'Expert'
+  return undefined
+}
+
+const buildBreadcrumbJsonLd = (relativePath: string, title: string, canonicalUrl: string, isEn: boolean) => {
+  const homeUrl = isEn ? `${SITE_ORIGIN}/en/` : `${SITE_ORIGIN}/`
+  const homeName = isEn ? SITE_NAME_EN : SITE_NAME_ZH
+  const items: Array<{ '@type': string; position: number; name: string; item: string }> = [
+    { '@type': 'ListItem', position: 1, name: homeName, item: homeUrl },
+  ]
+
+  const cleanRel = relativePath.replace(/^en\//, '')
+  const segments = cleanRel.split('/')
+  const sectionKey = segments.length > 1 ? segments[0] : ''
+  const sectionMeta = SECTION_LABELS[sectionKey]
+  const isSectionIndex = segments.length === 2 && segments[1] === 'index.md'
+
+  if (sectionMeta) {
+    const sectionUrl = isEn ? `${SITE_ORIGIN}/en/${sectionKey}/` : `${SITE_ORIGIN}/${sectionKey}/`
+    items.push({
+      '@type': 'ListItem',
+      position: 2,
+      name: isEn ? sectionMeta.en : sectionMeta.zh,
+      item: sectionUrl,
+    })
+  }
+
+  if (!isSectionIndex) {
+    items.push({
+      '@type': 'ListItem',
+      position: items.length + 1,
+      name: title,
+      item: canonicalUrl,
+    })
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items,
+  }
+}
+
 export default defineConfig({
-  title: 'OpenCode 中文教程',
+  title: SITE_NAME_ZH,
   titleTemplate: ':title - AI 编程助手实战指南',
-  description: 'OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。支持智谱、DeepSeek 等国产模型，完全免费开源。',
+  description: DEFAULT_DESC_ZH,
   lang: 'zh-CN',
 
   // 与 Cloudflare Pages 无 .html 干净路径保持 100% 一致，消除 308 循环重定向与 Canonical 冲突
@@ -95,46 +160,17 @@ export default defineConfig({
   },
 
   head: [
-    // 基础
+    // 基础站点级标签（页面专属 og:title / og:description / JSON-LD 统一由 transformHead 按页动态生成，避免重复）
     ['link', { rel: 'icon', href: '/favicon.png', type: 'image/png' }],
     ['meta', { name: 'theme-color', content: '#10b981' }],
     ['meta', { name: 'author', content: 'OpenCode 中文社区' }],
-    ['meta', { name: 'keywords', content: 'OpenCode,AI编程,AI编程助手,OpenCode教程,AI写代码,智谱,DeepSeek,Claude' }],
 
-    // Open Graph
-    ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:locale', content: 'zh_CN' }],
-    ['meta', { property: 'og:site_name', content: 'OpenCode 中文教程' }],
-    ['meta', { property: 'og:title', content: 'OpenCode 中文教程 - AI 编程助手实战指南' }],
-    ['meta', { property: 'og:description', content: 'OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。支持智谱、DeepSeek 等国产模型，完全免费开源。' }],
+    // Open Graph / Twitter 通用卡片配置
     ['meta', { property: 'og:image', content: 'https://learnopencode.com/og-image.png' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-
-    // Twitter Card
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:title', content: 'OpenCode 中文教程 - AI 编程助手实战指南' }],
-    ['meta', { name: 'twitter:description', content: 'OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。' }],
     ['meta', { name: 'twitter:image', content: 'https://learnopencode.com/og-image.png' }],
-
-    // 结构化数据 JSON-LD（中文版）
-    ['script', { type: 'application/ld+json' }, JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "OpenCode 中文教程",
-      "alternateName": "OpenCode 中文实战课",
-      "url": "https://learnopencode.com",
-      "description": "OpenCode 是终端 AI 编程助手，本教程从零基础到进阶，教你用 AI 写代码、改 Bug、自动化办公。",
-      "inLanguage": "zh-CN",
-      "publisher": {
-        "@type": "Organization",
-        "name": "OpenCode 中文社区",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://learnopencode.com/logo.svg"
-        }
-      }
-    })],
 
     // Google Analytics（仅在主域名加载，防止外部镜像/内网 Fork 污染统计数据；AdSense 改由 useAdsense.ts 按域名 + 真实交互懒加载）
     ['script', {}, `
@@ -157,32 +193,112 @@ export default defineConfig({
   transformHead({ pageData }) {
     const head: any[] = []
     const relativePath = pageData.relativePath
+    const isEn = isEnglishPage(relativePath)
+    const frontmatter = pageData.frontmatter || {}
+    const isHome = frontmatter.layout === 'home' || relativePath === 'index.md' || relativePath === 'en/index.md'
+    const cleanPath = toCleanPath(relativePath)
+    const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`
 
-    // Canonical URL（与 cleanUrls: true 及 Cloudflare Pages 无 .html 规范一致）
-    const canonicalUrl = `${SITE_ORIGIN}${toCleanPath(relativePath)}`
+    const siteName = isEn ? SITE_NAME_EN : SITE_NAME_ZH
+    const defaultDesc = isEn ? DEFAULT_DESC_EN : DEFAULT_DESC_ZH
+    const rawTitle = String(frontmatter.title || pageData.title || siteName).trim()
+    const fullTitle = isHome
+      ? isEn
+        ? 'OpenCode Tutorial - AI Coding Assistant Practical Guide'
+        : 'OpenCode 中文教程 - AI 编程助手实战指南'
+      : `${rawTitle} - ${siteName}`
+    const pageDesc = String(frontmatter.description || pageData.description || defaultDesc).trim()
+
+    // 页面专属关键词
+    const baseKeywords = isEn
+      ? ['OpenCode', 'AI coding assistant', 'OpenCode tutorial', 'CLI AI', 'Claude', 'DeepSeek']
+      : ['OpenCode', 'AI编程', 'AI编程助手', 'OpenCode教程', 'AI写代码', '智谱', 'DeepSeek', 'Claude']
+    const pageTags = Array.isArray(frontmatter.tags)
+      ? frontmatter.tags.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0)
+      : []
+    const keywords = Array.from(new Set([...pageTags, ...baseKeywords])).join(',')
+
+    // Canonical & 页面专属 OG / Twitter Meta（消除全站重复 Meta）
     head.push(['link', { rel: 'canonical', href: canonicalUrl }])
+    head.push(['meta', { name: 'keywords', content: keywords }])
+    head.push(['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }])
+    head.push(['meta', { property: 'og:locale', content: isEn ? 'en_US' : 'zh_CN' }])
+    head.push(['meta', { property: 'og:site_name', content: siteName }])
     head.push(['meta', { property: 'og:url', content: canonicalUrl }])
+    head.push(['meta', { property: 'og:title', content: fullTitle }])
+    head.push(['meta', { property: 'og:description', content: pageDesc }])
+    head.push(['meta', { name: 'twitter:title', content: fullTitle }])
+    head.push(['meta', { name: 'twitter:description', content: pageDesc }])
 
-    // 英文版特殊处理
-    if (isEnglishPage(relativePath)) {
-      head.push(['meta', { property: 'og:locale', content: 'en_US' }])
-      head.push(['script', { type: 'application/ld+json' }, JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "OpenCode Tutorial",
-        "alternateName": "OpenCode Practical Guide",
-        "url": "https://learnopencode.com/en/",
-        "description": "OpenCode is a terminal-based AI coding assistant. This tutorial covers everything from basics to advanced usage.",
-        "inLanguage": "en-US",
-        "publisher": {
-          "@type": "Organization",
-          "name": "OpenCode Community",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "https://learnopencode.com/logo.svg"
-          }
+    // 结构化数据 JSON-LD：首页输出 WebSite，内页输出 BreadcrumbList + TechArticle
+    if (isHome) {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: siteName,
+          alternateName: isEn ? 'OpenCode Practical Guide' : 'OpenCode 中文实战课',
+          url: canonicalUrl,
+          description: pageDesc,
+          inLanguage: isEn ? 'en-US' : 'zh-CN',
+          publisher: {
+            '@type': 'Organization',
+            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
+            logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/logo.svg` },
+          },
+        }),
+      ])
+    } else {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify(buildBreadcrumbJsonLd(relativePath, rawTitle, canonicalUrl, isEn)),
+      ])
+
+      const isUtilityOrIndex =
+        cleanPath.endsWith('/') ||
+        cleanPath === '/privacy' ||
+        cleanPath === '/en/privacy' ||
+        cleanPath === '/community' ||
+        cleanPath === '/en/community'
+
+      if (!isUtilityOrIndex) {
+        const articleSchema: Record<string, unknown> = {
+          '@context': 'https://schema.org',
+          '@type': 'TechArticle',
+          headline: rawTitle,
+          description: pageDesc,
+          url: canonicalUrl,
+          mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+          inLanguage: isEn ? 'en-US' : 'zh-CN',
+          image: `${SITE_ORIGIN}/og-image.png`,
+          author: {
+            '@type': 'Organization',
+            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
+            url: SITE_ORIGIN,
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
+            logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/logo.svg` },
+          },
         }
-      })])
+
+        if (typeof pageData.lastUpdated === 'number' && pageData.lastUpdated > 0) {
+          articleSchema.dateModified = new Date(pageData.lastUpdated).toISOString()
+        }
+        if (pageTags.length > 0) {
+          articleSchema.keywords = pageTags.join(', ')
+        }
+        const proficiency = mapProficiencyLevel(frontmatter.level)
+        if (proficiency) {
+          articleSchema.proficiencyLevel = proficiency
+        }
+
+        head.push(['script', { type: 'application/ld+json' }, JSON.stringify(articleSchema)])
+      }
     }
 
     // hreflang 标签（仅对双向真实存在且内容对等的页面输出）
@@ -544,6 +660,9 @@ export default defineConfig({
       label: 'English',
       lang: 'en-US',
       link: '/en/',
+      title: SITE_NAME_EN,
+      titleTemplate: ':title - AI Coding Assistant Practical Guide',
+      description: DEFAULT_DESC_EN,
       themeConfig: {
         nav: [
           { text: 'Start', link: '/en/1-start/' },
