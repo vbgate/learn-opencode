@@ -177,7 +177,7 @@ To restore the conversation and files you just undid:
 /redo
 ```
 
-> `"snapshot": false` disables only file restoration; it does not disable conversation undo/redo. Source references: [`session/revert.ts:38-98`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L38-L98) and [`config.ts:52-55`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L52-L55).
+> `"snapshots": false` (plural key in OpenCode `v2.5.1`; legacy `"snapshot"` is auto-migrated) disables only file restoration; it does not disable conversation undo/redo. Source references: [`session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts) and [`schema/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts).
 
 
 ### Step 5: Add Code Comments

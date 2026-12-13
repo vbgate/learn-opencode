@@ -221,22 +221,20 @@ Generate complete character cards based on user-provided character types.
 
 ### Skill Permission Control
 
-You can control which Skills can be used by agents through configuration. In `opencode.json`:
+You can control which Skills agents are allowed to load via the plural `permissions` ordered rule array in `opencode.json` (in OpenCode `v2.5.1`, rules are evaluated in order and the last match wins):
 
 ```json
 {
-  "permission": {
-    "skill": {
-      "character-design": "allow",
-      "internal-*": "deny",
-      "*": "allow"
-    }
-  }
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "internal-*", "effect": "deny" },
+    { "action": "skill", "resource": "character-design", "effect": "allow" }
+  ]
 }
 ```
 
 | Permission | Behavior |
-|------|------|
+| --- | --- |
 | `allow` | Skill loads immediately |
 | `deny` | Skill hidden from agent, access denied |
 | `ask` | Request user approval before loading |

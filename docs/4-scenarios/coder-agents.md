@@ -296,11 +296,10 @@ description: 综合代码审查
 最后汇总所有问题，按优先级排序。
 ```
 
-来源（自定义命令目录与参数占位符）：
-- `opencode/packages/web/src/content/docs/commands.mdx:20`
-- `opencode/packages/web/src/content/docs/commands.mdx:113`
-- `opencode/packages/opencode/src/config/config.ts:191`
-- `opencode/packages/opencode/src/command/index.ts:49`
+源码参考（OpenCode `v2.5.1` 自定义命令目录、模板占位符与 Agent 发现）：
+- [`packages/core/src/config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/command.ts)
+- [`packages/core/src/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/command.ts)
+- [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)
 
 使用：
 

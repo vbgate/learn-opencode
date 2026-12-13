@@ -203,19 +203,19 @@ prerequisite:
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 更新时间：2026-02-14（v1.1.64）
+> 对齐版本：OpenCode `v2.5.1`
 
 OpenCode 的"鼠标松开即复制"逻辑并非终端默认行为，而是写在代码里的高级特性：
 
 | 功能 | 文件路径 | 关键逻辑 |
-|-----|---------|----------|
-| 鼠标复制逻辑 | [`src/cli/cmd/tui/app.tsx`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/app.tsx) | `onMouseUp` 事件监听 |
-| 剪贴板工具 | [`src/cli/cmd/tui/util/clipboard.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/util/clipboard.ts) | 跨平台剪贴板支持 |
-| Windows 选择改进（v1.1.64） | 搜索关键词 `windows`、`win32`、`selection` | `packages/opencode/src/` |
+| --- | --- | --- |
+| 鼠标复制逻辑 | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx) | `onMouseUp` 事件监听 |
+| 剪贴板工具 | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/clipboard.ts) | 跨平台剪贴板支持 |
+| Windows 选择与剪贴板检索 | 搜索关键词 `windows`、`win32`、`selection` | `packages/tui/src/` |
 
 **源码搜索命令**：
 ```bash
-grep -rn "windows\|win32\|selection" packages/opencode/src/
+grep -rn "windows\|win32\|selection" packages/tui/src/
 ```
 
 **核心代码片段 (`app.tsx`)**：

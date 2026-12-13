@@ -221,22 +221,20 @@ description: 生成详细的小说角色卡
 
 ### Skill 权限控制
 
-你可以通过配置控制哪些 Skill 可以被 agent 使用。在 `opencode.json` 中配置：
+你可以通过 `opencode.json` 中的复数 `permissions` 有序规则数组控制哪些 Skill 可以被 Agent 使用（OpenCode `v2.5.1` 规则按顺序求值，后匹配覆盖先匹配）：
 
 ```json
 {
-  "permission": {
-    "skill": {
-      "character-design": "allow",
-      "internal-*": "deny",
-      "*": "allow"
-    }
-  }
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "internal-*", "effect": "deny" },
+    { "action": "skill", "resource": "character-design", "effect": "allow" }
+  ]
 }
 ```
 
 | 权限 | 行为 |
-|------|------|
+| --- | --- |
 | `allow` | Skill 立即加载 |
 | `deny` | Skill 对 agent 隐藏，拒绝访问 |
 | `ask` | 加载前请求用户批准 |

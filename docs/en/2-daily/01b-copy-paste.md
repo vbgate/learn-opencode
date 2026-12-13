@@ -203,19 +203,19 @@ Starting from v1.1.64, the text selection experience on Windows has been greatly
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Last updated: 2026-02-14 (v1.1.64)
+> Aligned with: OpenCode `v2.5.1`
 
 OpenCode's "copy on mouse release" logic is not a terminal default behavior, but an advanced feature written in code:
 
 | Feature | File Path | Key Logic |
-|---------|-----------|-----------|
-| Mouse copy logic | [`src/cli/cmd/tui/app.tsx`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/app.tsx) | `onMouseUp` event listener |
-| Clipboard utility | [`src/cli/cmd/tui/util/clipboard.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/util/clipboard.ts) | Cross-platform clipboard support |
-| Windows selection improvement (v1.1.64) | Search keywords `windows`, `win32`, `selection` | `packages/opencode/src/` |
+| --- | --- | --- |
+| Mouse copy logic | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx) | `onMouseUp` event listener |
+| Clipboard utility | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/clipboard.ts) | Cross-platform clipboard support |
+| Windows selection & clipboard lookup | Search keywords `windows`, `win32`, `selection` | `packages/tui/src/` |
 
 **Source code search command**:
 ```bash
-grep -rn "windows\|win32\|selection" packages/opencode/src/
+grep -rn "windows\|win32\|selection" packages/tui/src/
 ```
 
 **Core code snippet (`app.tsx`)**:

@@ -296,11 +296,10 @@ Target file: $ARGUMENTS
 Finally, summarize all issues and sort by priority.
 ```
 
-Sources (custom command directory and parameter placeholder):
-- `opencode/packages/web/src/content/docs/commands.mdx:20`
-- `opencode/packages/web/src/content/docs/commands.mdx:113`
-- `opencode/packages/opencode/src/config/config.ts:191`
-- `opencode/packages/opencode/src/command/index.ts:49`
+Source references (OpenCode `v2.5.1` custom command discovery, template placeholders, and Agent discovery):
+- [`packages/core/src/config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/command.ts)
+- [`packages/core/src/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/command.ts)
+- [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)
 
 Usage:
 

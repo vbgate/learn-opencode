@@ -88,7 +88,7 @@ prerequisite:
 
 详细语法见：https://opencode.ai/docs/tui
 
-> 如果在主配置中设置 `"snapshot": false`，`/undo` 和 `/redo` 仍会移动会话边界，但不会恢复文件。源码参考：[`session/revert.ts:38-98`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L38-L98)、[`config.ts:52-55`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L52-L55)。
+> 如果在主配置中设置 `"snapshots": false`（v2.5 复数键，兼容旧 `"snapshot"`），`/undo` 和 `/redo` 仍会移动会话边界，但不会恢复文件。源码参考：[`session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts)、[`schema/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts)。
 
 ---
 

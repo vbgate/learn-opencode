@@ -88,7 +88,7 @@ Understand Code(Plan) → Plan Solution(Plan) → Implement Feature(Build) → V
 
 For detailed syntax, see: https://opencode.ai/docs/tui
 
-> If you set `"snapshot": false` in the main configuration, `/undo` and `/redo` still move the conversation boundary, but they do not restore files. Source references: [`session/revert.ts:38-98`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L38-L98) and [`config.ts:52-55`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L52-L55).
+> If you set `"snapshots": false` in the main configuration (plural key in OpenCode `v2.5.1`; legacy `"snapshot"` is auto-migrated), `/undo` and `/redo` still move the conversation boundary, but they do not restore files. Source references: [`session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts) and [`schema/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts).
 
 ---
 

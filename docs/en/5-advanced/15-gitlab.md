@@ -1,229 +1,190 @@
 ---
-title: "5.15 GitLab Integration"
-subtitle: "Using OpenCode in GitLab CI/CD"
+title: "5.15 GitLab Integration: CI/CD & Duo | OpenCode Tutorial"
+subtitle: "Using OpenCode in GitLab CI/CD and GitLab Duo"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.15"
-duration: "15 minutes"
-practice: "20 minutes"
+duration: "20 minutes"
+practice: "25 minutes"
 level: "Advanced"
-description: "Use OpenCode in GitLab Runner through GitLab CI/CD pipelines or GitLab Duo integration."
+description: "Learn OpenCode v2.5.1 GitLab integration: run @opencode/cli in GitLab CI/CD and Duo with opencode run --standalone, plan agent, permissions, and fork safety."
 tags:
-  - GitLab
-  - CI/CD
-  - Automation
+  - "GitLab"
+  - "CI/CD"
+  - "Automation"
 prerequisite:
   - "5.14 GitHub Integration"
+  - "5.5 Permission Control"
 ---
 
 # GitLab Integration
 
-OpenCode integrates into GitLab workflows through GitLab CI/CD pipelines or GitLab Duo integration. In both cases, OpenCode runs on your GitLab Runner.
+> Aligned with OpenCode `v2.5.1`: whether you use GitHub Actions or GitLab CI, OpenCode v2 no longer depends on platform-specific install commands or legacy `auth.json`. Both run uniformly via `@opencode/cli` + `opencode run --standalone` on your CI Runner.
 
-## 📝 Lesson Notes
+OpenCode integrates into GitLab workflows through standard GitLab CI/CD pipelines or GitLab Duo, pairing with GitLab's official `glab` CLI to read MR and Issue context and post review comments back.
+
+## 📝 Course Notes
 
 Key takeaways from this lesson:
 
 <img src="/images/5-advanced/gitlab-notes.mini.webp"
-     alt="GitLab Integration Notes"
-     data-zoom-src="/images/5-advanced/gitlab-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="5.15 GitLab Integration Study Notes"
+     data-zoom-src="/images/5-advanced/gitlab-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
-## Differences from GitHub Integration
+## Comparison with GitHub Integration (v2.5.1)
 
-Before diving into configuration, it's important to understand the differences between GitLab and GitHub integration:
+In `v2.5.1`, CI integration for GitHub and GitLab follows the exact same pattern; only the platform CLI and trigger mechanism differ:
 
-| Feature | GitHub Integration | GitLab Integration |
-|---------|-------------------|-------------------|
-| Installation | Official command `opencode github install` | Manual config or community components |
-| Official Support | OpenCode official GitHub App | Community-maintained CI components |
-| Trigger | `/opencode` or `/oc` | `@opencode` (configurable) |
-| Action/Component | `anomalyco/opencode/github@latest` | `nagyv/gitlab-opencode@2` |
+| Dimension | GitHub Actions | GitLab CI/CD |
+| --- | --- | --- |
+| Package | `npm install --global @opencode/cli` | `npm install --global @opencode/cli` |
+| Core Command | `opencode run --standalone` | `opencode run --standalone` |
+| Auth Injection | Provider env vars (e.g., `ANTHROPIC_API_KEY`) or `opencode auth import` | Provider env vars (e.g., `ANTHROPIC_API_KEY`) or `opencode auth import` |
+| Platform CLI | `gh` (GitHub CLI) | `glab` (GitLab CLI) |
+| Trigger | `pull_request` / `issue_comment` workflow | `merge_request_event` pipeline or GitLab Duo `@opencode` |
 
-::: tip Recommendation
-If you use both GitHub and GitLab, GitHub integration is more "out-of-the-box". GitLab integration requires more manual configuration but offers greater flexibility. See [5.14 GitHub Integration](./14-github) for GitHub setup instructions.
+::: tip 💡 Recommendation
+OpenCode usage is identical on both platforms. If you've already read [5.14 GitHub Integration](/en/5-advanced/14-github) or [B4 CI/CD Integration](/en/4-scenarios/coder-cicd), swap `gh` for `glab` and GitHub Secrets for GitLab CI/CD Variables to migrate directly.
 :::
 
 ---
 
-## GitLab CI
+## GitLab CI/CD Pipeline Walkthrough
 
 <AdInArticle />
 
-OpenCode works in regular GitLab pipelines. It can be incorporated into pipelines as a [CI component](https://docs.gitlab.com/ee/ci/components/).
+### Step 1: Configure CI/CD Authentication Variables
 
-Here we use the community-created CI/CD component: [nagyv/gitlab-opencode](https://gitlab.com/nagyv/gitlab-opencode).
+In `v2.5.1`, OpenCode stores credentials in a SQLite database (`opencode.db`) and **no longer uses legacy `OPENCODE_AUTH_JSON` or manually created `~/.local/share/opencode/auth.json` files**. On a GitLab Runner, choose between two standard authentication methods:
 
-### Features
+1. **Method 1 (Recommended): Inject provider API keys as environment variables**
+   - Go to your project's **Settings** > **CI/CD** > **Variables**
+   - Add the environment variable for your model provider, such as `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `OPENCODE_API_KEY`
+   - Add `GITLAB_TOKEN` (with at least the `api` scope) so `glab` or `curl` can post review notes
+   - Check **Masked and hidden**, and enable **Protected** as appropriate
 
-- **Custom Configuration**: Each job can enable or disable features using custom configuration directories (e.g., `./config/#custom-directory`)
-- **Minimal Setup**: The CI component sets up OpenCode in the background, you only need to create configuration and initial prompts
-- **Flexible**: The CI component supports various input parameters to customize behavior
+2. **Method 2: Import credentials with `opencode auth export / import`**
+   - Locally, run `opencode auth export anthropic > cred.json` to export the credential JSON
+   - In GitLab CI/CD Variables, add a **File**-type variable (for example, `OPENCODE_CRED_FILE`) with **Masked and hidden** enabled
+   - In your pipeline script, run `opencode auth import "$OPENCODE_CRED_FILE"` to load the credential into the Runner's SQLite database
 
-### Setup
+::: danger 🚨 Fork MR Secret Isolation Rule
+Merge Requests opened from external fork repositories can carry a modified `.gitlab-ci.yml` or untrusted project scripts. **Never** expose high-privilege API keys or a write-capable `GITLAB_TOKEN` to untrusted fork MR pipelines:
+- Mark sensitive variables as **Protected** so they are only injected on protected branches or maintainer-approved pipelines
+- Or restrict automatic triggering via `rules` to internal MRs from the same project (`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID`)
+:::
 
-**1. Store Authentication**
+### Step 2: Enforce Read-Only Permissions in the Repository (Recommended)
 
-Store the OpenCode authentication JSON as a **File type** CI environment variable:
-
-- Go to **Settings** > **CI/CD** > **Variables**
-- Add a variable, select **File** as the type
-- Make sure to check **Masked and hidden**
-
-Authentication JSON examples (choose based on your model provider):
+For automated MR reviews, the safest setup combines two layers:
+1. Pass the read-only `--agent plan` flag on the command line
+2. Explicitly deny `shell` and `edit` using the plural `permissions` rule array in your repository's `opencode.json` (aligned with [5.5 Permission Control](/en/5-advanced/05-permissions))
 
 ```jsonc
-// Anthropic
+// opencode.json (minimal read-only permissions for CI reviews)
 {
-  "anthropic": {
-    "type": "api",
-    "key": "sk-ant-api03-xxx..."
-  }
-}
-
-// OpenAI
-{
-  "openai": {
-    "type": "api",
-    "key": "sk-xxx..."
-  }
-}
-
-// Multiple providers
-{
-  "anthropic": {
-    "type": "api",
-    "key": "sk-ant-api03-xxx..."
-  },
-  "openai": {
-    "type": "api",
-    "key": "sk-xxx..."
-  }
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "permission": "read", "pattern": "*", "action": "allow" },
+    { "permission": "grep", "pattern": "*", "action": "allow" },
+    { "permission": "glob", "pattern": "*", "action": "allow" },
+    { "permission": "edit", "pattern": "*", "action": "deny" },
+    { "permission": "shell", "pattern": "*", "action": "deny" }
+  ]
 }
 ```
 
-**2. Configure .gitlab-ci.yml**
+::: warning ⚠️ Safety Boundary of `--auto`
+In non-interactive mode, OpenCode denies any permission request that would normally require human approval. Pass `--auto` **only** when you explicitly want the pipeline to modify files or execute commands. For pure MR review jobs, **do not** pass `--auto`—combining `--agent plan` with read-only `permissions` keeps the job safely read-only.
+:::
 
-Add the following to `.gitlab-ci.yml`:
+### Step 3: Write `.gitlab-ci.yml` for Automated MR Reviews
+
+Here is a standard `.gitlab-ci.yml` example built on `v2.5.1` `@opencode/cli`:
 
 ```yaml
-include:
-  - component: $CI_SERVER_FQDN/nagyv/gitlab-opencode/opencode@2
-    inputs:
-      config_dir: ${CI_PROJECT_DIR}/opencode-config
-      auth_json: $OPENCODE_AUTH_JSON  # Variable name created in previous step
-      command: optional-custom-command
-      message: "Your prompt here"
+# .gitlab-ci.yml
+stages:
+  - review
+
+opencode-mr-review:
+  stage: review
+  image: node:22-slim
+  rules:
+    # Trigger only on internal MRs to keep sensitive variables isolated from external fork MRs
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID'
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git curl
+    - npm install --global @opencode/cli
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - |
+      git diff "origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}...HEAD" | \
+      opencode run --standalone \
+        --agent plan \
+        --model anthropic/claude-sonnet-4-5 \
+        "You are a code reviewer. Below is the diff for a Merge Request. Focus on bugs, security risks, and breaking changes, and output a concise review." \
+        > review.md
+    - |
+      if [ -s review.md ]; then
+        curl --silent --show-error --fail \
+          --request POST \
+          --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+          --data-urlencode "body=$(cat review.md)" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
+      fi
+  artifacts:
+    when: always
+    paths:
+      - review.md
+    expire_in: 7 days
 ```
 
-::: tip Component Version
-`@2` is the current major version. Check the [Component Catalog](https://gitlab.com/explore/catalog/nagyv/gitlab-opencode) for the latest version and complete list of input parameters.
+Why each line is written this way:
+
+| Pattern | Why |
+| --- | --- |
+| `npm install --global @opencode/cli` | The official `v2.5.1` npm package name; legacy `opencode-ai` does not install v2 |
+| `opencode run --standalone` | Starts an isolated server dedicated to this job, picks up API keys from the current environment, and exits cleanly when done |
+| `--agent plan` | Uses the built-in read-only Plan Agent so review runs cannot accidentally modify code |
+| `> review.md` | `opencode run` writes the model response to stdout and diagnostic logs to stderr, so redirecting stdout captures clean Markdown output |
+
+::: info 📦 About the Third-Party Community CI Component `nagyv/gitlab-opencode`
+The community-maintained [nagyv/gitlab-opencode](https://gitlab.com/nagyv/gitlab-opencode) repository provides a packaged GitLab CI Component. Because it is a **third-party community solution**, check the [GitLab Component Catalog](https://gitlab.com/explore/catalog/nagyv/gitlab-opencode) before referencing it to verify that the version has migrated to OpenCode v2 (`@opencode/cli` and `opencode run --standalone`) rather than relying on legacy `OPENCODE_AUTH_JSON` / `auth.json` inputs.
 :::
 
 ---
 
-## GitLab Duo
+## GitLab Duo and `glab` CLI Integration
 
-OpenCode integrates into GitLab workflows. Mention `@opencode` in comments, and OpenCode will execute tasks in GitLab CI pipelines.
-
-### Features
-
-- **Triage Issues**: Let OpenCode review Issues and explain them
-- **Fix and Implement**: Let OpenCode fix Issues or implement features, it will create new branches and submit Merge Requests
-- **Secure**: OpenCode runs on your GitLab Runner
-
-### Setup
-
-OpenCode runs in GitLab CI/CD pipelines. Setup steps:
+If you use the GitLab Duo Agent Platform, mention `@opencode` in an Issue or MR comment to trigger a Flow on your GitLab Runner, and pair it with [glab](https://gitlab.com/gitlab-org/cli) (GitLab's official CLI) to read and update Issues, MRs, and pipeline state.
 
 ::: tip Official Documentation
-Check the [GitLab Official Documentation](https://docs.gitlab.com/user/duo_agent_platform/agent_assistant/) for the latest instructions.
+For GitLab Duo platform setup (service accounts, Flow triggers, and permissions), see the [GitLab Official Documentation](https://docs.gitlab.com/user/duo_agent_platform/agent_assistant/).
 :::
 
-1. Configure GitLab environment
-2. Setup CI/CD
-3. Get AI model provider API keys
-4. Create service account
-5. Configure CI/CD variables
-6. Create flow configuration file
-
-### glab CLI
-
-The flow configuration uses [glab](https://gitlab.com/gitlab-org/cli)—GitLab's official command-line tool. It provides the ability to interact with GitLab API, including:
-
-- List/create/manage Issues
-- Operate Merge Requests
-- View CI/CD status
-
-OpenCode reads GitLab data and performs operations through glab.
-
 <details>
-<summary>Flow Configuration Example</summary>
+<summary><strong>Click to expand a v2.5.1-aligned GitLab Duo Flow example</strong></summary>
 
 ```yaml
 image: node:22-slim
 commands:
-  - echo "Installing opencode"
-  - npm install --global opencode-ai
-  - echo "Installing glab"
+  - npm install --global @opencode/cli
   - export GITLAB_TOKEN=$GITLAB_TOKEN_OPENCODE
-  - apt-get update --quiet && apt-get install --yes curl wget gpg git && rm --recursive --force /var/lib/apt/lists/*
-  - curl --silent --show-error --location "https://raw.githubusercontent.com/upciti/wakemeops/main/assets/install_repository" | bash
-  - apt-get install --yes glab
-  - echo "Configuring glab"
-  - echo $GITLAB_HOST
-  - echo "Creating OpenCode auth configuration"
-  - mkdir --parents ~/.local/share/opencode
-  - |
-    cat > ~/.local/share/opencode/auth.json << EOF
-    {
-      "anthropic": {
-        "type": "api",
-        "key": "$ANTHROPIC_API_KEY"
-      }
-    }
-    EOF
-  - echo "Configuring git"
+  - apt-get update --quiet && apt-get install --yes curl git && rm --recursive --force /var/lib/apt/lists/*
+  # Install glab and configure git author identity as needed
   - git config --global user.email "opencode@gitlab.com"
   - git config --global user.name "OpenCode"
-  - echo "Testing glab"
-  - glab issue list
-  - echo "Running OpenCode"
+  # Authentication works directly via ANTHROPIC_API_KEY; no manual auth.json needed
+  # To allow editing repository files, pass --auto explicitly and run only on controlled branches
   - |
-    opencode run "
-    You are an AI assistant helping with GitLab operations.
-
-    Context: $AI_FLOW_CONTEXT
-    Task: $AI_FLOW_INPUT
-    Event: $AI_FLOW_EVENT
-
-    Please execute the requested task using the available GitLab tools.
-    Be thorough in your analysis and provide clear explanations.
-
-    <important>
-    Please use the glab CLI to access data from GitLab. The glab CLI has already been authenticated. You can run the corresponding commands.
-
-    If you are asked to summarize an MR or issue or asked to provide more information then please post back a note to the MR/Issue so that the user can see it.
-    You don't need to commit or push up changes, those will be done automatically based on the file changes you make.
-    </important>
-    "
-  - git checkout --branch $CI_WORKLOAD_REF origin/$CI_WORKLOAD_REF
-  - echo "Checking for git changes and pushing if any exist"
-  - |
-    if ! git diff --quiet || ! git diff --cached --quiet || [ --not --zero "$(git ls-files --others --exclude-standard)" ]; then
-      echo "Git changes detected, adding and pushing..."
-      git add .
-      if git diff --cached --quiet; then
-        echo "No staged changes to commit"
-      else
-        echo "Committing changes to branch: $CI_WORKLOAD_REF"
-        git commit --message "OpenCode changes"
-        echo "Pushing changes up to $CI_WORKLOAD_REF"
-        git push https://gitlab-ci-token:$GITLAB_TOKEN@$GITLAB_HOST/$CI_PROJECT_PATH.git $CI_WORKLOAD_REF
-        echo "Changes successfully pushed"
-      fi
-    else
-      echo "No git changes detected, skipping push"
-    fi
+    opencode run --standalone --auto \
+      --model anthropic/claude-sonnet-4-5 \
+      "You are an AI assistant helping with GitLab operations.
+      Context: $AI_FLOW_CONTEXT
+      Task: $AI_FLOW_INPUT
+      Event: $AI_FLOW_EVENT
+      Use the authenticated glab CLI to inspect issues/MRs and post a concise summary note."
 variables:
   - ANTHROPIC_API_KEY
   - GITLAB_TOKEN_OPENCODE
@@ -233,66 +194,45 @@ variables:
 </details>
 
 ::: info Configuration Notes
-- `$AI_FLOW_CONTEXT`, `$AI_FLOW_INPUT`, `$AI_FLOW_EVENT` are environment variables injected by GitLab Duo
-- `$CI_PROJECT_PATH` is a GitLab predefined variable representing `<namespace>/<project>`
-- For more GitLab predefined variables, refer to [GitLab CI/CD Variables Documentation](https://docs.gitlab.com/ee/ci/variables/predefined_variables.html)
+- `$AI_FLOW_CONTEXT`, `$AI_FLOW_INPUT`, and `$AI_FLOW_EVENT` are context variables injected by GitLab Duo
+- `$CI_PROJECT_PATH`, `$CI_API_V4_URL`, and `$CI_MERGE_REQUEST_IID` are predefined GitLab CI variables; see the [GitLab CI/CD Predefined Variables documentation](https://docs.gitlab.com/ee/ci/variables/predefined_variables.html) for the full reference
 :::
 
-For detailed instructions, refer to [GitLab CLI agents documentation](https://docs.gitlab.com/user/duo_agent_platform/agent_assistant/).
+---
+
+## Common Pitfalls
+
+| Symptom | Cause | Solution |
+| --- | --- | --- |
+| Runner reports model not found or authentication failure | Provider API key env var is missing, or the job still writes legacy `auth.json` | Set `ANTHROPIC_API_KEY` (or your provider's env var) in GitLab CI/CD Variables, or load credentials with `opencode auth import` |
+| `opencode run` stalls or denies tool permissions | In non-interactive mode, permissions requiring human confirmation are denied by default | Use `--agent plan` for review-only jobs; add `--auto` only when automated edits are intended, and constrain scope with the `permissions` array |
+| Fork MRs fail to post review comments | Protected variables are not injected into unprotected fork pipelines | This is intentional for security; trigger automatically only on internal MRs, or have a maintainer run a controlled pipeline manually |
+| `glab` or API comment call returns 401/403 | `GITLAB_TOKEN` lacks required scopes | Grant at least the `api` scope; add `write_repository` only if the job needs to push branches |
+| Empty comment posted to the MR when `review.md` is empty | The model produced no output or the upstream request failed | Guard the POST request with `[ -s review.md ]` and inspect stderr in the job logs |
 
 ---
 
-## Usage Examples
+## Related Lessons
 
-::: tip Custom Trigger
-You can configure a different trigger word instead of `@opencode`.
-:::
-
-### Explain Issue
-
-Add a comment in a GitLab Issue:
-
-```
-@opencode explain this issue
-```
-
-OpenCode will read the Issue and reply with an explanation.
-
-### Fix Issue
-
-In a GitLab Issue:
-
-```
-@opencode fix this
-```
-
-OpenCode will create a new branch, implement changes, and open a Merge Request.
-
-### Review Merge Request
-
-Leave a comment in a GitLab Merge Request:
-
-```
-@opencode review this merge request
-```
-
-OpenCode will review the Merge Request and provide feedback.
+- [5.14 GitHub Integration](/en/5-advanced/14-github) — GitHub Actions and `/review` workflows
+- [B4 CI/CD Integration](/en/4-scenarios/coder-cicd) — More CI pipeline patterns and permission boundaries
+- [5.5 Permission Control](/en/5-advanced/05-permissions) — Configure the `permissions` rule array and read-only rules
+- [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) — OpenCode `v2.5.1` configuration file format
 
 ---
 
-## Common Issues
+## Appendix: Source Code Reference
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| CI component not found | Private GitLab instance may not access components on gitlab.com | Fork the component to your GitLab instance, or download and reference locally |
-| `OPENCODE_AUTH_JSON` invalid | Wrong variable type (should be File not Variable) | Delete and recreate in CI/CD Variables, ensure **File** type is selected |
-| glab authentication failed | `GITLAB_TOKEN` insufficient permissions | Ensure Token has `api`, `read_repository`, `write_repository` permissions |
-| git push rejected | Branch protection rules | Configure in Settings > Repository > Protected Branches to allow bot pushes |
-| OpenCode unresponsive | Runner network issues or invalid API key | Check Runner logs, verify API key is correct |
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
 
----
+> Baseline version: OpenCode `v2.5.1`
 
-## Related Sections
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| `opencode run` non-interactive entry point, `--auto`, and standalone server resolution | [`packages/cli/src/commands/handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L6-L44) | 6-44 |
+| `opencode auth export / import / list / switch` CLI command definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L189-L250) | 189-250 |
+| `opencode auth export` SQLite credential export implementation | [`packages/cli/src/commands/handlers/auth/export.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/export.ts#L1-L40) | 1-40 |
+| `opencode auth import` credential import implementation (file or stdin) | [`packages/cli/src/commands/handlers/auth/import.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/import.ts#L1-L45) | 1-45 |
 
-- [5.14 GitHub Integration](./14-github) - GitHub Actions integration
-- [5.1a Configuration Basics](./01a-config-basics) - Understanding OpenCode configuration file format
+</details>
