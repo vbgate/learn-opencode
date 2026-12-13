@@ -94,7 +94,7 @@ OpenCode v2 内置了配置规范化器（`ConfigNormalize.normalize`），把�
 |------|------|------|--------|
 | `$schema` | string | JSON Schema 地址，推荐设为 `"https://opencode.ai/config.json"` 以获得编辑器补全 | - |
 | `shell` | string | 终端和 `shell` 工具默认使用的 Shell 可执行文件路径 | 系统默认 Shell |
-| `username` | string | 对话中显示与遥测使用的用户名 | 系统用户 |
+| `username` | string | 预留用户名字段（`v2.5.1` 仅在配置 Schema 中保留并校验，运行时暂未读取） | - |
 | `timezone` | string | 定时任务与调度使用的 IANA 时区，例如 `"Asia/Shanghai"`、`"America/Los_Angeles"` | 服务端本地时区 |
 | `update` | `"disable"` \| `"notify"` \| `"auto"` | 更新策略：禁用、仅通知或自动安装更新 | - |
 | `snapshots` | boolean | 是否启用用于 `/undo` 和回退的 Git 快照机制 | 启用 |
@@ -476,7 +476,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 
 | 字段 | 适用类型 | 类型 | 说明 | 默认值 |
 |------|---------|------|------|--------|
-| `mcp.timeout` | 全局 / 单服务 | `{ startup?, catalog?, execution? }` | 建连初始化、拉取工具目录、执行工具的分阶段超时（毫秒）；兼容单数字写法 | - |
+| `mcp.timeout` | 全局 / 单服务 | `{ startup?, catalog?, execution? }` | 建连初始化、拉取工具目录、执行工具的分阶段超时（毫秒）；兼容单数字写法 | `startup`/`catalog`: `30000`（30s），`execution`: `43200000`（12h） |
 | `type` | 必填 | `"local"` \| `"remote"` | 本地子进程或远程 HTTP/SSE 服务 | - |
 | `command` / `cwd` / `environment` | `local` | `string[]` / `string` / `Record<string, string>` | 启动命令、工作目录（相对路径基于工作区解析）与环境变量 | - |
 | `url` / `headers` / `oauth` / `identity` | `remote` | string / Record / object \| `false` / string | 远程端点、自定义请求头、OAuth 配置（`false` 关闭）或引用 `identities` 中的身份 ID | - |
@@ -563,7 +563,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 | `location_idle_timeout` | 时长字符串 \| `false` | 目录无会话活动多久后卸载对应服务；`false` 表示永不卸载 | `"60 minutes"` |
 | `part_rows` | boolean | 将每个助手 part 独立写入 `session_part` 表行，而不是每次事件整条消息重写 | `true` |
 | `machine_relays` | string[] \| `false` | 远程 Machine 连接使用的自定义 Iroh Relay URL 列表；`false` 或 `[]` 禁用中继（仅直连 UDP），需重启服务生效 | 公共中继 |
-| `all_flags` | boolean | 启用除 `optInOnly` 之外的所有特性标志（等同 `OPENCODE_FLAGS=all`）；单项配置优先于 `all_flags` | `false` |
+| `all_flags` | boolean | 启用（`true`）或关闭（`false`）除 `optInOnly` 之外的所有特性标志（等同 `OPENCODE_FLAGS=all`）；单项配置优先于 `all_flags` | 未设置（遵循各标志默认值） |
 
 ### 其他常用特性标志（`ConfigFlag.registry`）
 

@@ -94,7 +94,7 @@ If both a legacy v1 key and its v2 native counterpart appear in the same config 
 | --- | --- | --- | --- |
 | `$schema` | string | JSON Schema URL; set to `"https://opencode.ai/config.json"` for editor autocompletion | - |
 | `shell` | string | Default shell executable path for the terminal and `shell` tool | System default shell |
-| `username` | string | Username shown in conversations and used for telemetry | System user |
+| `username` | string | Reserved username field (accepted by the config schema in `v2.5.1` with no active runtime reader) | - |
 | `timezone` | string | IANA timezone for scheduled tasks and automations, e.g., `"Asia/Shanghai"` or `"America/Los_Angeles"` | Server local timezone |
 | `update` | `"disable"` \| `"notify"` \| `"auto"` | Update policy: disabled, notify only, or install updates automatically | - |
 | `snapshots` | boolean | Whether to enable Git snapshots powering `/undo` and revert operations | Enabled |
@@ -476,7 +476,7 @@ Configure local and remote Model Context Protocol servers (see [MCP Basics](/en/
 
 | Field | Applies To | Type | Description | Default |
 | --- | --- | --- | --- | --- |
-| `mcp.timeout` | Global / per-server | `{ startup?, catalog?, execution? }` | Stage-specific timeouts (in ms) for connection startup, tool catalog discovery, and tool execution; single-number shorthand remains compatible | - |
+| `mcp.timeout` | Global / per-server | `{ startup?, catalog?, execution? }` | Stage-specific timeouts (in ms) for connection startup, tool catalog discovery, and tool execution; single-number shorthand remains compatible | `startup`/`catalog`: `30000` (30s), `execution`: `43200000` (12h) |
 | `type` | Required | `"local"` \| `"remote"` | Local child process or remote HTTP/SSE server | - |
 | `command` / `cwd` / `environment` | `local` | `string[]` / `string` / `Record<string, string>` | Launch command, working directory (relative paths resolve against the workspace), and environment variables | - |
 | `url` / `headers` / `oauth` / `identity` | `remote` | string / Record / object \| `false` / string | Remote endpoint URL, custom headers, OAuth config (`false` to disable), or an identity ID from `identities` | - |
@@ -563,7 +563,7 @@ Supports npm package specifiers (including `@latest`, semver ranges, and Git sou
 | `location_idle_timeout` | duration string \| `false` | How long an idle directory stays loaded before its services are unloaded; `false` never unloads | `"60 minutes"` |
 | `part_rows` | boolean | Persists each assistant part in its own `session_part` database row instead of rewriting the full message on every event | `true` |
 | `machine_relays` | string[] \| `false` | Custom Iroh Relay URLs for remote Machine connections; `false` or `[]` disables relays (direct UDP only); requires a service restart | Public relays |
-| `all_flags` | boolean | Enables all feature flags except `optInOnly` flags (equivalent to `OPENCODE_FLAGS=all`); individual flag settings take precedence over `all_flags` | `false` |
+| `all_flags` | boolean | Enables (`true`) or disables (`false`) all feature flags except `optInOnly` flags (equivalent to `OPENCODE_FLAGS=all`); individual flag settings take precedence over `all_flags` | Unset (uses each flag's default) |
 
 ### Other Feature Flags (`ConfigFlag.registry`)
 

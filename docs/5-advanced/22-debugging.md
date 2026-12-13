@@ -207,7 +207,7 @@ opencode debug config
     "path": "/home/me/.config/opencode/opencode.json",
     "info": {
       "$schema": "https://opencode.ai/config.json",
-      "model": "anthropic/claude-sonnet-5-5",
+      "model": { "providerID": "anthropic", "model": "claude-sonnet-5-5" },
       "permissions": [{ "action": "read", "resource": "*.env", "effect": "ask" }],
       "mcp": {
         "servers": { "docs": { "type": "remote", "url": "https://mcp.example.com/mcp" } }
