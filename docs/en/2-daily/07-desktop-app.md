@@ -133,8 +133,8 @@ Here is a practical comparison based on `v2.5.1`:
 | Multi-tab & multi-project | Session switching inside a single terminal window | ✅ Three layouts: Top tabs, Side tabs, and Inbox |
 | Code diff & annotations | Plain-text diff output in terminal | ✅ Visual diffs, native text selection copy, and floating **Add comment** annotations |
 | Multimodal & visual workflows | Image references and multimodal models | ✅ Pasting images inserts inline `@filename` mentions; click-to-annotate webpage elements |
-| Settings & themes | Terminal color themes (`tui.json`) | ✅ Pop-out Settings window, 5-color swatch search, 47 WCAG 2.2 themes |
-| Alerts & status feedback | Opt-in notifications via `tui.json` | ✅ Native OS notifications, Windows taskbar progress bar, and unread badge/flash alerts |
+| Settings & themes | Terminal color themes (`cli.json`) | ✅ Pop-out Settings window, 5-color swatch search, 47 WCAG 2.2 themes |
+| Alerts & status feedback | Opt-in notifications via `cli.json` | ✅ Native OS notifications, Windows taskbar progress bar, and unread badge/flash alerts |
 
 ### When Desktop Shines
 
