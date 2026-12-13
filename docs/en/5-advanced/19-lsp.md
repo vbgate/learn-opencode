@@ -1,450 +1,388 @@
 ---
-title: "LSP Code Intelligence: Let AI Truly Understand Your Code | OpenCode Tutorial"
+title: "LSP & Code Intelligence: v2.5.1 Status & Alternatives | OpenCode Tutorial"
 subtitle: "LSP Code Intelligence"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.19"
-duration: "20 minutes"
-practice: "10 minutes"
+duration: "22 minutes"
+practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode LSP integration. This tutorial covers 30+ built-in language servers, 9 code intelligence operations (go to definition, find references, hover info, etc.), custom LSP configuration, and troubleshooting common issues."
+description: "Learn OpenCode v2.5.1 LSP status: no built-in language servers, lsp tool, or diagnostics; legacy lsp config and env vars; typecheck, lint, LSP MCP, IDE and ACP."
 tags:
-  - LSP
-  - Language Server
-  - Code Intelligence
-  - Symbol Navigation
+  - "LSP"
+  - "Language Server"
+  - "Code Intelligence"
+  - "Symbol Navigation"
 prerequisite:
   - "5.1a Configuration Basics"
 ---
 
-# LSP Code Intelligence
+# LSP & Code Intelligence
+
+> Aligned with OpenCode `v2.5.1`: v2 does not run built-in language servers, provides no `lsp` tool, and produces no LSP diagnostics. This lesson first clarifies what is gone and how legacy configuration behaves, then gives you three practical ways to bring code intelligence back.
 
 ## 📝 Course Notes
 
-Key concepts from this lesson:
+Key takeaways from this lesson:
 
 <img src="/images/5-advanced/lsp-notes.mini.webp" 
-     alt="5.19 LSP Server Notes" 
-     data-zoom-src="/images/5-advanced/lsp-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="5.19 LSP Server Study Notes" 
+     data-zoom-src="/images/5-advanced/lsp-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
-
-When AI helps you modify code, does it not know where functions are defined, which variables reference what, or which interfaces have implementations?
-
-**LSP (Language Server Protocol)** solves this problem. It gives AI an "IDE brain," upgrading AI from "reading text" to "understanding code structure."
-
-::: info 🤔 What is LSP?
-LSP is a standard protocol proposed by Microsoft for communication between editors and language servers. The "Go to Definition" and "Find References" features you use in VS Code work through LSP.
-
-OpenCode brings the same capabilities to terminal AI assistants.
-:::
 
 ## What You'll Learn
 
 ::: info 🎯 Lesson Objectives
-- Understand how LSP gives AI code intelligence
-- Use 9 LSP operations: go to definition, find references, hover info, etc.
-- Learn about OpenCode's 30+ built-in language servers
-- Customize or disable LSP servers
-- Troubleshoot LSP connection issues
+- Explain what v1 LSP features are gone in `v2.5.1` and what still remains
+- Tell whether leftover `lsp` config entries and environment variables are silently ignored or trigger a warning in v2
+- Use your project's own typecheck and lint commands so the AI catches its own mistakes after editing code
+- Connect an LSP MCP server—or work inside your editor via ACP—when you need go-to-definition and find-references
 :::
+
+---
+
+## Quick Summary: Where v1 LSP Went in v2.5.1
+
+| v1 Behavior / Config | v2.5.1 Status | What to Do Now |
+| --- | --- | --- |
+| 30+ built-in language servers launched automatically by file extension | Gone; v2 does not launch any language servers | Use your project's own lint, typecheck, or compile commands |
+| 9 operations on the `lsp` tool (go to definition, find references, etc.) | No `lsp` tool | Connect an LSP MCP server, or navigate symbols in your editor |
+| Automatic LSP diagnostics returned after writing a file | Only runs configured formatters after writes | Instruct the AI in `AGENTS.md` to run typecheck after edits |
+| `"lsp": { ... }` configuration | Still accepted and preserved, with no runtime effect | Keeping it causes no error; removing it changes nothing |
+| `OPENCODE_DISABLE_LSP_DOWNLOAD` | No longer read | No replacement, and no longer needed |
+| `OPENCODE_EXPERIMENTAL_LSP_TY`, `OPENCODE_EXPERIMENTAL_LSP_TOOL` | No longer read | No replacement |
+| `lsp` permission action | Not a v2 permission action | Rules are preserved without error, but never match any tool |
+| `opencode debug lsp` | Subcommand removed | `opencode debug` now only has `agents`, `config`, `heap-dump`, and `paths` |
+| Desktop Settings → LSPs page | Still present, displays config only | Showing "Enabled in config" does not mean a server is running |
 
 ---
 
 ## Your Current Challenges
 
-- "AI doesn't know where this function is defined, it can only guess"
-- "Want to know where a variable is used, but AI can't find them all"
-- "AI doesn't understand dependencies when modifying code, prone to errors"
-- "Wish I could quickly navigate and view definitions like in an IDE"
+- You followed an older tutorial and configured `lsp` in `opencode.json`, yet the AI still can't spot type errors after editing code
+- You ask the AI to "find all references to this function," and it falls back to `grep`, pulling in unrelated variables with the same name
+- After upgrading to v2, `opencode debug lsp` no longer works, leaving you unsure whether LSP is broken
 
 ---
 
-## When to Use This Feature
+## Why LSP Works Differently in v2
 
-- Need to understand the structure of a large codebase
-- Need to find definitions and references of functions/variables
-- Want to understand impact scope before refactoring
-- Need to get type information and documentation comments
+Bottom line: your config isn't broken, and you didn't miss a switch. OpenCode `v2.5.1` has no LSP runtime in core, so there is no way to enable built-in LSP.
 
----
+Three things you can verify in the source code:
 
-## 🎒 Prerequisites
+1. **No runtime.** `packages/core/src` in `v2.5.1` has no `lsp` directory, and the built-in tool list has no `lsp` tool. The legacy v1 core package was deleted outright and split into independent packages.
+2. **Hooks are in place, waiting for the runtime.** The `edit` tool, the `write` tool, and the file-mutation module each leave a one-line TODO reading: *"Add LSP notification and diagnostics after LSP runtime exists"*. Right now, writing a file only runs formatters.
+3. **Official position.** The migration guide states it plainly: v2 accepts and preserves `lsp` configuration, but does not run language servers, expose LSP tools, or generate LSP diagnostics; workflows that relied on them should switch to your project's own lint, typecheck, or compile commands.
 
-- [ ] Completed [5.1a Configuration Basics](./01a-config-basics)
-- [ ] Can start OpenCode normally
-- [ ] Have code files in your project (OpenCode will automatically detect language type)
+The commit history matches this timeline: after the v2 rewrite, the TUI's LSP panel was removed on 2026-07-31, and the LSP section in Desktop session details was removed on 2026-11-03.
 
----
-
-## Core Concept
-
-The LSP workflow is simple:
-
-1. OpenCode detects the file type you open (e.g., `.ts`, `.py`, `.go`)
-2. Automatically starts the corresponding language server
-3. When AI needs to understand code, it sends requests to the language server
-4. Language server returns precise code intelligence data
-
-Most of the time you don't need any configuration, it works out of the box.
-
-### LSP vs Plain Text Search
-
-| Aspect | Plain Text Search (grep) | LSP Code Intelligence |
-|--------|-------------------------|----------------------|
-| Search Method | String matching | Semantic symbol matching |
-| Accuracy | May have false positives (same-name variables) | Precise positioning |
-| Scope | Doesn't understand scope | Understands scope and import relationships |
-| Type Information | None | Provides complete type signatures |
-| Overload Distinction | Cannot distinguish | Can distinguish function overloads |
+The source only carries TODOs, and there is no commitment as to when an LSP runtime will come back. Don't build your workflow around it—use the alternatives below instead.
 
 ---
 
-## Built-in Language Servers
+## What LSP Is and What It Did for AI in v1
 
-OpenCode has **30+ language servers** built-in, ready to use.
+::: info 🤔 What Is LSP?
+LSP (Language Server Protocol) is a standard protocol created by Microsoft for communication between editors and language servers. Features like "Go to Definition" and "Find References" in VS Code are powered by LSP under the hood.
 
-### Mainstream Languages
+OpenCode v1 ran language servers itself so the AI could directly ask where a symbol was defined, what referenced it, and what its type was.
+:::
 
-| LSP Server | Extensions | Requirements |
-|-----------|------------|--------------|
-| typescript | .ts, .tsx, .js, .jsx, .mjs, .cjs, .mts, .cts | `typescript` dependency in project |
-| pyright | .py, .pyi | Auto-installs pyright |
-| gopls | .go | `go` command available |
-| rust (rust-analyzer) | .rs | `rust-analyzer` command available |
-| jdtls | .java | Java SDK installed (21+) |
-| kotlin-ls | .kt, .kts | Auto-downloads and installs |
-| clangd | .c, .cpp, .cc, .cxx, .c++, .h, .hpp, .hh, .hxx, .h++ | Auto-downloads and installs |
-| csharp (csharp-ls) | .cs | .NET SDK installed |
-| fsharp (fsautocomplete) | .fs, .fsi, .fsx, .fsscript | .NET SDK installed |
-| sourcekit-lsp | .swift, .objc, .objcpp | Swift installed (Xcode on macOS) |
-| dart | .dart | `dart` command available |
+### LSP vs. Plain-Text Search
 
-### Other Languages
+| Dimension | Plain-Text Search (`grep`) | LSP Code Intelligence |
+| --- | --- | --- |
+| Search method | String matching | Semantic symbol matching |
+| Accuracy | False positives on same-name identifiers | Exact locations |
+| Scope | Unaware of scope and imports | Understands scope and import graphs |
+| Type info | None | Full type signatures |
 
-| LSP Server | Extensions | Requirements |
-|-----------|------------|--------------|
-| ruby-lsp (rubocop) | .rb, .rake, .gemspec, .ru | `ruby` and `gem` commands available |
-| elixir-ls | .ex, .exs | `elixir` command available |
-| zls | .zig, .zon | `zig` command available |
-| lua-ls | .lua | Auto-downloads and installs |
-| php intelephense | .php | Auto-installs intelephense |
-| ocaml-lsp | .ml, .mli | `ocamllsp` command available |
-| gleam | .gleam | `gleam` command available |
-| clojure-lsp | .clj, .cljs, .cljc, .edn | `clojure-lsp` command available |
-| nixd | .nix | `nixd` command available |
-| haskell-language-server | .hs, .lhs | `haskell-language-server-wrapper` command available |
-| deno | .ts, .tsx, .js, .jsx, .mjs | `deno` command available (auto-detects deno.json) |
+This table explains both symptoms you see in v2. Finding references feels coarser because semantic matching is missing; meanwhile, type errors can be recovered with a typechecker because the compiler already has full type information.
 
-### Frontend Frameworks
+### What Replaces the 9 v1 LSP Operations
 
-| LSP Server | Extensions | Requirements |
-|-----------|------------|--------------|
-| vue | .vue | Auto-installs vue-language-server |
-| svelte | .svelte | Auto-installs svelte-language-server |
-| astro | .astro | Auto-installs astro-language-server |
+::: details Reference mapping for the 9 legacy v1 LSP operations
 
-### Tools and Configuration
+| v1 Operation | Purpose | v2.5.1 Equivalent |
+| --- | --- | --- |
+| `goToDefinition` | Jump to symbol definition | Jump in your editor, or use an LSP MCP server's `definition` tool |
+| `findReferences` | Find all symbol references | Find references in your editor, or use an LSP MCP server's `references` tool; otherwise `grep` for the symbol name |
+| `hover` | View type signature and docs | Hover in your editor, or use an LSP MCP server's `hover` tool |
+| `documentSymbol` | List symbols in a file | Have the AI `read` the file and summarize its structure |
+| `workspaceSymbol` | Search symbols across the project | Combine `grep` and `glob` |
+| `goToImplementation` | Jump to interface implementations | Jump in your editor, or use an LSP MCP server's `references` tool |
+| `prepareCallHierarchy` | Prepare call hierarchy | Search function names with `grep` (text-level only) |
+| `incomingCalls` | Find callers of a function | Same as above |
+| `outgoingCalls` | Find functions called by a function | Same as above |
 
-| LSP Server | Extensions | Purpose |
-|-----------|------------|---------|
-| eslint | .ts, .tsx, .js, .jsx, .mjs, .cjs, .mts, .cts, .vue | Code linting |
-| oxlint | .ts, .tsx, .js, .jsx, etc. + .vue, .astro, .svelte | Fast linter |
-| biome | .ts, .tsx, .js, .jsx, .json, .css, .vue, .astro, .svelte, etc. | Formatting + linter |
-| yaml-ls | .yaml, .yml | YAML support |
-| bash | .sh, .bash, .zsh, .ksh | Shell scripts |
-| terraform | .tf, .tfvars | IaC configuration |
-| prisma | .prisma | Database schema |
-| texlab | .tex, .bib | LaTeX documents |
-| tinymist | .typ, .typc | Typst typesetting |
-| dockerfile | .dockerfile, Dockerfile | Docker configuration |
+Diagnostics were never part of those 9 operations—v1 attached them automatically after file writes. In v2, replace them with typecheck, lint, or compile commands (see Alternative 1 below).
 
-::: tip Auto-Installation Notes
-Most servers will be automatically downloaded and installed on first use, in the `~/.local/share/opencode/bin/` directory.
-
-A few servers (like rust-analyzer, dart, sourcekit-lsp) require you to install the corresponding toolchain in advance.
-
-Set the environment variable `OPENCODE_DISABLE_LSP_DOWNLOAD=true` to disable auto-download.
 :::
 
 ---
 
-## 9 LSP Operations
+## What Happens to Legacy Config in v2.5.1
+
+| What You Left Behind | v2.5.1 Behavior | Warning Logged? |
+| --- | --- | --- |
+| `"lsp": false` or `"lsp": true` | Preserved as-is | No |
+| Valid entries such as `"lsp": { "typescript": { "disabled": true } }` | Preserved as-is | No |
+| Custom server entries with `command`, `extensions`, `env`, `initialization` | Preserved if well-formed | No |
+| Malformed entries (e.g., `command` as a string instead of a string array) | That entry is skipped; other config loads normally | Yes (`WARN` level) |
+
+Key details:
+
+- **Valid config is completely silent.** It neither errors out nor counts as an unsupported field—it is parsed, carried forward as-is, and never consumed by anything at runtime.
+- **Malformed entries are skipped with a warning.** The log records a `WARN` entry: `configuration normalization diagnostic`, with `kind` set to `invalid`, `action` set to `skipped malformed recognized value`, and `path` pointing to `$.lsp.<name>`.
+- **The schema still exists.** `lsp` accepts either a `boolean` or a map from server name to `{ disabled: true }` or `{ command, extensions?, disabled?, env?, initialization? }`.
+- **The `lsp` permission action matches nothing.** Any rule targeting `lsp` is kept untouched, and the official permissions documentation explicitly notes that `lsp` is not a v2 permission action.
+- **Desktop's LSPs page only reads config.** Under Project Settings → Extensions → LSPs, the status labels read "Enabled in config" and "Disabled in config"—reflecting configuration state, not a live server process.
+
+Leaving old `lsp` config around won't break anything, but it can mislead teammates into thinking LSP is active. For clarity, either delete it or add a comment noting that it has no effect in v2.
+
+---
 
 <AdInArticle />
 
-OpenCode provides 9 LSP operations that AI will automatically call as needed. You can also explicitly request them in conversations.
-
-### 1. goToDefinition: Go to Definition
-
-Find the definition location of functions, classes, and variables.
-
-```
-You: Find the definition of the formatDate function on line 15 of src/utils/format.ts
-```
-
-AI will call LSP's `goToDefinition` and return the file and line number where the definition is located.
-
-### 2. findReferences: Find References
-
-Find all usages of a symbol throughout the project. Especially useful before refactoring.
-
-```
-You: Find where the User type on line 20 of src/api/user.ts is used
-```
-
-### 3. hover: Hover Information
-
-Get information like type signatures and documentation comments for symbols.
-
-```
-You: View the type signature of the login function on line 45 of src/services/auth.ts
-```
-
-### 4. documentSymbol: Document Symbols
-
-List all symbols in a file (functions, classes, variables, etc.) for quick file structure browsing.
-
-```
-You: List all functions and classes in src/controllers/user.ts
-```
-
-### 5. workspaceSymbol: Workspace Symbol Search
-
-Search for symbols across the entire project. Results are filtered to classes, functions, methods, interfaces, variables, constants, structs, and enums, returning up to 10 results.
-
-```
-You: Search for all classes containing "UserService" in the entire project
-```
-
-### 6. goToImplementation: Go to Implementation
-
-Find concrete implementations of interfaces or abstract classes.
-
-```
-You: Find all implementations of the Repository interface on line 10 of src/interfaces/Repository.ts
-```
-
-### 7. prepareCallHierarchy: Prepare Call Hierarchy
-
-Get call hierarchy information for a position, preparing for incoming/outgoing call analysis.
-
-### 8. incomingCalls: Incoming Calls
-
-Find all places that call the current function. Use this to evaluate impact scope before modifying a function.
-
-```
-You: Find where the validateEmail function on line 20 of src/utils/validator.ts is called
-```
-
-### 9. outgoingCalls: Outgoing Calls
-
-Find all other functions called by the current function for dependency analysis.
-
-```
-You: View which other functions the processPayment function on line 50 of src/services/payment.ts calls
-```
-
-::: details LSP Tool Parameter Description
-All LSP operations require three parameters:
-- `filePath`: File path (absolute or relative)
-- `line`: Line number (1-based, same as what you see in editor)
-- `character`: Character offset (1-based)
-
-AI will automatically fill these parameters, you just need to describe your needs in natural language.
-:::
-
 ---
 
-## Using LSP in Conversations
+## Alternative 1: typecheck + lint
 
-### AI Automatic Usage
+This is the path recommended by the official migration guide: replace LSP-dependent workflows with your project's own lint, typecheck, or build commands. Note that the command-execution tool was renamed from `bash` in v1 to `shell` in v2.
 
-Most of the time you don't need to specifically mention LSP, AI will automatically judge when to use it:
+### Follow Along
 
-```
-You: Where is this formatDate function defined?
+**Step 1: Confirm your project has ready-to-run check scripts**
 
-AI: [Automatically calls lsp goToDefinition]
-    formatDate is defined on line 42 of src/utils/date.ts...
-```
-
-### Manual Request
-
-You can also explicitly ask AI to use LSP:
-
-```
-You: Use LSP to find all references to the UserService class
-You: Use LSP to view the symbol list of config.ts file
-You: Use LSP to analyze the call relationships of the processOrder function
-```
-
----
-
-## Follow Along: Configuring LSP
-
-### Step 1: Verify LSP is Working
-
-**Why**
-Most of the time LSP works out of the box, let's verify first.
-
-Enter in an OpenCode conversation:
-
-```
-Help me view the symbol information on line 1 of src/index.ts
-```
-
-**You should see**: AI returned type information or documentation comments, indicating LSP is working.
-
-If you see `No LSP server available for this file type`, it means the corresponding language server hasn't started. Check if the "Requirements" column conditions are met.
-
----
-
-### Step 2: Disable Unneeded Servers
-
-**Why**
-Some projects may trigger multiple servers simultaneously (e.g., TypeScript and Deno), causing conflicts.
-
-Disable specific servers in `opencode.json`:
+**Why**: The AI runs existing scripts from `package.json` or `Makefile`, so you don't have to teach it any toolchain flags.
 
 ```json
 {
-  "lsp": {
-    "deno": {
-      "disabled": true
-    }
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   }
 }
 ```
 
-To globally disable all LSP (e.g., when debugging performance issues):
+**Step 2: Specify in `AGENTS.md` when to run them**
 
-```json
+**Why**: Because v2 no longer runs automatic diagnostics after writing files, you need to tell the AI when to check. The official `AGENTS.md` docs use this exact pattern.
+
+```md
+# Project Conventions
+
+- After editing TypeScript files, run `npm run typecheck` and fix any errors until it passes.
+- Run `npm run lint` before committing.
+```
+
+**Step 3: Have the AI edit code and verify it runs the check**
+
+```
+You: Update formatDate in src/utils/date.ts to accept a timezone parameter
+```
+
+**You should see**: After modifying the file with `edit` or `write`, the AI invokes `shell` to run `npm run typecheck`, fixes any reported errors, and repeats until the check passes.
+
+You can also ask for it directly:
+
+```
+You: Run typecheck and fix all errors
+```
+
+### Common Check Commands for Other Languages
+
+These are standard toolchain commands for reference—use whatever scripts your project actually defines.
+
+| Language | Check Commands |
+| --- | --- |
+| TypeScript / JavaScript | `tsc --noEmit`, `eslint .` |
+| Python | `pyright`, `mypy .` |
+| Go | `go build ./...`, `go vet ./...` |
+| Rust | `cargo check` |
+| Java (Maven) | `mvn -q compile` |
+
+### Permissions
+
+- The permission action for `shell` is `shell`, and its resource is the command string itself.
+- Every Agent's default rule is `{ "action": "*", "resource": "*", "effect": "allow" }`, so running typecheck won't prompt for approval by default.
+- If you set `shell` to `ask`, you can allowlist your check commands specifically. Rules are evaluated in order and the last match wins:
+
+```jsonc
 {
-  "lsp": false
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "npm run typecheck *", "effect": "allow" },
+    { "action": "shell", "resource": "npm run lint *", "effect": "allow" }
+  ]
 }
 ```
 
-**You should see**: Disabled servers no longer start, logs will show `LSP server xxx is disabled`.
+### Limits of This Approach
+
+Typecheck and lint answer *"what's broken?"*, not *"where is this function defined?"* or *"what calls it?"*. For semantic navigation, see Alternatives 2 and 3.
 
 ---
 
-### Step 3: Add Custom LSP Servers
+## Alternative 2: LSP MCP Server
 
-**Why**
-If the language you're using doesn't have built-in support, you can configure it yourself.
+OpenCode doesn't run language servers itself, but it can connect to MCP servers. Community projects wrap a language server as MCP tools, giving the AI semantic go-to-definition and find-references again.
 
-```json
+::: info 🤔 Good to Know First
+MCP (Model Context Protocol) is a standard protocol for connecting external tools to AI assistants. OpenCode connects to MCP servers via `mcp.servers` in `opencode.json`, exposing their tools to the AI. See [5.7a MCP Basics](/en/5-advanced/07a-mcp-basics) for an introduction.
+:::
+
+Take the open-source `mcp-language-server` project as an example. It launches a stdio language server and exposes six tools: `definition`, `references`, `diagnostics`, `hover`, `rename_symbol`, and `edit_file`. Note that this is a third-party project—described by its author as beta—not a built-in OpenCode feature.
+
+**Step 1: Install the bridge and the language server**
+
+```bash
+# The bridge requires Go
+go install github.com/isaacphi/mcp-language-server@latest
+
+# Example for TypeScript: install the language server yourself
+npm install -g typescript typescript-language-server
+```
+
+**Step 2: Register it in `opencode.json`**
+
+**Why**: `--workspace` requires your project's absolute path, which is cleaner to manage in config than on the command line.
+
+```jsonc
 {
-  "lsp": {
-    "my-lang": {
-      "command": ["my-lsp-server", "--stdio"],
-      "extensions": [".myl"],
-      "env": {
-        "MY_ENV": "value"
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "lsp-typescript": {
+        "type": "local",
+        "command": [
+          "mcp-language-server",
+          "--workspace", "/abs/path/to/your/project",
+          "--lsp", "typescript-language-server",
+          "--", "--stdio"
+        ]
       }
     }
   }
 }
 ```
 
-Configuration field description:
+Arguments after `--` are passed straight through to the language server.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `command` | string[] | ✅ (when enabling) | Startup command and arguments. Can be omitted when disabled, just need `{ "disabled": true }` |
-| `extensions` | string[] | ✅ (custom servers) | List of file extensions |
-| `disabled` | boolean | ❌ | Whether to disable (default `false`) |
-| `env` | object | ❌ | Environment variables |
-| `initialization` | object | ❌ | LSP initialization parameters |
+**You should see**: After saving the config, OpenCode connects to the server automatically, giving the AI tools like `definition`, `references`, and `diagnostics`. Ask it to *"use LSP to find everywhere formatDate is referenced"*, and it will call `references` instead of falling back to `grep`.
 
-::: warning Note
-Custom LSP servers must provide the `extensions` field, otherwise configuration validation will fail: `For custom LSP servers, 'extensions' array is required.`
+By default, MCP tools are called through Code Mode's `execute`. To expose them directly in the model's tool list, add `"codemode": false` to the server entry.
 
-Built-in servers can omit `extensions` since they already have default values.
-:::
+### Permissions
 
-**You should see**: When opening `.myl` files, AI can use LSP operations.
+MCP tool permission actions follow the `<server-name>_<tool-name>` naming pattern with resource `*`—for example, `lsp-typescript_rename_symbol`. Because renames and bulk edits modify files directly inside the MCP server process, OpenCode gates them solely through that permission rule. If you don't want the AI to use them, deny them:
 
----
+```jsonc
+{
+  "permissions": [
+    { "action": "lsp-typescript_rename_symbol", "resource": "*", "effect": "deny" },
+    { "action": "lsp-typescript_edit_file", "resource": "*", "effect": "deny" }
+  ]
+}
+```
 
-## Checklist ✅
+### Caveats
 
-- [ ] Understand LSP's purpose: Upgrade AI from "reading text" to "understanding code structure"
-- [ ] Know OpenCode has 30+ built-in language servers, most work out of the box
-- [ ] Can name at least 3 LSP operations (go to definition, find references, hover info...)
-- [ ] Know how to disable specific LSP servers
-- [ ] Know how to add custom LSP servers
+- Each instance handles one language server and one workspace—add separate entries for multi-language repositories.
+- MCP tool definitions consume model context, so only attach servers you actually use.
+- To inspect diagnostics after an edit, ask the AI to run `diagnostics`.
 
 ---
 
-## Common Issues
+## Alternative 3: Your Editor + ACP
 
-| Symptom | Cause | Solution |
-|---------|-------|----------|
-| `No LSP server available for this file type` | Corresponding language server not installed or conditions not met | Check "Requirements" column, install corresponding toolchain |
-| LSP server starts in wrong directory | Project root directory detection incorrect | Ensure project root has marker files (like `package.json`, `go.mod`) |
-| `File not found: /path/to/file.ts` | File path error | Use path relative to project root |
-| Long wait on first use | Server needs initialization and indexing on first start | Normal behavior, subsequent use will be much faster |
-| TypeScript and Deno server conflict | Both servers process `.ts` files | Disable the unneeded one in `opencode.json` |
-| High LSP memory usage | Large project indexing consumes memory | Disable unneeded servers, or set `"lsp": false` |
-| Custom server fails to start | Missing environment variables or incorrect command path | Add `env` field in configuration, use absolute paths |
+The fastest place for go-to-definition and find-references is still your editor. In `v2.5.1`, `opencode acp` launches OpenCode as an ACP (Agent Client Protocol) agent so editors like Zed can drive it directly.
+
+```text
+Editor (built-in language servers: go-to-definition, references, diagnostics)
+              ↕  ACP
+opencode acp (edit code, run commands, invoke tools)
+```
+
+- On the editor side, go-to-definition and find-references come from the editor's own language servers and are completely unaffected by v2 removing built-in LSP.
+- On the OpenCode side, there is still no built-in LSP, so post-edit checks continue to rely on Alternative 1.
+- For Zed setup and the full ACP capability list, see [5.8b ACP Protocol](/en/5-advanced/08b-acp). For VS Code and other editors, see [5.8a VS Code Extension](/en/5-advanced/08a-ide-vscode).
 
 ---
 
-## Additional Information
+## How to Choose Between the Three
 
-### PHP Intelephense License
+| What You Need | Best Option |
+| --- | --- |
+| Automatically catch type and lint errors after edits | Alternative 1—lowest overhead, officially recommended |
+| Let the AI perform semantic find-references and go-to-definition | Alternative 2—connect an LSP MCP server |
+| Navigate symbols yourself while the AI edits code | Alternative 3—use ACP inside your editor |
 
-PHP Intelephense provides advanced features through a license key. You can place the license key in a text file:
+These three options complement each other. A common setup is Alternative 1 as your baseline, adding Alternative 2 or 3 as needed.
 
-- macOS/Linux: `$HOME/intelephense/licence.txt`
-- Windows: `%USERPROFILE%/intelephense/licence.txt`
+---
 
-The file should contain only the license key, nothing else.
+## Checkpoint ✅
 
-### Experimental Feature: ty Python Server
+- [ ] Know that `v2.5.1` does not run language servers and provides no `lsp` tool or LSP diagnostics
+- [ ] Know that valid `lsp` config is preserved silently, while malformed entries log a `WARN` diagnostic
+- [ ] Know that `OPENCODE_DISABLE_LSP_DOWNLOAD` and `OPENCODE_EXPERIMENTAL_LSP_TY` are no longer read
+- [ ] Added a "run typecheck after edits" instruction to `AGENTS.md` and watched the AI follow it
+- [ ] Know both options for semantic find-references: an LSP MCP server or your editor
 
-Set the environment variable `OPENCODE_EXPERIMENTAL_LSP_TY=1` to enable the experimental ty Python server, replacing the default pyright. When enabled, pyright will be automatically disabled.
+---
 
-::: warning Experimental Feature
-The ty server is still in experimental stage and may change with versions. For production environments, continue using pyright.
-:::
+## Common Pitfalls
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Configured `lsp`, but AI behavior didn't change at all | v2 does not run language servers | Remove the config and use typecheck and lint instead |
+| Log shows `configuration normalization diagnostic` with `path` under `$.lsp` | An LSP entry is malformed (e.g., `command` is not a string array) | Fix or delete that entry |
+| Set `OPENCODE_DISABLE_LSP_DOWNLOAD=true` with no effect | `v2.5.1` does not read this variable | Delete it—no replacement is needed |
+| `opencode debug lsp` doesn't exist | `debug` only has 4 subcommands now | See [5.22 Debugging & Diagnostics](/en/5-advanced/22-debugging) for troubleshooting |
+| Added an `lsp` permission rule, but nothing matches | `lsp` is not a v2 permission action | Delete it and use `shell` rules to control check commands |
+| Desktop's LSPs page shows `Enabled in config` | That page only reads your config file | It does not mean a language server is running |
+| AI doesn't run checks after editing code | Nothing told it to | Specify the check commands in `AGENTS.md` |
+| Typecheck moves to the background mid-run | Foreground `shell` commands default to a 2-minute timeout before backgrounding | Ask the AI to pass a larger `timeout` to `shell`, or narrow the check scope |
 
 ---
 
 ## Lesson Summary
 
-| Core Concept | Description |
-|--------------|-------------|
-| LSP Purpose | Give AI IDE-level code intelligence to understand code semantics |
-| Auto Detection | Automatically starts corresponding server based on file extension |
-| Built-in Support | 30+ language servers, most work out of the box |
-| 9 Operations | Go to definition, find references, hover info, symbol search, go to implementation, call hierarchy, etc. |
-| Configuration | `opencode.json`'s `lsp` field, supports disabling and customization |
-
-Remember: Most of the time you don't need to configure anything, LSP will work automatically. Only modify configuration when you encounter issues or need customization.
+| Key Point | Takeaway |
+| --- | --- |
+| v2.5.1 status | No language servers run, no `lsp` tool, no LSP diagnostics; writes only run formatters |
+| Legacy config | Valid `lsp` config is preserved silently with no runtime effect; malformed entries are skipped with a `WARN` |
+| Legacy env vars | `OPENCODE_DISABLE_LSP_DOWNLOAD` and `OPENCODE_EXPERIMENTAL_LSP_TY` are no longer read |
+| Alternative 1 | Document check commands in `AGENTS.md` so the AI runs typecheck and lint via `shell` |
+| Alternative 2 | Connect an LSP MCP server under `mcp.servers` to restore definitions, references, and diagnostics |
+| Alternative 3 | Let your editor's built-in LSP handle navigation while `opencode acp` handles edits and commands |
 
 ---
 
 ## Next Lesson Preview
 
-> Next lesson we'll learn about **[Context Compaction](./20-compaction)**.
+> Up next: **[Context Compaction](/en/5-advanced/20-compaction)**.
 >
 > You'll learn:
-> - Context compaction trigger mechanism
-> - What Context percentage means
-> - How to manually trigger compaction
-> - Impact of compaction on conversation quality
+> - How context compaction is triggered
+> - What the Context percentage means
+> - How to trigger compaction manually
+> - How compaction affects conversation quality
 
 ---
 
 ## Related Lessons
 
-- [Code Formatters](18-formatters) - Automatic code formatting
-- [Built-in Tools](17-tools) - Overview of all built-in tools
-- [Debugging Guide](22-debugging) - `debug lsp` command for troubleshooting
-- [Configuration Reference](../appendix/config-ref) - Complete configuration options
+- [5.8b ACP Protocol](/en/5-advanced/08b-acp) - Using OpenCode inside Zed and other ACP-compatible editors
+- [5.8a VS Code Extension](/en/5-advanced/08a-ide-vscode) - Using OpenCode in VS Code, Cursor, and similar editors
+- [5.7a MCP Basics](/en/5-advanced/07a-mcp-basics) - Complete `mcp.servers` configuration guide
+- [5.18 Code Formatters](/en/5-advanced/18-formatters) - The step that still runs automatically after file writes in v2
+- [5.17 Built-in Tools](/en/5-advanced/17-tools) - Complete overview of built-in tools
+- [5.22 Debugging & Diagnostics](/en/5-advanced/22-debugging) - Which `opencode debug` subcommands exist in v2.5.1
+- [Configuration Reference](/en/appendix/config-ref) - Full configuration options
 
 ---
 
@@ -453,47 +391,56 @@ Remember: Most of the time you don't need to configure anything, LSP will work a
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Last updated: 2026-02-14
+> Baseline version: OpenCode `v2.5.1` (tag `v2.5.1`, released 2026-12-09). Every line number can be verified directly with `git -C opencode show v2.5.1:<path>`.
 
-| Feature | File Path | Line Numbers |
-|---------|-----------|--------------|
-| LSP namespace and core logic | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L14-L485) | 14-485 |
-| LSP client acquisition and server startup | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L177-L262) | 177-262 |
-| goToDefinition implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L386-L395) | 386-395 |
-| findReferences implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L397-L407) | 397-407 |
-| hover implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L303-L317) | 303-317 |
-| workspaceSymbol (filtering and 10-result limit) | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L359-L369) | 359-369 |
-| documentSymbol implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L371-L384) | 371-384 |
-| goToImplementation implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L409-L418) | 409-418 |
-| prepareCallHierarchy implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L420-L429) | 420-429 |
-| incomingCalls implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L431-L442) | 431-442 |
-| outgoingCalls implementation | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L444-L455) | 444-455 |
-| diagnostics information | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L291-L301) | 291-301 |
-| LSP tool definition (9 operations) | [`src/tool/lsp.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/lsp.ts#L10-L96) | 10-96 |
-| LSP tool description text | [`src/tool/lsp.txt`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/lsp.txt#L1-L20) | 1-20 |
-| LSP configuration Schema | [`src/config/config.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/config/config.ts#L1115-L1150) | 1115-1150 |
-| LSPServer interface definition | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L53-L59) | 53-59 |
-| TypeScript server | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L89-L116) | 89-116 |
-| Python server (pyright) | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L505-L557) | 505-557 |
-| Go server (gopls) | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L358-L398) | 358-398 |
-| Rust server (rust-analyzer) | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L847-L891) | 847-891 |
-| Experimental ty Python server | [`src/lsp/server.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/server.ts#L441-L503) | 441-503 |
-| Experimental server filtering logic | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L64-L77) | 64-77 |
-| SymbolKind filtering (workspaceSymbol) | [`src/lsp/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/lsp/index.ts#L319-L357) | 319-357 |
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Official statement: v2 preserves `lsp` config, but runs no language servers and provides no LSP tools or diagnostics | [`migrate-v1.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/migrate-v1.mdx#L450-L456) | 450-456 |
+| Official statement: `lsp` is not a v2 Core permission action | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/permissions.mdx#L143) | 143 |
+| `lsp` config schema still present (`Disabled`, `Server`, `Entry`, `Info`) | [`packages/schema/src/config/lsp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/lsp.ts#L6-L19) | 6-19 |
+| `lsp` field and description on `Config.Info` | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L81-L83) | 81-83 |
+| `lsp` config normalization: booleans and valid entries preserved as-is | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L539-L560) | 539-560 |
+| Normalization entry point calling `normalizeSelection("lsp", ...)` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L220-L221) | 220-221 |
+| Malformed values emit an `invalid` diagnostic (`skipped malformed recognized value`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L864-L866) | 864-866 |
+| Diagnostic log levels: `invalid` and `removed` log at `WARN` | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L174-L185) | 174-185 |
+| Test: malformed LSP entry skipped while empty map is preserved | [`packages/core/test/config/normalization.test.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/test/config/normalization.test.ts#L402-L415) | 402-415 |
+| Post-`edit` LSP diagnostics TODO | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/edit.ts#L271-L274) | 271-274 |
+| Post-`write` LSP diagnostics TODO | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/write.ts#L28-L31) | 28-31 |
+| Post-file-mutation LSP notification TODO | [`packages/core/src/file-mutation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/file-mutation.ts#L186-L191) | 186-191 |
+| File writes only run formatters | [`packages/core/src/file-write.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/file-write.ts#L82-L89) | 82-89 |
+| Built-in plugin manifest: no `lsp` tool plugin | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/internal.ts#L232-L264) | 232-264 |
+| Tool snapshot: fully denied tools are not sent to the model | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L630-L642) | 630-642 |
+| Flag registry (no LSP flags) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L10-L50) | 10-50 |
+| Flag sources: `OPENCODE_FLAGS` and `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
+| `lsp.updated` event defined only in schema | [`packages/schema/src/lsp-event.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/lsp-event.ts#L5-L7) | 5-7 |
+| v1 permission action migration map (`bash` → `shell`, no `lsp` mapping) | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L28-L41) | 28-41 |
+| `opencode debug` defines only 4 subcommands | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L150-L188) | 150-188 |
+| Desktop LSPs page reads config only | [`packages/app/src/settings/workspaces/project-lsp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/settings/workspaces/project-lsp.ts#L5-L31) | 5-31 |
+| Desktop LSPs page pulls data from the config endpoint | [`packages/app/src/settings/workspaces/project-extensions.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/settings/workspaces/project-extensions.tsx#L164-L175) | 164-175 |
+| Desktop copy: `Enabled in config`, `Disabled in config` | [`packages/app/src/runtime/i18n/en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/runtime/i18n/en.ts#L1461-L1466) | 1461-1466 |
+| Leftover `lsp` tool row rendering code in TUI | [`packages/tui/src/mini/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/mini/tool.ts#L1063-L1072) | 1063-1072 |
+| `shell` tool name and default timeout | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L33-L34) | 33-34 |
+| `shell` parameter schema (`command`, `workdir`, `timeout`, `background`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L66-L79) | 66-79 |
+| Default Agent permissions (`*` allow plus `.env` ask) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| Official `AGENTS.md` example: run typecheck after editing TypeScript | [`instructions.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/instructions.mdx#L8-L14) | 8-14 |
+| Local MCP server schema (`environment`, `codemode`) | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
+| All MCP servers grouped under `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| MCP tool permission action naming (`<server-name>_<tool-name>`) | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
+| Permission assertion before executing an MCP tool | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L103-L111) | 103-111 |
+| `opencode acp` command definition | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L124-L125) | 124-125 |
+| Official ACP docs: using OpenCode in Zed via ACP | [`acp.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/acp.mdx#L6-L18) | 6-18 |
+| Official MCP config syntax (`mcp.servers`, `codemode: false`) | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/mcp-servers.mdx#L29-L61) | 29-61 |
+| v1 historical reference: built-in LSP and `OPENCODE_DISABLE_LSP_DOWNLOAD` | [`v1/content/lsp.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/lsp.mdx#L51-L55) | 51-55 |
+| v1 historical reference: experimental `lsp` tool | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/tools.mdx#L154-L160) | 154-160 |
 
-**Key Types**:
-- `LSP.Range`: Code range (start/end positions)
-- `LSP.Symbol`: Symbol information (name, type, location)
-- `LSP.DocumentSymbol`: Document symbol (contains child symbols)
-- `LSP.Status`: LSP server status (id, name, root, status)
-- `LSPServer.Info`: Server definition (id, extensions, root, spawn)
+**Key Facts**:
+- `ConfigLSP.Info`: `boolean`, or a map from server name to `Entry`, where `Entry` is `{ disabled: true }` or `{ command, extensions?, disabled?, env?, initialization? }`
+- `normalizeSelection("lsp", ...)`: writes valid values into normalized config as-is; skips malformed entries and emits an `invalid` diagnostic
+- In `v2.5.1`, `packages/core/src` has no `lsp` directory, and `packages/protocol/src/groups/` has no LSP API group
+- `LspEvent.Updated` (`lsp.updated`) appears only in schema and event lists; nothing in core, server, plugin, sdk, or client publishes it
+- Commit history (traceable from `v2.5.1`): 2026-07-31 `refactor(tui): remove placeholder LSP panel`, 2026-11-03 `chore(app): remove LSP section from session details`
 
-**Key Constants**:
-- `operations`: Enumerated list of 9 LSP operations (`src/tool/lsp.ts` lines 10-20)
-- `kinds`: Symbol types filtered for workspaceSymbol (Class, Function, Method, Interface, Variable, Constant, Struct, Enum)
-
-**Environment Variables**:
-- `OPENCODE_DISABLE_LSP_DOWNLOAD`: Disable auto-download of LSP servers
-- `OPENCODE_EXPERIMENTAL_LSP_TY`: Enable experimental ty Python server
+**Alternative 1 Constants**:
+- `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`: default timeout for foreground `shell` commands, which move to the background once it elapses
 
 </details>

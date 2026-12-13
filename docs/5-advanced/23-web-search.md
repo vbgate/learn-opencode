@@ -1,23 +1,25 @@
 ---
 title: "网络搜索与获取：让 AI 获取最新信息 | OpenCode 教程"
 subtitle: "网络搜索与获取"
-course: OpenCode 中文实战课
-stage: 第五阶段
+course: "OpenCode 中文实战课"
+stage: "第五阶段"
 lesson: "5.23"
-duration: 15 分钟
-practice: 10 分钟
-level: 进阶
-description: "学习如何使用 OpenCode 的网络搜索和网页获取工具。详细讲解 websearch 和 webfetch 的启用方式、使用场景和操作技巧，让 AI 的知识边界扩展到整个互联网。"
+duration: "22 分钟"
+practice: "15 分钟"
+level: "进阶"
+description: "对照 OpenCode v2.5.1 源码讲解 websearch 与 webfetch：OPENCODE_ENABLE_EXA 移除后怎么开启，五个搜索提供商和密钥怎么配，参数 Schema、默认限制、权限控制，以及搭配 Desktop 内置浏览器和 MCP 搜索服务器的方案。"
 tags:
-  - 网络搜索
-  - 网页获取
-  - 信息检索
-  - 实时数据
+  - "网络搜索"
+  - "网页获取"
+  - "信息检索"
+  - "实时数据"
 prerequisite:
   - "1-start/01-intro"
 ---
 
 # 网络搜索与获取：让 AI 获取最新信息
+
+> 对齐 OpenCode `v2.5.1`：`OPENCODE_ENABLE_EXA` 和 `OPENCODE_EXPERIMENTAL` 这两个开关已经不存在，`websearch` 也不再是特定模型的专属。它现在启动就能用，第一次搜索时让你选提供商，参数只剩一个 `query`。
 
 ## 📝 课程笔记
 
@@ -25,29 +27,48 @@ prerequisite:
 
 <img src="/images/5-advanced/23-web-search-notes.mini.webp"
      alt="网络搜索与获取学霸笔记"
-     data-zoom-src="/images/5-advanced/23-web-search-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/5-advanced/23-web-search-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 ## 学完你能做什么
 
 ::: info 🎯 本课目标
-- 让 AI 帮你搜索最新的技术文档和解决方案
-- 让 AI 读取指定网页的内容并总结要点
-- 根据需要选择合适的搜索参数和输出格式
+- 说出 `v2.5.1` 里 `websearch` 怎么开启、有哪些提供商、密钥怎么给
+- 用配置固定搜索提供商，或者把搜索关掉
+- 记住 `websearch` 和 `webfetch` 的参数与默认限制
+- 用权限规则管住“能搜什么”“能抓哪些站”
+- 知道抓不到的页面什么时候该换 Desktop 内置浏览器或 MCP 搜索服务器
 :::
+
+---
+
+## 先看结论：v1 的写法在 v2.5.1 的去向
+
+| v1 写法 | v2.5.1 状态 | 现在怎么做 |
+| --- | --- | --- |
+| `OPENCODE_ENABLE_EXA=true` | 不再读取 | 不用设。五个内置提供商启动时就注册好了 |
+| `OPENCODE_EXPERIMENTAL=true` | 不再读取 | 实验开关改成了 `OPENCODE_FLAGS` 和 `experimental.<key>`，注册表里没有搜索相关的项 |
+| 用 OpenCode 托管模型，或者设了环境变量，才有 `websearch` | 变了 | 只要有一个可用的搜索提供商，就提供 `websearch` 工具 |
+| 第一次用之前先配环境变量 | 变了 | 第一次搜索弹一个表单，选允许就行，选择会被记住 |
+| `websearch` 的 `numResults`、`type`、`livecrawl`、`contextMaxCharacters` | 没有这些参数 | 只剩 `query`，结果数由各提供商内部决定 |
+| `permission: { "websearch": "allow" }` | 仍然兼容 | 推荐用 v2 的 `permissions` 数组 |
+| `tools: { "websearch": false }` | 自动迁移成一条 deny 规则 | 推荐直接写 `"websearch": false` |
+| `webfetch` 的 5MB、30 秒、120 秒限制 | 保留 | 不变 |
+| `codesearch` | `v2.5.1` 没有这个工具 | 找代码用 `grep`、`glob`，查库的最新文档接 Context7 这类 MCP 服务器 |
 
 ---
 
 ## 你现在的困境
 
-你可能遇到过这些情况：
+你大概遇到过这些情况：
 
 - 问 AI 某个库的最新用法，它给的答案是半年前的
-- 想让 AI 帮你读一篇英文文档，但它说"我无法访问网页"
-- 遇到一个报错，想让 AI 帮你搜一下解决方案，但它只能靠"记忆"回答
+- 想让 AI 帮你读一篇英文文档，它说“我无法访问网页”
+- 遇到一个报错，想让 AI 帮你搜一下解决方案，它只能靠“记忆”回答
+- 照旧教程设了 `OPENCODE_ENABLE_EXA=true`，重启之后 AI 还是不搜
 
-AI 模型的知识有截止日期。**网络搜索与获取**就是给 AI 装上"眼睛"，让它能看到最新的互联网信息。
+AI 模型的知识有截止日期。**网络搜索与获取**就是给 AI 装上“眼睛”，让它能看到最新的互联网信息。
 
 ---
 
@@ -62,34 +83,29 @@ AI 模型的知识有截止日期。**网络搜索与获取**就是给 AI 装上
 
 ## 🎒 开始前的准备
 
-- [x] 完成了 [快速开始](../1-start/01-intro)
-- [x] 了解 OpenCode 基本操作
+- [x] 装好了 OpenCode `v2.5.1`，`opencode --version` 能看到版本号
+- [x] 了解了 OpenCode 基本操作，没看过先读 [快速开始](/1-start/01-intro)
+- [ ] 手头有一个搜索提供商的 API Key，或者打算先用免 Key 的 Exa
+- [ ] 公司网络走代理的话，先按 [网络配置](/1-start/03-network) 配好
 
-::: warning ⚠️ websearch 需要额外启用
-`webfetch`（获取网页）默认可用，不需要额外配置。
+::: info 🤔 websearch 和 webfetch 分别什么时候有
+`webfetch` 是内置工具，默认就有。
 
-但 `websearch`（搜索网络）需要满足以下条件之一才能使用：
-- 使用 OpenCode Zen 托管模型（自动启用）
-- 设置环境变量 `OPENCODE_ENABLE_EXA=true`
-- 设置环境变量 `OPENCODE_EXPERIMENTAL=true`（会同时启用多个实验性功能）
-
-如果你不确定自己能不能用 websearch，直接在 OpenCode 里试一下就知道了。AI 用不了的工具不会出现在它的工具列表里。
+`websearch` 什么时候出现只看两个条件：至少有一个可用的搜索提供商，并且你没有把它关掉。和用哪家的模型没有关系，也不需要任何环境变量开关。
 :::
 
 ---
 
 ## 核心思路
 
-OpenCode 提供了两个网络工具，分工明确：
-
 | 工具 | 做什么 | 类比 |
-|------|--------|------|
+| --- | --- | --- |
 | `websearch` | 搜索互联网，返回结果列表 | 像用 Google 搜索 |
 | `webfetch` | 获取指定 URL 的网页内容 | 像在浏览器里打开一个页面 |
 
 典型的使用流程：
 
-```
+```text
 你：帮我查一下 React 19 有什么新特性
 
 AI 的操作：
@@ -98,139 +114,280 @@ AI 的操作：
   3. 整理后回复你
 ```
 
-你不需要手动告诉 AI 用哪个工具，只要正常提问就行。AI 会自己判断该搜索还是该获取。
+你不需要手动告诉 AI 用哪个工具。两个工具的描述里都写了适用场景，AI 会自己判断该搜索还是该获取。
 
 ---
 
-## 跟我做
+## 开启 websearch
 
-### 第 1 步：启用 websearch（非 Zen 用户）
+### v2.5.1 的搜索提供商
 
-如果你用的是 Zen 托管模型，跳过这步，websearch 已经自动启用了。
+| 提供商 | ID | 环境变量 | 请求的端点 | 每次结果数 |
+| --- | --- | --- | --- | --- |
+| Exa | `exa` | `EXA_API_KEY`（可不填） | `https://mcp.exa.ai/mcp` | 8 |
+| Firecrawl | `firecrawl` | `FIRECRAWL_API_KEY` | `https://mcp.firecrawl.dev/v2/mcp` | 8 |
+| Parallel | `parallel` | `PARALLEL_API_KEY` | `https://search.parallel.ai/mcp` | 源码未指定，由服务端决定 |
+| Tavily | `tavily` | `TAVILY_API_KEY` | `https://api.tavily.com/search` | 8 |
+| TinyFish | `tinyfish` | `TINYFISH_API_KEY`（可不填） | `https://agent.tinyfish.ai/mcp` | 源码未指定，由服务端决定 |
 
-其他用户需要设置环境变量：
+Exa 和 TinyFish 不填 Key 也能用，但受各家免 Key 访问的限制。Tavily 没有 Key 时会自动带上 keyless 标记。想要稳定的额度，就填自己的 Key。
+
+另外还有两个按条件出现的提供商：
+
+| 提供商 | ID | 什么时候出现 |
+| --- | --- | --- |
+| OpenCode Web Search | `opencode` | 连上了 OpenCode Console，并且 Console 下发的远程配置把搜索提供商设为 `opencode` |
+| Claude Agent | `claude-agent` | 连接了 Claude Agent。搜索走 Claude Code 的 WebSearch，计入 Claude 套餐，不需要搜索 API Key |
+
+这两个想用就在配置里显式选。官方文档也写明，Claude Agent 不会被自动选为默认，需要在 `opencode.jsonc` 里指定。Claude Agent 的接入方式见 [连接 Claude](/1-start/04e-claude)。
+
+### 跟我做
+
+#### 第 1 步：给提供商配密钥
+
+两种方式任选。
+
+**方式一：在 TUI 里连接。** 输入 `/connect`，选提供商，填 Key。
+
+**方式二：启动前设环境变量。**
 
 ```bash
-# macOS / Linux：加到 ~/.bashrc 或 ~/.zshrc
-export OPENCODE_ENABLE_EXA=true
-
-# 然后重新打开终端，或执行
-source ~/.zshrc
+# 只对这次启动生效
+TAVILY_API_KEY=your-key opencode
 ```
 
-```powershell
-# Windows PowerShell
-$env:OPENCODE_ENABLE_EXA = "true"
+::: tip 💡 用后台服务的话
+v2 是“客户端加后台服务”的结构，搜索请求由后台服务发出。终端里 `export` 的变量只对从该终端启动的进程生效。想让后台服务也拿到，写进它的环境配置：
+
+```bash
+opencode service set env TAVILY_API_KEY your-key
+opencode service start
 ```
 
-**你应该看到**：重启 OpenCode 后，AI 就能使用 websearch 工具了。
+改完环境变量，正在运行的服务会停掉，所以要再 `service start` 一次。
+:::
 
----
+#### 第 2 步：第一次搜索
 
-### 第 2 步：试试网络搜索
-
-打开 OpenCode，直接输入一个需要最新信息的问题：
+打开 OpenCode，直接问一个需要最新信息的问题：
 
 ```
 帮我查一下 Bun 最新版本有什么新特性
 ```
 
-**你应该看到**：AI 会调用 `websearch` 工具，输出类似这样的过程：
+第一次会弹出标题为 **Web Search** 的表单，三个选项：
 
-```
-⠋ websearch("Bun latest version new features 2026")
+| 选项 | 结果 |
+| --- | --- |
+| Allow search via Exa, Firecrawl, ... | 用 `random` 模式，随机挑一个可用提供商，并记住这个选择 |
+| Choose another provider | 再列一遍提供商让你指定一个，并记住 |
+| Disable web search | 记住“关闭搜索”，`websearch` 工具不再提供 |
 
-Web search: Bun latest version new features 2026
+表单 1 分钟没有回应，会按取消处理。
 
-1. Bun v1.x: What's New
-   URL: https://bun.sh/blog/...
-   ...
+**你应该看到**：TUI 里出现一行类似 `◈ Web Search via Exa "Bun 最新版本..."` 的记录，完成后 AI 给出带链接的总结。
 
-2. Bun Release Notes
-   URL: https://github.com/oven-sh/bun/releases
-   ...
-```
+#### 第 3 步：读指定网页
 
-然后 AI 会根据搜索结果给你整理一份总结。
-
----
-
-### 第 3 步：试试获取网页内容
-
-如果你已经知道要看哪个页面，可以直接让 AI 去读：
+已经知道要看哪个页面，就直接让 AI 去读：
 
 ```
 帮我读一下这个页面的内容：https://bun.sh/docs/installation
 ```
 
-**你应该看到**：AI 会调用 `webfetch` 工具，获取页面内容后给你总结。
+**你应该看到**：TUI 里出现 `% WebFetch https://bun.sh/docs/installation`，AI 读完给你总结。
 
 ::: tip 💡 webfetch 的几种玩法
-- "帮我读一下这个 GitHub README"——让 AI 快速了解一个项目
-- "帮我翻译这篇英文文档的要点"——AI 读取后直接翻译
-- "帮我对比这两个页面的内容"——给两个 URL，AI 分别读取后对比
+- “帮我读一下这个 GitHub README”，让 AI 快速了解一个项目
+- “帮我翻译这篇英文文档的要点”，AI 读取后直接翻译
+- “帮我对比这两个页面的内容”，给两个 URL，AI 分别读取后对比
 :::
 
----
+#### 第 4 步：组合使用
 
-### 第 4 步：组合使用
-
-搜索和获取可以串联起来。比如：
-
-```
+```text
 我遇到了 "TypeError: Cannot read properties of undefined" 这个错误，
 帮我搜一下最新的解决方案，找到最相关的文章后帮我总结要点
 ```
 
-**你应该看到**：AI 会先搜索，找到相关文章，然后用 webfetch 读取具体内容，最后给你整理。
+**你应该看到**：AI 先搜索，挑出相关文章，再用 `webfetch` 读取具体内容，最后给你整理。
+
+#### 第 5 步：在配置里固定提供商
+
+**为什么**：不想每次换机器、换项目都看到那个表单，就在 `opencode.json` 里写死。
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "websearch": {
+    "provider": "tavily"
+  }
+}
+```
+
+四种写法：
+
+| 写法 | 效果 |
+| --- | --- |
+| `"provider": "tavily"`（或别的提供商 ID） | 固定用这一家，不再弹表单；它失败了不会切到别家 |
+| `"provider": "random"` | 每个会话随机挑一家，限流或出错时换另一家 |
+| `"websearch": false` | 关闭搜索，`websearch` 工具不再发给模型 |
+| 不写 | 第一次搜索时弹表单 |
+
+配置里的选择优先于表单记住的选择。之前点过 Disable，想重新打开，写上 `provider` 就行。
 
 ---
 
-## websearch 参数速查
+## 参数速查
 
-你不需要手动传这些参数，AI 会自动选择。但了解一下有助于你在提示词里给出更精确的指令。
+### websearch
 
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `query` | 搜索关键词 | 必填 |
-| `numResults` | 返回几条结果 | 8 |
-| `type` | 搜索深度 | `auto` |
-| `livecrawl` | 实时爬取：`fallback`（缓存不可用时爬取）/ `preferred`（优先实时爬取） | `fallback` |
-| `contextMaxCharacters` | 上下文最大字符数 | 10000（Exa API 默认） |
+| 参数 | 说明 |
+| --- | --- |
+| `query` | 搜索关键词，必填。`v2.5.1` 只有这一个参数 |
 
-### 搜索深度
+返回给 AI 的每条结果包含 `url`、`title`、`published`、`content` 四个字段。
 
-| 类型 | 说明 | 适合场景 |
-|------|------|---------|
-| `auto` | 平衡模式（默认） | 大多数情况 |
-| `fast` | 快速返回 | 简单问题，要速度 |
-| `deep` | 深度搜索 | 复杂问题，要全面 |
-
-::: tip 💡 怎么影响搜索深度？
-你可以在提示词里暗示，比如：
-- "快速查一下"——AI 可能选 `fast`
-- "帮我深入调研一下"——AI 可能选 `deep`
-:::
-
----
-
-## webfetch 参数速查
+### webfetch
 
 | 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `url` | 要获取的网页地址 | 必填 |
-| `format` | 输出格式 | `markdown` |
-| `timeout` | 超时时间（秒） | 30（最大 120） |
-
-### 输出格式怎么选
+| --- | --- | --- |
+| `url` | 要获取的地址，必须以 `http://` 或 `https://` 开头 | 必填 |
+| `format` | `markdown`、`text`、`html` 三选一 | `markdown` |
+| `timeout` | 超时秒数，大于 0 且不超过 120 | 30 |
 
 | 格式 | 说明 | 适合场景 |
-|------|------|---------|
-| `markdown` | 转成 Markdown（默认） | 文档、博客、README |
-| `text` | 纯文本 | 只要文字内容，不要格式 |
+| --- | --- | --- |
+| `markdown` | HTML 转成 Markdown（默认） | 文档、博客、README |
+| `text` | 提取纯文本，去掉 script、style 这些标签 | 只要文字内容 |
 | `html` | 原始 HTML | 需要分析页面结构 |
 
-大多数情况用默认的 `markdown` 就够了。AI 会自动把 HTML 页面转成结构清晰的 Markdown。
+::: tip 💡 多语言站点可能返回英文版
+`webfetch` 的请求头固定带 `Accept-Language: en-US,en;q=0.9`，多语言站点可能给你英文页面。需要中文内容时，让 AI 读完直接翻译。
+:::
+
+### 默认限制
+
+| 项目 | 数值 |
+| --- | --- |
+| websearch 单次请求超时 | 25 秒 |
+| websearch 提供商响应体上限 | 256 KB |
+| websearch 首次授权表单的等待时间 | 1 分钟 |
+| random 模式下被限流后的冷却 | 按 `Retry-After`，没有就 60 秒 |
+| random 模式下额度用完或提供商报错后的冷却 | 15 分钟 |
+| webfetch 超时 | 默认 30 秒，最大 120 秒 |
+| webfetch 响应体上限 | 5 MB |
+| webfetch 最多重定向 | 10 次 |
+
+---
+
+## 权限控制
+
+**默认放行。** 每个 Agent 的默认规则是 `{ "action": "*", "resource": "*", "effect": "allow" }`，所以默认情况下搜索和抓取都不弹确认。只读的 `explore` 子代理也被明确允许搜索和抓取。
+
+**两个工具的资源不一样。** `websearch` 的权限资源是搜索词，`webfetch` 的权限资源是 URL。想先看一眼再放行，或者禁掉某些站点：
+
+```jsonc
+{
+  "permissions": [
+    { "action": "websearch", "resource": "*", "effect": "ask" },
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "webfetch", "resource": "https://opencode.ai/*", "effect": "allow" },
+    { "action": "webfetch", "resource": "https://internal.example.com/*", "effect": "deny" }
+  ]
+}
+```
+
+规则从上往下匹配，后匹配的赢，所以例外写在宽规则后面。
+
+几个细节：
+
+- **“总是允许”保存的范围不同。** `webfetch` 保存的是站点规则，比如 `https://opencode.ai/*`，批准一个页面不等于放开所有网址。`websearch` 保存的是 `websearch: *`。
+- **重定向逐跳检查。** `webfetch` 自己跟着跳转，每一跳的新地址都会再过一遍 deny 规则。
+- **带账号密码的地址直接拒绝。** `https://user:pass@example.com` 这类 URL 过不了校验。
+- **Code Mode 里也一样。** 脚本里的 `fetch` 沿用 `webfetch` 的规则，在那里 deny 掉的网址，`fetch` 同样访问不了。
+- **管理员按提供商禁用。** 策略里的 `websearch.use` 以提供商 ID 为资源。全部禁掉之后，`websearch` 工具不再提供。
+
+```jsonc
+{
+  "policies": [
+    { "action": "websearch.use", "resource": "exa", "effect": "deny" }
+  ]
+}
+```
+
+规则的顺序和通配符写法见 [5.5 权限管控](/5-advanced/05-permissions)。
+
+---
+
+## 进阶：抓不到的时候换工具
+
+### Desktop 内置浏览器
+
+`webfetch` 发的是一个普通的 HTTP 请求，拿到什么文本就是什么文本。页面要登录、靠 JavaScript 渲染，或者你想让 AI 真的去点按钮，就用 Desktop 的内置浏览器。它带你的登录态，AI 通过 `browser` 命名空间开标签页、截图、读 Console 和网络请求。详细用法见 [2.7 Desktop 与内置浏览器](/2-daily/07-desktop-app)。
+
+| 场景 | 用什么 |
+| --- | --- |
+| 读一篇公开文档 | `webfetch` |
+| 查最新的 API 用法 | `websearch`，再 `webfetch` 读最相关的结果 |
+| 页面需要登录 | Desktop 内置浏览器 |
+| 页面靠 JavaScript 渲染，`webfetch` 拿到的是空壳 | Desktop 内置浏览器 |
+
+`browser` 命名空间只在 Desktop 会话连上浏览器之后才出现。给它加一条 `browser` 的 deny 规则（资源 `*`），整套浏览器工具就都收走了。
+
+### MCP 搜索服务器
+
+内置的 `websearch` 只做一件事：搜。想要更多控制，比如限定域名和日期范围、搜图片和视频、专门查某个库的文档，可以接搜索类的 MCP 服务器。
+
+| 服务器 | 适合 | 接法 |
+| --- | --- | --- |
+| Context7 | 查库和框架的最新文档 | 远程，地址 `https://mcp.context7.com/mcp` |
+| Exa MCP | Exa 的完整工具，包括 `web_fetch_exa` 和带过滤条件的高级搜索 | 远程，地址 `https://mcp.exa.ai/mcp` |
+| Brave Search MCP | 网页、新闻、图片、视频搜索 | 本地，`npx -y @brave/brave-search-mcp-server` |
+
+::: info 🤔 这需要先知道
+MCP（Model Context Protocol）是给 AI 助手接外部工具的标准协议。v2 把 MCP 服务器统一放在 `opencode.json` 的 `mcp.servers` 下面。入门看 [5.7a MCP 基础](/5-advanced/07a-mcp-basics)。
+:::
+
+三个一起接上的写法：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "exa": {
+        "type": "remote",
+        "url": "https://mcp.exa.ai/mcp"
+      },
+      "brave-search": {
+        "type": "local",
+        "command": ["npx", "-y", "@brave/brave-search-mcp-server"],
+        "environment": {
+          "BRAVE_API_KEY": "{env:BRAVE_API_KEY}"
+        }
+      }
+    }
+  }
+}
+```
+
+远程服务器也可以用命令行加：
+
+```bash
+opencode mcp add context7 --url https://mcp.context7.com/mcp
+```
+
+几个要点：
+
+- **字段名变了。** 本地服务器的环境变量字段在 v2 叫 `environment`，不叫 `env`；`{env:NAME}` 会替换成环境变量的值。
+- **默认走 Code Mode。** MCP 工具默认通过 `execute` 调用，想直接列给模型，给服务器加 `"codemode": false`。
+- **权限动作是 `<服务器名>_<工具名>`。** 比如 Brave 的网页搜索是 `brave-search_brave_web_search`，资源是 `*`。
+- **别贪多。** MCP 工具会占模型上下文，只接真用得上的。
 
 ---
 
@@ -238,16 +395,18 @@ Web search: Bun latest version new features 2026
 
 试着回答这几个问题：
 
-- [ ] websearch 和 webfetch 分别做什么？
-- [ ] 非 Zen 用户怎么启用 websearch？
-- [ ] webfetch 支持哪三种输出格式？
+- [ ] `v2.5.1` 里 `websearch` 什么时候可用，还需要设 `OPENCODE_ENABLE_EXA` 吗？
+- [ ] `websearch` 和 `webfetch` 各有哪些参数？
+- [ ] `webfetch` 支持哪三种输出格式？
+- [ ] 怎么关掉网络搜索？
 
 <details>
 <summary>点击查看答案</summary>
 
-1. `websearch` 搜索互联网返回结果列表，`webfetch` 获取指定 URL 的网页内容
-2. 设置环境变量 `OPENCODE_ENABLE_EXA=true`（或 `OPENCODE_EXPERIMENTAL=true`）
-3. `markdown`（默认）、`text`、`html`
+1. 至少有一个可用的搜索提供商，并且没有关掉搜索。`OPENCODE_ENABLE_EXA` 已经移除，不用再设。
+2. `websearch` 只有 `query`；`webfetch` 有 `url`、`format`、`timeout`。
+3. `markdown`（默认）、`text`、`html`。
+4. 在 `opencode.json` 里写 `"websearch": false`。
 
 </details>
 
@@ -255,79 +414,102 @@ Web search: Bun latest version new features 2026
 
 ## 踩坑提醒
 
-### 1. websearch 不可用
+### 1. websearch 用不了
 
-如果 AI 没有使用 websearch，可能是没启用。
+| 现象 | 原因 | 解决 |
+| --- | --- | --- |
+| 设了 `OPENCODE_ENABLE_EXA=true`，AI 还是不搜 | 这个变量已经移除 | 删掉。用 `/connect` 或提供商自己的环境变量给 Key |
+| 工具列表里没有 `websearch` | 一个可用提供商都没有：全被策略禁用，或者搜索被关了 | 检查 `websearch` 配置和 `websearch.use` 策略 |
+| 弹出 Web Search 表单 | 第一次搜索，还没选提供商 | 选允许、指定一家，或关闭 |
+| `Web search rate limited (HTTP 429)` | 提供商限流 | 用 `random` 让它自动换一家，或等冷却后重试 |
+| `Web search authentication failed (HTTP 401)` | Key 不对 | 重新 `/connect` |
+| `Unable to search the web for ...` | 请求超时、全部提供商失败，或表单被取消 | 看日志，换一家提供商再试 |
+| `No search results found. Please try a different query.` | 没搜到 | 换关键词 |
 
-| 你的情况 | 解决方案 |
-|---------|---------|
-| 用 Zen 托管模型 | 应该自动可用，检查网络连接 |
-| 用自己的 API Key | 设置 `OPENCODE_ENABLE_EXA=true` 后重启 |
-| 设了环境变量还是不行 | 确认变量生效：`echo $OPENCODE_ENABLE_EXA` |
+### 2. URL 格式
 
-### 2. URL 格式错误
+`webfetch` 只认 `http://` 或 `https://` 开头的完整地址，否则报 `URL must use http:// or https://`。
 
 ❌ 省略协议头
-```
+
+```text
 帮我读一下 example.com/page
 ```
 
 ✅ 给完整 URL
-```
+
+```text
 帮我读一下 https://example.com/page
 ```
 
-webfetch 要求 URL 必须以 `http://` 或 `https://` 开头。
+地址里带账号密码也会被拒绝。`#` 后面的片段会被去掉再请求。
 
-### 3. 网页太大
+### 3. 网页太大，或者类型不支持
 
-webfetch 有 5MB 的大小限制。如果目标页面太大（比如一个巨大的 PDF），会报错 `Response too large`。
+- 超过 5 MB：报 `Response too large (exceeds 5242880 byte limit)`。
+- 只接受文本类响应：`text/*`、JSON、XML、JavaScript。图片、PDF、压缩包这类会被拒绝，比如 `Unsupported fetched file content type: application/pdf`。
 
-遇到这种情况，试试让 AI 获取更精确的页面，而不是整个大文件。
+::: tip 💡 PDF 换个读法
+让 AI 用 `shell` 把 PDF 下载到本地，再用 `read` 工具读。`read` 能把 20 MiB 以内的 PDF 直接交给模型。
+:::
 
-### 4. 搜索结果不理想
+### 4. 被 Cloudflare 拦截
+
+状态码是 403 并且响应头带 `cf-mitigated: challenge` 时，`webfetch` 会自动换成 `opencode` 这个 User-Agent 重试一次。还不行就换一个同类网站，或者改用 Desktop 内置浏览器打开。
+
+### 5. 超时
+
+报 `Request timed out`。默认 30 秒，让 AI 调 `webfetch` 时把 `timeout` 调大，最大 120 秒。
+
+### 6. 重定向太多
+
+报 `Too many redirects (more than 10)`。直接给最终地址。
+
+### 7. 搜索结果不理想
 
 ❌ 太模糊
-```
+
+```text
 帮我搜一下 React
 ```
 
 ✅ 具体一点
-```
+
+```text
 帮我搜一下 React 19 useOptimistic hook 的用法和示例
 ```
 
 搜索关键词越具体，结果越好。
 
-### 5. 被网站拦截
+### 8. Exa 返回 403
 
-有些网站会拦截自动化请求（比如 Cloudflare 防护）。OpenCode 检测到 Cloudflare 拦截时，会自动用诚实的 User-Agent 重试一次，但不是每次都能成功。
+Exa 官方的说明是：免 Key 访问要求用 IPv4 直连 `https://mcp.exa.ai/mcp`，走 IPv6 或代理会得到 403，这时需要登录 OAuth 或者加自己的 API Key。内置的 Exa 提供商调用的就是这个端点。
 
-遇到 403 错误，可以试试：
-- 换一个同类网站的 URL
-- 让 AI 搜索同样的内容，从其他来源获取
+### 9. 开了完整 Code Mode 之后找不到 `webfetch`
+
+`full_codemode` 是实验开关，默认关闭。打开后 `glob`、`grep`、`webfetch` 三个工具会从工具列表里隐藏，脚本改用 `fetch` 和 `shell`。`fetch` 沿用 `webfetch` 的权限规则，你的 deny 规则照样管用。
 
 ---
 
 ## 本课小结
 
-| 工具 | 做什么 | 默认可用 |
-|------|--------|---------|
-| `webfetch` | 获取指定网页内容 | ✅ 是 |
-| `websearch` | 搜索互联网 | ⚠️ 需要 Zen 或设置环境变量 |
+| 要点 | 内容 |
+| --- | --- |
+| 开启方式 | 不需要环境变量开关。用 `/connect` 或提供商的环境变量给 Key，第一次搜索时选提供商 |
+| 提供商 | `exa`、`firecrawl`、`parallel`、`tavily`、`tinyfish`，另有 `opencode` 和 `claude-agent` |
+| 配置 | `websearch.provider` 选 `random` 或提供商 ID，`"websearch": false` 关闭 |
+| 参数 | `websearch` 只有 `query`；`webfetch` 有 `url`、`format`、`timeout` |
+| 限制 | 搜索单次 25 秒、响应 256 KB；抓取默认 30 秒、最大 120 秒、5 MB、最多 10 次重定向 |
+| 权限 | 默认放行；`websearch` 的资源是搜索词，`webfetch` 的资源是 URL；`websearch.use` 按提供商禁用 |
+| 抓不到时 | 登录态和 JavaScript 渲染交给 Desktop 内置浏览器，更多搜索能力接 MCP 服务器 |
 
-记住这几个限制：
-- websearch 超时：25 秒
-- webfetch 超时：30 秒（默认），最大 120 秒
-- webfetch 大小限制：5MB
-
-日常使用不需要记参数，正常提问就行。AI 会自己判断该搜索还是该获取，自己选择合适的参数。
+日常使用不用记参数，正常提问就行。AI 会自己判断该搜索还是该获取。
 
 ---
 
 ## 下一课预告
 
-> 下一课我们学习 **[CLI 自动化](./24-cli-automation)**。
+> 下一课我们学习 **[CLI 自动化](/5-advanced/24-cli-automation)**。
 >
 > 你会学到：
 > - 在脚本里调用 OpenCode，无需人工干预
@@ -336,47 +518,111 @@ webfetch 有 5MB 的大小限制。如果目标页面太大（比如一个巨大
 
 ---
 
+## 相关课程
+
+- [5.17 内置工具](/5-advanced/17-tools) - 所有内置工具一览
+- [5.7a MCP 基础](/5-advanced/07a-mcp-basics) - `mcp.servers` 的完整写法
+- [2.7 Desktop 与内置浏览器](/2-daily/07-desktop-app) - 登录态共享和 Agent 操控网页
+- [5.5 权限管控](/5-advanced/05-permissions) - 权限规则的顺序和匹配
+- [网络配置](/1-start/03-network) - 代理和证书
+- [配置参考](/appendix/config-ref) - 完整配置选项
+
+---
+
 ## 附录：源码参考
 
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 更新时间：2026-02-14
+> 基准版本：OpenCode `v2.5.1`（tag `v2.5.1`，发布于 2026-12-09）。所有行号都可以用 `git -C opencode show v2.5.1:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
-|------|---------|------|
-| websearch 工具定义 | [`src/tool/websearch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/websearch.ts#L40-L150) | 40-150 |
-| websearch 参数 Schema | [`src/tool/websearch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/websearch.ts#L45-L64) | 45-64 |
-| webfetch 工具定义 | [`src/tool/webfetch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/webfetch.ts#L12-L166) | 12-166 |
-| webfetch 参数 Schema | [`src/tool/webfetch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/webfetch.ts#L14-L21) | 14-21 |
-| webfetch 大小和超时限制 | [`src/tool/webfetch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/webfetch.ts#L8-L10) | 8-10 |
-| websearch/codesearch 启用条件 | [`src/tool/registry.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/registry.ts#L137-L139) | 137-139 |
-| OPENCODE_ENABLE_EXA 标志 | [`src/flag/flag.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/flag/flag.ts#L44-L45) | 44-45 |
-| Cloudflare 403 重试逻辑 | [`src/tool/webfetch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/webfetch.ts#L68-L72) | 68-72 |
-| HTML 转 Markdown | [`src/tool/webfetch.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/tool/webfetch.ts#L200-L210) | 200-210 |
+| --- | --- | --- |
+| `websearch` 工具名、描述和参数 Schema（只有 `query`） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/websearch.ts#L13-L36) | 13-36 |
+| `websearch` 的权限断言（资源是搜索词） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/websearch.ts#L56-L64) | 56-64 |
+| 首次搜索的授权表单（三个选项，1 分钟超时） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/websearch.ts#L73-L155) | 73-155 |
+| 搜索结果的格式化和错误文案 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/websearch.ts#L162-L188) | 162-188 |
+| `websearch` 的可用性判断 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/websearch.ts#L176-L179) | 176-179 |
+| `random` 模式：选提供商和故障转移 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/websearch.ts#L145-L158) | 145-158 |
+| 查询主流程：固定提供商不切换，`random` 才切换 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/websearch.ts#L190-L223) | 190-223 |
+| 冷却时间：`Retry-After`、60 秒、15 分钟 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/websearch.ts#L228-L246) | 228-246 |
+| 记住的选择和取值类型 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/websearch.ts#L32-L34) | 32-34 |
+| WebSearch Schema（`ID`、`Provider`、`Input`、`Result`、`Response`） | [`packages/schema/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/websearch.ts#L7-L38) | 7-38 |
+| `websearch` 配置：`provider` 取 `random` 或提供商 ID | [`packages/schema/src/config/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/websearch.ts#L6-L16) | 6-16 |
+| `Config.Info` 的 `websearch` 字段 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L108-L110) | 108-110 |
+| 配置写入搜索选择（配置优先） | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/observers.ts#L114-L123) | 114-123 |
+| `websearch` 工具是否提供给模型 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/model-policy.ts#L10-L26) | 10-26 |
+| 会话组装工具列表时读取 `websearch.available()` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/context.ts#L177-L211) | 177-211 |
+| 五个内置提供商的注册清单 | [`packages/core/src/plugin/websearch/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/index.ts#L7-L13) | 7-13 |
+| 提供商注册和两种凭据方式（Key、环境变量） | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/provider.ts#L11-L46) | 11-46 |
+| Exa：端点、`EXA_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/exa.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/exa.ts#L7-L32) | 7-32 |
+| Firecrawl：端点、`FIRECRAWL_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/firecrawl.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/firecrawl.ts#L8-L46) | 8-46 |
+| Parallel：端点和 `PARALLEL_API_KEY` | [`packages/core/src/plugin/websearch/parallel.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/parallel.ts#L8-L48) | 8-48 |
+| Tavily：端点、`TAVILY_API_KEY`、keyless 标记、8 条结果 | [`packages/core/src/plugin/websearch/tavily.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/tavily.ts#L9-L49) | 9-49 |
+| TinyFish：端点、`TINYFISH_API_KEY`、keyless 标记 | [`packages/core/src/plugin/websearch/tinyfish.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/tinyfish.ts#L9-L59) | 9-59 |
+| 搜索请求：256 KB 响应上限和文本输出的 Schema | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/mcp.ts#L8-L12) | 8-12 |
+| 同上：25 秒超时和 MCP 的 `call` | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/websearch/mcp.ts#L80-L118) | 80-118 |
+| OpenCode Web Search 提供商（ID `opencode`） | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/opencode.ts#L424-L463) | 424-463 |
+| OpenCode Web Search 什么时候注册 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/opencode.ts#L505-L512) | 505-512 |
+| Claude Agent 搜索提供商（ID `claude-agent`） | [`packages/core/src/plugin/provider/claude-agent/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/websearch.ts#L11-L30) | 11-30 |
+| `webfetch` 工具名、默认超时、最大超时、描述 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L13-L20) | 13-20 |
+| `webfetch` 参数 Schema | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L22-L32) | 22-32 |
+| 请求头：User-Agent、Accept、Accept-Language | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L40-L58) | 40-58 |
+| Cloudflare 挑战的判定 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L60-L64) | 60-64 |
+| URL 校验：只认 http 和 https，拒绝带账号密码的地址 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L69-L73) | 69-73 |
+| 最多 10 次重定向，逐跳检查 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L75-L107) | 75-107 |
+| 响应体上限和报错文案 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L109-L114) | 109-114 |
+| 内容类型过滤和格式转换 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| 权限断言、去掉片段、Cloudflare 重试、超时 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L139-L180) | 139-180 |
+| “总是允许”给网页保存的站点规则 | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L138-L149) | 138-149 |
+| `MAX_RESPONSE_BYTES = 5 * 1024 * 1024` | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
+| 哪些内容类型算文本 | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mime.ts#L78-L86) | 78-86 |
+| HTML 提取纯文本 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L194-L211) | 194-211 |
+| `read` 工具支持的媒体类型和 20 MiB 上限 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
+| Agent 默认权限（`*` allow 加 `.env` 的 ask） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| `explore` 子代理允许 `webfetch` 和 `websearch` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/agent.ts#L80-L93) | 80-93 |
+| 工具快照：整项被 deny 的工具不发给模型 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L630-L642) | 630-642 |
+| 完整 Code Mode 隐藏 `glob`、`grep`、`webfetch` | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/model-policy.ts#L3-L18) | 3-18 |
+| Code Mode 的 `fetch` 沿用 `webfetch` 规则 | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/codemode/fetch.ts#L36-L64) | 36-64 |
+| v1 的 `tools` 和 `permission` 迁移成 `permissions` 规则 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L195-L205) | 195-205 |
+| v1 的 `tools: { "websearch": false }` 迁移成 deny | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L562-L573) | 562-573 |
+| 策略 `websearch.use` 按提供商 ID 移除提供商 | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/policy.ts#L74-L84) | 74-84 |
+| 环境变量凭据：发现已设置的变量名 | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/integration.ts#L447-L451) | 447-451 |
+| 环境变量凭据：在服务进程里读取 `process.env` | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/integration.ts#L788-L792) | 788-792 |
+| Flag 来源：`OPENCODE_FLAGS` 和 `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
+| Flag 注册表（没有搜索相关的项） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L10-L50) | 10-50 |
+| TUI 里搜索和抓取的显示文案 | [`packages/tui/src/util/tool-display.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/util/tool-display.ts#L48-L57) | 48-57 |
+| TUI 的 WebFetch 和 WebSearch 行 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L3552-L3580) | 3552-3580 |
+| 内置浏览器：`browser` 命名空间和工具清单 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/plugin-browser/README.md#L3-L28) | 3-28 |
+| 内置浏览器：挂载后才出现，deny 规则生效 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/plugin-browser/README.md#L41-L47) | 41-47 |
+| MCP 本地服务器的 Schema（`environment`、`codemode`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
+| MCP 远程服务器的 Schema（`url`、`headers`、`oauth`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L57-L76) | 57-76 |
+| MCP 服务器统一放在 `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| MCP 工具的权限动作命名 | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
+| `opencode mcp add`：`--url`、`--env`，`--` 后面是命令 | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/mcp/add.ts#L10-L38) | 10-38 |
+| 官方文档：提供商表、`/connect`、选择、限流、权限、关闭 | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/websearch.mdx#L12-L112) | 12-112 |
+| 官方文档：Webfetch 和 Websearch 工具 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/tools.mdx#L133-L159) | 133-159 |
+| 官方文档：`browser` 命名空间和 deny 规则 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/tools.mdx#L281-L299) | 281-299 |
+| 官方文档：权限动作与资源 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/permissions.mdx#L110-L127) | 110-127 |
+| 官方文档：Agent 默认策略 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/permissions.mdx#L216-L239) | 216-239 |
+| 官方文档：“总是允许”保存的模式（网页保存站点） | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/permissions.mdx#L292-L295) | 292-295 |
+| 官方文档：`websearch.use` 策略 | [`policies.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/policies.mdx#L257-L275) | 257-275 |
+| 官方文档：MCP 的 `mcp.servers`、`environment`、`{env:NAME}` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/mcp-servers.mdx#L8-L45) | 8-45 |
+| 官方文档：后台服务的环境变量 | [`network.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/network.mdx#L20-L40) | 20-40 |
+| v1 历史对照：`OPENCODE_ENABLE_EXA` 开启搜索 | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/tools.mdx#L255-L286) | 255-286 |
 
 **关键常量**：
-- `API_CONFIG.BASE_URL = "https://mcp.exa.ai"` — Exa 搜索 API 地址
-- `API_CONFIG.DEFAULT_NUM_RESULTS = 8` — 默认搜索结果数
-- `MAX_RESPONSE_SIZE = 5 * 1024 * 1024` — webfetch 最大响应 5MB
-- `DEFAULT_TIMEOUT = 30 * 1000` — webfetch 默认超时 30 秒
-- `MAX_TIMEOUT = 120 * 1000` — webfetch 最大超时 120 秒
+- `NO_RESULTS = "No search results found. Please try a different query."`：搜不到结果时给 AI 的文案
+- `MAX_RESPONSE_BYTES = 256 * 1024`：搜索提供商响应体的上限
+- `QUOTA_COOLDOWN = 15 * 60_000`：额度用完或提供商报错后的冷却时间
+- `MAX_RESPONSE_BYTES = MAX_MARKDOWN_BYTES = 5 * 1024 * 1024`：`webfetch` 响应体的上限
+- `DEFAULT_TIMEOUT_SECONDS = 30`、`MAX_TIMEOUT_SECONDS = 120`、`MAX_REDIRECTS = 10`：`webfetch` 的超时和重定向
 
 **关键函数**：
-- `abortAfterAny(timeout, signal)` — 超时控制（websearch 25 秒，webfetch 可配置）
-- `convertHTMLToMarkdown(html)` — 用 Turndown 将 HTML 转为 Markdown
-- `extractTextFromHTML(html)` — 用 HTMLRewriter 提取纯文本
-
-**启用条件逻辑**（`registry.ts` L137-139）：
-```
-websearch/codesearch 可用条件：
-  model.providerID === "opencode"（Zen 用户）
-  OR Flag.OPENCODE_ENABLE_EXA === true
-```
-
-`OPENCODE_ENABLE_EXA` 的触发方式（`flag.ts` L44-45）：
-- `OPENCODE_ENABLE_EXA=true`
-- `OPENCODE_EXPERIMENTAL=true`（启用所有实验性功能）
-- `OPENCODE_EXPERIMENTAL_EXA=true`
+- `WebSearch.available()`：没有提供商或选择为 `false` 时返回 `false`，`websearch` 工具随之从工具列表里消失
+- `randomProvider()`：`random` 模式下挑一个没在冷却中的提供商，同一个会话尽量沿用
+- `failoverUntil()`：决定 429、402、432 和提供商报错之后的冷却时长
+- `convertHTMLToMarkdown()`、`extractTextFromHTML()`：`webfetch` 的两种内容转换，用 htmlparser2 实现
+- `Permission.site(url)`：返回站点本身和 `站点/*` 两个规则
 
 </details>
