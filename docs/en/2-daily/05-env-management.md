@@ -1,13 +1,13 @@
 ---
-title: "Managing Your AI Environment"
-subtitle: "Take control of models, bills, and credentials"
+title: "AI Environment: Models, Stats & Auth | OpenCode Tutorial"
+subtitle: "Take Control of Models, Costs, and Credentials"
 course: "OpenCode Practical Course"
-stage: "Phase 2"
+stage: "Stage 2"
 lesson: "2.5"
-duration: "10 min"
-practice: "5 min"
+duration: "10 minutes"
+practice: "5 minutes"
 level: "Beginner"
-description: "Learn to view available models, check token consumption statistics, and manage credentials. Be the master of your environment."
+description: "Learn OpenCode v2.5.1 CLI management: list models with opencode models, inspect costs with opencode stats, manage credentials via opencode auth, and reload."
 tags:
   - "CLI"
   - "Statistics"
@@ -19,32 +19,32 @@ prerequisite:
 
 # Managing Your AI Environment
 
+> This lesson is aligned with OpenCode `v2.5.1`. Flags for these commands changed substantially from v1, so legacy behaviors are called out separately.
+
 ## 📝 Course Notes
 
 Key takeaways from this lesson:
 
-<img src="/images/2-daily/env-management-notes.mini.webp" 
-     alt="Managing Your AI Environment Course Notes" 
-     data-zoom-src="/images/2-daily/env-management-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/2-daily/env-management-notes.mini.webp" alt="Managing Your AI Environment Study Notes" data-zoom-src="/images/2-daily/env-management-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 ## What You'll Learn
 
-- 👀 View available models without entering the TUI
-- 💰 Track token usage and identify which models cost the most
-- 🔑 See which accounts you're logged into and log out when needed
-- 🔄 Know how to refresh cache when configuration doesn't take effect
+- 👀 List available models quickly without launching the TUI
+- 💰 See how many tokens you've consumed, how much you've spent, and which model costs the most
+- 🔑 Inspect connected accounts, switch between them, and log out when needed
+- 🔄 Refresh the model catalog when newly configured models don't appear right away
 
 ---
 
 ## 1. View Available Models
 
-When you've configured multiple providers (like using both DeepSeek and Claude), or added a new key, you might ask: "What models can I actually use right now?"
+Once you have configured multiple providers (such as Zhipu and Claude) or added a new API key, the first question is usually: "Which models can I actually use right now?"
 
 ### Terminal Command: `opencode models`
 
-Run directly in terminal:
+Run directly in your terminal:
 
 ```bash
 opencode models
@@ -53,423 +53,450 @@ opencode models
 You'll see a list like this:
 
 ```text
-opencode/glm-4.7-free
-anthropic/claude-3-5-sonnet-20241022
-google/gemini-2.0-flash
-ollama/deepseek-r1:7b
-zhipuai-coding-plan/glm-4.7
+anthropic/claude-haiku-4-5
+anthropic/claude-sonnet-5-5
+zhipuai-coding-plan/glm-5.3
+zhipuai-coding-plan/glm-5.4
 ...
 ```
 
-Each line is a **model ID** (format: `provider/model-name`). You can copy this ID and specify it at startup:
+Each line is a **model ID** (`provider/model-name`), sorted alphabetically. The exact entries depend on which providers you have connected.
 
-```bash
-# For example, start with Zhipu GLM-5
-opencode --model zhipuai-coding-plan/glm-5
-```
+::: warning Three Legacy v1 Flags Were Removed in v2.5.1
+`opencode models` now takes no subcommand arguments or flags (only global `--standalone` and `--server`) and prints model IDs only.
 
-### Advanced Tip 1: Filter by Provider
-
-List too long? You can specify the provider name directly:
-
-```bash
-# Only show Anthropic models
-opencode models anthropic
-
-# Only show DeepSeek models (if configured)
-opencode models deepseek
-```
-
-Much cleaner - only shows the models you care about.
-
-### Advanced Tip 2: View Pricing
-
-Want to know the specific pricing for a model? Add the `--verbose` flag:
-
-```bash
-opencode models --verbose
-```
-
-The output will include detailed metadata, including `inputCost` and `outputCost`:
-
-```json
-zhipuai-coding-plan/glm-4.7
-{
-  "id": "zhipuai-coding-plan/glm-4.7",
-  "name": "GLM 4.7",
-  "provider": "zhipuai-coding-plan",
-  "inputCost": 0,    // $0!
-  "outputCost": 0    // $0!
-}
-```
-
-### Advanced Tip 3: Refresh Cache
-
-::: tip 💡 Why don't I see the model after configuring the key?
-OpenCode caches the model list. If you just added a new configuration in `opencode.json`, or just got access to a new model (e.g., downloaded a new Ollama model), the list may not update immediately.
+| Legacy v1 Usage | Status in v2.5.1 | Use Instead |
+| --- | --- | --- |
+| `opencode models anthropic` | Does not accept a provider argument | `opencode models \| grep ^anthropic/` |
+| `opencode models --verbose` | `--verbose` removed | Query full fields with `opencode api get` (below) |
+| `opencode models --refresh` | `--refresh` removed | See "What If New Models Don't Show Up?" |
 :::
 
-In this case, you need to **force refresh**:
+### Filter to One Provider
+
+Too many models to scan? Pipe through `grep`:
 
 ```bash
-opencode models --refresh
+# Show Anthropic models only
+opencode models | grep ^anthropic/
 ```
 
-After seeing the `Models cache refreshed` message, run `opencode models` again to see the new models.
+### Check Model Pricing
+
+The v2.5.1 CLI no longer prints pricing directly. When you need full metadata such as `cost` and `limit`, query the server's model endpoint:
+
+```bash
+opencode api get "/api/model?location[directory]=$PWD"
+```
+
+This returns a JSON array with one entry per model, including `cost`, `limit`, `capabilities`, and `variants`.
+
+### What If New Models Don't Show Up?
+
+::: tip 💡 Why don't I see a model right after adding my key?
+In v2.5.1, the model catalog is maintained by the background service behind a shared cache (fresh for 10 minutes by default; switching accounts forces a refresh). Right after editing config or adding a credential, the cached list may not have updated yet.
+:::
+
+Since `opencode models` has no `--refresh` flag, use these steps from lightest to heaviest:
+
+```bash
+# 1. Reload configuration without restarting the service (prints "Configuration reloaded" on success)
+opencode reload
+
+# 2. If that still doesn't pick up changes, restart the background service
+opencode service restart
+```
+
+If you are already inside the TUI, running `/reload` does the same thing.
 
 ### Key Step: Set Your Favorite Model as Default
 
-Found the model ID you want to use (e.g., `zhipuai-coding-plan/glm-4.7`), you don't want to type it every time you start, right?
+Once you've found the model ID you want (for example, `zhipuai-coding-plan/glm-5.4`), you shouldn't have to pass it manually every time.
 
-Open your configuration file (usually at `~/.config/opencode/opencode.json`) and add it:
+Note that the root `opencode` command in v2.5.1 has **no** `--model` flag—default models are configured in `opencode.json`. Open `~/.config/opencode/opencode.json` (or place it in the project root for a project-level override; `opencode.jsonc` is also supported):
 
 ```json
 {
-  "model": "zhipuai-coding-plan/glm-4.7"
+  "model": "zhipuai-coding-plan/glm-5.4"
 }
 ```
 
-Now just type `opencode` and it will start with your favorite model.
+From then on, running `opencode` starts new sessions with that model by default. For a one-off run with a different model, use the `run` subcommand:
+
+```bash
+opencode run -m zhipuai-coding-plan/glm-5.4 "Explain this repository"
+```
 
 ---
 
-## 2. Calculate Costs: View Usage Statistics
+## 2. Check Your Bill: View Usage Statistics
 
-"How much did I spend coding this month?" "Which do I use more, Claude or GPT-4?"
-
-OpenCode has a built-in statistics panel.
+"How much have I spent coding this year?" "Do I use Claude or GLM more?"
 
 ### Terminal Command: `opencode stats`
-
-Run:
 
 ```bash
 opencode stats
 ```
 
-You'll see a detailed dashboard. The example below shows one month of usage; the tool section uses `--tools 7` to keep the output short:
+With no flags, v2.5.1 aggregates usage for **the current year so far across all projects**. You'll see an overview paired with an activity calendar (illustrative example):
 
 ```text
-┌────────────────────────────────────────────────────────┐
-│                       OVERVIEW                         │
-├────────────────────────────────────────────────────────┤
-│Sessions                                           948 │
-│Messages                                        30,575 │
-│Days                                                29 │
-└────────────────────────────────────────────────────────┘
+opencode stats · 2026 so far · all projects
 
-┌────────────────────────────────────────────────────────┐
-│                    COST & TOKENS                       │
-├────────────────────────────────────────────────────────┤
-│Total Cost                                    $1232.56 │
-│Avg Cost/Day                                    $42.50 │
-│Avg Tokens/Session                                 1.3M │
-│Median Tokens/Session                            112.8K │
-│Input                                           530.6M │
-│Output                                            9.9M │
-│Cache Read                                      703.0M │
-│Cache Write                                       6.2M │
-└────────────────────────────────────────────────────────┘
+activity
+        Oct Nov Dec
+Mo ·░▒░▓░▒▓░░▒▒▓
+Tu ░▒░▒▓▒▒▓▒░▒▓▓
+We ░░▒▓▓▒▒▓▓▒▒▓▓
+Th ▒▒▓▓▓▓▓▓▒▓▓█
+Fr ▒▒▓▓▓▓▓█▒▓▓█
+Sa ·░░▒░▒░▒░░▒▒
+Su ··░░░░▒░░░▒
 
-┌────────────────────────────────────────────────────────┐
-│                      TOOL USAGE                        │
-├────────────────────────────────────────────────────────┤
-│ read               ████████████████████ 7270 (34.3%)   │
-│ bash               ███████████          4074 (19.2%)   │
-│ edit               ████████             3007 (14.2%)   │
-│ write              ████                  1785 ( 8.4%)   │
-│ glob               ███                   1263 ( 6.0%)   │
-│ task               ██                    1023 ( 4.8%)   │
-│ grep               ██                     892 ( 4.2%)   │
-└────────────────────────────────────────────────────────┘
+   less ·░▒▓█ more
+
+948 sessions · 128 subagents
+30.6k prompts · 61.1k steps · 1.2b tokens
+98.5% tool success · 148 active days · best streak 12 days
+
+opencode.ai
 ```
+
+### All Flags
+
+| Flag | Description |
+| --- | --- |
+| `--days <N>` | Last N days; both `0` and `1` mean "today" |
+| `--year <YYYY>` | Specific calendar year |
+| `--all` | All-time history |
+| `--project <id>` | Filter by project; `.` means the current project |
+| `--models` | Show per-model usage breakdown |
+| `--tools` | Show tool reliability breakdown |
+| `--cost` | Show cost and token breakdown |
+| `--full` | Show all breakdown sections |
+| `--limit <N>` | Number of rows per breakdown section (default `5`) |
+| `--json` | Output as JSON for scripting |
+
+`--days`, `--year`, and `--all` are mutually exclusive—you can only pass one of them at a time.
+
+### Legacy v1 Comparison
+
+| Legacy v1 Usage | Status in v2.5.1 | Use Instead |
+| --- | --- | --- |
+| `opencode stats --models 5` | `--models` is a boolean flag; it takes no number | `opencode stats --models --limit 5` |
+| `opencode stats --tools 5` | `--tools` is a boolean flag showing tool reliability | `opencode stats --tools --limit 5` |
+| `opencode stats --project ""` | v2.5.1 uses `.` for the current project; an empty string matches no project | `opencode stats --project "."` |
+| Defaulted to all-time totals | Defaults to year-to-date ("so far") | Add `--all` for all-time history |
+| `--days 1` meant the past 24 hours | Both `--days 0` and `--days 1` mean "today" | Use `--days 7` for the past 7 days |
 
 ### Key Metrics Explained
 
-For beginners, focus on these numbers:
+If you're just getting started, four numbers tell most of the story:
 
-1. **Total Cost**: Estimated cost in USD. OpenCode calculates based on each provider's public pricing.
-2. **Avg / Median Tokens/Session**:
-   - `Avg` (Average): Average token consumption across all sessions.
-   - `Median`: Middle value when sorted by consumption. If some sessions are extremely "token-heavy", the median will be much lower than the average, better reflecting "normal" usage levels.
-3. **Input vs Output**:
-   - `Input`: Content you send to AI + file content AI reads. Large volume but cheap.
-   - `Output`: Code and responses AI writes. Small volume but expensive.
-4. **Cache Read / Cache Write (Context Cache)**:
-   - **Cache Read**: Cache-read tokens reported by the provider. Whether they are billed and at what rate depends on the model and provider configuration.
-   - **Cache Write**: Cache-write tokens reported by the provider. Billing and rates likewise depend on the model and provider configuration.
-5. **Tool Usage**:
-   - Shows which tools AI uses most.
-   - `read` (reading files) usually ranks first, showing AI is working to understand your code.
-   - `bash` (running commands) and `edit` (modifying code) are also primary tools.
-   - Too many tools listed? Use `--tools 5` to see only the top 5 (see the "Trim Output" section below).
+1. **sessions / subagents**: Total primary sessions and subagent child sessions.
+2. **prompts / steps / tokens**: How many prompts you sent, how many model steps ran, and total tokens consumed.
+3. **tool success**: Overall tool call success rate. If this drops noticeably, run `--tools` to see which tool is failing.
+4. **active days / best streak**: Total active days and your longest consecutive daily streak.
 
-### Advanced: Project-Specific Statistics (Requires Git)
+The time window depends on the flag you pass: year-to-date by default, all-time with `--all`, or the last 7 days (including today) with `--days 7`.
 
-::: info ☕ Note for non-developers
-If you **don't know Git**, or think "mixed billing is fine", **you can skip this section!**
-This section is for advanced users who need to clearly separate "company project" and "personal project" bills.
-:::
-
-By default, `opencode stats` shows your **total bill** across all projects.
-
-If you're in a **Git project** and want to see only **that project's** costs, add the `--project ""` flag:
+### See How Much You Spent: `--cost`
 
 ```bash
-# Only see statistics for current project
-opencode stats --project ""
+opencode stats --cost
 ```
 
-**Real case comparison** (running in the `opencode` source repository):
-- Running `opencode stats` (total): shows **$1232**.
-- Running `opencode stats --project ""` (current Git project): shows **$923**.
-
-This means about $300 was spent on other projects (or Global area).
-
-::: tip 💡 Core Logic: What counts as a "project"?
-OpenCode identifies projects by the Git repository's **first commit record**.
-- **Project (separate billing)**: Git repository with at least one commit.
-- **Global (global billing)**: Everything else (regular folders, empty Git repos).
-
-**⚠️ Pitfall Guide**:
-If you run `opencode stats --project ""` in a regular folder, the amount shown is the **sum of all Global operations on this machine** (e.g., usage in Downloads, Desktop, and all non-Git directories combined), not just the current folder.
-
-**Want to enable separate billing?**
-Just three steps (**no GitHub connection needed, local repo is fine**):
-1. `git init`
-2. `git add .`
-3. `git commit -m "init"` 👈 **This step is crucial!**
-:::
-
-### 💡 Hidden Feature: Automatic Bill "Migration"
-
-You might worry: "I've been coding in this folder for days, spent quite a few tokens, but never used Git. If I initialize a repo now, will the previous bills be lost?"
-
-OpenCode is smarter than you think: **It automatically transfers!**
-
-When you successfully create a Git project (and commit) in a folder, OpenCode automatically scans the "global ledger" and transfers all historical sessions **belonging to this folder path** to the new project.
-
-So, use it confidently, no need to worry about whether to "activate membership first" or "buy things first".
-
----
-
-### See Who's the "Token Eater"
-
-Want to know which model cost you the most? Run:
-
-```bash
-# Show top 5 most expensive models
-opencode stats --models 5
-
-# Show detailed list of all models
-opencode stats --models
-```
-
-This will list the Top 5 detailed bills:
+Sample output (illustrative numbers):
 
 ```text
-┌────────────────────────────────────────────────────────┐
-│                      MODEL USAGE                       │
-├────────────────────────────────────────────────────────┤
-│ anthropic/claude-opus-4-5-20251101                     │
-│  Messages                                       12,548 │
-│  Input Tokens                                   241.0M │
-│  Cost                                       $1232.5613 │
-├────────────────────────────────────────────────────────┤
-│ zhipuai-coding-plan/glm-4.7                            │
-│  Messages                                        3,023 │
-│  Input Tokens                                    68.9M │
-│  Cost                                          $0.0000 │
-├────────────────────────────────────────────────────────┤
+2026 so far · all projects
+
+COST & TOKENS
+  cost                $1232.56
+  input               530.6m
+  output              9.9m
+  reasoning           12.3m
+  cache read          703m
+  cache write         6.2m
+  cached input        56.7%
 ```
 
-**The difference is clear at a glance**:
-- **Claude Opus**: Pay-per-use, powerful but really expensive, burned $1232.
-- **Zhipu GLM-5**: Shows $0.0000, **because I purchased a Coding Plan monthly subscription**.
+- **cost**: Estimated spend in USD based on catalog model pricing. Subscription models priced at `0` in the catalog appear as `$0.00`.
+- **input / output / reasoning**: Token counts split across input, output, and reasoning. Input volume is typically large and inexpensive; output volume is smaller and more expensive.
+- **cache read / cache write**: Context cache read and write token volumes.
+- **cached input**: Percentage of input tokens served from cache—the higher this ratio, the more cache hits are saving you.
 
-::: tip 💡 Money-Saving Strategy
-This is the purpose of OpenCode's statistics feature—it tells you where your money went.
-If you find a model with huge usage and high cost, consider switching to a subscription-based model (like Zhipu) as your main model, and save the expensive pay-per-use models for the hardest problems.
-:::
-
-So, checking this statistics regularly can help you optimize your model combination and save real money.
-
-### Advanced Tip: View Recent Usage Only
-
-By default, `stats` shows cumulative historical totals. You can also restrict the report to recently active sessions:
-
-Use the `--days` flag to specify the number of days:
+### Find Your Biggest Token Consumers: `--models`
 
 ```bash
-# Include sessions updated since local midnight
+# Top 5 models by token usage (default)
+opencode stats --models
+
+# Show top 10
+opencode stats --models --limit 10
+
+# All-time breakdown
+opencode stats --all --models
+```
+
+Sample output (illustrative numbers):
+
+```text
+MODELS
+model                                 tokens       steps        cost
+anthropic/claude-sonnet-5-5             1.1b       45.2k     $980.12
+anthropic/claude-haiku-4-5              210m       12.8k       $0.00
+zhipuai-coding-plan/glm-5.4            96.4m        5.1k       $0.00
+
++2 more models
+```
+
+This makes it obvious at a glance which models account for both high volume and high spend.
+
+::: tip 💡 Cost-Saving Strategy
+Route high-volume, repetitive work to subscription or lower-cost models, and reserve expensive pay-per-token models for your hardest problems. Checking this table periodically beats getting surprised by your end-of-month invoice.
+:::
+
+### Check Tool Reliability: `--tools`
+
+```bash
+opencode stats --tools
+```
+
+Sample output (illustrative numbers):
+
+```text
+TOOL RELIABILITY
+tool                                   calls       error         p50
+read                                   21.1k       0.52%        12ms
+bash                                   11.9k       1.10%        1.2s
+edit                                    8.7k       0.31%        45ms
+write                                   5.2k       0.84%        38ms
+grep                                    3.7k       0.27%         9ms
+
+50.6k finished calls · 128 unfinished
++2 more tools
+```
+
+Each row shows total calls, error rate, and median latency (`p50`). `read` usually takes the top spot, reflecting how much time the AI spends reading your codebase.
+
+### Filter to the Current Project: `--project .`
+
+```bash
+opencode stats --project "."
+```
+
+The header changes from `all projects` to `current project`. `.` resolves to the project containing your current directory, or you can pass an explicit project ID.
+
+::: info What Counts as a "Project"?
+v2.5.1 no longer pools all non-Git folders into a single v1-style "global ledger." Instead, it derives project IDs like this:
+
+- **Git repository**: Hashes the remote URL first; if there is no remote, uses the cached ID in the Git directory; if none exists, hashes the earliest root commit.
+- **Plain folder** (no `.git`), or an empty Git repo with zero commits: Hashes the canonical folder path.
+
+Plain folders are isolated projects out of the box—you don't need to run `git init` first. If you initialize Git and make a commit later, the project ID transitions to the commit/remote-based ID, and OpenCode automatically migrates existing sessions for that directory so none of your usage history is lost.
+:::
+
+### View Recent Days Only: `--days`
+
+```bash
+# Since local midnight today
 opencode stats --days 0
 
-# Include sessions updated during the past 24 hours
-opencode stats --days 1
-
-# Include sessions updated during the last 7 days
+# Last 7 days (including today)
 opencode stats --days 7
+
+# Models used in the current project over the last 7 days
+opencode stats --days 7 --project "." --models
 ```
 
-::: warning `--days` is not an incremental bill
-This flag filters sessions by their last update time, then sums each matching session's complete accumulated usage. `--days 0` is not “usage added today,” and `--days 1` is not a strict 24-hour usage delta.
-:::
-
-**🔥 Power Combo**:
-
-Combine the active-session filter with model statistics to see which models were used by sessions updated today:
-
-```bash
-# Show complete model totals for sessions updated since local midnight
-opencode stats --days 0 --models
-```
-
-### Trim Output: Show Only Top Tools
-
-By default, `stats` lists every tool you've ever used. Over time, this list gets very long.
-
-Use `--tools` to show only the top N:
-
-```bash
-# Show only the top 5 most-used tools
-opencode stats --tools 5
-
-# Combine with time filter: top 3 tools in the last 7 days
-opencode stats --days 7 --tools 3
-```
+In v2.5.1, statistics filter by **message creation time**: only messages produced inside the requested window count toward tokens and cost, so `--days 7` reflects actual incremental usage over those 7 days.
 
 ---
 
-## 3. Check Credentials: Manage Identity
+## 3. Manage Identity: Credentials & Accounts
 
-Over time, you may have tried many models and configured many keys. What credentials are stored in your OpenCode now?
+Over time, you may try several providers and add multiple keys. Here is how to see and manage what OpenCode currently has stored.
 
-### View Credential List
+### List Stored Credentials
 
 ```bash
 opencode auth list
 ```
 
-You'll see a tree diagram like this:
+This prints three columns: integration name, source, and type (illustrative example):
 
 ```text
-Credentials ~/.local/share/opencode/auth.json
-┌
-●  Zhipu AI Coding Plan  api
-│
-●  Google  oauth
-│
-●  OpenAI  oauth
-│
-└  3 credentials
+Anthropic             default                     stored
+Zhipu AI Coding Plan  ZHIPU_API_KEY               environment
 ```
 
-This command tells you:
-1. **Authentication Method**:
-   - `api`: Added by entering `sk-...` key.
-   - `oauth`: Authorized via web redirect (like Google, OpenAI).
-2. **Storage Location**: Usually at `~/.local/share/opencode/auth.json`.
-   ::: warning ⚠️ Security Note
-   This file stores your keys in **plain text JSON format**. Make sure to protect your computer and this file, and never upload it to a public code repository.
-   :::
+- **Source**: The saved account label (`default` unless customized), or the name of the environment variable.
+- **Type**: `stored` for saved credentials (API keys, OAuth tokens, etc.), or `environment` for keys picked up from environment variables.
 
-### Logout/Delete Credentials
+For scripting, append `--format json`.
 
-If you want to delete an old key (e.g., key leaked or expired):
+::: info Where Are Credentials Stored?
+In v2.5.1, credentials live in OpenCode's SQLite database rather than v1's `auth.json`. Find the database path with:
+
+```bash
+opencode debug paths db
+```
+
+On Linux/macOS this is typically `~/.local/share/opencode/opencode.db`. Any legacy `auth.json` from v1 is imported once automatically during database migration; all subsequent changes go straight to SQLite.
+:::
+
+::: warning ⚠️ Security Notice
+Credentials are stored as JSON text inside the database without additional encryption. Protect your machine and this database file, and never commit it to a public repository. Always manage credentials through `opencode auth` or `/connect` in the TUI—never edit the database manually.
+:::
+
+### The Full `auth` Subcommand Suite
+
+In v2.5.1, `opencode auth` provides 6 subcommands:
+
+| Command | Description |
+| --- | --- |
+| `opencode auth login [target]` | Connect an integration; opens an interactive picker if omitted. Use `--method` to select a login method (e.g. `--method key`) |
+| `opencode auth list` | List all connected integrations |
+| `opencode auth switch [target] [credential]` | Switch the active account for an integration |
+| `opencode auth logout [target] [credential]` | Remove a saved account |
+| `opencode auth export [target]` | Print credentials as JSON (**includes secret keys**) |
+| `opencode auth import [file]` | Import output from `auth export`; reads from stdin if `file` is omitted |
+
+```bash
+# Connect Anthropic using an API key
+opencode auth login anthropic --method key
+
+# Switch to your work account when multiple accounts are saved for one provider
+opencode auth switch anthropic work
+
+# Remove an account you no longer need
+opencode auth logout anthropic work
+
+# Moving machines: export then import
+opencode auth export anthropic > credentials.json
+opencode auth import credentials.json
+```
+
+Three common points of confusion:
+
+- **There is no `opencode auth account` subcommand**. `auth/account.ts` in the source tree is just a shared interactive account selector used by `switch` and `logout`.
+- **`environment` entries cannot be logged out**. Because they come from environment variables, unset the variable in your shell/environment to disconnect them.
+- **`opencode login` is a hidden alias for `opencode auth login`** and behaves identically.
+
+For step-by-step instructions on obtaining keys from each provider, see [1.4 Connect Models](/en/1-start/04-connect).
+
+### Log Out / Delete a Credential
+
+If an older key has leaked or expired:
 
 ```bash
 opencode auth logout
 ```
 
-Then press <kbd>↑</kbd> <kbd>↓</kbd> to select the provider to delete, and press Enter to confirm.
+Follow the prompts to choose the integration and then the account to remove—the currently active account is marked with `(active)`.
 
 ---
 
-## 4. Corresponding Operations in TUI
+## 4. Equivalent Operations in the TUI
 
-The above are operations when you're in the **terminal** (not inside OpenCode interface). If you're already in OpenCode, there are corresponding shortcut commands:
+Everything above runs from the **terminal** outside the TUI. When you are already inside OpenCode, use these equivalent slash commands:
 
-| What You Want to Do | Terminal Command | TUI Slash Command |
-| ------------------- | ---------------- | ----------------- |
-| Switch model | `opencode -m <id>` | `/models` |
-| Login account | `opencode auth login` | `/connect` |
-| View status | `opencode stats` | `/status` (shows summary) |
-| Exit program | `Ctrl+C` | `/exit` |
+| Goal | Terminal Command | TUI Slash Command |
+| --- | --- | --- |
+| Switch model for current session | `opencode run -m <id>` (one-off run) | `/models` (or `Ctrl+X` then `m`) |
+| Connect an account | `opencode auth login` | `/connect` (aliases: `/login`, `/auth`) |
+| View usage overview | `opencode stats` | `/stats` |
+| View subscription quota | None | `/usage` |
+| Check MCP server status | `opencode mcp list` | `/status` (or `Ctrl+X` then `s`) |
+| Reload configuration | `opencode reload` | `/reload` |
+| Exit OpenCode | `Ctrl+C` | `/exit` (aliases: `/quit`, `/q`) |
 
-::: info Difference
-The `/models` command in TUI not only shows models but also **directly switches** the current session's model.
+::: info Don't Mix These Up
+- `/models` doesn't just list models—it **switches** the active session's model immediately.
+- `/stats` opens the year-to-date usage summary view; press `Esc` to return.
+- `/usage` displays subscription plan limits (such as OpenCode Console), not your personal token bill.
+- `/status` shows MCP server connection status, not token usage.
 :::
+
+See [Slash Commands Cheatsheet](/en/appendix/commands) for every slash command and [CLI Command Reference](/en/appendix/cli) for all CLI flags.
 
 ---
 
 ## Checklist ✅
 
-- [ ] Run `opencode models` to confirm you see your configured models
-- [ ] Run `opencode stats` to glance at your token usage (is it less than you imagined?)
-- [ ] Run `opencode stats --tools 5` to see only the top 5 tools
-- [ ] Run `opencode stats --days 0` to inspect sessions updated today
-- [ ] Run `opencode auth list` to clean up old credentials you don't need
+- [ ] Run `opencode models` and confirm your configured models appear
+- [ ] Run `opencode stats` to check your token usage (less than you expected?)
+- [ ] Run `opencode stats --cost` to inspect your estimated spend
+- [ ] Run `opencode stats --models --limit 5` to identify your top token-consuming models
+- [ ] Run `opencode auth list` and clean up any old credentials you no longer need
+
+---
+
+## Next Lesson Preview
+
+> Next, we'll learn **[2.6 Git Basics](/en/2-daily/06-git-basics)**.
+>
+> You'll learn how to:
+> - Use commits to create reliable save points you can return to
+> - Sync your local repository to GitHub
+> - Understand why Git makes certain undo and rollback workflows far more dependable
 
 ---
 
 ## Appendix: Source Code Reference
 
 <details>
-<summary><strong>Click to expand and view source code locations</strong></summary>
+<summary><strong>Click to expand source code locations</strong></summary>
 
-> Last updated: 2026-08-24
+> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
 
 | Feature | File Path | Lines |
-| ------- | --------- | ----- |
-| **View Models** | [`src/cli/cmd/models.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/models.ts) | Entire file |
-| **Statistics Logic** | [`src/cli/cmd/stats.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/stats.ts) | Flags 49-80; time filter 88-122; token aggregation and output 161-393 |
-| **Project ID Recognition** | [`src/project/project.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/project/project.ts) | 50-170 |
-| **Auth List** | [`src/cli/cmd/auth.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/auth.ts) | 170-215 |
-| **Auth Storage** | [`src/auth/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/auth/index.ts) | 38-73 |
+| --- | --- | --- |
+| `opencode models` command definition (no flags/args) and handler | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L349-L352) / [`handlers/models.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/models.ts#L10-L25) | 349-352 / 10-25 |
+| Root command flags (no `--model`), plus `-m` on `run` and `mini` | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L73-L93) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L410-L450) | 73-93 / 410-450 |
+| `opencode api` raw HTTP requests (method + path) | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L133-L149) / [`handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L80-L94) | 133-149 / 80-94 |
+| Server directory resolution via `location[directory]` or headers | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/location.ts#L57-L65) | 57-65 |
+| `opencode reload` definition, CLI handler, and server endpoint | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L564-L567) / [`handlers/reload.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/reload.ts#L9-L20) / [`packages/server/src/handlers/location.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/handlers/location.ts#L22-L24) | 564-567 / 9-20 / 22-24 |
+| Shared cache for model catalog (10-minute freshness default; forced refresh on account switch) | [`packages/core/src/shared-cache.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/shared-cache.ts#L9-L9) / [`packages/core/src/plugin/provider/refresh.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/refresh.ts#L41-L99) | 9 / 41-99 |
+| Top-level `model` config normalization and default model assignment | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L223-L226) / [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L109-L117) | 223-226 / 109-117 |
+| Complete `opencode stats` flag definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L353-L383) | 353-383 |
+| `opencode stats` flag mutual exclusivity, project filtering, and request dispatch | [`packages/cli/src/commands/handlers/stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/stats.ts#L12-L56) | 12-56 |
+| Overview rendering and default time range (year-to-date) | [`packages/cli/src/commands/handlers/stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/stats.ts#L92-L160) | 92-160 |
+| Rendering of cost, model, and tool reliability breakdown sections | [`packages/cli/src/commands/handlers/stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/stats.ts#L193-L274) | 193-274 |
+| Usage aggregation logic (filtering by message creation timestamp) | [`packages/core/src/session/stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/stats.ts#L81-L186) / [`stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/stats.ts#L309-L346) | 81-186 / 309-346 |
+| Stats response schema | [`packages/schema/src/session-stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/session-stats.ts#L51-L67) | 51-67 |
+| Project ID resolution (remote URL, cache, root commit, directory hash) | [`packages/core/src/project.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/project.ts#L146-L146) / [`project.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/project.ts#L330-L396) / [`project.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/project.ts#L439-L482) | 146 / 330-396 / 439-482 |
+| Session migration when project ownership changes | [`packages/core/src/session/projector.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/projector.ts#L911-L955) | 911-955 |
+| `opencode auth` subcommand definitions and hidden `opencode login` alias | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L189-L257) | 189-257 |
+| `auth list` output formatting | [`packages/cli/src/commands/handlers/auth/list.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/list.ts#L19-L51) | 19-51 |
+| `auth login` flow | [`packages/cli/src/commands/handlers/auth/login.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/login.ts#L43-L137) | 43-137 |
+| `auth logout` and `auth switch` | [`packages/cli/src/commands/handlers/auth/logout.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/logout.ts#L19-L39) / [`auth/switch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/switch.ts#L19-L39) | 19-39 / 19-39 |
+| Shared account selector (not a subcommand); `environment` credentials cannot be logged out | [`packages/cli/src/commands/handlers/auth/account.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/account.ts#L7-L74) | 7-74 |
+| `auth export` and `auth import` | [`packages/cli/src/commands/handlers/auth/export.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/export.ts#L10-L23) / [`auth/import.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/import.ts#L13-L52) | 10-23 / 13-52 |
+| `credential` table schema and read/write operations (SQLite) | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L5-L14) / [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential.ts#L191-L244) | 5-14 / 191-244 |
+| One-time import of legacy `auth.json` during database migration | [`packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts#L34-L42) | 34-42 |
+| Database path resolution and `opencode debug paths` | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L4-L13) / [`packages/cli/src/commands/handlers/debug/paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) | 4-13 / 8-23 |
+| TUI slash commands `/models` and `/usage` | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L931-L994) | 931-994 |
+| TUI slash commands `/connect` and `/status` | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1047-L1088) | 1047-1088 |
+| TUI slash commands `/reload` and `/exit` | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1130-L1145) / [`app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1204-L1210) | 1130-1145 / 1204-1210 |
+| TUI `/stats` view (year-to-date) and command registration | [`packages/tui/src/feature-plugins/system/stats.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/system/stats.tsx#L140-L215) | 140-215 |
+| TUI `/status` dialog (MCP server status) | [`packages/tui/src/component/dialog-status.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-status.tsx#L6-L49) | 6-49 |
+| TUI `/usage` (Console plan limits), Leader key, and keybinds | [`packages/tui/src/component/usage.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/usage.tsx#L28-L61) / [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L48) / [`keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L103-L103) / [`keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L169-L169) | 28-61 / 41-48 / 103 / 169 |
+| Official docs (same tag): `auth` account management and credential storage | [`services/site/src/docs/content/cli/providers.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/providers.mdx#L112-L142) | 112-142 |
+| Official docs (same tag): `auth`, `models`, `stats`, and `reload` command reference | [`services/site/src/docs/content/cli/commands.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/commands.mdx#L171-L234) / [`commands.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/commands.mdx#L330-L372) / [`commands.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/commands.mdx#L497-L503) | 171-234 / 330-372 / 497-503 |
 
-**Key Logic Explained**:
+**Key Constants**:
+- `interval = Duration.minutes(10)` (`packages/core/src/shared-cache.ts`): Default freshness period for the shared cache (including the model list)
+- `"stored"` / `"environment"` (`packages/cli/src/commands/handlers/auth/list.ts`): The two credential source types shown by `auth list`
+- `LeaderDefault = "ctrl+x"` (`packages/tui/src/config/keybind.ts`): Default TUI Leader key
 
-1. **Project ID Generation (`project.ts`)**:
-   - OpenCode looks up for `.git` directory.
-   - If found, tries to get `root commit` hash as project ID.
-   - If no `.git` or no commit, falls back to ID `"global"`. This is why empty folders share the same global billing.
-
-2. **Bill Migration Mechanism (`project.ts`)**:
-   - When OpenCode detects the current project ID is not `global`, it triggers `migrateFromGlobal`.
-   - It iterates through all Global sessions, checking if `session.directory` matches the current workspace.
-   - If it matches, automatically updates that session's `projectID` to the new project's ID, achieving "bill transfer".
-
-3. **Statistics Filtering (`stats.ts`)**:
-   - By default (when `projectFilter` is undefined), all sessions are counted.
-   - Only when `--project ""` is explicitly passed, it calls `getCurrentProject()` to get the current directory ID and filters.
-
-4. **Credential Storage (`auth/index.ts`)**:
-   - Credentials are stored in `~/.local/share/opencode/auth.json`.
-   - Code uses `JSON.stringify` directly for writing, unencrypted.
-   - Only file permission `0o600` (current user read/write only) is set as a security measure.
+**Key Functions**:
+- `statsRange()`: Translates `--days`, `--year`, and `--all` into a date range and report header
+- `renderStats()`: Outputs the activity calendar, summary metrics, and `--cost`, `--models`, and `--tools` breakdowns in order
+- `SessionStats.get()`: Aggregates sessions, tokens, costs, and tool calls within the message creation time window
+- `gitDiscover()` / `directoryID()`: Resolves project IDs for Git repos and plain directories
+- `chooseIntegration()` / `chooseCredential()`: Shared interactive account selector used by `auth switch` and `auth logout`
 
 </details>
-
----
-
-With your environment managed, Phase 2 learning is complete.
-
-Next, we enter **Phase 3: Efficient Workflows**.
-
-In the next lesson, we'll learn **[3.1 Plan vs Build](/en/3-workflow/01-plan-build)**.
-
-You'll learn:
-- What is Plan (thinking) mode
-- What is Build (execution) mode
-- How to switch between these modes for smarter AI work
-
----
-
-## Next Lesson Preview
-
-> In the next lesson, we'll learn **[2.6 Git Basics](/en/2-daily/06-git-basics)**.
->
-> You'll learn:
-> - Use commits to record "returnable save points"
-> - Sync local repository to GitHub
-> - Why Git makes certain undo/rollback operations more reliable

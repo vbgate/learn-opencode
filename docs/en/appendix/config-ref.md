@@ -338,7 +338,7 @@ Define custom agents or override built-in agents (such as `build`, `plan`, `expl
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | Agent role type |
 | `model` | string \| object | Dedicated model for this agent (supports `"provider/model#variant"`) |
 | `system` | string | System prompt persona instructions (replaces v1 `prompt`) |
-| `request` | `{ headers?, body? }` | Extra request headers and request body parameters (such as `temperature` and `top_p`) |
+| `request` | `{ headers?, body? }` | Extra request headers and body parameters (preserved in schema in `v2.5.1` without yet being forwarded; configure `providers.<id>.models.<m>.body` or `variants[].body` to take effect) |
 | `steps` | positive integer | Maximum automatic iteration steps; once reached, the agent produces a final plain-text summary |
 | `color` | `#RRGGBB` | UI badge color; v2 validates standard 6-digit hex values (unsupported legacy theme color names are ignored without breaking the agent) |
 | `hidden` | boolean | Whether to hide this agent from `@` autocomplete and the switcher |

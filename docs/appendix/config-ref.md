@@ -338,7 +338,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | Agent 角色类型 |
 | `model` | string \| object | 该 Agent 专用模型（支持 `"provider/model#variant"`） |
 | `system` | string | System Prompt 人设指令（替代 v1 `prompt`） |
-| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（如 `temperature`、`top_p`） |
+| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（`v2.5.1` 仅在配置层保留暂未随请求发送，需实际生效请配置在 `providers.<id>.models.<m>.body` 或 `variants[].body`） |
 | `steps` | 正整数 | 最大自动迭代步数；达到上限后输出最终纯文本总结 |
 | `color` | `#RRGGBB` | 界面显示颜色，v2 校验标准 6 位十六进制色值（不支持的旧主题色名会被忽略，不会导致 Agent 失效） |
 | `hidden` | boolean | 是否在 `@` 补全与切换列表中隐藏 |

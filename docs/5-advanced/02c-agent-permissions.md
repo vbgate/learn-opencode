@@ -110,7 +110,7 @@ v2 原生使用复数键 **`agents.<name>.permissions`**，值是 `{ action, res
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | 主 Agent、子代理或两者皆可 |
 | `model` | string \| object | 专属模型，支持 `"provider/model#variant"` 或 `{ providerID, model, variant }` |
 | `system` | string | System Prompt 指令（替代 v1 `prompt`） |
-| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（替代 v1 `temperature` / `top_p` / `options`） |
+| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（替代 v1 `temperature` / `top_p` / `options`；`v2.5.1` 仅保留 Schema 暂未随请求发送，实际透传请配在模型/变体 `body`，详见 [5.2d Agent 高级技巧](/5-advanced/02d-agent-advanced)） |
 | `steps` | 正整数 | 最大自动迭代步数（替代 v1 `maxSteps`） |
 | `color` | `#RRGGBB` | 6 位十六进制颜色；不合法旧主题色名会被忽略，不会导致整个 Agent 失效 |
 | `hidden` | boolean | 是否从 `@` 补全与 `subagent` 工具列表中隐藏 |

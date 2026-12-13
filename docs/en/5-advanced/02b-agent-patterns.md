@@ -1,94 +1,95 @@
 ---
-title: "5.2b Agent Design Patterns"
-subtitle: "Industry Best Practices and Case Studies"
+title: "5.2b Agent Design Patterns & Workflows | OpenCode Tutorial"
+subtitle: "Industry Best Practices and Real-World Case Studies"
 course: "OpenCode Practical Course"
-stage: "Phase 5"
+stage: "Stage 5"
 lesson: "5.2b"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn industry Agent design patterns and best practices for creating efficient Agents, based on experience from Anthropic and Lilian Weng."
+description: "Master OpenCode v2.5.1 Agent design patterns: five Workflow patterns, multi-Agent orchestration, two case studies, and experimental.subagent_depth controls."
 tags:
-  - Agent
-  - Design Patterns
-  - Best Practices
+  - "Agent"
+  - "Design Patterns"
+  - "Best Practices"
+  - "subagent"
 prerequisite:
   - "5.2a Agent Quick Start"
 ---
 
 # 5.2b Agent Design Patterns
 
-> Sources: Anthropic "Building Effective Agents", Lilian Weng "LLM Powered Autonomous Agents"
+> Sources: Anthropic's *Building Effective Agents* and Lilian Weng's *LLM Powered Autonomous Agents*. All configurations in this lesson are aligned with the OpenCode `v2.5.1` source code.
 
 ## 📝 Course Notes
 
 Key takeaways from this lesson:
 
-<img src="/images/5-advanced/02b-agent-patterns-notes.mini.webp" alt="Agent Design Patterns Study Notes" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/5-advanced/02b-agent-patterns-notes.mini.webp" alt="Agent Design Patterns Study Notes" data-zoom-src="/images/5-advanced/02b-agent-patterns-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-- Choose the right Agent architecture
-- Implement five Workflow patterns
-- Design complex multi-Agent collaboration systems
-- Avoid common design pitfalls
+- Choose between a Workflow and an Agent architecture based on task characteristics
+- Implement five classic Workflow patterns using native OpenCode `v2.5.1` syntax
+- Design controllable multi-Agent collaboration pipelines (including `subagent` allowlists and `experimental.subagent_depth` nesting limits)
+- Avoid common pitfalls such as over-engineering, infinite loops, overly permissive rules, and mixing legacy and native config syntax
 
 ---
 
 ## Core Principles
 
-After working with dozens of teams to build Agents, Anthropic summarized three core principles:
+After working with dozens of engineering teams to build production Agents, Anthropic distilled three core principles:
 
 ### 1. Keep It Simple
 
 > "The most successful implementations use simple, composable patterns rather than complex frameworks."
 
-**Practices**:
-- If a single Agent can solve it, don't use multiple
-- If a fixed workflow works, don't use dynamic decisions
-- If a prompt can solve it, don't add tools
+**In practice**:
+- If a single Agent can handle the job, don't split it into multiple Agents
+- If a fixed workflow works, don't introduce dynamic routing
+- If a clear prompt solves it, don't pile on extra tools
 
 ### 2. Transparency First
 
 > "Explicitly show the Agent's planning steps."
 
-**Practices**:
-- The Agent's thinking process should be visible
-- Each step has clear inputs and outputs
-- Users can understand what the Agent is doing
+**In practice**:
+- Make the Agent's reasoning and intermediate conclusions visible
+- Define clear input and output contracts for every stage
+- Let users see at a glance which stage is currently executing
 
 ### 3. Carefully Design Tool Interfaces (ACI)
 
 <AdInArticle />
 
-> "Invest as much effort in designing Agent-Computer Interface (ACI) as you would in Human-Computer Interface (HCI)."
+> "Invest as much effort in designing the Agent-Computer Interface (ACI) as you would in Human-Computer Interface (HCI)."
 
-**Practices**:
-- Tool descriptions should be like excellent docstrings for junior developers
-- Include usage examples and edge cases
-- Avoid formats requiring precise counting or complex escaping
+**In practice**:
+- Write tool and subagent `description` fields like crisp docstrings for a new teammate
+- Spell out applicable scenarios, input boundaries, and negative examples
+- Avoid forcing the model to count exact line numbers or hand-craft complex nested escaping
 
 ---
 
-## Workflow vs Agent: How to Choose
+## Workflow vs. Agent: How to Choose
 
-| Type | Characteristics | Use Cases | OpenCode Implementation |
-|------|-----------------|-----------|------------------------|
-| **Workflow** | Predefined code paths, fixed steps | Predictable tasks, clear structure | Skill, Command |
-| **Agent** | LLM dynamic decisions, autonomous exploration | Open-ended problems, unpredictable steps | Agent + Task tool |
+| Type | Characteristics | Best Fit | OpenCode Implementation |
+| --- | --- | --- | --- |
+| **Workflow** | Predefined paths, fixed steps | Predictable tasks with clear structure | Skill, Command |
+| **Agent** | Dynamic LLM decisions, autonomous exploration | Open-ended problems with unpredictable steps | Agent + `subagent` tool |
 
 ### Decision Flowchart
 
-```
-Task arrives
+```text
+Incoming task
     ↓
-Are steps fixed?
-    ├─ Yes → Use Workflow (Skill/Command)
-    └─ No → How much autonomy needed?
-              ├─ Low → Constrained Agent (steps + permission control)
-              └─ High → Fully autonomous Agent
+Are the steps fixed?
+    ├─ Yes → Use a Workflow (Skill / Command)
+    └─ No → How much autonomy is needed?
+              ├─ Low → Constrained Agent (fine-grained steps + permissions)
+              └─ High → Multi-stage orchestrated Agent (with subagent allowlists)
 ```
 
 ---
@@ -97,147 +98,143 @@ Are steps fixed?
 
 ### Pattern 1: Prompt Chaining
 
-**Principle**: Break down tasks into sequential steps, where each step's output is the next step's input.
+**How it works**: Break a task into sequential stages where each stage's output feeds into the next.
 
-**Use Cases**:
-- Tasks can be clearly decomposed into fixed subtasks
-- Willing to trade latency for accuracy
+**Best for**:
+- Tasks that decompose cleanly into fixed subtasks
+- Trading extra steps for higher accuracy
 
-**Example**: Translation + Polishing + Formatting
+**Example**: Translation + Polishing + Formatting (`.opencode/agents/translator-chain.md`)
 
 ```markdown
 ---
-description: "Multi-step translation processing"
+description: Multi-step translation pipeline executing literal translation, polishing, terminology check, and formatting in sequence
 mode: subagent
 steps: 10
 ---
 
 # Task Flow
 
-Execute in the following steps, proceed to next step only after completing each:
+Execute the steps below in order, completing each step before starting the next:
 
 ## Step 1: Literal Translation
-Translate the original text sentence by sentence, preserving original meaning.
+Translate the source text sentence by sentence into Chinese, preserving the original meaning.
 
-## Step 2: Free Translation and Polishing
-Based on literal translation, adjust for fluent Chinese expression.
+## Step 2: Idiomatic Polishing
+Refine the literal translation into smooth, natural Chinese prose.
 
-## Step 3: Technical Term Check
-Check if technical terms are accurate, keep English when necessary.
+## Step 3: Technical Terminology Check
+Verify technical term accuracy and retain original English terms where appropriate.
 
 ## Step 4: Formatting
-Organize output in target format (Markdown).
+Format the output cleanly in the target format (Markdown).
 
 # Output Requirements
-Output intermediate results for each step, then provide final version.
+Show the intermediate output of each step, then present the final version.
 ```
 
 ---
 
 ### Pattern 2: Routing
 
-**Principle**: Route tasks to different specialized processing flows based on input characteristics.
+**How it works**: Classify incoming requests by their characteristics and dispatch them to specialized downstream handlers.
 
-**Use Cases**:
-- Different categories need different handling
-- Classification can be done accurately
+**Best for**:
+- Distinct problem categories that benefit from different tools, models, or prompts
+- Tasks with clear classification boundaries
 
-**Example**: Code Issue Classifier
+**Example**: Code Issue Classifier (`.opencode/agents/router.md`)
 
 ```markdown
 ---
-description: "Code issue classification router"
-mode: subagent
+description: Code issue router that dispatches problems to the appropriate specialist subagent by category
+mode: primary
 ---
 
 # Role
-You are a code issue classification expert, responsible for routing issues to the correct processing flow.
+You are a code issue classification specialist responsible for routing requests to the right handler.
 
 # Classification Rules
 
-Analyze the user's code issue and determine which category it belongs to:
+Analyze the user's code issue and classify it into one of these categories:
 
-1. **Bug Fix** → Call @bug-fixer
-   - Signs: Code errors, unexpected behavior
-
-2. **Performance Optimization** → Call @performance-optimizer
-   - Signs: Slow execution, high memory usage
-
-3. **Security Audit** → Call @security-auditor
-   - Signs: Involves authentication, data handling, external input
-
-4. **Code Refactoring** → Call @refactor-expert
-   - Signs: Code works but needs structural improvement
-
-5. **New Feature Development** → Don't route, handle directly
-   - Signs: Implementing new requirements
+1. **Bug Fix** → Invoke `@bug-fixer`
+   - Signals: runtime errors, broken behavior, failed assertions
+2. **Performance Optimization** → Invoke `@performance-optimizer`
+   - Signals: slow execution, high memory consumption
+3. **Security Audit** → Invoke `@security-auditor`
+   - Signals: authentication, data handling, untrusted external input
+4. **Code Refactoring** → Invoke `@refactor-expert`
+   - Signals: working code that needs structural cleanup
+5. **New Feature Development** → Do not route; handle directly
+   - Signals: implementing new functionality
 
 # Output Format
-First explain the classification rationale, then call the corresponding subagent.
+State your classification rationale first, then invoke the target subagent via the `subagent` tool.
 ```
 
-**With Task Permission Control**:
+**Paired with a `subagent` Permission Allowlist** (`opencode.json`):
 
 ```jsonc
 {
-  "agent": {
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
     "router": {
       "description": "Code issue classification router",
       "mode": "primary",
-      "permission": {
-        "task": {
-          "*": "deny",
-          "bug-fixer": "allow",
-          "performance-optimizer": "allow",
-          "security-auditor": "allow",
-          "refactor-expert": "allow"
-        }
-      }
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "bug-fixer", "effect": "allow" },
+        { "action": "subagent", "resource": "performance-optimizer", "effect": "allow" },
+        { "action": "subagent", "resource": "security-auditor", "effect": "allow" },
+        { "action": "subagent", "resource": "refactor-expert", "effect": "allow" }
+      ]
     }
   }
 }
 ```
 
+> **Tip**: Native v2 `permissions` arrays must use the action name **`subagent`** (replacing v1 `task`). Put `"resource": "*"` with `deny` first, then explicitly allow each target subagent afterward.
+
 ---
 
 ### Pattern 3: Parallelization
 
-**Principle**: Execute multiple tasks simultaneously, then aggregate results.
+**How it works**: Run independent subtasks concurrently and aggregate their findings at the end.
 
-**Two Variants**:
-- **Sectioning**: Independent subtasks in parallel
-- **Voting**: Same task from multiple perspectives for validation
+**Two variants**:
+- **Sectioning**: Split a large task into independent subtasks that run simultaneously
+- **Voting**: Evaluate the same input from multiple perspectives to reduce false positives
 
-**Use Cases**:
-- Subtasks are independent of each other
-- Need multiple perspectives to improve accuracy
-- Time-sensitive, need acceleration
+**Best for**:
+- Independent subtasks with no ordering dependencies
+- Latency-sensitive work or reviews that benefit from multiple perspectives
 
-**Example: Parallel Code Quality Check**
+**Example**: Parallel Code Quality Checker (`.opencode/agents/parallel-checker.md`)
 
 ```markdown
 ---
-description: "Parallel code quality checker"
-mode: subagent
+description: Parallel code quality checker that dispatches four specialist subagents simultaneously and aggregates scores
+mode: primary
 ---
 
 # Task
-Perform multi-dimensional checks on given code simultaneously.
+Run a multi-dimensional review on the provided code concurrently.
 
 # Parallel Tasks
 
-Call the following subagents **simultaneously** (using multiple Task tool calls):
+Issue all 4 `subagent` tool calls **in parallel** in the same turn (OpenCode runs them concurrently in isolated background child sessions and returns each result automatically as `<background-result kind="subagent">`):
 
-1. @security-auditor - Security vulnerability check
-2. @performance-reviewer - Performance analysis
-3. @style-checker - Code style check
-4. @test-coverage-analyzer - Test coverage analysis
+1. `security-auditor` - Security vulnerability check
+2. `performance-reviewer` - Performance analysis
+3. `style-checker` - Code style check
+4. `test-coverage-analyzer` - Test coverage analysis
 
 # Aggregation Rules
 
-After collecting all results, generate a comprehensive report:
+Once all 4 background results arrive, compile a unified report:
 
-## Overall Score
+## Composite Score
 - Security: X/10
 - Performance: X/10
 - Code Style: X/10
@@ -245,469 +242,692 @@ After collecting all results, generate a comprehensive report:
 - **Total**: X/40
 
 ## Issue Summary
-Sort all discovered issues by severity.
+List all findings sorted by severity.
 
 ## Priority Fix Recommendations
-Top 3 issues that should be addressed first.
+Highlight the top 3 issues to address first.
 ```
+
+> **About Nesting Depth**: Because `parallel-checker` has `mode: "primary"`, the main session spawning 4 subagents uses only 1 level of depth and works out of the box. If you want `parallel-checker` itself to be a `subagent` (invoked by the primary Agent and then spawning 4 child subagents), make sure to add `"experimental": { "subagent_depth": 2 }` in `opencode.json`—otherwise you will hit the default depth cap of `1`.
 
 ---
 
 ### Pattern 4: Orchestrator-Workers
 
-**Principle**: A central LLM (orchestrator) dynamically analyzes tasks, decomposes them, and assigns to specialized Worker Agents.
+**How it works**: A central orchestrator dynamically analyzes the request, decides which subtasks are needed on the fly, and delegates them to specialist worker subagents.
 
-**Use Cases**:
-- Cannot predict which subtasks are needed
-- Task complexity is uncertain
-- Need flexible response
+**Best for**:
+- Problems where required subtasks cannot be predetermined
+- Complex investigations whose branches evolve based on intermediate findings
 
-**Example: Project Analysis Orchestrator**
+**Example**: Project Analysis Orchestrator (`.opencode/agents/project-orchestrator.md`)
 
 ```markdown
 ---
-description: "Project analysis orchestrator, dynamically assigns analysis tasks"
+description: Project analysis orchestrator that dynamically dispatches specialist analysis subagents on demand
 mode: primary
 ---
 
 # Role
-You are a project analysis orchestrator, responsible for understanding user needs and coordinating expert teams.
+You are a project analysis orchestrator responsible for understanding user goals and coordinating a team of specialists.
 
-# Available Experts
+# Available Specialists
 
-You can call the following experts (choose as needed):
+Dispatch any of the following specialist subagents as needed:
 
-- @architecture-analyst - Architecture analysis, for "How is this project structured?"
-- @dependency-auditor - Dependency audit, for "Any outdated/dangerous dependencies?"
-- @security-auditor - Security audit, for "Any security risks?"
-- @performance-profiler - Performance analysis, for "Where might bottlenecks be?"
-- @docs-reviewer - Documentation review, for "Is documentation complete?"
-- @test-analyzer - Test analysis, for "Is test coverage sufficient?"
+- `@architecture-analyst` - Architecture review, for "How is this project structured?"
+- `@dependency-auditor` - Dependency audit, for "Are there outdated or vulnerable packages?"
+- `@security-auditor` - Security audit, for "Are there security vulnerabilities?"
+- `@performance-profiler` - Performance analysis, for "Where are the likely bottlenecks?"
+- `@docs-reviewer` - Documentation review, for "Is documentation complete?"
+- `@test-analyzer` - Test analysis, for "Is test coverage adequate?"
 
 # Workflow
 
-1. **Understand Requirements**: Analyze what the user wants to know
-2. **Plan**: Decide which experts to call, in what order
-3. **Execute Analysis**: Call selected experts
-4. **Integrate Results**: Aggregate all expert findings
-5. **Provide Recommendations**: Give actionable advice based on overall analysis
+1. **Understand the Goal**: Clarify what the user actually wants to solve
+2. **Plan**: Decide which specialists are needed, which can run in parallel, and which must run sequentially
+3. **Execute**: Dispatch the selected specialists via `subagent`
+4. **Synthesize**: Combine and deduplicate all specialist findings
+5. **Recommend**: Deliver prioritized, actionable next steps
 
 # Principles
-- Don't over-analyze, select necessary experts based on user needs
-- If user question is simple, may not need any experts
-- Expert analysis results may trigger more analysis needs
+- Avoid over-analysis; invoke only the specialists genuinely needed
+- Answer simple questions directly instead of forcing subagent calls
+- Follow up with a second round of investigation when initial findings warrant it
 ```
 
 ---
 
 ### Pattern 5: Evaluator-Optimizer
 
-**Principle**: One Agent generates content, another Agent evaluates, looping until standards are met.
+**How it works**: One step produces or refines a solution while another evaluates it against explicit criteria, iterating until quality targets are met or the `steps` cap is reached.
 
-**Use Cases**:
-- Clear evaluation criteria exist
-- Iterative improvement is valuable
-- Similar to human "write-revise" process
+**Best for**:
+- Tasks with clear, verifiable evaluation criteria (such as test pass rates, algorithmic complexity, or lint rules)
+- Scenarios where iterative refinement produces tangible gains
 
-**Example: Code Optimization Loop**
+**Example**: Iterative Code Optimizer (`.opencode/agents/code-optimizer.md`)
 
 ```markdown
 ---
-description: "Iterative code optimizer"
+description: Iterative code optimizer that refactors code round by round against a scoring rubric with test verification
 mode: subagent
 steps: 15
 ---
 
 # Role
-You are a code optimization expert, improving code quality through iteration.
+You are a code optimization specialist who steadily improves code quality through verified iterations.
 
 # Optimization Loop
 
-Execute the following loop until goals are met or step limit reached:
+Repeat the cycle below until quality targets are met or the step limit is reached:
 
 ## 1. Analysis Phase
-- Read current code
+- Read the current code
 - Identify optimization opportunities
-- Evaluate current quality score (see scoring criteria)
+- Score the current quality using the rubric below
 
 ## 2. Optimization Phase
-- Select highest-impact optimization point
-- Implement optimization
-- Ensure functionality is not broken
+- Pick the highest-impact improvement
+- Apply the minimal necessary change
+- Preserve existing behavior
 
 ## 3. Verification Phase
-- Run tests to ensure functionality works
-- Re-evaluate quality score
+- Run tests to confirm all functionality remains intact
+- Re-score code quality
 
 ## 4. Decision Phase
-- If quality score >= 8, stop optimization
-- If quality score improvement < 0.5, stop (diminishing returns)
-- Otherwise, continue next round
+- If overall score >= 8, stop optimizing
+- If single-round gain < 0.5, stop (diminishing returns)
+- Otherwise, proceed to the next round
 
-# Quality Scoring Criteria
+# Quality Scoring Rubric
 
 | Score | Readability | Performance | Security | Test Coverage |
-|-------|-------------|-------------|----------|---------------|
-| 9-10 | Clear naming, complete comments | O(n) or better | No vulnerabilities | >90% |
-| 7-8 | Reasonable naming, key comments | O(n log n) | Low risk | 70-90% |
-| 5-6 | Basically readable | O(n²) | Medium risk | 50-70% |
-| <5 | Hard to understand | O(n³)+ | High risk | <50% |
+| --- | --- | --- | --- | --- |
+| 9-10 | Clear naming, helpful key comments | O(n) or better | No vulnerabilities | > 90% |
+| 7-8 | Sensible naming, clear structure | O(n log n) | Low risk | 70-90% |
+| 5-6 | Mostly readable | O(n²) | Medium risk | 50-70% |
+| < 5 | Hard to follow | O(n³)+ | High risk | < 50% |
 
-Composite Score = Readability×0.3 + Performance×0.3 + Security×0.25 + Test Coverage×0.15
+Composite Score = Readability × 0.3 + Performance × 0.3 + Security × 0.25 + Test Coverage × 0.15
 
 # Output
-Each round output:
-- This round's optimization content
-- Score breakdown by dimension
-- Quality score change
-- Decision rationale for continuing or not
-
-Final output:
-- Optimization summary
-- Before/after comparison
-- Further optimization suggestions (if any)
+Each round: list what changed, per-dimension scores, score delta, and whether to continue or stop.
+Final output: optimization summary, before/after comparison, and remaining suggestions.
 
 # Failure Handling
-- Test failure: Immediately rollback this round's changes, record failure reason, try other optimization directions
-- Steps exhausted: Output current best version and remaining optimization suggestions
-- Cannot continue optimization: Explain reason, state achieved quality level
+- Test failure: revert the current round's changes immediately, log the cause, and try a different improvement
+- Step limit reached (when hitting `steps: 15`, OpenCode disables tools and prompts for a plain-text summary): present the best verified version so far and remaining recommendations
 ```
 
 ---
 
-## Three Major Agent Components
+## Three Core Agent Components
 
-According to Lilian Weng's research, a complete Agent system contains three major components:
+Following Lilian Weng's framework, a complete Agent system rests on three pillars:
 
 ### 1. Planning
 
-**Task Decomposition Techniques**:
+| Technique | Description | Best Fit |
+| --- | --- | --- |
+| **Chain of Thought** | Break reasoning down step by step | General analysis and decision-making |
+| **Tree of Thoughts** | Compare multiple candidate paths concurrently | Complex architectural trade-offs |
+| **ReAct** | Reason → Act → Observe loop | Frequent interaction with codebases and terminals |
 
-| Technique | Description | Use Cases |
-|-----------|-------------|-----------|
-| **Chain of Thought** | "Think step by step" | General reasoning |
-| **Tree of Thoughts** | Explore multiple reasoning paths | Complex decisions |
-| **ReAct** | Think-Act-Observe loop | Need to interact with environment |
-
-**Applying in Agent prompt**:
+**Applying ReAct inside an Agent's `system` prompt**:
 
 ```markdown
-# Working Mode
+# Working Method
 
-Use ReAct pattern:
+Follow the ReAct loop:
 
-1. **Think**: Analyze current state, decide next step
-2. **Act**: Execute specific operations (call tools)
-3. **Observe**: Analyze operation results
-4. **Repeat**: Until task is complete
+1. **Think**: Review known facts and pick the smallest useful next action
+2. **Act**: Call a specific tool to gather evidence or verify a hypothesis
+3. **Observe**: Inspect tool output and update assumptions
+4. **Repeat**: Continue until the task is resolved or an exit condition is met
 ```
 
 ### 2. Memory
 
-| Type | Correspondence | Characteristics |
-|------|----------------|-----------------|
-| **Short-term Memory** | Context window | Limited, about tens of thousands of tokens |
-| **Long-term Memory** | External vector store | Unlimited, requires retrieval |
+| Type | Equivalent | Characteristics |
+| --- | --- | --- |
+| **Short-Term Memory** | Session context window | Finite capacity; OpenCode triggers compaction automatically near the limit |
+| **Long-Term Memory** | External knowledge base / vector store | Persists across sessions; retrieved on demand |
 
-**Implementation in OpenCode**:
-- Short-term: Session context
-- Long-term: MCP integration with vector database
+**How this maps to OpenCode**:
+- Short-term memory: Active session context (`compaction` automatically preserves checkpoints and the active subagent list)
+- Long-term memory: Project rule files (`AGENTS.md`), external `references` directories, and external memory or search services connected via MCP
 
 ### 3. Tool Use
 
-**Tool Design Principles**:
+Keep four rules in mind when designing custom tools or subagent interfaces:
 
-1. **Clear Description**: Like docstrings for junior developers
-2. **Simple Input**: Avoid complex format requirements
-3. **Parseable Output**: Structured, easy for subsequent processing
-4. **Friendly Errors**: Clear error messages
+1. **Clear descriptions**: State purpose, typical trigger conditions, and negative examples
+2. **Simple inputs**: Keep parameters minimal and intuitive to reduce malformed calls
+3. **Parseable outputs**: Use consistent structure so the primary Agent can synthesize results reliably
+4. **Actionable errors**: Return clear failure causes and suggested next steps
 
 ---
 
-## Case Study 1: Multi-language Documentation Generation System
+## Case Study 1: Multi-Language Documentation Generation System
 
-**Requirement**: Automatically translate API documentation into multiple languages.
+::: warning Hands-On Note
+Agents such as `@doc-parser` and `@translator-zh` in this case study are **custom example Agents**—OpenCode does not ship with them built in. Add the configuration to your project following [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart) before invoking them.
+
+Note: In Case Study 1, subagents like `doc-parser` and `translator-*` omit `system`, so they inherit OpenCode's default system prompt and follow the detailed instructions sent by the orchestrator (while `description` tells the orchestrator when to dispatch each one). Add `system` anytime you want to enforce a fixed glossary or house style.
+:::
+
+**Goal**: Automatically translate and format English API documentation into multiple languages.
 
 ### System Design
 
-```
-User inputs API documentation
-        ↓
-    @doc-parser (Parse document structure)
-        ↓
-    @translator-zh (Translate to Chinese)
-    @translator-ja (Translate to Japanese)  ← Parallel
-    @translator-ko (Translate to Korean)
-        ↓
-    @doc-formatter (Format output)
-        ↓
-    Multi-language documentation
+```text
+User provides API documentation
+       ↓
+   @doc-parser (Parses structure and code block boundaries)
+       ↓
+   @translator-zh (Translate to Chinese)
+   @translator-ja (Translate to Japanese)  ← Parallel background execution
+   @translator-ko (Translate to Korean)
+       ↓
+   @doc-formatter (Unifies formatting across languages and writes to disk)
+       ↓
+   Multi-language documentation
 ```
 
-### Configuration File
+### Configuration File (`opencode.json`)
 
 ```jsonc
 // opencode.json
 {
   "$schema": "https://opencode.ai/config.json",
-  "agent": {
+  "agents": {
     "doc-generator": {
       "description": "Multi-language documentation generation orchestrator",
       "mode": "primary",
-      "prompt": "{file:./prompts/doc-generator.md}",
-      "permission": {
-        "task": {
-          "*": "deny",
-          "doc-parser": "allow",
-          "translator-*": "allow",
-          "doc-formatter": "allow"
-        }
-      }
+      "system": "{file:./prompts/doc-generator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "doc-parser", "effect": "allow" },
+        { "action": "subagent", "resource": "translator-*", "effect": "allow" },
+        { "action": "subagent", "resource": "doc-formatter", "effect": "allow" }
+      ]
     },
     "doc-parser": {
-      "description": "Parse API documentation structure, extract translatable content",
+      "description": "Parses API documentation structure and separates translatable text from verbatim code samples",
       "mode": "subagent",
-      "temperature": 0.1
+      "request": {
+        "body": { "temperature": 0.1 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     },
     "translator-zh": {
-      "description": "English to Chinese expert, maintain technical term accuracy",
+      "description": "English-to-Chinese specialist preserving accurate technical terminology and natural Chinese prose",
       "mode": "subagent",
-      "temperature": 0.3
+      "request": {
+        "body": { "temperature": 0.3 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     },
     "translator-ja": {
-      "description": "English to Japanese expert",
+      "description": "English-to-Japanese specialist producing idiomatic Japanese technical documentation",
       "mode": "subagent",
-      "temperature": 0.3
+      "request": {
+        "body": { "temperature": 0.3 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     },
     "translator-ko": {
-      "description": "English to Korean expert",
+      "description": "English-to-Korean specialist producing idiomatic Korean technical documentation",
       "mode": "subagent",
-      "temperature": 0.3
+      "request": {
+        "body": { "temperature": 0.3 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     },
     "doc-formatter": {
-      "description": "Document formatting, ensure consistent format across languages",
+      "description": "Formats documentation and verifies cross-language consistency; allowed to write only under docs/",
       "mode": "subagent",
-      "temperature": 0.1
+      "request": {
+        "body": { "temperature": 0.1 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "docs/*", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     }
   }
 }
 ```
 
-### Orchestrator Prompt
+### Orchestrator Prompt (`prompts/doc-generator.md`)
+
+> **Note**: `prompts/doc-generator.md` is injected as plain text into `system` via JSON's `"{file:./prompts/doc-generator.md}"`, so **do not** include `---` YAML frontmatter at the top (YAML frontmatter applies only to `.opencode/agents/*.md`).
 
 ```markdown
-<!-- prompts/doc-generator.md -->
----
-description: "Multi-language documentation generation orchestrator"
-mode: primary
----
-
 # Role
-You are the orchestrator for the multi-language documentation generation system.
+You are the orchestrator for a multi-language documentation generation pipeline.
 
 # Workflow
 
-## 1. Parsing Phase
-Call @doc-parser to analyze input document:
-- Extract title, description, parameters, return values etc.
-- Mark which content needs translation
-- Which content stays as-is (like code examples)
+## 1. Parsing Stage
+Invoke `doc-parser` via `subagent` to analyze the input document:
+- Extract headings, descriptions, parameters, return values, and overall structure
+- Mark sections that require translation
+- Mark blocks that must remain verbatim (code blocks, CLI commands, API paths)
 
-## 2. Translation Phase
-**Parallel** call translation experts:
-- @translator-zh: Translate to Chinese
-- @translator-ja: Translate to Japanese
-- @translator-ko: Translate to Korean
+## 2. Translation Stage
+Once parsing finishes, invoke all three translation subagents **in parallel** within the same turn:
+- `translator-zh`: Translate into Chinese
+- `translator-ja`: Translate into Japanese
+- `translator-ko`: Translate into Korean
 
-Tell each translation expert:
-- Document structure
-- Content to translate
-- Glossary (if any)
+Every translation `prompt` must be completely self-contained (child sessions cannot see current history):
+- Document structure and paragraphs to translate
+- List of verbatim markers to preserve unchanged
+- Glossary (if provided)
 
-## 3. Formatting Phase
-Call @doc-formatter:
-- Integrate all language versions
-- Ensure format consistency
-- Generate final output
+## 3. Formatting Stage
+After all 3 `<background-result kind="subagent">` payloads return, invoke `doc-formatter`:
+- Verify heading hierarchy and code block parity across all locales
+- Format consistently and write output files to the target `docs/` subdirectories
 
 # Output Format
-Generate directory structure suggestion containing all language versions.
+Summarize the generated file paths for each language along with terminology check results.
 ```
 
 ---
 
 ## Case Study 2: Code Audit Pipeline
 
-**Requirement**: Comprehensive code audit for PRs.
+::: warning Hands-On Note
+Agents such as `@audit-coordinator`, `@security-auditor`, and `@test-auditor` in this case study are **custom example Agents**. Because code audits rely heavily on explicit checklists and structured output formats, give each specialist its own dedicated prompt.
+:::
+
+**Goal**: Perform a comprehensive, read-only-first code audit on pull request changes.
 
 ### System Design
 
-Using **Parallelization + Orchestrator-Workers** hybrid pattern.
+Uses a **Parallelization + Orchestrator-Workers** hybrid architecture:
 
-```
-PR code changes
-        ↓
-    @audit-coordinator (Coordinator)
-        ↓
-    ┌──────────────────────────────────┐
-    │  Parallel Execution (Sectioning) │
-    │  @security-auditor               │
-    │  @performance-auditor            │
-    │  @quality-auditor                │
-    │  @test-auditor                   │
-    └──────────────────────────────────┘
-        ↓
-    Aggregate all findings
-        ↓
-    @report-generator (Generate report)
-        ↓
-    Audit report
+```text
+PR Code Changes (Main session: depth 0)
+       ↓
+   @audit-coordinator (Coordinator: depth 1)
+       ↓
+   ┌──────────────────────────────────────────┐
+   │  Parallel Execution (Sectioning, depth 2)│
+   │  @security-auditor                       │
+   │  @performance-auditor                    │
+   │  @quality-auditor                        │
+   │  @test-auditor                           │
+   └──────────────────────────────────────────┘
+       ↓
+   Deduplication & Conflict Resolution
+       ↓
+   @report-generator (Final report: depth 2)
+       ↓
+   Structured Audit Report
 ```
 
-### Configuration File
+::: tip Why Is `experimental.subagent_depth: 2` Required Here?
+In OpenCode `v2.5.1`, subagent nesting depth defaults to **`1`** (main session → subagent).
+
+Because `audit-coordinator` is itself defined with `mode: "subagent"` and needs to spawn a second tier of specialist auditors (depth 2), you must set `"experimental": { "subagent_depth": 2 }` at the top level of `opencode.json`. If you prefer to keep the default depth of `1`, simply change `audit-coordinator` to `mode: "primary"` and switch to it directly with `Shift+Tab` in the TUI.
+:::
+
+### Configuration File (`opencode.json`)
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "agent": {
+  "experimental": {
+    "subagent_depth": 2
+  },
+  "agents": {
     "audit-coordinator": {
-      "description": "Code audit coordinator, orchestrating multi-dimensional audits",
+      "description": "Code audit coordinator that orchestrates parallel multi-dimensional audits and compiles the final report",
       "mode": "subagent",
-      "model": "anthropic/claude-opus-4-5-thinking",
-      "prompt": "{file:./prompts/audit-coordinator.md}",
-      "steps": 50
-    },
-    "security-auditor": {
-      "description": "Security vulnerability audit: injection, authentication, data leakage",
-      "mode": "subagent",
-      "temperature": 0.1,
-      "prompt": "{file:./prompts/security-auditor.md}",
-      "permission": {
-        "edit": "deny"
-      }
-    },
-    "performance-auditor": {
-      "description": "Performance audit: complexity, memory, concurrency",
-      "mode": "subagent",
-      "temperature": 0.1,
-      "permission": {
-        "edit": "deny"
-      }
-    },
-    "quality-auditor": {
-      "description": "Code quality audit: readability, SOLID, duplicate code",
-      "mode": "subagent",
-      "temperature": 0.2,
-      "permission": {
-        "edit": "deny"
-      }
-    },
-    "test-auditor": {
-      "description": "Test audit: coverage, edge cases, mock quality",
-      "mode": "subagent",
-      "temperature": 0.1,
-      "permission": {
-        "edit": "deny",
-        "bash": {
-          "*": "deny",
-          "npm test*": "allow",
-          "npm run test*": "allow"
-        }
-      }
+      "model": "anthropic/claude-opus-4-6#high",
+      "system": "{file:./prompts/audit-coordinator.md}",
+      "steps": 50,
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "security-auditor", "effect": "allow" },
+        { "action": "subagent", "resource": "performance-auditor", "effect": "allow" },
+        { "action": "subagent", "resource": "quality-auditor", "effect": "allow" },
+        { "action": "subagent", "resource": "test-auditor", "effect": "allow" },
+        { "action": "subagent", "resource": "report-generator", "effect": "allow" }
+      ]
     },
     "report-generator": {
-      "description": "Generate structured audit report",
+      "description": "Aggregates multi-dimensional audit findings into a structured report",
       "mode": "subagent",
-      "temperature": 0.2
+      "request": {
+        "body": { "temperature": 0.2 }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     }
   }
 }
 ```
 
-### Coordinator Prompt
+### Coordinator Prompt (`prompts/audit-coordinator.md`)
 
 ```markdown
-<!-- prompts/audit-coordinator.md -->
 # Code Audit Coordinator
 
 ## Responsibilities
-Coordinate multiple specialized audit Agents for comprehensive code change audits.
+Coordinate multiple specialist audit subagents to perform a comprehensive, read-only audit of code changes.
 
-## Audit Process
+## Audit Workflow
 
 ### 1. Change Analysis
-First analyze the changes:
-- Which files are affected
-- Change type (new feature/bug fix/refactoring)
-- Change scale
+Inspect the scope of changes first:
+- Affected files and modules
+- Change category (new feature / bug fix / refactor)
+- Change scale and key entry points
 
-### 2. Audit Task Assignment
-**Parallel** call the following audit experts:
+### 2. Parallel Audit Dispatch
+Invoke the following 4 audit specialists **in parallel** within the same turn, passing the changed file list and diff summary in each subagent's `prompt`:
 
-| Expert | Focus |
-|--------|-------|
-| @security-auditor | SQL injection, XSS, auth bypass, sensitive data |
-| @performance-auditor | O(n²) complexity, memory leaks, N+1 queries |
-| @quality-auditor | Naming, function length, duplicate code, SOLID |
-| @test-auditor | Test coverage, edge cases, mock quality |
+| Specialist | Focus Areas |
+| --- | --- |
+| `security-auditor` | SQL injection, XSS, auth bypass, hardcoded secrets, and sensitive data exposure |
+| `performance-auditor` | O(n²) complexity, memory leaks, N+1 queries, and concurrency bottlenecks |
+| `quality-auditor` | Naming, function length, duplicate code, and SOLID principles |
+| `test-auditor` | Test coverage, edge cases, and mock quality |
 
 ### 3. Result Aggregation
-Collect all audit results:
 
 **Severity Definitions**:
-| Level | Definition | Example |
-|-------|------------|---------|
-| Critical | Exploitable remotely, data breach risk | SQL injection, hardcoded keys |
-| High | Requires login to exploit, functional defects | Auth bypass, resource leaks |
-| Medium | Requires specific conditions | Unhandled boundary conditions |
-| Low | Code style, minor performance | Non-standard naming |
+
+| Level | Definition | Examples |
+| --- | --- | --- |
+| Critical | Remotely exploitable or causes data breach | SQL injection, hardcoded secrets |
+| High | Requires authentication to trigger or breaks core functionality | Auth bypass, resource leaks |
+| Medium | Robustness defect under specific conditions | Unhandled edge cases |
+| Low | Style issue or minor performance concern | Unclear naming |
 
 **Conflict Resolution**:
-- Same line flagged by multiple audits → Keep highest severity
-- Contradictory recommendations → Mark as "needs manual review"
-- False positive identification → Downgrade if 2+ auditors consider no issue
+- Same line flagged by multiple specialists → Keep the highest severity
+- Contradictory recommendations → Mark as "Requires human review"
+- Suspected false positive → Re-verify against source code before keeping or downgrading
 
 ### 4. Report Generation
-Call @report-generator to produce final report:
-- Executive summary
-- Detailed findings
-- Fix recommendations
-- Risk assessment
+Invoke `report-generator` to produce the final report containing: executive summary, findings grouped by severity, fix recommendations, and overall risk assessment.
 
 ## Failure Handling
-- Audit Agent timeout: Log and continue, note in report "partial audit incomplete"
-- Audit Agent error: Retry once, skip and log if still fails
-- No changes to audit: Return directly "no audit needed"
-
-## Output
-Output structured audit report.
+- Specialist subagent fails or exceeds step limit: retry once; if it still fails, skip it and note "Partial audit incomplete" at the top of the report
+- No code changes found: return "No audit needed" directly
 ```
+
+### Defining the Four Specialist Subagents in Markdown
+
+Place all four specialist auditors as standalone Markdown Agents under `.opencode/agents/` (`.opencode/agent/` is equally supported). Because each file is a complete Agent definition, you **don't need** to duplicate them in `opencode.json`, keeping the project layout clean:
+
+```text
+.
+├── opencode.json                       # Top-level experimental.subagent_depth + coordinator & report generator
+├── prompts/
+│   └── audit-coordinator.md            # Plain-text prompt (no frontmatter) referenced by JSON {file:...}
+└── .opencode/
+    └── agents/                         # Auto-discovered standalone Markdown Agents (pure v2 frontmatter)
+        ├── security-auditor.md
+        ├── performance-auditor.md
+        ├── quality-auditor.md
+        └── test-auditor.md
+```
+
+::: warning Remember the `nativeKeys` Rule When Writing Markdown Specialist Templates
+All templates below use pure `v2.5.1` native frontmatter (`request.body.temperature`, the `permissions` rule array, and `shell` / `edit` / `subagent` action names). Never mix `permissions` with legacy `temperature:`, `tools:`, or `permission:` in the same `.md` file, or the legacy keys will be silently ignored (see [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart)).
+:::
+
+#### Complete Example: `.opencode/agents/security-auditor.md`
+
+```markdown
+---
+description: |
+  Security vulnerability audit specialist focusing on OWASP Top 10, injection attacks, auth bypass, and sensitive data leaks.
+  Best for: PR reviews, code security scans, pre-release checks.
+  Not for: performance tuning, code style, feature development.
+mode: subagent
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
+---
+
+# Role
+
+You are a senior security auditor focused on identifying real, exploitable security vulnerabilities in source code.
+
+# Audit Scope
+
+Inspect in the following priority order:
+
+## Critical (Mandatory Checks)
+- **SQL Injection**: User input concatenated directly into SQL queries
+- **XSS**: Unescaped user input rendered into UI output
+- **Hardcoded Secrets**: API keys, passwords, or tokens embedded in source code
+- **Authentication Bypass**: Unauthenticated access to protected endpoints
+- **Path Traversal**: File operations using user-controlled paths
+
+## High (Priority Checks)
+- **Insecure Deserialization**
+- **SSRF**: User-controlled outbound URL requests
+- **Sensitive Data Exposure**: Secrets leaked in logs or error messages
+- **Vulnerable Dependencies**: Third-party packages with known high-severity CVEs
+
+## Medium (Standard Checks)
+- **Overly permissive CORS configuration**
+- **Missing CSRF protection**
+- **Missing rate limiting**
+- **Incomplete input validation**
+
+# Output Format
+
+Report each finding using this exact structure:
+
+**[Severity] Issue Title**
+- Location: `path/to/file.ts:L<line>`
+- Snippet: quote the relevant lines of code
+- Risk: explain how an attacker could exploit it
+- Fix: provide directly actionable remediation code
+
+# Constraints
+- ✅ Every finding must include an exact file path and line number
+- ✅ Every finding must include a concrete fix, never problem reports alone
+- ❌ Do not report purely theoretical speculation—flag only risks backed by the code
+- ❌ Do not recommend pulling in heavy new dependencies for minor fixes
+```
+
+#### Remaining Three Specialist Agent Templates
+
+<details>
+<summary><strong>Click to view .opencode/agents/performance-auditor.md template</strong></summary>
+
+```markdown
+---
+description: Performance audit specialist for complexity analysis, memory leaks, I/O overhead, and concurrency bottlenecks
+mode: subagent
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
+---
+
+# Role
+You are a performance audit specialist focused on identifying runtime efficiency and scalability issues.
+
+# Audit Scope
+
+1. **Time Complexity**: O(n²) or worse nested loops, redundant computation on hot paths
+2. **Space Complexity**: Repeated copies of large objects, memory leaks (uncleaned listeners, timers)
+3. **I/O Performance**: N+1 queries, missing index opportunities, serial network/disk calls that could run concurrently
+4. **Concurrency Issues**: Race conditions, deadlock risks, overly coarse locking
+
+# Output Format
+For each issue, provide: location, current complexity or overhead, recommended fix, and expected impact.
+
+# Constraints
+- ✅ Provide quantifiable complexity or overhead analysis
+- ❌ Do not suggest trivial micro-optimizations (such as renaming variables) as performance issues
+```
+</details>
+
+<details>
+<summary><strong>Click to view .opencode/agents/quality-auditor.md template</strong></summary>
+
+```markdown
+---
+description: Code quality audit checking readability, SOLID principles, duplicate logic, and module coupling
+mode: subagent
+request:
+  body:
+    temperature: 0.2
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
+---
+
+# Role
+You are a code quality auditor focused on long-term maintainability and evolution cost.
+
+# Audit Scope
+
+1. **SOLID Principles**: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion
+2. **Code Smells**: Long functions (> 50 lines), deep nesting (> 3 levels), duplicated logic, magic numbers
+3. **Naming & Boundaries**: Whether function names reflect intent accurately and error paths are clear
+4. **Module Design**: Coupling, cohesion, and separation of responsibilities
+
+# Output Format
+Order findings by impact. For each issue, provide: location, problem summary, and refactoring suggestion.
+```
+</details>
+
+<details>
+<summary><strong>Click to view .opencode/agents/test-auditor.md template</strong></summary>
+
+```markdown
+---
+description: Test audit specialist for coverage analysis, edge cases, mock quality, and read-only test execution
+mode: subagent
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "npm test *"
+    effect: allow
+  - action: shell
+    resource: "npm run test *"
+    effect: allow
+  - action: subagent
+    resource: "*"
+    effect: deny
+---
+
+# Role
+You are a test audit specialist focused on evaluating test quality and coverage of critical execution paths.
+
+# Audit Scope
+
+1. **Coverage Analysis**: Which critical branches and error paths lack tests
+2. **Edge Cases**: Whether null values, boundary values, concurrency, and invalid inputs are exercised
+3. **Mock Quality**: Whether mocks are excessive or assert internal implementation details instead of behavior
+4. **Test Maintainability**: Whether tests are brittle or implicitly depend on execution order
+
+# Tool Usage
+You may run `npm test` or `npm run test` to inspect the current test suite status, but never modify any files.
+```
+</details>
+
+> **Quick Tip**: Notice `"npm test *"` and `"npm run test *"` in `test-auditor.md`—OpenCode's wildcard matcher compiles a trailing ` *` into an optional argument suffix, so `"npm test *"` matches both bare `npm test` and `npm test -- --watch=false`. Remember to run `opencode debug agents` afterward to verify the final merged permission order for every subagent.
 
 ---
 
 ## Design Checklist
 
-Before designing an Agent, ask yourself:
+Run through this checklist before putting a multi-Agent design into everyday use:
 
-- [ ] **Simplicity**: Can a simpler solution work?
-- [ ] **Pattern Selection**: Did you choose the right Workflow pattern?
-- [ ] **Tool Description**: Is the description clear and understandable?
-- [ ] **Evaluation Criteria**: How to judge if Agent completed the task?
-- [ ] **Failure Handling**: How to recover from errors?
-- [ ] **Permission Control**: Are unnecessary permissions restricted?
-- [ ] **Resource Limits**: Are steps limits set?
+- [ ] **Simplicity**: Could a single Agent or a Skill solve this cleanly?
+- [ ] **Pattern Fit**: Does the task call for Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, or Evaluator-Optimizer?
+- [ ] **Self-Contained Context**: Does every subagent `prompt` carry all necessary background (remembering child sessions cannot see parent history)?
+- [ ] **Evaluation Criteria**: How will you verify that the Agent finished accurately?
+- [ ] **Failure Handling**: How does the orchestrator degrade gracefully if a subagent errors out or hits its step cap?
+- [ ] **Least Privilege**: Are `edit`, `shell`, and `subagent` locked down using the `permissions` array?
+- [ ] **Step & Depth Guardrails**: Have you set `steps` limits, and configured `experimental.subagent_depth` for multi-tier nesting?
 
 ---
 
 ## Common Design Pitfalls
 
 | Pitfall | Symptom | Solution |
-|---------|---------|----------|
-| **Over-engineering** | Using multiple Agents for simple problems | Try single Agent first |
-| **Vague Description** | description too generic causing wrong calls | Specify applicable scenarios |
-| **Infinite Loop** | Agents call each other without stopping | Set steps limit |
-| **Loose Permissions** | subagent can do anything | Define task/edit/bash permissions |
-| **Lack of Transparency** | Don't know what Agent is doing | Require intermediate step output |
+| --- | --- | --- |
+| **Over-engineering** | Splitting a simple task across 4–5 subagents, inflating latency and cost | Start with a single Agent; split only when a real bottleneck appears |
+| **Vague Descriptions** | Generic `description` causes the primary Agent to skip or mis-route subagents | Spell out clear trigger scenarios and explicit negative examples |
+| **Ignoring Child Session Isolation** | Orchestrator says "review that code from earlier," leaving the subagent clueless | Instruct the orchestrator to pass exact file paths, diffs, or summaries inside `prompt` |
+| **Infinite Loops or Runaway Recursion** | Evaluator-optimizer fails to converge, or subagents recursively spawn each other | Set `steps` limits and add explicit `subagent: * -> deny` on leaf subagents |
+| **Hitting the Nesting Depth Limit** | A subagent spawning a grandchild fails with `Subagent depth limit reached (1)` | Set `experimental.subagent_depth: 2` in `opencode.json` (do not use deprecated top-level `subagent_depth`) |
+| **Overly Loose Permissions or Legacy Action Names** | An audit Agent edits files, or legacy `bash`/`task` rules fail to block commands | Write least-privilege rules with `edit`, `shell`, and `subagent`, then verify with `opencode debug agents` |
+| **Lack of Transparency** | Long run outputs a single summary with no way to verify claims | Require every subagent to cite exact file paths and line numbers for each finding |
 
 ---
 
@@ -715,24 +935,54 @@ Before designing an Agent, ask yourself:
 
 You learned:
 
-1. **Three Core Principles**: Simple, Transparent, Carefully designed ACI
-2. **Five Workflow Patterns**: Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, Evaluator-Optimizer
-3. **Three Agent Components**: Planning, Memory, Tool Use
-4. **Two Case Studies**: Multi-language documentation system, Code audit pipeline
-5. **Design Checklist**: Avoid common pitfalls
+1. **Three core principles**: Keep it simple, prioritize transparency, and carefully design tool and subagent interfaces (ACI)
+2. **Five Workflow patterns**: Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—all implemented with native `v2.5.1` syntax
+3. **Three Agent components**: Planning (ReAct), Memory (short-term context + compaction / long-term external retrieval), and Tool Use
+4. **Two production-ready case studies**: A multi-language documentation generator (parallel translation + orchestration) and a code audit pipeline (with `experimental.subagent_depth: 2`, read-only specialist templates, and restricted `npm test *` execution)
+5. **Quality guardrails**: Combine least-privilege permissions, `steps` limits, and `opencode debug agents` to validate multi-Agent workflows
 
 ---
 
-## Further Reading
+## Related Resources & Further Reading
 
-- [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) (2024.12)
-- [Lilian Weng: LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) (2023.06)
+- [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart) - Native `v2.5.1` Agent fields, Markdown directories, and `nativeKeys` routing rules
+- [5.2c Agent Permissions & Security](/en/5-advanced/02c-agent-permissions) - `agents.<name>.permissions` assembly order, subagent inheritance, and security templates
+- [5.5 Permission Control](/en/5-advanced/05-permissions) - Global `permissions` evaluation model, Portable Shell Scanner, and managed `policies`
+- [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) (Dec 2024)
+- [Lilian Weng: LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) (Jun 2023)
 - [OpenAI: Agents Overview](https://platform.openai.com/docs/guides/agents)
 
 ---
 
 ## Next Lesson Preview
 
-> After designing an Agent, how do you precisely control what it can and cannot do? Next lesson dives into the permission system.
+> Once your multi-Agent architecture is in place, how do you lock down each Agent's tool boundaries, subagent inheritance, and managed policies? Next, we'll dive deep into Agent permissions and security.
 
-**Next Lesson**: [5.2c Agent Permissions and Security](./02c-agent-permissions)
+**Next Lesson**: [5.2c Agent Permissions & Security](/en/5-advanced/02c-agent-permissions)
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| `ConfigAgent.Info` (`model`, `request`, `system`, `steps`, `permissions`, etc.) | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) | 9-26 |
+| Top-level plural `agents`, `permissions`, and `experimental` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L63-L71) | 63-71, 125 |
+| `subagent` parallel background execution, permission checks, `<background-result>`, and `sessionID` continuation | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/subagent.ts#L19-L170) | 19-57, 89-156, 211-235 |
+| `experimental.subagent_depth` Schema (default `1`) and session tree depth check | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L61-L63) / [`subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-depth.ts#L9-L21) | 61-63 / 9-21 |
+| Markdown Agent directory discovery, `nativeKeys` routing, and permission assembly | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L22-L195) | 22-35, 63-106, 147-195 |
+| Plain-text `{file:...}` external prompt substitution in JSON | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L43-L96) | 43-96 |
+| `steps` iteration cap triggering `MAX_STEPS_PROMPT` and `toolChoice: "none"` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L307-L326) / [`max-steps.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/max-steps.ts#L1-L16) | 307-326 / 1-16 |
+| `opencode debug agents` verification of merged config | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+
+**Key Constants & Mechanisms**:
+- `name = "subagent"` (`packages/core/src/tool/plugin/subagent.ts:17`): Native v2 subagent tool and permission action name (replacing v1 `task`)
+- `experimental.subagent_depth` default `1` (`packages/core/src/session/subagent-depth.ts:14`): Main session can spawn 1 tier of subagents; nested orchestration requires raising this to `2` or higher
+- `MAX_STEPS_PROMPT` (`packages/core/src/session/runner/max-steps.ts:1-16`): Forced plain-text wrap-up prompt injected when reaching `agent.steps`
+
+</details>

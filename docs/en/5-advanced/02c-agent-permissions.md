@@ -110,7 +110,7 @@ Native v2 configuration uses the plural key **`agents.<name>.permissions`**, tak
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | Primary Agent, subagent, or usable in both roles |
 | `model` | string \| object | Dedicated model, accepting `"provider/model#variant"` or `{ providerID, model, variant }` |
 | `system` | string | System prompt instructions (replaces v1 `prompt`) |
-| `request` | `{ headers?, body? }` | Extra request headers and body parameters (replaces v1 `temperature` / `top_p` / `options`) |
+| `request` | `{ headers?, body? }` | Extra request headers and body parameters (replaces v1 `temperature` / `top_p` / `options`; preserved in schema in `v2.5.1` without yet being forwarded—configure model/variant `body` to take effect, see [5.2d Agent Advanced Tips](/en/5-advanced/02d-agent-advanced)) |
 | `steps` | positive integer | Maximum autonomous iteration steps (replaces v1 `maxSteps`) |
 | `color` | `#RRGGBB` | 6-digit hex color; invalid legacy theme color names are ignored without breaking the Agent |
 | `hidden` | boolean | Whether to hide the Agent from `@` autocomplete and the `subagent` tool list |
