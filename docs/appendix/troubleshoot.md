@@ -1,11 +1,11 @@
 ---
 title: "故障排除：快速定位和解决常见问题 | OpenCode 教程"
-description: 快速定位和解决 OpenCode 使用中的常见问题。涵盖 API 错误、上下文溢出、权限拒绝、输出截断、重试机制等，附完整错误代码速查表和诊断清单。
+description: "快速定位和解决 OpenCode v2.5.1 使用中的常见问题：思考与工具折叠、Failed to send prompt、请求体过大与加密 PDF、v1 升级 v2 失败、Ollama 不可见、MCP 断线卡顿、plugin.use 拦截与 Claude Agent 配额重置。"
 ---
 
 # 故障排除
 
-> 系统性地诊断和解决问题
+> 对齐 **OpenCode `v2.5.1`** 源码，系统性地诊断和解决日常排错与 v2 高频问题。
 
 ## 📝 课程笔记
 
@@ -19,35 +19,314 @@ description: 快速定位和解决 OpenCode 使用中的常见问题。涵盖 AP
 
 ## 日志和存储位置
 
-### 日志文件
+### 日志文件与调试输出
 
-| 平台 | 路径 |
-|------|------|
-| macOS/Linux | `~/.local/share/opencode/log/` |
+OpenCode v2 由 CLI、TUI 和共享后台服务共用同一个日志文件，不再按时间戳生成 10 个独立文件，而是统一追加写入 `opencode.log`（本地/开发通道为 `opencode-<channel>.log`）。文件超过 **50 MiB** 时，后台会每小时检查并原地裁剪，保留最近 **25 MiB**。
+
+| 平台 | 默认日志目录 |
+|------|-------------|
+| macOS / Linux | `~/.local/share/opencode/log/` |
 | Windows | `%USERPROFILE%\.local\share\opencode\log\` |
 
-日志文件以时间戳命名（如 `2025-01-09T123456.log`），保留最近 10 个。
-
 ```bash
-# 查看最新日志
-ls -lt ~/.local/share/opencode/log/ | head
+# 查看所有精确路径，或只打印日志目录 / 数据库路径
+opencode debug paths
+opencode debug paths log
+opencode debug paths db
 
-# 开启调试日志
-opencode --log-level DEBUG
+# 查看最新 100 行日志（role=cli 为客户端，role=server 为后台服务）
+tail -n 100 "$(opencode debug paths log)/opencode.log"
 
-# 打印日志到终端
-opencode --print-logs
+# 开启 DEBUG 级别日志并用独立服务把日志直接打到 stderr（v2 用环境变量控制级别）
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
 ```
 
-### 存储位置
+::: warning 不要在排障时直接删库
+OpenCode v2 把历史会话、项目索引和已保存的登录凭证统一存在 SQLite 数据库 `opencode.db`（路径可用 `opencode debug paths db` 查到）中。排查问题时**切勿直接执行 `rm -rf ~/.local/share/opencode`**，以免丢失全部会话与凭证。
+:::
 
-| 数据类型 | 路径 |
-|----------|------|
-| 配置文件 | `~/.config/opencode/opencode.json` |
-| 认证信息 | `~/.local/share/opencode/auth.json` |
-| 日志 | `~/.local/share/opencode/log/` |
-| 项目数据 | `~/.local/share/opencode/storage/` |
-| 缓存 | `~/.cache/opencode/` |
+### 存储位置速查
+
+| 数据类型 | 默认路径 | 说明 |
+|---------|---------|------|
+| 主配置文件 | `~/.config/opencode/opencode.json(c)` | 全局模型、Provider、Agent、MCP、权限与策略 |
+| TUI / CLI 界面配置 | `~/.config/opencode/cli.json` | 主题、快捷键、`session.verbosity`、提醒音效等全局终端偏好 |
+| 会话与凭证数据库 | `~/.local/share/opencode/opencode.db` | SQLite 存储（替代旧版 `storage/` 与 `auth.json`） |
+| 日志文件 | `~/.local/share/opencode/log/opencode.log` | CLI 与后台服务共享结构化日志 |
+| 截断工具完整输出 | `~/.local/share/opencode/tool-output/` | 自动保留 7 天 |
+| 缓存与插件包 | `~/.cache/opencode/` | 仅缓存，安全可清 |
+
+---
+
+## OpenCode v2 高频问题速查
+
+### 1. 如何折叠或展开 AI 思考过程与工具调用（`session.verbosity` / collapse thinking）
+
+**症状**：对话里刷屏显示大量文件读取/搜索过程，或者默认只看到一句汇总（例如 `3 commands, 1 edit, 2 thoughts`）想展开看模型完整思考过程。
+
+**原因**：v2.5.1 的 TUI 默认 `session.verbosity` 为 `"low"`（把连续的思考块、工具调用和指令加载收起为一条活动摘要），且 `session.thinking` 默认为 `"hide"`（折叠模型推理内容）。
+
+**方式一：在 TUI 内通过 `/settings` 即时切换（推荐）**
+
+1. 在输入框输入 `/settings` 回车（或按 `Ctrl+P` 搜索 **Open settings**）。
+2. 在 **Session** 分类下用左右方向键或回车调整以下三项（修改立即生效并自动写回 `~/.config/opencode/cli.json`）：
+   - **Verbosity**（`session.verbosity`）：
+     - `low`（默认）：连续的思考、工具调用、指令加载折叠为单行活动摘要。
+     - `medium`：拆开外层总摘要，仅对相邻探索类工具和思考块分别分组。
+     - `high`：默认自动展开探索类工具组（`read` / `glob` / `grep` / `webfetch` / `websearch`）和指令组。
+   - **Thinking**（`session.thinking`）：设为 `show` 默认展开模型思考过程，设为 `hide` 默认折叠。
+   - **Tool grouping**（`session.grouping`）：设为 `auto` 自动合并连续的读/搜调用，设为 `none` 逐条平铺显示。
+
+**方式二：直接编辑 `~/.config/opencode/cli.json`**
+
+保存后 TUI 会热重载，不需要重启：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "session": {
+    "verbosity": "medium", // 可选: "low" | "medium" | "high"
+    "thinking": "show",    // 可选: "hide" | "show"
+    "grouping": "auto"     // 可选: "auto" | "none"
+  },
+  // 如果习惯用快捷键一键切换，可在 keybinds 中绑定未占用的按键（默认均为 "none"）
+  "keybinds": {
+    "session.toggle.thinking": "<leader>h",
+    "session.verbosity.cycle": "<leader>v",
+    "session.toggle.exploration_grouping": "<leader>k"
+  }
+}
+```
+
+> 如果你使用的是极简模式 `opencode mini`，对应配置项在 `cli.json` 的 `mini.thinking`（`"show" | "hide"`）与 `mini.tools`（`"show" | "hide"`），同样可在 `/settings` 中调整。
+
+---
+
+### 2. `Failed to send prompt` / `Unexpected server error` / 请求体过大或附件超限
+
+**症状**：
+- TUI 或桌面端弹出 `Failed to send prompt` 或 `Unexpected server error. Check server logs for details.`（附带类似 `err_a1b2c3d4` 的编号）。
+- 发送带多张截图、音视频或大文档的对话时，上游返回 HTTP `413`（`payload too large` / `request entity too large`）或 `too many images` / `too_many_pdfs` / `the PDF is password protected`。
+
+**第一步：先查后台服务状态与服务端日志**
+
+```bash
+# 1. 检查共享后台服务是否在运行（若输出 stopped 则说明后台服务异常退出）
+opencode service status
+
+# 若已停止或僵死，重启后台服务
+opencode service restart
+
+# 2. 定位日志目录并按报错里的 ref 编号或关键字检索服务端错误
+LOG_DIR="$(opencode debug paths log)"
+grep -E "err_|ERROR|WARN" "$LOG_DIR/opencode.log" | tail -n 50
+
+# 3. 用独立进程复现，快速判断是共享后台服务问题还是单项目问题
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
+```
+
+**第二步：理解 `v2.4.6+` 的媒体防超限自动裁剪机制**
+
+如果你发了很多图片、音频、视频或 PDF 后遇到请求体过大，OpenCode `v2.4.6` 起已内置两层保护（无需手动重开会话即可自动恢复）：
+
+1. **发送前默认预算裁剪**：每次组装模型请求时，内联图片累计超过 **25 MiB** 会自动把最旧的图片裁到 **15 MiB** 以下；音视频累计超过 **60 MiB 或 4 个**会裁到 **30 MiB 且最多 2 个**，被移除的历史媒体会替换为文字占位提示，告诉模型不要凭记忆编造，有需要再重新读取。
+2. **报错后学习上限并重试**：若上游仍返回数量超限（`media-limit`）或体积超限（`payload-too-large` / HTTP `413`），`MediaLimit` 会记录该路由/会话上限（数量按提示上限留 25% 余量或减半、总字节数折半），裁剪更早的媒体后自动重试；若裁剪后仍超限，会自动回退到上下文压缩（`recoverOverflow`）再次重试。
+
+如果裁剪后单条新消息本身就超出网关限制（例如部分网关限制单次请求 64 MiB，或 `opencode run -f` 单文件上限 10 MiB）：
+- 执行 `/compact` 清理上下文，或用 `/new` 开启新会话；
+- 在 `opencode.json` 中通过 `media.image` 限制图片缩放尺寸与 Base64 字节上限；
+- 尽量让模型通过 `read` 工具按路径读取大文件，避免一次性把多个大媒体内联塞进同一条提示词。
+
+**第三步：遇到加密 PDF 被前置拦截**
+
+从 `v2.4.6` 起，发送请求前 OpenCode 会用内置 PDF 解析器（`Pdf.needsPassword`）检测附件是否设置了**打开密码（user password）**。如果检测到需要密码，会直接拦截并提示：
+
+```text
+ERROR: Cannot read "xxx.pdf" (the PDF is password protected). Inform the user and ask for a copy without a password.
+```
+
+这是刻意保护机制，防止把模型无法解密的 PDF 存入历史后导致后续每一轮对话全部报错。注意：**仅限制打印/复制（空打开密码）的权限加密 PDF 仍可正常读取**。请先用 PDF 工具去除打开密码，再重新附加文件。
+
+---
+
+### 3. `v1.19.2` 之前执行 `opencode upgrade` 报错或升级 v2 失败
+
+**症状**：老版本 OpenCode 1.x 执行 `opencode upgrade` 报错被安装脚本拒绝，或者在 `1.19.x` 中执行 `opencode upgrade 2.5.1` 报错提示不允许直接跨大版本升级。
+
+**原因**：1.x 与 2.x 的更新通道隔离是在 `v1.19.2` 才引入的。早于 `v1.19.2` 的旧版本执行无参数 `opencode upgrade` 时，`curl` 等渠道会解析到 GitHub Latest（即 2.x）并被远端安装脚本拒绝；而在 `v1.19.2+` 中，直接传 2.x 版本号（如 `opencode upgrade 2.5.1`）也会被主动拦截。
+
+**解决方案（标准两步升级）**：
+
+```bash
+# 第 1 步：若当前版本早于 v1.19.2，先带显式版本号升到 1.x 最新过渡版
+opencode upgrade 1.19.6
+
+# 第 2 步：显式执行主版本迁移到 OpenCode v2（按当前安装方式自动切换：npm/pnpm/bun/yarn 替换为 @opencode/cli，curl 覆盖 ~/.opencode/bin/opencode，brew 切至 anomalyco/tap/opencode-v2）
+opencode upgrade --major
+
+# 验证版本
+opencode --version
+```
+
+- 如果通过 `choco` / `scoop` 安装，或 `curl` 升级中途中断，可改用对应方式手动切换：
+  - 官方脚本：`curl -fsSL https://opencode.ai/v2/install | bash`
+  - npm：`npm uninstall -g opencode-ai && npm install -g @opencode/cli`
+- 完整的包管理器对照表、无损继承项与升级后自检清单，详见 [OpenCode v1 升级到 v2 迁移指南](/appendix/migration)。
+
+---
+
+### 4. 本地 Ollama 配置后在 `/models` 里看不到
+
+**症状**：本机已经跑起了 Ollama，甚至在 `opencode.json` 里写了配置，但输入 `/models` 或运行 `opencode models` 时列表里看不到本地模型。
+
+**先记住两个 v2 新变化**：
+- 自 **`v2.4.1`** 起，**Ollama 及所有在 `opencode.json` 的 `providers` 中配置的提供商都不再需要执行 `/connect`**。
+- 本地环境下，内置 `OllamaPlugin` 会自动探测 `http://127.0.0.1:11434`（每 30 秒轮询 `/api/tags` 和 `/api/show`，超时 15 秒），拉取到的可用对话模型会自动显示在 `/models` 中。
+
+**看不到模型时的 5 项排查清单**：
+
+1. **确认 Ollama 服务已启动且端口可达**：
+   ```bash
+   curl -s http://127.0.0.1:11434/api/tags
+   ```
+   如果 Ollama 监听在自定义端口或局域网其他机器，在 `opencode.json` 中显式指定 `baseURL`（插件会自动剥离末尾 `/v1` 或 `/api` 去探测 `/api/tags`）：
+   ```jsonc
+   {
+     "providers": {
+       "ollama": {
+         "settings": {
+           "baseURL": "http://192.168.1.10:11434/v1"
+         }
+       }
+     }
+   }
+   ```
+2. **确认拉取的是对话补全模型，而非纯 Embedding 模型**：`OllamaPlugin` 只展示 `/api/show` 返回的 `capabilities` 中包含 `"completion"` 的模型，像 `nomic-embed-text` 这类纯向量模型会被自动过滤。请确保至少拉取了一个对话模型（例如 `ollama pull qwen3:8b`）。
+3. **确认不是在远程环境下期望探测本机 11434**：如果当前工作区运行在远程环境（`!environment.local`），OpenCode 不会自动扫描 `127.0.0.1:11434`，必须按第 1 步显式配置 `providers.ollama.settings.baseURL`。
+4. **用 `opencode debug config` 核对生效配置与策略**：
+   ```bash
+   opencode debug config
+   ```
+   确认 `providers.ollama` 没有语法错误或被覆盖，且 `policies` 中没有 `provider.use` 拒绝 `ollama`。
+5. **查看发现失败日志**：
+   ```bash
+   grep -i "ollama" "$(opencode debug paths log)/opencode.log" | tail -n 20
+   ```
+   如果出现 `failed to discover Ollama models`，按日志里的 `baseURL` 和报错原因修正网络或代理设置（注意避免 `HTTP_PROXY` 劫持 `127.0.0.1`，可设置 `NO_PROXY=127.0.0.1,localhost`）。**注意**：仅在 `opencode.json` 中显式配置了 `providers.ollama.settings.baseURL` 时，探测失败才会写入该警告日志；依赖默认 `127.0.0.1:11434` 自动扫描时失败会静默跳过，可直接按第 1 步用 `curl` 实测。更多配置见 [本地 Ollama 连接教程](/1-start/04g-ollama)。
+
+---
+
+### 5. MCP 服务器断线或同时开多个项目卡顿
+
+**症状**：远程 MCP 服务偶发断线后工具消失/超时；或者同时打开十几个项目窗口后，MCP 连接数和子进程暴涨，导致系统卡顿或触发远端连接数限制。
+
+**机制一：`v2.4.4+` 自动重连与 30 天工具列表缓存（`v2.4.5+` 增强失效清理）**
+
+- **已连接后意外断开**：OpenCode 会保留已发现的工具列表不消失，后台按指数退避自动重连（`1s → 2s → 4s → 8s`，单次上限 `10s`），下次模型调用工具时也会主动触发重连。
+- **冷启动连不上**：未曾连上过的服务器按 `2s → 8s → 32s → 128s → 512s → 2048s` 最多重试 6 次；但如果本地命令根本不存在或远端直接返回 `404` / `410`，会判定为 `missing` 停止重试并清掉旧缓存。
+- **30 天持久化缓存**：工具目录保存在本地 SQLite KV 中最长 30 天（`SAVED_TTL_MS`），重启后无需干等慢速 MCP 握手即可展示工具。
+- **排查状态与重新登录**：
+  ```bash
+  opencode mcp list
+  ```
+  如果某远程 MCP 状态为 `needs_auth`，请在 TUI 中输入 `/mcps` 选中该服务器完成 OAuth 授权（不要让 Agent 在 Shell 工具里跑交互式 `opencode mcp auth`）。
+
+**机制二：`v2.5.0+` 连接池 `pool` 解决多项目卡顿与状态隔离**
+
+| MCP 类型 | `pool` 默认值 | 常见场景与调整建议 |
+|---------|-------------|------------------|
+| 远程 MCP（`type: "remote"`） | **`true`**（共享单连接） | 只要协商到 `2026-07-28` 协议（`protocol` 默认 `"auto"`）、未配置 `identity` 且多目录配置完全一致，跨项目自动复用同一条连接。若某个远程 MCP 依赖**按项目隔离状态**（出现跨项目串上下文），请显式加 `"pool": false` |
+| 本地 MCP（`type: "local"`） | **`false`**（每目录独立进程） | 同时开多个项目会起多个重复子进程导致卡顿。如果该本地 MCP 不依赖各自目录且支持 `2026-07-28` 协议，可指定固定 `cwd` 并显式设 `"pool": true` 共享进程 |
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "stateful-remote-mcp": {
+        "type": "remote",
+        "url": "https://mcp.example.com/sse",
+        "pool": false // 关闭连接池，恢复每目录独立连接
+      },
+      "shared-local-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "my-stateless-mcp"],
+        "cwd": "~",
+        "pool": true  // 多项目共享同一个本地 MCP 进程，降低内存占用
+      }
+    }
+  }
+}
+```
+
+---
+
+### 6. v2 插件加载失败、被 `plugin.use` 拦截，或 Claude Agent 报配额重置
+
+#### 情况 A：v2 插件加载失败或静默不生效（`plugin.use` 严格拦截）
+
+**第一步：用 CLI 诊断插件状态**
+
+```bash
+# 查看已加载的 Server 与 TUI 插件
+opencode plugin list
+
+# 检查包插件状态与可用更新（若存在加载失败会打印错误信息并返回退出码 1）
+opencode plugin check
+```
+
+**第二步：按具体原因修复**
+
+1. **旧 v1 插件契约不兼容**：
+   如果 `opencode plugin check` 或日志报 `Plugin must export a default definition with an id and an effect or setup function.` 或 `Plugin entrypoint not found`，说明该插件仍使用 v1 接口。请执行 `opencode plugin update` 升级到作者发布的 v2 版本，或按新版 `@opencode/plugin` 改为默认导出 `{ id, effect }` / `{ id, setup }`（TUI 插件另需 `@opentui/core` 与 `@opentui/solid >= 0.8.0`）。
+2. **被 `v2.5.0+` 的 `plugin.use` 严格规则静默拦截**：
+   被 `policies` 拦截的插件会直接从运行列表移除，不会显示在 `opencode plugin list` 中。请运行 `opencode debug config` 检查 `policies`：
+   - **Git / URL 插件禁止通配符放行**：带协议 scheme 的来源（如 `git+https://...`、`github:...`）**不再匹配**除裸 `"*"` 之外任何带 `*` / `?` 的 `allow` 规则。必须改为精确完整来源：
+     ```jsonc
+     {
+       "policies": [
+         { "action": "plugin.use", "resource": "*", "effect": "deny" },
+         // ❌ v2.5.0+ 中不会放行带 scheme 的来源
+         // { "action": "plugin.use", "resource": "git+https://*.corp.com/*", "effect": "allow" },
+         // ✅ 必须写出精确完整来源
+         { "action": "plugin.use", "resource": "git+https://github.com/acme/repo.git", "effect": "allow" }
+       ]
+     }
+     ```
+   - **npm 别名按真实包名校验**：写成 `alias@npm:real-pkg` 时，策略会解析出真实包名 `real-pkg` 进行校验，白名单需放行 `real-pkg`。
+   - **异常无法解析的 spec**：只要策略里存在任意一条 `plugin.use` 的 `deny` 规则，npm 无法解析的插件声明一律拦截，请核对包名或路径拼写。
+
+#### 情况 B：Claude Agent（`claude-agent`）报配额耗尽与重置时间 / 登录过期
+
+**症状**：
+```text
+Claude Code subscription limit reached (five hour). Resets at 2026/12/13 18:00:00 GMT+8.
+```
+或提示：
+```text
+Run `claude auth login` in a terminal
+```
+或遇到上游 529 过载：
+```text
+Anthropic is overloaded (529). Claude Code exhausted its retries. Try again shortly.
+```
+
+**原因与机制**：当 `claude-agent` 收到订阅限额拒绝事件时，OpenCode 会把错误转为 `QuotaExceededError` 并换算为**你本机时区**的 `Resets at` 时间显示。因为订阅配额窗口可能长达数小时甚至数天，**OpenCode 故意不会对配额耗尽做自动重试**。
+
+**解决方案**：
+1. **临时切换模型**：直接输入 `/models` 切到其他已连接的模型，等提示中的本地时间过后即可恢复。
+2. **登录失效重新授权**：在终端运行 `claude auth login` 完成登录，无需重启 OpenCode。
+3. **多订阅账号自动轮换**：如果你有多个 Claude Code 配置目录，可在 `opencode.json` 中为 `claude-agent` 配置 `configDir` 数组。当某个账号在尚未产生可见输出前撞到订阅限额时，`ClaudeAccounts` 会自动切换到下一个目录重试（注意：使用 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 时不触发目录轮换）：
+   ```jsonc
+   {
+     "providers": {
+       "claude-agent": {
+         "settings": {
+           "configDir": ["~/.claude", "~/.claude-work"]
+         }
+       }
+     }
+   }
+   ```
 
 ---
 
@@ -56,29 +335,32 @@ opencode --print-logs
 ### 无法启动 / 命令找不到
 
 **症状**：
-```
+```text
 zsh: command not found: opencode
 ```
 
 **诊断步骤**：
 
 ```bash
-# 1. 检查是否安装
+# 1. 检查可执行文件位置与全局包
 which opencode
-npm list -g opencode-ai
+npm list -g @opencode/cli
 
 # 2. 检查 PATH
-echo $PATH | tr ':' '\n' | grep -E "(npm|bin)"
+echo $PATH | tr ':' '\n' | grep -E "(opencode|npm|bin)"
 ```
 
 **解决方案**：
 
 ```bash
-# 重新安装
-npm install -g opencode-ai
+# 方式一：官方脚本安装 OpenCode v2（默认写入 ~/.opencode/bin/opencode）
+curl -fsSL https://opencode.ai/v2/install | bash
 
-# 手动添加到 PATH
-echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
+# 方式二：通过 npm 安装 v2 包 @opencode/cli
+npm install -g @opencode/cli
+
+# 若使用自定义 npm 全局目录，确保加入 PATH
+echo 'export PATH="$HOME/.opencode/bin:$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
@@ -86,51 +368,56 @@ source ~/.bashrc
 
 ### 启动崩溃 / 白屏
 
-**症状**：启动后立即退出或显示空白屏幕
+**症状**：启动后立即退出或显示空白屏幕。
 
 **诊断步骤**：
 
 ```bash
-# 1. 查看错误日志
-opencode --print-logs 2>&1 | head -50
+# 1. 用独立模式把日志直接打印到终端
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone 2>&1 | head -n 50
 
-# 2. 清除缓存重试
+# 2. 清除缓存重试（不影响 opencode.db 历史会话）
 rm -rf ~/.cache/opencode
 opencode
 
-# 3. 重置配置
+# 3. 临时隔离主配置或 TUI 配置排查语法错误
 mv ~/.config/opencode/opencode.json ~/.config/opencode/opencode.json.bak
+mv ~/.config/opencode/cli.json ~/.config/opencode/cli.json.bak
 opencode
 ```
 
 **常见原因**：
-- 配置文件语法错误
-- 终端不兼容
-- 缓存损坏
+- 配置文件存在非法 JSON 语法错误（可借助 `opencode debug config` 或日志诊断定位）
+- 终端模拟器不兼容或未开启 Truecolor
+- 插件包缓存损坏
 
 ---
 
-### ProviderInitError
+### Provider 初始化或路由失败（`provider.no-route` / `ProviderInitError`）
 
 **症状**：
-```
+```text
 ProviderInitError: Failed to initialize provider
 ```
+或 v2 错误类型 `provider.no-route`（模型未选中、不可用、环境变量未解析或初始化失败）。
 
 **诊断步骤**：
 
 ```bash
-# 1. 验证提供商配置
+# 1. 检查已配置的集成与凭证
 opencode auth list
 
-# 2. 清除存储重试
-rm -rf ~/.local/share/opencode
+# 2. 检查规范化后的 Provider 配置
+opencode debug config
+
+# 3. 重启共享后台服务并清除缓存
+rm -rf ~/.cache/opencode
+opencode service restart
 ```
 
 **解决方案**：
-
-1. 确认按照 [提供商指南](./providers) 正确设置
-2. 重新使用 `/connect` 配置
+1. 核对 [提供商指南](./providers) 与 [配置详解](./config-ref)，确认 `providers.<id>` 拼写与 `{env:VAR}` 环境变量名正确。
+2. 重新运行 `opencode auth login` 或在 TUI 中执行 `/connect` 登录。
 
 ---
 
@@ -140,7 +427,7 @@ rm -rf ~/.local/share/opencode
 ### API Key 无效
 
 **症状**：
-```
+```text
 AuthenticationError: Invalid API key
 ```
 
@@ -151,15 +438,15 @@ AuthenticationError: Invalid API key
 opencode auth list
 
 # 检查环境变量
-env | grep API_KEY
+env | grep -i API_KEY
 ```
 
 **解决方案**：
 
 ```bash
-# 重新配置
+# 重新配置凭证
 opencode auth login
-# 或在 TUI 中
+# 或在 TUI 中输入
 /connect
 ```
 
@@ -168,35 +455,20 @@ opencode auth login
 ### GitHub Copilot 认证失败
 
 **症状**：
-```
-Error: 403 Forbidden
-Please reauthenticate with the copilot provider to ensure
-your credentials work properly with OpenCode.
-```
+请求 GitHub Copilot 时返回 HTTP `401` / `403`（OpenCode 内部错误类型 `provider.auth` / `AuthenticationError`），提示权限不足或令牌无效。
 
-**原因**：GitHub Copilot 的 OAuth Token 过期或失效。
+**原因**：
+- GitHub Copilot 的 OAuth Token 过期或失效；
+- 从 **`v2.4.0`** 起，OpenCode **不再读取通用的 `GITHUB_TOKEN`**（避免把普通 Git/Actions Token 误当成 Copilot 凭证），改读专用环境变量 `COPILOT_GITHUB_TOKEN`。
 
 **解决方案**：
 
 ```bash
-# 重新认证 GitHub Copilot
-opencode auth login
-# 选择 github-copilot 提供商，按提示完成 OAuth 流程
-```
+# 方式一（推荐）：通过 OAuth 重新认证（支持选择 GitHub Enterprise 并填写企业域名）
+opencode auth login github-copilot
 
-如果使用 GitHub Enterprise：
-
-```bash
-# 在配置中指定 Enterprise URL
-{
-  "provider": {
-    "github-copilot": {
-      "options": {
-        "enterpriseUrl": "https://github.your-company.com"
-      }
-    }
-  }
-}
+# 方式二：使用专用环境变量
+export COPILOT_GITHUB_TOKEN="ghu_..."
 ```
 
 ---
@@ -204,70 +476,69 @@ opencode auth login
 ### Token 配额超限
 
 **症状**：
-```
-RateLimitError: quota exceeded
+```text
+QuotaExceededError / RateLimitError: quota exceeded
 ```
 
 **解决方案**：
-1. 等待配额重置
-2. 升级账户计划
+1. 等待配额重置（Claude Agent 与部分提供商会在报错中给出本地重置时间）
+2. 升级账户计划或检查余额
 3. 切换到其他提供商/模型
 
 ```bash
-# 切换模型
-opencode -m zhipu/glm-4-flash
+# 临时指定其他模型运行单次任务
+opencode run -m zhipuai/glm-4.5 "帮我总结当前改动"
 ```
 
 ---
 
 ## 模型问题
 
-### AI_APICallError
+### API 调用失败（`AI_APICallError` / `provider.transport`）
 
 **症状**：
-```
+```text
 AI_APICallError: API call failed
 ```
+或 v2 网络不可达提示：`Can't reach <host>. Check the network connection.`
 
 **诊断步骤**：
 
 ```bash
-# 1. 检查网络
+# 1. 检查网络连通性
 curl -I https://api.anthropic.com
 
-# 2. 清除提供商包缓存
+# 2. 检查后台服务状态与代理环境变量
+opencode service status
+env | grep -i proxy
+
+# 3. 清除缓存后重启后台服务
 rm -rf ~/.cache/opencode
-
-# 3. 重启 opencode
+opencode service restart
 ```
-
-**常见原因**：
-- 网络问题
-- API Key 无效
-- 提供商包版本过旧
 
 ---
 
-### ProviderModelNotFoundError
+### 模型不存在（`ProviderModelNotFoundError` / `provider.no-route`）
 
 **症状**：
-```
+```text
 ProviderModelNotFoundError: Model not found
 ```
 
-**原因**：模型引用格式错误
+**原因**：模型引用格式错误或所选模型已被禁用/下线。
 
-**正确格式**：`<providerId>/<modelId>`
+**正确格式**：`<providerID>/<modelID>`（带变体时为 `<providerID>/<modelID>#<variant>`）
 
 **示例**：
-- `anthropic/claude-sonnet-4-20250514`
-- `openai/gpt-4o`
+- `anthropic/claude-sonnet-4-6`
+- `openai/gpt-5.4`
 - `deepseek/deepseek-chat`
 
 **解决方案**：
 
 ```bash
-# 查看可用模型
+# 查看当前所有可用模型 ID
 opencode models
 ```
 
@@ -275,16 +546,16 @@ opencode models
 
 ### 模型响应空白
 
-**症状**：AI 没有回复或回复为空
+**症状**：AI 没有回复或回复为空。
 
 **可能原因**：
-1. 上下文超长被截断
-2. 内容过滤触发
-3. 模型负载过高
+1. 上下文接近上限或输出长度触顶
+2. 内容安全策略拦截（`provider.content-filter`）
+3. 上游服务负载过高或流中途断开
 
 **解决方案**：
 
-```
+```text
 # 压缩上下文
 /compact
 
@@ -299,80 +570,48 @@ opencode models
 
 ## API 重试机制
 
-遇到 `Too Many Requests`、`Provider is overloaded` 这类临时错误时，OpenCode 会自动重试，你不需要手动操作。
+遇到 `429 Too Many Requests`、`503 Service Unavailable`、`529 Overloaded` 或流中途中断这类临时故障时，OpenCode v2 会按 `ModelRetry` 策略自动退避重试，无需手动操作。
 
-### 重试策略
+### 重试策略（`v2.5.1`）
 
-| 参数 | 值 | 说明 |
-|------|-----|------|
-| 初始延迟 | 2 秒 | 首次重试的等待时间 |
-| 退避因子 | 2x | 每次重试延迟翻倍 |
-| 最大延迟（无响应头） | 30 秒 | 提供商没返回 `Retry-After` 头时的上限 |
-| 最大延迟（有响应头） | 按响应头 | 提供商返回了 `Retry-After` 头时，按其指定的等待时间 |
-
-::: details 重试延迟计算（提供商未返回响应头时）
-```
-首次重试: 2 秒
-第二次:   4 秒
-第三次:   8 秒
-第四次:  16 秒
-第五次:  30 秒（触及上限，不再增长）
-```
-
-如果提供商返回了 `Retry-After` 或 `Retry-After-Ms` 响应头，OpenCode 会优先使用提供商指定的等待时间，不受 30 秒上限限制。
-:::
-
-### 哪些错误会自动重试
-
-| 错误 | 是否重试 | 说明 |
+| 场景 | 策略参数 | 说明 |
 |------|---------|------|
-| `Too Many Requests` (429) | ✅ 自动重试 | 速率限制 |
-| `Provider is overloaded` (503) | ✅ 自动重试 | 服务过载 |
-| `Rate Limited` | ✅ 自动重试 | 频率限制 |
-| 上下文溢出 | ❌ 不重试 | 需要压缩或新建会话 |
-| 认证失败 (401) | ❌ 不重试 | 需要修复 API Key |
-| 免费额度用完 | ❌ 不重试 | 提示充值链接 |
+| 常规临时错误（429 / 503 / 529 / 内部错误） | 初始 `2s` 指数退避，单次上限 **`10s`**，最多 **10 次**（带随机抖动） | 总等待约 67–101 秒 |
+| 上游返回 `Retry-After` / `Retry-After-Ms` | 优先按响应头等待，单次上限 **`15 分钟`**（`RETRY_AFTER_MAX`） | 防止异常响应头无限挂起请求 |
+| 请求超时（`Timeout`） | 最多重试 **`3 次`**（`MAX_TIMEOUT_RETRIES`） | 避免对无响应服务反复耗满超时 |
+| 主机网络不可达（`ENOTFOUND` / `EAI_AGAIN` / `ENETUNREACH` / `EHOSTUNREACH` / `ENETDOWN`） | 独立重试预算：初始 `2s`，单次上限 **`30s`**，最长持续 **`1 小时`** | 适合 VPN 断连、路由器重启或切换 Wi-Fi 期间自动恢复 |
 
-::: tip
-如果你看到 OpenCode 在等待重试，不用着急关掉。等一会儿通常就好了。如果频繁触发，考虑切换到其他模型。
-:::
+### 哪些错误不会自动重试
+
+| 错误类型 | 引擎处理方式 | 说明 |
+|---------|------------|------|
+| 上下文溢出（`context-overflow`） | ❌ 不重试 → 转自动压缩 | 自动触发 `/compact` 压缩后重发（`compaction.auto` 开启时） |
+| 请求体/媒体超限（`payload-too-large` / `media-limit`） | ❌ 不重试 → 先裁旧媒体，必要时再压缩 | `v2.4.6+` 自动学习上限并裁剪旧内联媒体后重发 |
+| 认证失败（401 / `provider.auth`） | ❌ 不重试 | 需修正 API Key 或重新 `/connect` |
+| 配额/余额/订阅限额耗尽（`QuotaExceededError`） | ❌ 不重试 | 含 Claude Agent 订阅限额、免费额度或预算上限，需切模型或等重置 |
+| 内容安全策略拦截（`provider.content-filter`） | ❌ 不重试 | 需调整提示词或切换模型 |
 
 ---
 
 ## 输出截断
 
-当工具输出太长时，OpenCode 会自动截断，避免占用过多上下文空间。
+当工具输出过长时，OpenCode 会自动截断以保护模型上下文窗口。
 
-### 截断规则
+### 截断规则（`v2.5.1`）
 
-| 限制 | 默认值 | 说明 |
-|------|--------|------|
-| 最大行数 | 2,000 行 | 超过会被截断 |
-| 最大字节数 | 50 KB | 超过会被截断 |
-| 完整输出保留 | 7 天 | 截断后的完整文件会自动清理 |
+| 限制 | 默认值 | 可配置项（`opencode.json`） | 说明 |
+|------|--------|---------------------------|------|
+| 最大行数 | `2,000` 行 | `tool_output.max_lines` | 超过按行截断 |
+| 最大字节数 | `50 KiB`（`51,200` 字节） | `tool_output.max_bytes` | 按 UTF-8 字符边界截断，不劈裂中文或 Emoji |
+| 完整输出保留期 | `7 天` | - | 保存在 `tool-output/tool_xxx` 并每小时自动清理过期文件 |
 
-### 截断后你会看到什么
+### 截断后的提示样式
 
-```
-...2000+ lines truncated...
-
-The tool call succeeded but the output was truncated.
-Full output saved to: /path/to/tool-output/tool_xxx
-Use Grep to search the full content or Read with offset/limit
-to view specific sections.
+```text
+[showing lines 1-2000 of 5420; full output saved to /home/user/.local/share/opencode/tool-output/tool_xxx]
 ```
 
-注意：截断不影响操作结果，只是显示被裁剪了。完整内容保存在本地文件中。
-
-### 怎么处理截断的输出
-
-1. **让 AI 用 Grep 搜索**：告诉 AI "在截断的输出中搜索 xxx"
-2. **让 AI 分段读取**：AI 会用 Read 工具的 `offset` 和 `limit` 参数分段查看
-3. **委托给子 Agent**：如果 AI 有 Task 工具权限，会建议委托给 explore agent 处理，这样更省上下文
-
-::: tip
-截断是正常行为，不是错误。大多数情况下 AI 会自动处理截断的输出，你不需要干预。
-:::
+> 截断不影响命令本身的执行结果。你可以让 AI 直接用 `grep` 在保存的完整输出文件中检索关键字，或用 `read` 的 `offset` / `limit` 分段查看。
 
 ---
 
@@ -380,54 +619,39 @@ to view specific sections.
 
 ### 症状
 
-操作被拒绝，显示：
+操作被拒绝时，会话错误或工具输出会提示：
+```text
+The user declined this tool call
 ```
-The user rejected permission to use this specific tool call.
+或规则拦截错误：
+```text
+Permission denied: <action>
 ```
 
-### 默认权限规则
+### 默认权限规则（`v2.5.1`）
 
-OpenCode 对不同操作有不同的默认权限：
-
-| 操作 | 默认权限 | 说明 |
-|------|---------|------|
-| 读取普通文件 | ✅ 允许 | 大多数文件直接读取 |
-| 读取 `.env` 文件 | ⚠️ 需确认 | 保护敏感配置（API Key 等） |
-| 读取 `.env.*` 文件 | ⚠️ 需确认 | 如 `.env.local`、`.env.production` |
-| 读取 `.env.example` | ✅ 允许 | 示例文件没有敏感信息 |
-| 访问项目外目录 | ⚠️ 需确认 | 防止越权访问 |
-| 编辑文件（Build 模式） | ✅ 允许 | Build 模式默认可写 |
-| 编辑文件（Plan 模式） | ❌ 拒绝 | Plan 模式禁止编辑普通文件（计划文件除外） |
-| 执行 Bash 命令 | ✅ 允许 | 默认允许 |
+| 操作 | Build 默认权限 | Plan 默认权限 | 说明 |
+|------|--------------|--------------|------|
+| 读取普通文件 | ✅ 允许 | ✅ 允许 | 直接读取 |
+| 读取 `*.env` / `*.env.*` 文件 | ⚠️ 需确认（`ask`） | ⚠️ 需确认（`ask`） | 保护密钥等敏感配置 |
+| 读取 `*.env.example` | ✅ 允许 | ✅ 允许 | 示例文件放行 |
+| 编辑普通项目文件 | ✅ 允许 | ❌ 拒绝（`deny`） | Plan 模式仅允许写入 `~/.opencode/plan/*` |
+| 执行 `shell` 命令（原 `bash`） | ✅ 允许 | ✅ 允许 | 建议按需在配置中限制高危命令 |
+| 访问项目外目录（`external_directory`） | ✅ 允许 | ✅ 允许 | 如需严格隔离，可在 `permissions` 中改为 `ask` 或 `deny` |
+| 发布交互式产物（`artifact_publish`） | ⚠️ 需显式允许 | ⚠️ 需显式允许 | 属于 `explicitActions`，通配符 `*` 不会自动放行 |
 
 ### 解决方案
 
-**单次允许**：在权限提示时按 `y` 确认
+- **界面单次/持久授权**：弹出权限确认框时，选择 **Allow once**（仅本次）、**Always allow**（持久化保存；注意 `v2.4.2+` 对 `webfetch` 仅授权当前站点）或 **Reject**（按 `Esc` 拒绝）。
+- **配置文件定制规则**（`opencode.json` 使用 v2 有序规则数组，后匹配覆盖先匹配；旧版 `permission` 对象写法仍兼容）：
 
-**始终允许**：按 `a` 键，该会话内不再询问同类操作
-
-**修改配置**：在 `opencode.json` 中设置权限策略
-
-```json
+```jsonc
 {
-  "permission": {
-    "read": "allow",
-    "edit": "allow",
-    "bash": "ask"
-  }
-}
-```
-
-也可以针对特定文件模式设置：
-
-```json
-{
-  "permission": {
-    "read": {
-      "*": "allow",
-      "*.env": "allow"
-    }
-  }
+  "permissions": [
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+  ]
 }
 ```
 
@@ -438,40 +662,40 @@ OpenCode 对不同操作有不同的默认权限：
 ### 连接超时
 
 **症状**：
-```
+```text
 ETIMEDOUT / ECONNREFUSED / ECONNRESET
 ```
 
 **诊断步骤**：
 
 ```bash
-# 1. 测试基本网络
-ping api.anthropic.com
-
-# 2. 测试 HTTPS
+# 1. 测试 HTTPS 连通性
 curl -v https://api.anthropic.com
 
-# 3. 测试代理
+# 2. 测试本地代理
 curl -x http://127.0.0.1:7890 https://api.anthropic.com
 ```
 
 **解决方案**：
 
 ```bash
-# 设置代理
+# 设置代理（若同时使用本地 Ollama，记得排除回环地址）
 export HTTP_PROXY=http://127.0.0.1:7890
 export HTTPS_PROXY=http://127.0.0.1:7890
+export NO_PROXY=127.0.0.1,localhost
 
-# 或使用国产模型（无需代理）
-/connect  # 选择 Z.AI
+# 或在 TUI 中切换国内直连模型
+/connect
 ```
+
+> 若通过后台服务运行且修改了系统代理变量，执行 `opencode service restart` 或通过 `opencode service set env HTTPS_PROXY http://127.0.0.1:7890` 让后台服务继承新代理。
 
 ---
 
 ### SSL/TLS 错误
 
 **症状**：
-```
+```text
 UNABLE_TO_VERIFY_LEAF_SIGNATURE
 CERT_HAS_EXPIRED
 ```
@@ -479,12 +703,14 @@ CERT_HAS_EXPIRED
 **解决方案**：
 
 ```bash
-# 企业证书
+# 企业自签根证书（推荐）
 export NODE_EXTRA_CA_CERTS=/path/to/cert.pem
 
-# 临时禁用验证（不推荐生产使用）
+# 临时调试跳过校验（切勿用于生产环境）
 export NODE_TLS_REJECT_UNAUTHORIZED=0
 ```
+
+如果企业网关要求**双向 TLS（mTLS）客户端证书**，可在 `opencode.json` 的 `providers.<id>.settings.tls` 中配置 `cert` / `key` / `passphrase`（配合 `{file:...}` 引用 PEM 文件）。
 
 ---
 
@@ -492,7 +718,7 @@ export NODE_TLS_REJECT_UNAUTHORIZED=0
 
 ### 文件写入失败
 
-**症状**：AI 说修改了文件但实际没变
+**症状**：AI 说修改了文件但磁盘内容未变化。
 
 **诊断步骤**：
 
@@ -500,31 +726,33 @@ export NODE_TLS_REJECT_UNAUTHORIZED=0
 # 1. 检查文件权限
 ls -la path/to/file
 
-# 2. 检查 OpenCode 权限设置
-cat ~/.config/opencode/opencode.json | jq .permission
+# 2. 检查当前是否处于 Plan 模式，并查看生效的权限配置
+opencode debug config
 ```
 
 **解决方案**：
-- 确保文件可写
-- 检查权限设置为 `allow` 或 `ask`
-- 在权限提示时按 `y` 确认
+- 确认当前 Agent 为 `build`（Plan 模式禁止修改 `~/.opencode/plan/` 之外的文件）；
+- 确保目标文件可写，且未被 `permissions` 或企业 `policies` 拒绝。
 
 ---
 
 ### Git 撤销不工作
 
-**症状**：`/undo` 没有效果
+**症状**：`/undo` 没有回退文件改动。
 
 **诊断步骤**：
 
 ```bash
-# 确认是 Git 仓库
+# 确认当前目录位于 Git 仓库中
 git status
+
+# 检查配置中是否关闭了 snapshots
+opencode debug config
 ```
 
 **解决方案**：
-- 确保在 Git 仓库中
-- 确保有可撤销的修改
+- 确保在 Git 仓库内工作，且 `opencode.json` 中没有把 `"snapshots"`（或旧键 `"snapshot"`）设为 `false`；
+- 确保本轮确实产生过文件变更。
 
 ---
 
@@ -532,39 +760,31 @@ git status
 
 ### 乱码显示
 
-**症状**：界面显示方框或乱码
+**症状**：终端界面出现方框或字符错位。
 
 **解决方案**：
 
 ```bash
-# 设置正确编码
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
-
-# 使用推荐终端
-# WezTerm / Alacritty / iTerm2
-
-# 使用 Nerd Fonts 字体
 ```
+
+推荐使用支持现代终端特性的客户端（WezTerm / Ghostty / Alacritty / iTerm2 / Kitty）并安装 Nerd Fonts 字体。
 
 ---
 
 ### 颜色不正确
 
-**症状**：颜色显示异常或没有颜色
+**症状**：配色发灰或主题切换不生效。
 
 **解决方案**：
 
 ```bash
-# 设置 truecolor
 export COLORTERM=truecolor
-
-# 设置终端类型
 export TERM=xterm-256color
-
-# 切换主题
-/theme
 ```
+
+在 TUI 中输入 `/themes` 或 `/settings` 切换主题（喜欢 v1 旧配色的可选 `opencode-classic`）。
 
 ---
 
@@ -572,7 +792,7 @@ export TERM=xterm-256color
 
 ### 剪贴板不工作
 
-**症状**：复制粘贴失败
+**症状**：复制粘贴失败。
 
 **解决方案**：
 
@@ -593,24 +813,23 @@ export DISPLAY=:99.0
 
 ---
 
-### npm 安装权限不足 (EACCES)
+### npm 安装权限不足 (`EACCES`)
 
 **症状**：
-```
+```text
 EACCES: permission denied
 ```
 
 **解决方案**：
 
 ```bash
-# 修复 npm 权限
-mkdir ~/.npm-global
+mkdir -p ~/.npm-global
 npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
+echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 
-# 重新安装
-npm install -g opencode-ai
+# 重新安装 OpenCode v2
+npm install -g @opencode/cli
 ```
 
 ---
@@ -619,19 +838,22 @@ npm install -g opencode-ai
 
 遇到问题时，按这个顺序逐一排查：
 
-- [ ] **检查版本**：`opencode --version`，确认是最新版
-- [ ] **检查配置**：`opencode.json` 语法是否正确？（用 `jq .` 验证 JSON 格式）
-- [ ] **检查认证**：`opencode auth list`，API Key 是否有效？OAuth 是否过期？
-- [ ] **检查配额**：账户余额是否充足？是否触发速率限制？
-- [ ] **检查网络**：能否访问提供商 API？（用 `curl` 测试）
-- [ ] **检查权限**：是否有必要的文件/目录访问权限？
-- [ ] **查看日志**：开启 debug 模式查看详细日志
+- [ ] **检查版本**：`opencode --version`，确认版本（v1 升 v2 需先到 `1.19.6` 再 `--major`）
+- [ ] **检查后台服务**：`opencode service status`（异常时先 `opencode service restart` 或用 `opencode --standalone` 隔离）
+- [ ] **检查生效配置**：`opencode debug config`（确认 JSON 语法与规范化结果）
+- [ ] **检查凭证与模型**：`opencode auth list` 与 `opencode models`
+- [ ] **检查插件与 MCP**：`opencode plugin list`、`opencode plugin check`、`opencode mcp list`
+- [ ] **检查网络与代理**：`curl -I` 测试上游接口（本地 Ollama 排查 `NO_PROXY`）
+- [ ] **查看日志**：`opencode debug paths log` 查看 `opencode.log`，必要时用 `OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone` 复现
 
 ```bash
-# 快速诊断三连
+# v2 快速诊断命令组
 opencode --version
+opencode service status
+opencode debug config
 opencode auth list
-opencode --log-level DEBUG --print-logs
+opencode plugin check
+opencode mcp list
 ```
 
 ---
@@ -642,69 +864,78 @@ opencode --log-level DEBUG --print-logs
 
 | 错误码 | 含义 | 可能原因 | 是否自动重试 |
 |--------|------|---------|-------------|
-| 400 | 请求格式错误 | 无效参数、缺少必填字段 | ❌ |
-| 401 | 认证失败 | API Key 无效或过期 | ❌ |
-| 403 | 权限不足 | 没有访问该模型的权限 | ❌ |
-| 404 | 资源不存在 | 模型名称错误或已下线 | ⚠️ OpenAI 有时误报 |
-| 413 | 请求体过大 | 上下文溢出（Cerebras/Mistral） | ❌ |
-| 429 | 请求过多 | 触发速率限制或配额限制 | ✅ |
-| 2000+ | 服务器错误 | 提供商内部错误 | ✅ |
-| 503 | 服务不可用 | 提供商维护或过载 | ✅ |
+| 400 | 请求格式错误 | 无效参数、缺少必填字段或内容审核拦截 | ❌ |
+| 401 | 认证失败 | API Key 无效或 OAuth 过期 | ❌ |
+| 403 | 权限不足 | 无模型访问权限或订阅已暂停 | ❌ |
+| 404 | 资源不存在 | 模型 ID 错误、端点路径不对或已下线 | ❌ |
+| 413 | 请求体过大 | 内联附件超限（`payload-too-large`）或上下文溢出 | ❌（v2.4.6+ 自动裁旧媒体或压缩后重发） |
+| 429 | 请求过多 / 限额 | 速率限制（自动重试）或账户/订阅配额耗尽（`QuotaExceededError`，不重试） | 视类型而定 |
+| 500 / 502 | 服务器错误 | 提供商内部异常或网关故障 | ✅ |
+| 503 / 529 | 服务不可用 / 过载 | 提供商维护或算力过载 | ✅ |
 
-### OpenCode 内部错误
+### OpenCode 内部错误类型（`v2.5.1`）
 
-| 错误类型 | 含义 | 解决方案 |
-|---------|------|---------|
-| `ContextOverflowError` | 上下文溢出 | `/compact` 压缩或 `/new` 新建会话 |
-| `AI_APICallError` | API 调用失败 | 检查网络和认证 |
-| `ProviderInitError` | 提供商初始化失败 | 检查配置和认证 |
-| `ProviderModelNotFoundError` | 模型不存在 | 检查模型名称格式 `provider/model` |
-| `RejectedError` | 用户拒绝了权限 | 在权限提示时按 `y` 允许 |
-| `DeniedError` | 配置规则拒绝了操作 | 检查 `opencode.json` 的 `permission` 配置 |
+| 错误类型 / 常见搜索词 | 含义 | 解决方案 |
+|---------------------|------|---------|
+| `provider.invalid-request`（含 `context-overflow` / `payload-too-large` / `media-limit`） | 上下文溢出、请求体过大或媒体数量超限 | v2 自动裁剪旧媒体或压缩；手动可执行 `/compact` 或 `/new` |
+| `provider.rate-limit` | 触发上游频率限制 | 等待自动退避重试，或切换模型 |
+| `provider.quota` / `provider.free-limit` / `provider.go-limit` / `provider.budget-limit` | 订阅、免费额度或工作区预算耗尽 | 等待提示的重置时间、充值升级或 `/models` 切换模型 |
+| `provider.auth` | 认证失败或 Token 过期 | 运行 `/connect`、`opencode auth login` 或 `claude auth login` |
+| `provider.no-route`（原 `ProviderInitError` / `ProviderModelNotFoundError`） | 模型未选择、不可用、环境变量缺失或 Provider 初始化失败 | 运行 `opencode models`、`opencode debug config` 与 `opencode auth list` |
+| `provider.transport`（原 `AI_APICallError`） | 网络不可达、DNS 失败或流中断 | 检查网络与代理；不可达错误会在 1 小时内自动重连 |
+| `provider.content-filter` | 触发上游内容安全审核 | 调整输入内容或切换模型 |
+| `permission.rejected` | 用户拒绝了工具调用或被权限规则拦截 | 重新确认允许，或调整 `opencode.json` 中的 `permissions` / `policies` |
+| `tool.execution` | 工具执行出错 | 查看具体工具报错信息与权限/路径设置 |
 
 ### 上下文溢出的提供商错误信息
 
-不同提供商报上下文溢出的错误信息不同，OpenCode 会统一识别：
+不同提供商报上下文溢出的措辞各不相同，OpenCode `packages/ai/src/provider-error.ts` 会统一识别并触发压缩恢复：
 
-| 提供商 | 错误信息模式 |
-|--------|-------------|
+| 提供商 | 常见错误信息模式 |
+|--------|-----------------|
 | Anthropic | `prompt is too long` |
-| OpenAI | `exceeds the context window` |
+| OpenAI | `exceeds the context window` / `model_context_window_exceeded` |
 | Google Gemini | `input token count exceeds the maximum` |
-| DeepSeek | `maximum context length is X tokens` |
-| OpenRouter | `maximum context length is X tokens` |
+| DeepSeek / OpenRouter | `maximum context length is X tokens` |
+| Z.ai（智谱） | `Prompt too long` / `Prompt exceeds max length` / `Prompt 超长` |
 | Groq | `reduce the length of the messages` |
-| Amazon Bedrock | `input is too long for requested model` |
+| Amazon Bedrock | `input is too long for requested model` / `number of input tokens exceeds maximum length` |
 | xAI (Grok) | `maximum prompt length is X` |
 | GitHub Copilot | `exceeds the limit of X` |
-| llama.cpp | `exceeds the available context size` |
-| LM Studio | `greater than the context length` |
-| Cerebras/Mistral | `400 (no body)` / `413 (no body)` |
-| MiniMax | `context window exceeds limit` |
-| Moonshot/Kimi | `exceeded model token limit` |
-| 通用 fallback | `context length exceeded` |
+| OpenCode Go | `too large for the model's configured input limit` |
+| LiteLLM | `context window exceeded` |
+| llama.cpp / LM Studio | `exceeds the available context size` / `greater than the context length` |
+| Cerebras / Mistral | `400 (no body)` / `413 (no body)` |
+| MiniMax / Moonshot (Kimi) | `context window exceeds limit` / `exceeded model token limit` |
+| 通用 fallback | `context length exceeded` / `token limit exceeded` |
 
-遇到这些错误，用 `/compact` 压缩上下文或 `/new` 新建会话。
+遇到这些错误时，如果已关闭 `compaction.auto`，请手动执行 `/compact` 压缩上下文或 `/new` 新建会话。
 
 ---
 
 ## 诊断命令汇总
 
 ```bash
-# 版本信息
+# 版本与后台服务状态
 opencode --version
+opencode service status
 
-# 系统信息
-uname -a
+# 查看全部数据/日志/数据库路径
+opencode debug paths
+opencode debug paths log
 
-# 调试日志
-opencode --log-level DEBUG --print-logs
+# 查看当前目录生效的规范化配置（已脱敏）
+opencode debug config
 
-# 查看已认证的提供商
+# 开启 DEBUG 日志并用独立服务复现
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
+
+# 检查凭证、模型、插件与 MCP 状态
 opencode auth list
-
-# 查看可用模型
 opencode models
+opencode plugin list
+opencode plugin check
+opencode mcp list
 ```
 
 ---
@@ -713,12 +944,13 @@ opencode models
 
 如果以上方法都无法解决问题：
 
-1. **收集信息**：
+1. **收集脱敏后的诊断信息**（分享前务必剔除任何 API Key、请求头密钥与隐私代码）：
    ```bash
    opencode --version > debug.txt
    uname -a >> debug.txt
-   cat ~/.config/opencode/opencode.json >> debug.txt 2>/dev/null
-   ls -la ~/.local/share/opencode/log/ >> debug.txt
+   opencode service status >> debug.txt
+   opencode debug config >> debug.txt 2>&1
+   tail -n 100 "$(opencode debug paths log)/opencode.log" >> debug.txt 2>/dev/null
    ```
 
 2. **提交 Issue**：[github.com/anomalyco/opencode/issues](https://github.com/anomalyco/opencode/issues)
@@ -727,12 +959,52 @@ opencode models
 
 ## 相关资源
 
+- [OpenCode v1 升级到 v2 迁移指南](/appendix/migration) - `1.19.6` 过渡与 `opencode upgrade --major` 完整攻略
+- [OpenCode 配置详解](./config-ref) - `opencode.json` 与 `cli.json` 完整配置参考
 - [常见问题 FAQ](./faq) - 常见问题快速解答
-- [网络配置](../1-start/03-network) - 网络设置详解
-- [配置选项](./config-ref) - 配置参考
-- [上下文压缩](../5-advanced/20-compaction) - 压缩机制详解
+- [本地 Ollama 连接教程](/1-start/04g-ollama) - 本地模型配置与自动发现
+- [网络配置](../1-start/03-network) - 代理与网络设置详解
+- [上下文压缩详解](../5-advanced/20-compaction) - 后台预压缩与缓冲区调优
+- [MCP 基础](../5-advanced/07a-mcp-basics) - MCP 配置、重连与连接池
+- [插件入门](../5-advanced/12a-plugins-basics) - v2 插件契约与排查
 - [模型提供商](./providers) - 可用模型列表
 
 ::: tip 还是搞不定？
 [加入社群](/community)，和 2000+ 同路人一起交流，实时答疑。
 :::
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`；v1 升级通道参考 `v1.19.6`）
+
+| 排障主题 / 机制 | 文件路径 | 行号 |
+|----------------|---------|------|
+| 思考与工具调用分组、默认 `low` 粒度与 `/settings` 选项 | [`packages/tui/src/routes/session/grouping/session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/grouping/session.ts#L31-L97) / [`dialog-config.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-config.tsx#L91-L126) / [`app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1071-L1076) | 31-97 / 91-126 / 1071-1076 |
+| `Failed to send prompt` 与服务端 `Unexpected server error` 报错路径 | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L1537-L1552) / [`packages/server/src/handlers/session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/handlers/session-error.ts#L26-L47) | 1537-1552 / 26-47 |
+| 媒体数量/体积上限学习、旧媒体自动裁剪与回退压缩 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/media-limit.ts#L44-L165) / [`model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L53-L60) / [`step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L243-L272) | 44-165 / 53-60, 359-424 / 243-272 |
+| 加密 PDF 打开密码检测与前置拦截 | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/pdf.ts#L12-L48) / [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L201-L206) | 12-48 / 201-206 |
+| v1 升级通道隔离与 `opencode upgrade --major` | [`packages/opencode/src/cli/cmd/upgrade.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/upgrade.ts#L22-L67) / [`installation/index.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/installation/index.ts#L46-L101) | 22-67 / 46-101, 306-310 |
+| Ollama 11434 自动发现、能力过滤与免 `/connect` 激活 | [`packages/core/src/plugin/provider/ollama.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/ollama.ts#L44-L90) / [`local.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/local.ts#L26-L152) / [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/provider.ts#L507-L520) | 44-90 / 26-96, 140-152 / 507-520 |
+| MCP 断线退避重连、30 天工具列表缓存与 `pool` 连接池 | [`packages/core/src/mcp/resilience.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/resilience.ts#L24-L60) / [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L981) | 24-60 / 904-981 |
+| `plugin.use` 严格来源校验、静默移除与 `plugin check` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/module.ts#L47-L202) / [`supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/supervisor.ts#L54-L86) / [`check.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/plugin/check.ts#L7-L14) | 47-110, 140, 196 / 54-86 / 7-14 |
+| Claude Agent 配额重置时间、`QuotaExceededError` 与多账号轮换 | [`claude-agent-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts#L18-L57) / [`convert-claude-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts#L25-L37) / [`accounts.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/accounts.ts#L25-L67) | 18-57 / 25-37 / 25-67 |
+| 诊断命令（`debug paths` / `debug config` / `service status` / `--print-logs`） | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
+| 日志统一追加、50 MiB 原地裁剪与 `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
+| API 指数退避重试、不可达 1 小时窗口与超时上限 | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
+| 上下文溢出、请求体过大与媒体限额错误模式 | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
+| 工具输出截断（2,000 行 / 50 KiB / 7 天保留） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |
+| 默认权限规则（`*.env`、Plan 目录、`explicitActions`）与 Copilot Token | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L55-L60) / [`plan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/plan.ts#L33-L36) / [`github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L296-L305) | 55-60 / 33-36 / 296-305 |
+
+**关键常量与默认值**：
+- `LOG_MAX_BYTES = 50 MiB` / `LOG_KEEP_BYTES = 25 MiB`（`logging.ts`）：共享日志自动裁剪阈值
+- `IMAGE_BYTES_TRIGGER = 25 MiB` → `15 MiB`、`AUDIO_VIDEO_TRIGGER = 60 MiB / 4` → `30 MiB / 2`（`model-request.ts`）：默认内联媒体裁剪预算
+- `RETRY_AFTER_MAX = 15 min`、`UNREACHABLE_WINDOW = 1 hour`、`MAX_TIMEOUT_RETRIES = 3`（`model-retry.ts`）：API 重试边界
+- `BACKOFF_MS = 1000` / `MAX_BACKOFF_MS = 10000`、`COLD_START_RETRIES = 6`、`SAVED_TTL_MS = 30 days`（`resilience.ts`）：MCP 重连与缓存常量
+- `MAX_LINES = 2000` / `MAX_BYTES = 50 KiB` / `RETENTION = 7 days`（`tool-output.ts`）：工具输出截断与清理周期
+
+</details>

@@ -1,53 +1,333 @@
 ---
-title: "Troubleshooting: Quickly Diagnose and Fix Common Issues | OpenCode Tutorial"
-description: "Quickly diagnose and fix common OpenCode issues. Covers API errors, context overflow, permission denials, output truncation, retry mechanisms, and more. Includes a complete error code reference and diagnostic checklist."
+title: "OpenCode Troubleshooting Guide (v2.5.1) | OpenCode Tutorial"
+description: "Diagnose and fix OpenCode v2.5.1 issues: collapse thinking, Failed to send prompt, payload limits, v1 upgrades, Ollama 11434, MCP pooling, and plugin.use."
 ---
 
 # Troubleshooting
 
-> Systematically diagnose and resolve issues
+> Aligned with **OpenCode `v2.5.1`** source code to systematically diagnose and resolve everyday errors and top v2 issues.
 
-## 📝 Course Notes
+## 📝 Study Notes
 
-Key takeaways from this lesson:
+Core takeaways from this guide:
 
 <img src="/images/appendix/troubleshoot-notes.mini.webp"
-     alt="Troubleshooting Course Notes"
+     alt="OpenCode Troubleshooting Study Notes"
      data-zoom-src="/images/appendix/troubleshoot-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
 
 ---
 
 ## Logs and Storage Locations
 
-### Log Files
+### Log Files & Debug Output
 
-| Platform | Path |
-|----------|------|
-| macOS/Linux | `~/.local/share/opencode/log/` |
+In OpenCode v2, the CLI, TUI, and shared background server all append to a single unified log file—`opencode.log` (or `opencode-<channel>.log` on local/dev channels)—rather than creating 10 separate timestamped files. When the file exceeds **50 MiB**, an hourly background check truncates it in place to keep the most recent **25 MiB**.
+
+| Platform | Default Log Directory |
+| --- | --- |
+| macOS / Linux | `~/.local/share/opencode/log/` |
 | Windows | `%USERPROFILE%\.local\share\opencode\log\` |
 
-Log files are named with timestamps (e.g., `2025-01-09T123456.log`) and the 10 most recent are retained.
-
 ```bash
-# View latest logs
-ls -lt ~/.local/share/opencode/log/ | head
+# Print all exact paths, or only the log directory / database path
+opencode debug paths
+opencode debug paths log
+opencode debug paths db
 
-# Enable debug logging
-opencode --log-level DEBUG
+# View the last 100 log lines (role=cli for the client, role=server for the background server)
+tail -n 100 "$(opencode debug paths log)/opencode.log"
 
-# Print logs to terminal
-opencode --print-logs
+# Enable DEBUG logs and run a standalone server printing directly to stderr (v2 controls log level via env var)
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
 ```
 
-### Storage Locations
+::: warning Do Not Delete the Database While Troubleshooting
+OpenCode v2 stores session history, project indexes, and saved login credentials in a single SQLite database `opencode.db` (locate it with `opencode debug paths db`). **Never run `rm -rf ~/.local/share/opencode`** while troubleshooting, or you will lose all your sessions and credentials.
+:::
 
-| Data Type | Path |
-|-----------|------|
-| Config file | `~/.config/opencode/opencode.json` |
-| Authentication | `~/.local/share/opencode/auth.json` |
-| Logs | `~/.local/share/opencode/log/` |
-| Project data | `~/.local/share/opencode/storage/` |
-| Cache | `~/.cache/opencode/` |
+### Storage Locations Reference
+
+| Data Type | Default Path | Description |
+| --- | --- | --- |
+| Main config file | `~/.config/opencode/opencode.json(c)` | Global models, providers, agents, MCP servers, permissions, and policies |
+| TUI / CLI interface config | `~/.config/opencode/cli.json` | Global terminal preferences: theme, keybinds, `session.verbosity`, alert sounds, etc. |
+| Sessions & credentials database | `~/.local/share/opencode/opencode.db` | SQLite storage (replaces legacy `storage/` and `auth.json`) |
+| Log file | `~/.local/share/opencode/log/opencode.log` | Structured log shared by CLI and background server |
+| Truncated full tool outputs | `~/.local/share/opencode/tool-output/` | Automatically retained for 7 days |
+| Cache & plugin packages | `~/.cache/opencode/` | Cache only; safe to clear |
+
+---
+
+## Top OpenCode v2 Troubleshooting Issues
+
+### 1. How to Collapse or Expand AI Thinking & Tool Calls (`session.verbosity` / collapse thinking)
+
+**Symptoms**: The transcript either floods your screen with file reads and searches, or collapses everything into a single summary line (such as `3 commands, 1 edit, 2 thoughts`) when you want to inspect the model's full reasoning.
+
+**Cause**: In `v2.5.1`, the TUI defaults `session.verbosity` to `"low"` (collapsing consecutive thinking blocks, tool calls, and instruction loads into a single activity summary) and defaults `session.thinking` to `"hide"` (collapsing model reasoning blocks).
+
+**Method 1: Toggle Instantly via `/settings` in the TUI (Recommended)**
+
+1. Type `/settings` in the input box and press Enter (or press `Ctrl+P` and search for **Open settings**).
+2. Under the **Session** section, use Left/Right arrows or Enter to adjust these three options (changes apply immediately and save back to `~/.config/opencode/cli.json`):
+   - **Verbosity** (`session.verbosity`):
+     - `low` (default): Collapses consecutive thinking blocks, tool calls, and instruction loads into a single-line activity summary.
+     - `medium`: Removes the outer roll-up summary while keeping adjacent exploration tools and thinking blocks grouped separately.
+     - `high`: Automatically expands exploration tool groups (`read` / `glob` / `grep` / `webfetch` / `websearch`) and instruction groups by default.
+   - **Thinking** (`session.thinking`): Set to `show` to expand model reasoning by default, or `hide` to keep it collapsed.
+   - **Tool grouping** (`session.grouping`): Set to `auto` to merge consecutive read/search calls, or `none` to display each call individually.
+
+**Method 2: Edit `~/.config/opencode/cli.json` Directly**
+
+Saving hot-reloads the TUI immediately—no restart needed:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "session": {
+    "verbosity": "medium", // Options: "low" | "medium" | "high"
+    "thinking": "show",    // Options: "hide" | "show"
+    "grouping": "auto"     // Options: "auto" | "none"
+  },
+  // To toggle with one keypress, bind unused keys (all three default to "none")
+  "keybinds": {
+    "session.toggle.thinking": "<leader>h",
+    "session.verbosity.cycle": "<leader>v",
+    "session.toggle.exploration_grouping": "<leader>k"
+  }
+}
+```
+
+> If you use minimal mode (`opencode mini`), the corresponding settings are `mini.thinking` (`"show" | "hide"`) and `mini.tools` (`"show" | "hide"`) in `cli.json`, also editable via `/settings`.
+
+---
+
+### 2. `Failed to send prompt` / `Unexpected server error` / Payload Too Large or Attachment Limits
+
+**Symptoms**:
+- The TUI or Desktop app displays `Failed to send prompt` or `Unexpected server error. Check server logs for details.` (accompanied by a reference ID like `err_a1b2c3d4`).
+- Sending conversations with multiple screenshots, audio/video files, or large documents triggers HTTP `413` (`payload too large` / `request entity too large`), `too many images`, `too_many_pdfs`, or `the PDF is password protected`.
+
+**Step 1: Check Background Server Status and Server Logs**
+
+```bash
+# 1. Check whether the shared background server is running (if "stopped", it exited unexpectedly)
+opencode service status
+
+# If stopped or unresponsive, restart the background server
+opencode service restart
+
+# 2. Locate the log directory and search for the ref ID or error keywords
+LOG_DIR="$(opencode debug paths log)"
+grep -E "err_|ERROR|WARN" "$LOG_DIR/opencode.log" | tail -n 50
+
+# 3. Reproduce in standalone mode to isolate background-server issues from project-specific issues
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
+```
+
+**Step 2: Understand `v2.4.6+` Automatic Media Overflow Pruning**
+
+If a long thread accumulates many images, audio/video files, or PDFs and hits payload limits, OpenCode `v2.4.6+` provides two layers of automatic protection so you don't have to restart your session:
+
+1. **Pre-send default budget pruning**: Whenever a model request is assembled, if inline images exceed **25 MiB** total, the oldest images are pruned down below **15 MiB**; if audio/video attachments exceed **60 MiB or 4 items**, they are pruned down to **30 MiB and at most 2 items**. Removed historical media is replaced with a text placeholder instructing the model not to fabricate from memory and to re-read the file if needed.
+2. **Post-error limit learning and retry**: If the upstream provider still returns a count limit (`media-limit`) or size limit (`payload-too-large` / HTTP `413`), `MediaLimit` records the learned cap for that route/session (keeping 25% headroom below a hinted count limit or halving it; halving total byte budget), prunes older media, and automatically retries. If it still exceeds the limit after pruning, it falls back to context compaction (`recoverOverflow`) and retries again.
+
+If a single new message itself exceeds your gateway's limit (for example, gateways capping requests at 64 MiB, or `opencode run -f` capping single files at 10 MiB):
+- Run `/compact` to trim context, or `/new` to start a fresh session;
+- Configure `media.image` in `opencode.json` to cap image resize dimensions and Base64 byte size;
+- Prefer letting the model inspect large files by path via the `read` tool instead of inlining multiple large media files into a single prompt.
+
+**Step 3: Password-Protected PDFs Blocked Before Sending**
+
+Starting in `v2.4.6`, OpenCode checks PDF attachments before sending using its built-in parser (`Pdf.needsPassword`) to detect whether an **open password (user password)** is required. If so, it blocks the file upfront with:
+
+```text
+ERROR: Cannot read "xxx.pdf" (the PDF is password protected). Inform the user and ask for a copy without a password.
+```
+
+This is an intentional safeguard so an unreadable PDF does not enter session history and break every subsequent turn. Note: **permissions-encrypted PDFs that only restrict printing or copying (empty open password) still read normally**. Strip the open password with a PDF tool and re-attach the file.
+
+---
+
+### 3. `opencode upgrade` Fails on Pre-`v1.19.2` or When Upgrading to v2
+
+**Symptoms**: Running `opencode upgrade` on an older OpenCode 1.x release is rejected by the install script, or running `opencode upgrade 2.5.1` on `1.19.x` fails with an error disallowing direct cross-major upgrades.
+
+**Cause**: 1.x/2.x update channel isolation was introduced in `v1.19.2`. Running a bare `opencode upgrade` on versions older than `v1.19.2` causes install methods like `curl` to resolve GitHub Latest (which is 2.x) and get rejected by the remote install script; on `v1.19.2+`, explicitly passing a 2.x version (such as `opencode upgrade 2.5.1`) is also blocked intentionally.
+
+**Solution (Standard Two-Step Upgrade)**:
+
+```bash
+# Step 1: If currently below v1.19.2, upgrade to the latest 1.x bridge release with an explicit version
+opencode upgrade 1.19.6
+
+# Step 2: Explicitly migrate to OpenCode v2 (automatically adapts to your install method:
+# npm/pnpm/bun/yarn switches to @opencode/cli, curl updates ~/.opencode/bin/opencode, brew switches to anomalyco/tap/opencode-v2)
+opencode upgrade --major
+
+# Verify the installed version
+opencode --version
+```
+
+- If you installed via `choco` / `scoop`, or if a `curl` upgrade was interrupted mid-way, switch manually using your preferred method:
+  - Official script: `curl -fsSL https://opencode.ai/v2/install | bash`
+  - npm: `npm uninstall -g opencode-ai && npm install -g @opencode/cli`
+- For the full package manager matrix, lossless data migration details, and post-upgrade checklist, see the [OpenCode v1 to v2 Migration Guide](/en/appendix/migration).
+
+---
+
+### 4. Local Ollama Models Don't Show Up in `/models`
+
+**Symptoms**: Ollama is running locally—and may even be configured in `opencode.json`—yet `/models` or `opencode models` does not list your local models.
+
+**Two v2 Changes to Keep in Mind**:
+- Starting in **`v2.4.1`**, **Ollama and any provider configured under `providers` in `opencode.json` no longer require running `/connect`**.
+- In local environments, the built-in `OllamaPlugin` automatically probes `http://127.0.0.1:11434` (polling `/api/tags` and `/api/show` every 30 seconds with a 15-second timeout) and surfaces discovered chat models directly in `/models`.
+
+**5-Point Checklist When Models Are Missing**:
+
+1. **Verify Ollama is running and reachable**:
+   ```bash
+   curl -s http://127.0.0.1:11434/api/tags
+   ```
+   If Ollama listens on a custom port or another LAN host, specify `baseURL` explicitly in `opencode.json` (the plugin automatically strips trailing `/v1` or `/api` when probing `/api/tags`):
+   ```jsonc
+   {
+     "providers": {
+       "ollama": {
+         "settings": {
+           "baseURL": "http://192.168.1.10:11434/v1"
+         }
+       }
+     }
+   }
+   ```
+2. **Confirm you pulled a chat completion model, not an embedding-only model**: `OllamaPlugin` only displays models whose `/api/show` `capabilities` include `"completion"`. Embedding-only models such as `nomic-embed-text` are filtered out automatically. Make sure you have at least one chat model pulled (e.g., `ollama pull qwen3:8b`).
+3. **Check whether you're expecting local `11434` probing in a remote environment**: When the active workspace runs in a remote environment (`!environment.local`), OpenCode does not auto-scan `127.0.0.1:11434`. You must configure `providers.ollama.settings.baseURL` explicitly as shown in Step 1.
+4. **Inspect the effective config and policies with `opencode debug config`**:
+   ```bash
+   opencode debug config
+   ```
+   Verify `providers.ollama` has no syntax errors or unintended overrides, and that `policies` does not deny `ollama` via `provider.use`.
+5. **Check discovery failure logs**:
+   ```bash
+   grep -i "ollama" "$(opencode debug paths log)/opencode.log" | tail -n 20
+   ```
+   If you see `failed to discover Ollama models`, fix your network or proxy settings based on the logged `baseURL` and error (watch out for `HTTP_PROXY` intercepting `127.0.0.1`; set `NO_PROXY=127.0.0.1,localhost`). **Note**: This warning is only logged when `providers.ollama.settings.baseURL` is explicitly configured in `opencode.json`; failures during default `127.0.0.1:11434` auto-discovery are skipped silently, so test directly with `curl` from Step 1. For more setup details, see the [Local Ollama Connection Guide](/en/1-start/04g-ollama).
+
+---
+
+### 5. MCP Server Disconnects or Sluggishness Across Multiple Projects
+
+**Symptoms**: Remote MCP tools vanish or time out after intermittent disconnects, or opening a dozen project windows causes MCP connections and child processes to explode—slowing down your machine or hitting remote connection limits.
+
+**Mechanism 1: `v2.4.4+` Auto-Reconnect & 30-Day Tool List Cache (`v2.4.5+` Stale Cache Cleanup)**
+
+- **Unexpected disconnect after connecting**: OpenCode keeps discovered tools visible and reconnects in the background with exponential backoff (`1s → 2s → 4s → 8s`, capped at `10s`). Calling a tool also triggers an immediate reconnect attempt.
+- **Cold-start unreachable**: Servers that have never connected retry up to 6 times (`2s → 8s → 32s → 128s → 512s → 2048s`). However, if a local command does not exist or a remote endpoint returns `404` / `410`, OpenCode marks it `missing`, stops retrying, and clears the stale cache.
+- **30-day persisted cache**: Tool catalogs persist in local SQLite KV storage for up to 30 days (`SAVED_TTL_MS`), so restarts show tools right away without blocking on slow MCP handshakes.
+- **Check status & re-authenticate**:
+  ```bash
+  opencode mcp list
+  ```
+  If a remote MCP server shows `needs_auth`, run `/mcps` in the TUI and select the server to complete OAuth authentication (do not ask an agent to run interactive `opencode mcp auth` inside the shell tool).
+
+**Mechanism 2: `v2.5.0+` Connection Pooling (`pool`) for Multi-Project Performance & Isolation**
+
+| MCP Type | `pool` Default | Common Scenarios & Tuning Advice |
+| --- | --- | --- |
+| Remote MCP (`type: "remote"`) | **`true`** (shared single connection) | Automatically shares one connection across projects whenever the server negotiates the `2026-07-28` protocol (`protocol` defaults to `"auto"`), has no `identity` configured, and shares identical config across directories. If a remote MCP keeps **per-project stateful context** (causing cross-project bleed), set `"pool": false` explicitly |
+| Local MCP (`type: "local"`) | **`false`** (separate process per directory) | Opening many projects spawns duplicate child processes and consumes extra RAM. If a local MCP is directory-independent and supports the `2026-07-28` protocol, set a fixed `cwd` and explicitly enable `"pool": true` to share a single process |
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "stateful-remote-mcp": {
+        "type": "remote",
+        "url": "https://mcp.example.com/sse",
+        "pool": false // Disable pooling to restore per-directory isolated connections
+      },
+      "shared-local-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "my-stateless-mcp"],
+        "cwd": "~",
+        "pool": true  // Share one local MCP process across projects to cut memory usage
+      }
+    }
+  }
+}
+```
+
+---
+
+### 6. v2 Plugin Load Failures, `plugin.use` Blocks, or Claude Agent Quota Resets
+
+#### Case A: v2 Plugin Fails to Load or Silently Doesn't Activate (`plugin.use` Strict Filtering)
+
+**Step 1: Diagnose Plugin Status via CLI**
+
+```bash
+# List loaded Server and TUI plugins
+opencode plugin list
+
+# Check package plugin status and available updates (prints errors and exits with code 1 on load failures)
+opencode plugin check
+```
+
+**Step 2: Fix by Root Cause**
+
+1. **Legacy v1 plugin contract mismatch**:
+   If `opencode plugin check` or the log reports `Plugin must export a default definition with an id and an effect or setup function.` or `Plugin entrypoint not found`, the plugin still uses the v1 API. Run `opencode plugin update` to install the author's v2 release, or update the plugin to default-export `{ id, effect }` / `{ id, setup }` using `@opencode/plugin` (TUI plugins also require `@opentui/core` and `@opentui/solid >= 0.8.0`).
+2. **Silently blocked by `v2.5.0+` strict `plugin.use` rules**:
+   Plugins denied by `policies` are stripped from the runtime list and will not appear in `opencode plugin list`. Run `opencode debug config` to inspect `policies`:
+   - **No wildcard `allow` for Git/URL plugins**: Scheme-prefixed sources (such as `git+https://...` or `github:...`) **no longer match** any `allow` rule containing `*` or `?` other than a bare `"*"`. Specify the exact full source string instead:
+     ```jsonc
+     {
+       "policies": [
+         { "action": "plugin.use", "resource": "*", "effect": "deny" },
+         // ❌ Will NOT allow scheme-prefixed sources in v2.5.0+
+         // { "action": "plugin.use", "resource": "git+https://*.corp.com/*", "effect": "allow" },
+         // ✅ Must specify the exact full source string
+         { "action": "plugin.use", "resource": "git+https://github.com/acme/repo.git", "effect": "allow" }
+       ]
+     }
+     ```
+   - **npm aliases validate against the real package name**: When declared as `alias@npm:real-pkg`, the policy engine resolves `real-pkg` and checks that name—your allowlist must permit `real-pkg`.
+   - **Unparseable specs**: If **any** `plugin.use` `deny` rule exists in `policies`, any plugin spec that npm cannot parse is rejected automatically—double-check the package name or path spelling.
+
+#### Case B: Claude Agent (`claude-agent`) Quota Exhausted & Reset Time / Expired Login
+
+**Symptoms**:
+```text
+Claude Code subscription limit reached (five hour). Resets at 2026/12/13 18:00:00 GMT+8.
+```
+Or:
+```text
+Run `claude auth login` in a terminal
+```
+Or upstream 529 overload:
+```text
+Anthropic is overloaded (529). Claude Code exhausted its retries. Try again shortly.
+```
+
+**Cause & Mechanism**: When `claude-agent` receives a subscription rate/quota rejection, OpenCode converts it into a `QuotaExceededError` and formats the `Resets at` timestamp in **your local timezone**. Because subscription windows can span hours or days, **OpenCode intentionally does not auto-retry quota exhaustion**.
+
+**Solutions**:
+1. **Temporarily switch models**: Run `/models` to switch to another connected model until the displayed local reset time passes.
+2. **Re-authenticate expired login**: Run `claude auth login` in a terminal—no OpenCode restart required.
+3. **Automatic multi-account rotation**: If you have multiple Claude Code config directories, configure `configDir` as an array for `claude-agent` in `opencode.json`. When one account hits its subscription limit before producing any visible output, `ClaudeAccounts` automatically rotates to the next directory and retries (note: directory rotation does not trigger when `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set):
+   ```jsonc
+   {
+     "providers": {
+       "claude-agent": {
+         "settings": {
+           "configDir": ["~/.claude", "~/.claude-work"]
+         }
+       }
+     }
+   }
+   ```
 
 ---
 
@@ -56,29 +336,32 @@ opencode --print-logs
 ### Cannot Start / Command Not Found
 
 **Symptoms**:
-```
+```text
 zsh: command not found: opencode
 ```
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. Check if installed
+# 1. Check executable location and global npm package
 which opencode
-npm list -g opencode-ai
+npm list -g @opencode/cli
 
-# 2. Check PATH
-echo $PATH | tr ':' '\n' | grep -E "(npm|bin)"
+# 2. Inspect PATH
+echo $PATH | tr ':' '\n' | grep -E "(opencode|npm|bin)"
 ```
 
 **Solutions**:
 
 ```bash
-# Reinstall
-npm install -g opencode-ai
+# Option 1: Install OpenCode v2 with the official script (installs to ~/.opencode/bin/opencode by default)
+curl -fsSL https://opencode.ai/v2/install | bash
 
-# Manually add to PATH
-echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
+# Option 2: Install the v2 npm package @opencode/cli
+npm install -g @opencode/cli
+
+# If using custom install directories, ensure they are on PATH
+echo 'export PATH="$HOME/.opencode/bin:$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
@@ -86,51 +369,56 @@ source ~/.bashrc
 
 ### Startup Crash / Blank Screen
 
-**Symptoms**: Exits immediately after startup or displays a blank screen
+**Symptoms**: Exits immediately on launch or renders a blank terminal screen.
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. View error logs
-opencode --print-logs 2>&1 | head -50
+# 1. Print DEBUG logs directly to the terminal in standalone mode
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone 2>&1 | head -n 50
 
-# 2. Clear cache and retry
+# 2. Clear cache and retry (does NOT affect opencode.db session history)
 rm -rf ~/.cache/opencode
 opencode
 
-# 3. Reset configuration
+# 3. Temporarily isolate main config or TUI config to rule out syntax errors
 mv ~/.config/opencode/opencode.json ~/.config/opencode/opencode.json.bak
+mv ~/.config/opencode/cli.json ~/.config/opencode/cli.json.bak
 opencode
 ```
 
 **Common Causes**:
-- Configuration file syntax errors
-- Incompatible terminal
-- Corrupted cache
+- Invalid JSON syntax in configuration files (use `opencode debug config` or log diagnostics to pinpoint)
+- Incompatible terminal emulator or missing Truecolor support
+- Corrupted plugin package cache
 
 ---
 
-### ProviderInitError
+### Provider Initialization or Routing Failure (`provider.no-route` / `ProviderInitError`)
 
 **Symptoms**:
-```
+```text
 ProviderInitError: Failed to initialize provider
 ```
+Or v2 error type `provider.no-route` (no model selected, model unavailable, unresolved environment variable, or provider initialization failure).
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. Verify provider configuration
+# 1. Check configured integrations and credentials
 opencode auth list
 
-# 2. Clear storage and retry
-rm -rf ~/.local/share/opencode
+# 2. Inspect normalized provider configuration
+opencode debug config
+
+# 3. Clear cache and restart the shared background server
+rm -rf ~/.cache/opencode
+opencode service restart
 ```
 
 **Solutions**:
-
-1. Confirm proper setup following the [Provider Guide](./providers)
-2. Reconfigure using `/connect`
+1. Cross-check the [Provider Guide](/en/appendix/providers) and [Configuration Reference](/en/appendix/config-ref) to verify `providers.<id>` spelling and `{env:VAR}` variable names.
+2. Re-authenticate with `opencode auth login` or `/connect` in the TUI.
 
 ---
 
@@ -140,26 +428,26 @@ rm -rf ~/.local/share/opencode
 ### Invalid API Key
 
 **Symptoms**:
-```
+```text
 AuthenticationError: Invalid API key
 ```
 
 **Diagnostic Steps**:
 
 ```bash
-# Check configured credentials
+# Inspect stored credentials
 opencode auth list
 
 # Check environment variables
-env | grep API_KEY
+env | grep -i API_KEY
 ```
 
 **Solutions**:
 
 ```bash
-# Reconfigure
+# Reconfigure credentials
 opencode auth login
-# Or in TUI
+# Or inside the TUI
 /connect
 ```
 
@@ -168,35 +456,20 @@ opencode auth login
 ### GitHub Copilot Authentication Failed
 
 **Symptoms**:
-```
-Error: 403 Forbidden
-Please reauthenticate with the copilot provider to ensure
-your credentials work properly with OpenCode.
-```
+Requests to GitHub Copilot return HTTP `401` / `403` (OpenCode internal error type `provider.auth` / `AuthenticationError`), reporting insufficient permissions or an invalid token.
 
-**Cause**: GitHub Copilot OAuth Token has expired or become invalid.
+**Cause**:
+- Your GitHub Copilot OAuth token expired or became invalid;
+- Starting in **`v2.4.0`**, OpenCode **no longer reads the generic `GITHUB_TOKEN`** (to avoid mistaking ordinary Git/Actions tokens for Copilot credentials) and instead reads the dedicated environment variable `COPILOT_GITHUB_TOKEN`.
 
 **Solutions**:
 
 ```bash
-# Re-authenticate GitHub Copilot
-opencode auth login
-# Select github-copilot provider and follow the OAuth flow
-```
+# Option 1 (Recommended): Re-authenticate via OAuth (supports choosing GitHub Enterprise and entering your enterprise domain)
+opencode auth login github-copilot
 
-For GitHub Enterprise:
-
-```bash
-# Specify Enterprise URL in configuration
-{
-  "provider": {
-    "github-copilot": {
-      "options": {
-        "enterpriseUrl": "https://github.your-company.com"
-      }
-    }
-  }
-}
+# Option 2: Use the dedicated environment variable
+export COPILOT_GITHUB_TOKEN="ghu_..."
 ```
 
 ---
@@ -204,70 +477,69 @@ For GitHub Enterprise:
 ### Token Quota Exceeded
 
 **Symptoms**:
-```
-RateLimitError: quota exceeded
+```text
+QuotaExceededError / RateLimitError: quota exceeded
 ```
 
 **Solutions**:
-1. Wait for quota reset
-2. Upgrade your account plan
-3. Switch to another provider/model
+1. Wait for quota reset (Claude Agent and several providers display the local reset time in the error message)
+2. Upgrade your account plan or check your credit balance
+3. Switch to another provider or model
 
 ```bash
-# Switch model
-opencode -m zhipu/glm-4-flash
+# Temporarily specify another model for a single run
+opencode run -m zhipuai/glm-4.5 "Summarize current changes"
 ```
 
 ---
 
 ## Model Issues
 
-### AI_APICallError
+### API Call Failed (`AI_APICallError` / `provider.transport`)
 
 **Symptoms**:
-```
+```text
 AI_APICallError: API call failed
 ```
+Or the v2 network-unreachable message: `Can't reach <host>. Check the network connection.`
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. Check network
+# 1. Verify network connectivity
 curl -I https://api.anthropic.com
 
-# 2. Clear provider package cache
+# 2. Check background server status and proxy variables
+opencode service status
+env | grep -i proxy
+
+# 3. Clear cache and restart the background server
 rm -rf ~/.cache/opencode
-
-# 3. Restart opencode
+opencode service restart
 ```
-
-**Common Causes**:
-- Network issues
-- Invalid API Key
-- Outdated provider package version
 
 ---
 
-### ProviderModelNotFoundError
+### Model Not Found (`ProviderModelNotFoundError` / `provider.no-route`)
 
 **Symptoms**:
-```
+```text
 ProviderModelNotFoundError: Model not found
 ```
 
-**Cause**: Incorrect model reference format
+**Cause**: Malformed model reference or the selected model is disabled/deprecated.
 
-**Correct Format**: `<providerId>/<modelId>`
+**Correct Format**: `<providerID>/<modelID>` (with variant: `<providerID>/<modelID>#<variant>`)
 
 **Examples**:
-- `anthropic/claude-sonnet-4-20250514`
-- `openai/gpt-4o`
+- `anthropic/claude-sonnet-4-6`
+- `openai/gpt-5.4`
 - `deepseek/deepseek-chat`
 
 **Solutions**:
 
 ```bash
-# View available models
+# List all currently available model IDs
 opencode models
 ```
 
@@ -275,23 +547,23 @@ opencode models
 
 ### Empty Model Response
 
-**Symptoms**: AI doesn't respond or response is empty
+**Symptoms**: The AI returns no reply or an empty response.
 
 **Possible Causes**:
-1. Context too long and truncated
-2. Content filter triggered
-3. Model overloaded
+1. Context approaching capacity or max output tokens reached
+2. Blocked by upstream content moderation (`provider.content-filter`)
+3. Upstream overload or mid-stream disconnect
 
 **Solutions**:
 
-```
-# Compress context
+```text
+# Compact context
 /compact
 
-# New session
+# Start a new session
 /new
 
-# Switch model
+# Switch models
 /models
 ```
 
@@ -299,80 +571,48 @@ opencode models
 
 ## API Retry Mechanism
 
-When encountering temporary errors like `Too Many Requests` or `Provider is overloaded`, OpenCode automatically retries—you don't need to do anything manually.
+When hitting transient failures such as `429 Too Many Requests`, `503 Service Unavailable`, `529 Overloaded`, or mid-stream disconnects, OpenCode v2 automatically retries using its `ModelRetry` backoff strategy—no manual intervention required.
 
-### Retry Strategy
+### Retry Policy (`v2.5.1`)
 
-| Parameter | Value | Description |
-|-----------|-------|-------------|
-| Initial delay | 2 seconds | Wait time for first retry |
-| Backoff factor | 2x | Delay doubles with each retry |
-| Max delay (no response header) | 30 seconds | Upper limit when provider doesn't return `Retry-After` header |
-| Max delay (with response header) | Per header | Uses provider-specified wait time when `Retry-After` header is present |
+| Scenario | Policy Parameters | Notes |
+| --- | --- | --- |
+| Regular transient errors (429 / 503 / 529 / internal errors) | Initial `2s` exponential backoff, per-attempt cap **`10s`**, up to **10 retries** (with random jitter) | Roughly 67–101 seconds total wait |
+| Upstream returns `Retry-After` / `Retry-After-Ms` | Respects the response header first, capped at **`15 minutes`** per wait (`RETRY_AFTER_MAX`) | Prevents malformed headers from hanging requests indefinitely |
+| Request timeout (`Timeout`) | Maximum **`3 retries`** (`MAX_TIMEOUT_RETRIES`) | Avoids repeatedly burning full timeouts on an unresponsive endpoint |
+| Unreachable host (`ENOTFOUND` / `EAI_AGAIN` / `ENETUNREACH` / `EHOSTUNREACH` / `ENETDOWN`) | Dedicated retry budget: initial `2s`, per-attempt cap **`30s`**, up to **`1 hour`** total | Ideal for automatic recovery across VPN drops, router restarts, or Wi-Fi handoffs |
 
-::: details Retry delay calculation (when provider doesn't return response header)
-```
-First retry:  2 seconds
-Second retry: 4 seconds
-Third retry:  8 seconds
-Fourth retry: 16 seconds
-Fifth retry:  30 seconds (reaches limit, stops growing)
-```
+### Errors That Do Not Auto-Retry
 
-If the provider returns a `Retry-After` or `Retry-After-Ms` response header, OpenCode prioritizes the provider-specified wait time,不受 30 秒上限限制。
-:::
-
-### Which Errors Auto-Retry
-
-| Error | Auto-Retry | Description |
-|-------|------------|-------------|
-| `Too Many Requests` (429) | ✅ Yes | Rate limiting |
-| `Provider is overloaded` (503) | ✅ Yes | Service overloaded |
-| `Rate Limited` | ✅ Yes | Frequency limiting |
-| Context overflow | ❌ No | Need to compact or create new session |
-| Authentication failed (401) | ❌ No | Need to fix API Key |
-| Free quota exhausted | ❌ No | Shows recharge link |
-
-::: tip
-If you see OpenCode waiting to retry, don't rush to close it. Waiting usually resolves the issue. If frequently triggered, consider switching to another model.
-:::
+| Error Type | Engine Behavior | Notes |
+| --- | --- | --- |
+| Context overflow (`context-overflow`) | ❌ No retry → triggers auto-compaction | Runs `/compact` and resends automatically (when `compaction.auto` is enabled) |
+| Payload / media limit (`payload-too-large` / `media-limit`) | ❌ No retry → prunes old media first, then compacts if needed | `v2.4.6+` learns the limit, trims older inline media, and resends automatically |
+| Authentication failure (401 / `provider.auth`) | ❌ No retry | Fix the API key or re-run `/connect` |
+| Quota / balance / subscription limit (`QuotaExceededError`) | ❌ No retry | Includes Claude Agent subscription limits, free tiers, and workspace budgets; switch models or wait for reset |
+| Content safety filter (`provider.content-filter`) | ❌ No retry | Adjust your prompt or switch models |
 
 ---
 
 ## Output Truncation
 
-When tool output is too long, OpenCode automatically truncates it to avoid consuming excessive context space.
+When a tool produces excessive output, OpenCode automatically truncates it to protect the model's context window.
 
-### Truncation Rules
+### Truncation Rules (`v2.5.1`)
 
-| Limit | Default Value | Description |
-|-------|---------------|-------------|
-| Max lines | 2,000 lines | Truncated if exceeded |
-| Max bytes | 50 KB | Truncated if exceeded |
-| Full output retention | 7 days | Truncated full files are automatically cleaned up |
+| Limit | Default | Configurable Key (`opencode.json`) | Notes |
+| --- | --- | --- | --- |
+| Max lines | `2,000` lines | `tool_output.max_lines` | Truncates by line count when exceeded |
+| Max bytes | `50 KiB` (`51,200` bytes) | `tool_output.max_bytes` | Truncates on UTF-8 character boundaries so CJK characters and emoji are never split |
+| Full output retention | `7 days` | - | Saved under `tool-output/tool_xxx` and purged hourly once expired |
 
-### What You'll See After Truncation
+### Truncation Notice Format
 
-```
-...2000+ lines truncated...
-
-The tool call succeeded but the output was truncated.
-Full output saved to: /path/to/tool-output/tool_xxx
-Use Grep to search the full content or Read with offset/limit
-to view specific sections.
+```text
+[showing lines 1-2000 of 5420; full output saved to /home/user/.local/share/opencode/tool-output/tool_xxx]
 ```
 
-Note: Truncation doesn't affect operation results, only display is trimmed. Full content is saved to local files.
-
-### How to Handle Truncated Output
-
-1. **Have AI search with Grep**: Tell AI "search for xxx in the truncated output"
-2. **Have AI read in segments**: AI will use Read tool's `offset` and `limit` parameters to view sections
-3. **Delegate to sub-Agent**: If AI has Task tool permission, it may suggest delegating to explore agent, saving context
-
-::: tip
-Truncation is normal behavior, not an error. In most cases, AI automatically handles truncated output—you don't need to intervene.
-:::
+> Truncation never alters the underlying command result. Ask the AI to search the saved full output file with `grep`, or inspect slices with `read` using `offset` and `limit`.
 
 ---
 
@@ -380,54 +620,39 @@ Truncation is normal behavior, not an error. In most cases, AI automatically han
 
 ### Symptoms
 
-Operation rejected with:
+When an operation is blocked, the session error or tool output reports:
+```text
+The user declined this tool call
 ```
-The user rejected permission to use this specific tool call.
+Or a rule-enforcement error:
+```text
+Permission denied: <action>
 ```
 
-### Default Permission Rules
+### Default Permission Rules (`v2.5.1`)
 
-OpenCode has different default permissions for various operations:
-
-| Operation | Default Permission | Description |
-|-----------|-------------------|-------------|
-| Read regular files | ✅ Allow | Most files can be read directly |
-| Read `.env` files | ⚠️ Confirm | Protects sensitive config (API Keys, etc.) |
-| Read `.env.*` files | ⚠️ Confirm | E.g., `.env.local`, `.env.production` |
-| Read `.env.example` | ✅ Allow | Example files contain no sensitive info |
-| Access directories outside project | ⚠️ Confirm | Prevents unauthorized access |
-| Edit files (Build mode) | ✅ Allow | Build mode is writable by default |
-| Edit files (Plan mode) | ❌ Deny | Plan mode forbids editing regular files (except plan files) |
-| Execute Bash commands | ✅ Allow | Allowed by default |
+| Operation | Build Default | Plan Default | Notes |
+| --- | --- | --- | --- |
+| Read regular files | ✅ Allow | ✅ Allow | Read directly |
+| Read `*.env` / `*.env.*` files | ⚠️ Prompt (`ask`) | ⚠️ Prompt (`ask`) | Protects secrets and sensitive configuration |
+| Read `*.env.example` | ✅ Allow | ✅ Allow | Example files are permitted |
+| Edit regular project files | ✅ Allow | ❌ Deny (`deny`) | Plan mode only allows writing under `~/.opencode/plan/*` |
+| Run `shell` commands (formerly `bash`) | ✅ Allow | ✅ Allow | Restrict destructive commands in config as needed |
+| Access directories outside the project (`external_directory`) | ✅ Allow | ✅ Allow | Set to `ask` or `deny` in `permissions` for strict isolation |
+| Publish interactive artifacts (`artifact_publish`) | ⚠️ Explicit allow required | ⚠️ Explicit allow required | Listed in `explicitActions`; wildcard `*` does not auto-approve it |
 
 ### Solutions
 
-**One-time allow**: Press `y` to confirm at permission prompt
+- **Interactive one-time / persistent approval**: At a permission prompt, choose **Allow once**, **Always allow** (persisted; note that since `v2.4.2`, `webfetch` grants are scoped to the current site only), or **Reject** (press `Esc`).
+- **Custom rules in config** (`opencode.json` uses v2 ordered rule arrays where later matches override earlier ones; legacy `permission` object syntax remains compatible):
 
-**Always allow**: Press `a` key, won't ask again for similar operations in that session
-
-**Modify configuration**: Set permission policy in `opencode.json`
-
-```json
+```jsonc
 {
-  "permission": {
-    "read": "allow",
-    "edit": "allow",
-    "bash": "ask"
-  }
-}
-```
-
-You can also set for specific file patterns:
-
-```json
-{
-  "permission": {
-    "read": {
-      "*": "allow",
-      "*.env": "allow"
-    }
-  }
+  "permissions": [
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+  ]
 }
 ```
 
@@ -438,40 +663,40 @@ You can also set for specific file patterns:
 ### Connection Timeout
 
 **Symptoms**:
-```
+```text
 ETIMEDOUT / ECONNREFUSED / ECONNRESET
 ```
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. Test basic network
-ping api.anthropic.com
-
-# 2. Test HTTPS
+# 1. Test HTTPS connectivity
 curl -v https://api.anthropic.com
 
-# 3. Test proxy
+# 2. Test through a local proxy
 curl -x http://127.0.0.1:7890 https://api.anthropic.com
 ```
 
 **Solutions**:
 
 ```bash
-# Set proxy
+# Configure proxy variables (exclude loopback if you also run local Ollama)
 export HTTP_PROXY=http://127.0.0.1:7890
 export HTTPS_PROXY=http://127.0.0.1:7890
+export NO_PROXY=127.0.0.1,localhost
 
-# Or use alternative models
-/connect  # Select your preferred provider
+# Or switch to a directly reachable provider in the TUI
+/connect
 ```
+
+> If you run the shared background server and change proxy environment variables, run `opencode service restart` or `opencode service set env HTTPS_PROXY http://127.0.0.1:7890` so the background server picks up the new proxy settings.
 
 ---
 
 ### SSL/TLS Errors
 
 **Symptoms**:
-```
+```text
 UNABLE_TO_VERIFY_LEAF_SIGNATURE
 CERT_HAS_EXPIRED
 ```
@@ -479,183 +704,14 @@ CERT_HAS_EXPIRED
 **Solutions**:
 
 ```bash
-# Corporate certificates
+# Trust a corporate self-signed root CA (recommended)
 export NODE_EXTRA_CA_CERTS=/path/to/cert.pem
 
-# Temporarily disable verification (not recommended for production)
+# Temporarily bypass verification for debugging only (NEVER use in production)
 export NODE_TLS_REJECT_UNAUTHORIZED=0
 ```
 
----
-
-### Corporate Proxy Issues
-
-**Symptoms**:
-```
-ECONNREFUSED when connecting to API endpoints
-Proxy authentication required
-Connection reset by peer
-```
-
-**Common Causes**:
-- Corporate proxy intercepts HTTPS traffic
-- Proxy requires authentication
-- Proxy certificate not trusted by Node.js
-- Certain domains blocked by corporate firewall
-
-**Diagnostic Steps**:
-
-```bash
-# 1. Check proxy settings
-env | grep -i proxy
-
-# 2. Test with proxy
-curl -x http://corporate-proxy:8080 https://api.anthropic.com
-
-# 3. Check if proxy requires auth
-curl -v -x http://corporate-proxy:8080 https://api.anthropic.com 2>&1 | grep -i "407"
-```
-
-**Solutions**:
-
-```bash
-# Set proxy with authentication
-export HTTP_PROXY=http://username:password@corporate-proxy:8080
-export HTTPS_PROXY=http://username:password@corporate-proxy:8080
-
-# For NTLM authentication, use a proxy tool like cntlm
-# Install cntlm
-sudo apt install cntlm  # Debian/Ubuntu
-brew install cntlm      # macOS
-
-# Configure cntlm
-cntlm -u username -d DOMAIN -H
-# Add hashed credentials to /etc/cntlm.conf
-
-# Then set proxy to localhost
-export HTTP_PROXY=http://127.0.0.1:3128
-export HTTPS_PROXY=http://127.0.0.1:3128
-
-# Trust corporate CA certificate
-export NODE_EXTRA_CA_CERTS=/path/to/corporate-ca.pem
-export SSL_CERT_FILE=/path/to/corporate-ca.pem
-```
-
-**No_Proxy Settings**:
-
-```bash
-# Exclude certain domains from proxy
-export NO_PROXY=localhost,127.0.0.1,.internal.company.com
-```
-
----
-
-### Firewall Issues
-
-**Symptoms**:
-```
-Connection timed out
-Network is unreachable
-Access denied
-```
-
-**Common Causes**:
-- Firewall blocks outbound connections to specific ports
-- Firewall blocks specific API domains
-- Country/region restrictions
-
-**Diagnostic Steps**:
-
-```bash
-# 1. Test DNS resolution
-nslookup api.anthropic.com
-
-# 2. Test specific port
-telnet api.anthropic.com 443
-# Or
-nc -zv api.anthropic.com 443
-
-# 3. Check which ports are allowed
-# Contact your IT department
-```
-
-**Solutions**:
-
-1. **Request firewall exception**: Ask IT to allowlist required domains:
-   - `api.anthropic.com`
-   - `api.openai.com`
-   - `generativelanguage.googleapis.com`
-   - Or your provider's API endpoint
-
-2. **Use alternative models**: If certain providers are blocked, switch to accessible ones
-
-3. **On-premise/self-hosted options**: Consider self-hosted models like:
-   - Ollama with local models
-   - LM Studio
-   - vLLM server
-
-```bash
-# Connect to local model
-opencode
-# Then use /connect to configure local provider
-```
-
----
-
-### VPN Issues
-
-**Symptoms**:
-```
-Connection unstable
-High latency
-Intermittent failures
-DNS resolution issues
-```
-
-**Common Causes**:
-- VPN routes traffic through distant servers
-- VPN DNS conflicts
-- VPN kill switch blocks connections when disconnected
-- Split tunneling misconfiguration
-
-**Diagnostic Steps**:
-
-```bash
-# 1. Check current IP and routing
-curl ifconfig.me
-traceroute api.anthropic.com
-
-# 2. Test DNS resolution
-dig api.anthropic.com
-
-# 3. Compare with/without VPN
-# Disconnect VPN and retry
-```
-
-**Solutions**:
-
-```bash
-# 1. Use split tunneling
-# Configure VPN to exclude API endpoints
-
-# 2. Use public DNS
-export DNS_SERVER=8.8.8.8
-# Or configure in /etc/resolv.conf
-
-# 3. VPN-specific DNS
-# Some VPNs require their DNS servers
-
-# 4. If VPN causes issues, try without it
-# Some providers work better without VPN
-```
-
-**VPN-Specific Tips**:
-
-| VPN Type | Potential Issue | Solution |
-|----------|-----------------|----------|
-| Corporate VPN | All traffic routed through company network | Use split tunneling |
-| Consumer VPN | IP may be rate-limited | Switch VPN server or disable |
-| Always-on VPN | May block connections when reconnecting | Add retry logic or manual reconnect |
+If an enterprise gateway requires **mutual TLS (mTLS) client certificates**, configure `cert`, `key`, and optional `passphrase` under `providers.<id>.settings.tls` in `opencode.json` (pairing with `{file:...}` to load PEM files).
 
 ---
 
@@ -663,39 +719,41 @@ export DNS_SERVER=8.8.8.8
 
 ### File Write Failed
 
-**Symptoms**: AI says it modified the file but nothing changed
+**Symptoms**: The AI claims it edited a file, but nothing changed on disk.
 
 **Diagnostic Steps**:
 
 ```bash
-# 1. Check file permissions
+# 1. Check filesystem permissions
 ls -la path/to/file
 
-# 2. Check OpenCode permission settings
-cat ~/.config/opencode/opencode.json | jq .permission
+# 2. Check whether you're in Plan mode and inspect effective permissions
+opencode debug config
 ```
 
 **Solutions**:
-- Ensure file is writable
-- Check permission setting is `allow` or `ask`
-- Press `y` to confirm at permission prompt
+- Verify the active agent is `build` (Plan mode forbids writing outside `~/.opencode/plan/`);
+- Confirm the target file is writable and not blocked by `permissions` or enterprise `policies`.
 
 ---
 
 ### Git Undo Not Working
 
-**Symptoms**: `/undo` has no effect
+**Symptoms**: `/undo` does not revert file changes.
 
 **Diagnostic Steps**:
 
 ```bash
-# Confirm it's a Git repository
+# Confirm the current directory is inside a Git repository
 git status
+
+# Check whether snapshots are disabled in config
+opencode debug config
 ```
 
 **Solutions**:
-- Ensure you're in a Git repository
-- Ensure there are changes to undo
+- Make sure you are inside a Git repository and `opencode.json` has not set `"snapshots"` (or legacy `"snapshot"`) to `false`;
+- Make sure the turn actually produced file modifications.
 
 ---
 
@@ -703,39 +761,31 @@ git status
 
 ### Garbled Display
 
-**Symptoms**: Interface shows boxes or garbled text
+**Symptoms**: The terminal shows empty boxes or misaligned glyphs.
 
 **Solutions**:
 
 ```bash
-# Set correct encoding
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
-
-# Use recommended terminals
-# WezTerm / Alacritty / iTerm2
-
-# Use Nerd Fonts
 ```
+
+Use a modern terminal emulator (WezTerm, Ghostty, Alacritty, iTerm2, or Kitty) with a Nerd Font installed.
 
 ---
 
 ### Incorrect Colors
 
-**Symptoms**: Colors display abnormally or not at all
+**Symptoms**: Colors look washed out or switching themes has no effect.
 
 **Solutions**:
 
 ```bash
-# Set truecolor
 export COLORTERM=truecolor
-
-# Set terminal type
 export TERM=xterm-256color
-
-# Switch theme
-/theme
 ```
+
+Run `/themes` or `/settings` in the TUI to switch themes (choose `opencode-classic` if you prefer the v1 palette).
 
 ---
 
@@ -743,7 +793,7 @@ export TERM=xterm-256color
 
 ### Clipboard Not Working
 
-**Symptoms**: Copy/paste fails
+**Symptoms**: Copy and paste fails.
 
 **Solutions**:
 
@@ -764,45 +814,47 @@ export DISPLAY=:99.0
 
 ---
 
-### npm Permission Denied (EACCES)
+### npm Permission Denied (`EACCES`)
 
 **Symptoms**:
-```
+```text
 EACCES: permission denied
 ```
 
 **Solutions**:
 
 ```bash
-# Fix npm permissions
-mkdir ~/.npm-global
+mkdir -p ~/.npm-global
 npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
+echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 
-# Reinstall
-npm install -g opencode-ai
+# Reinstall OpenCode v2
+npm install -g @opencode/cli
 ```
 
 ---
 
 ## Quick Diagnostic Checklist
 
-When encountering issues, check in this order:
+When something goes wrong, walk through this checklist in order:
 
-- [ ] **Check version**: `opencode --version`, confirm it's the latest
-- [ ] **Check configuration**: Is `opencode.json` syntax correct? (Validate JSON with `jq .`)
-- [ ] **Check authentication**: `opencode auth list`, is API Key valid? Is OAuth expired?
-- [ ] **Check quota**: Is account balance sufficient? Rate limit triggered?
-- [ ] **Check network**: Can you access provider API? (Test with `curl`)
-- [ ] **Check permissions**: Do you have necessary file/directory access permissions?
-- [ ] **Check logs**: Enable debug mode to view detailed logs
+- [ ] **Check version**: `opencode --version` (upgrading from v1 to v2 requires `1.19.6` first, then `--major`)
+- [ ] **Check background server**: `opencode service status` (if abnormal, run `opencode service restart` or isolate with `opencode --standalone`)
+- [ ] **Check effective config**: `opencode debug config` (verify JSON syntax and normalization results)
+- [ ] **Check credentials & models**: `opencode auth list` and `opencode models`
+- [ ] **Check plugins & MCP**: `opencode plugin list`, `opencode plugin check`, `opencode mcp list`
+- [ ] **Check network & proxy**: test upstream endpoints with `curl -I` (and check `NO_PROXY` for local Ollama)
+- [ ] **Check logs**: locate `opencode.log` via `opencode debug paths log`, or reproduce with `OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone`
 
 ```bash
-# Quick diagnostic trio
+# v2 quick diagnostic suite
 opencode --version
+opencode service status
+opencode debug config
 opencode auth list
-opencode --log-level DEBUG --print-logs
+opencode plugin check
+opencode mcp list
 ```
 
 ---
@@ -811,99 +863,149 @@ opencode --log-level DEBUG --print-logs
 
 ### Provider HTTP Errors
 
-| Error Code | Meaning | Possible Cause | Auto-Retry |
-|------------|---------|----------------|------------|
-| 400 | Bad Request | Invalid parameters, missing required fields | ❌ |
-| 401 | Unauthorized | Invalid or expired API Key | ❌ |
-| 403 | Forbidden | No permission to access this model | ❌ |
-| 404 | Not Found | Model name incorrect or discontinued | ⚠️ OpenAI sometimes misreports |
-| 413 | Payload Too Large | Context overflow (Cerebras/Mistral) | ❌ |
-| 429 | Too Many Requests | Rate limit or quota limit triggered | ✅ |
-| 2000+ | Internal Server Error | Provider internal error | ✅ |
-| 503 | Service Unavailable | Provider maintenance or overload | ✅ |
+| Status Code | Meaning | Likely Cause | Auto-Retry |
+| --- | --- | --- | --- |
+| 400 | Bad Request | Invalid parameters, missing required fields, or content filter block | ❌ |
+| 401 | Unauthorized | Invalid API key or expired OAuth token | ❌ |
+| 403 | Forbidden | No access to the requested model or suspended subscription | ❌ |
+| 404 | Not Found | Wrong model ID, bad endpoint path, or deprecated model | ❌ |
+| 413 | Payload Too Large | Inline attachments exceed limit (`payload-too-large`) or context overflow | ❌ (`v2.4.6+` auto-prunes older media or compacts and resends) |
+| 429 | Too Many Requests / Quota | Rate limit (auto-retried) or account/subscription quota exhausted (`QuotaExceededError`, not retried) | Depends on subtype |
+| 500 / 502 | Server Error | Upstream provider internal error or gateway failure | ✅ |
+| 503 / 529 | Service Unavailable / Overloaded | Provider maintenance or capacity overload | ✅ |
 
-### OpenCode Internal Errors
+### OpenCode Internal Error Types (`v2.5.1`)
 
-| Error Type | Meaning | Solution |
-|------------|---------|----------|
-| `ContextOverflowError` | Context overflow | `/compact` to compress or `/new` for new session |
-| `AI_APICallError` | API call failed | Check network and authentication |
-| `ProviderInitError` | Provider initialization failed | Check configuration and authentication |
-| `ProviderModelNotFoundError` | Model not found | Check model name format `provider/model` |
-| `RejectedError` | User rejected permission | Press `y` to allow at permission prompt |
-| `DeniedError` | Operation denied by config rules | Check `permission` config in `opencode.json` |
+| Error Type / Common Search Terms | Meaning | Resolution |
+| --- | --- | --- |
+| `provider.invalid-request` (incl. `context-overflow` / `payload-too-large` / `media-limit`) | Context overflow, oversized request payload, or too many media attachments | v2 automatically prunes old media or compacts; manually run `/compact` or `/new` |
+| `provider.rate-limit` | Upstream rate limit hit | Wait for automatic backoff retry, or switch models |
+| `provider.quota` / `provider.free-limit` / `provider.go-limit` / `provider.budget-limit` | Subscription, free-tier, or workspace budget exhausted | Wait for the displayed reset time, upgrade/top up, or switch models with `/models` |
+| `provider.auth` | Authentication failure or expired token | Run `/connect`, `opencode auth login`, or `claude auth login` |
+| `provider.no-route` (formerly `ProviderInitError` / `ProviderModelNotFoundError`) | No model selected, model unavailable, missing env var, or provider init failure | Run `opencode models`, `opencode debug config`, and `opencode auth list` |
+| `provider.transport` (formerly `AI_APICallError`) | Network unreachable, DNS failure, or stream interruption | Check network/proxy; unreachable hosts auto-retry for up to 1 hour |
+| `provider.content-filter` | Blocked by upstream content moderation | Rephrase your prompt or switch models |
+| `permission.rejected` | User declined the tool call or a permission rule blocked it | Approve the prompt, or update `permissions` / `policies` in `opencode.json` |
+| `tool.execution` | Tool execution failed | Inspect the specific tool error message, permissions, and file paths |
 
 ### Context Overflow Provider Error Messages
 
-Different providers report context overflow with different error messages. OpenCode recognizes them uniformly:
+Each provider words context-overflow errors differently. OpenCode's `packages/ai/src/provider-error.ts` recognizes all of them uniformly and triggers compaction recovery:
 
-| Provider | Error Message Pattern |
-|----------|----------------------|
+| Provider | Common Error Message Patterns |
+| --- | --- |
 | Anthropic | `prompt is too long` |
-| OpenAI | `exceeds the context window` |
+| OpenAI | `exceeds the context window` / `model_context_window_exceeded` |
 | Google Gemini | `input token count exceeds the maximum` |
-| DeepSeek | `maximum context length is X tokens` |
-| OpenRouter | `maximum context length is X tokens` |
+| DeepSeek / OpenRouter | `maximum context length is X tokens` |
+| Z.ai (Zhipu) | `Prompt too long` / `Prompt exceeds max length` / `Prompt 超长` |
 | Groq | `reduce the length of the messages` |
-| Amazon Bedrock | `input is too long for requested model` |
+| Amazon Bedrock | `input is too long for requested model` / `number of input tokens exceeds maximum length` |
 | xAI (Grok) | `maximum prompt length is X` |
 | GitHub Copilot | `exceeds the limit of X` |
-| llama.cpp | `exceeds the available context size` |
-| LM Studio | `greater than the context length` |
-| Cerebras/Mistral | `400 (no body)` / `413 (no body)` |
-| MiniMax | `context window exceeds limit` |
-| Moonshot/Kimi | `exceeded model token limit` |
-| Generic fallback | `context length exceeded` |
+| OpenCode Go | `too large for the model's configured input limit` |
+| LiteLLM | `context window exceeded` |
+| llama.cpp / LM Studio | `exceeds the available context size` / `greater than the context length` |
+| Cerebras / Mistral | `400 (no body)` / `413 (no body)` |
+| MiniMax / Moonshot (Kimi) | `context window exceeds limit` / `exceeded model token limit` |
+| Generic fallback | `context length exceeded` / `token limit exceeded` |
 
-When encountering these errors, use `/compact` to compress context or `/new` to create a new session.
+If `compaction.auto` is disabled when you hit any of these errors, run `/compact` manually or start a new session with `/new`.
 
 ---
 
 ## Diagnostic Commands Summary
 
 ```bash
-# Version info
+# Version and background server status
 opencode --version
+opencode service status
 
-# System info
-uname -a
+# Inspect all data, log, and database paths
+opencode debug paths
+opencode debug paths log
 
-# Debug logs
-opencode --log-level DEBUG --print-logs
+# Inspect normalized effective config for the current directory (redacted)
+opencode debug config
 
-# View authenticated providers
+# Reproduce with DEBUG logging in standalone mode
+OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone
+
+# Inspect credentials, models, plugins, and MCP servers
 opencode auth list
-
-# View available models
 opencode models
+opencode plugin list
+opencode plugin check
+opencode mcp list
 ```
 
 ---
 
 ## Getting Help
 
-If none of the above methods resolve your issue:
+If none of the steps above resolve your issue:
 
-1. **Collect information**:
+1. **Collect redacted diagnostic info** (always strip any API keys, secret headers, and private code before sharing):
    ```bash
    opencode --version > debug.txt
    uname -a >> debug.txt
-   cat ~/.config/opencode/opencode.json >> debug.txt 2>/dev/null
-   ls -la ~/.local/share/opencode/log/ >> debug.txt
+   opencode service status >> debug.txt
+   opencode debug config >> debug.txt 2>&1
+   tail -n 100 "$(opencode debug paths log)/opencode.log" >> debug.txt 2>/dev/null
    ```
 
-2. **Submit an Issue**: [github.com/anomalyco/opencode/issues](https://github.com/anomalyco/opencode/issues)
+2. **Open an Issue**: [github.com/anomalyco/opencode/issues](https://github.com/anomalyco/opencode/issues)
 
 ---
 
 ## Related Resources
 
-- [FAQ](./faq) - Quick answers to common questions
-- [Network Configuration](../1-start/03-network) - Detailed network setup
-- [Configuration Options](./config-ref) - Configuration reference
-- [Context Compaction](../5-advanced/20-compaction) - Compaction mechanism details
-- [Model Providers](./providers) - Available model list
+- [OpenCode v1 to v2 Migration Guide](/en/appendix/migration) - Complete `1.19.6` transition and `opencode upgrade --major` playbook
+- [OpenCode Configuration Reference](/en/appendix/config-ref) - Full `opencode.json` and `cli.json` reference
+- [FAQ](/en/appendix/faq) - Quick answers to frequently asked questions
+- [Local Ollama Connection Guide](/en/1-start/04g-ollama) - Local model setup and auto-discovery
+- [Network Configuration](/en/1-start/03-network) - Proxy and network setup guide
+- [Context Compaction](/en/5-advanced/20-compaction) - Background pre-compaction and buffer tuning
+- [MCP Basics](/en/5-advanced/07a-mcp-basics) - MCP configuration, reconnection, and connection pooling
+- [Plugin Basics](/en/5-advanced/12a-plugins-basics) - v2 plugin contract and troubleshooting
+- [Model Providers](/en/appendix/providers) - Supported providers and models
 
-::: tip Still stuck?
-[Join the community](/en/community) to connect with 2000+ fellow users for real-time Q&A.
+::: tip Still Stuck?
+[Join the community](/en/community) to connect with 2,000+ fellow developers for real-time Q&A.
 :::
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`; v1 upgrade channel references `v1.19.6`)
+
+| Troubleshooting Topic / Mechanism | File Path | Lines |
+| --- | --- | --- |
+| Thinking & tool-call grouping, default `low` verbosity & `/settings` options | [`packages/tui/src/routes/session/grouping/session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/grouping/session.ts#L31-L97) / [`dialog-config.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-config.tsx#L91-L126) / [`app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1071-L1076) | 31-97 / 91-126 / 1071-1076 |
+| `Failed to send prompt` and server `Unexpected server error` paths | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L1537-L1552) / [`packages/server/src/handlers/session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/handlers/session-error.ts#L26-L47) | 1537-1552 / 26-47 |
+| Media count/byte limit learning, auto-pruning older media & compaction fallback | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/media-limit.ts#L44-L165) / [`model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L53-L60) / [`step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L243-L272) | 44-165 / 53-60, 359-424 / 243-272 |
+| Encrypted PDF open-password detection and pre-send interception | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/pdf.ts#L12-L48) / [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L201-L206) | 12-48 / 201-206 |
+| v1 upgrade channel isolation & `opencode upgrade --major` | [`packages/opencode/src/cli/cmd/upgrade.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/upgrade.ts#L22-L67) / [`installation/index.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/installation/index.ts#L46-L101) | 22-67 / 46-101, 306-310 |
+| Ollama 11434 auto-discovery, capability filtering & no-`/connect` activation | [`packages/core/src/plugin/provider/ollama.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/ollama.ts#L44-L90) / [`local.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/local.ts#L26-L152) / [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/provider.ts#L507-L520) | 44-90 / 26-96, 140-152 / 507-520 |
+| MCP disconnect backoff reconnect, 30-day tool cache & `pool` pooling | [`packages/core/src/mcp/resilience.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/resilience.ts#L24-L60) / [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L981) | 24-60 / 904-981 |
+| `plugin.use` strict source validation, silent stripping & `plugin check` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/module.ts#L47-L202) / [`supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/supervisor.ts#L54-L86) / [`check.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/plugin/check.ts#L7-L14) | 47-110, 140, 196 / 54-86 / 7-14 |
+| Claude Agent quota reset time, `QuotaExceededError` & multi-account rotation | [`claude-agent-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts#L18-L57) / [`convert-claude-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts#L25-L37) / [`accounts.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/accounts.ts#L25-L67) | 18-57 / 25-37 / 25-67 |
+| Diagnostic commands (`debug paths` / `debug config` / `service status` / `--print-logs`) | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
+| Unified log append, 50 MiB in-place truncation & `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
+| API exponential backoff retry, 1-hour unreachable window & timeout cap | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
+| Context overflow, payload-too-large & media-limit error patterns | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
+| Tool output truncation (2,000 lines / 50 KiB / 7-day retention) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |
+| Default permission rules (`*.env`, Plan dir, `explicitActions`) & Copilot token | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L55-L60) / [`plan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/plan.ts#L33-L36) / [`github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/github-copilot.ts#L296-L305) | 55-60 / 33-36 / 296-305 |
+
+**Key Constants & Defaults**:
+- `LOG_MAX_BYTES = 50 MiB` / `LOG_KEEP_BYTES = 25 MiB` (`logging.ts`): Shared log auto-truncation thresholds
+- `IMAGE_BYTES_TRIGGER = 25 MiB` → `15 MiB`, `AUDIO_VIDEO_TRIGGER = 60 MiB / 4` → `30 MiB / 2` (`model-request.ts`): Default inline media pruning budgets
+- `RETRY_AFTER_MAX = 15 min`, `UNREACHABLE_WINDOW = 1 hour`, `MAX_TIMEOUT_RETRIES = 3` (`model-retry.ts`): API retry boundaries
+- `BACKOFF_MS = 1000` / `MAX_BACKOFF_MS = 10000`, `COLD_START_RETRIES = 6`, `SAVED_TTL_MS = 30 days` (`resilience.ts`): MCP reconnection and caching constants
+- `MAX_LINES = 2000` / `MAX_BYTES = 50 KiB` / `RETENTION = 7 days` (`tool-output.ts`): Tool output truncation and retention limits
+
+</details>

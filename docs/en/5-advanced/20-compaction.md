@@ -1,12 +1,12 @@
 ---
 title: "5.20 Context Compaction"
-subtitle: "Smart Management of Long Conversations"
+subtitle: "Smart Management for Extra-Long Conversations"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.20"
-duration: "15 minutes"
+duration: "22 minutes"
 level: "Advanced"
-description: "Learn the context compaction mechanism, understand Context percentage calculation, master compaction commands and auto-trigger principles."
+description: "Learn OpenCode context compaction: decode Context %, auto-trigger thresholds, compaction config, background compaction, media slimming recovery, and /compact."
 tags:
   - "context"
   - "compaction"
@@ -20,325 +20,492 @@ prerequisite:
 
 ## 📝 Course Notes
 
-Key knowledge points from this lesson:
+Key takeaways from this lesson:
 
 <img src="/images/5-advanced/compaction-notes.mini.webp" 
-     alt="Context Compaction Notes" 
-     data-zoom-src="/images/5-advanced/compaction-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="Context Compaction Study Notes" 
+     data-zoom-src="/images/5-advanced/compaction-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-> When conversations get too long, OpenCode automatically compacts historical messages to free up space for continued dialogue.
+> When a conversation grows too long, OpenCode automatically compacts earlier messages to free up space so you can keep working without starting over.
+
+::: info Version Covered in This Guide
+Every threshold, config option, and shortcut in this guide has been verified against the OpenCode `v2.5.1` source code. Legacy v1 settings—such as `compaction.prune`, `compaction.reserved`, and two environment variables—have changed; see [Advanced Configuration](#advanced-configuration) below for migration details.
+:::
+
+## What You'll Learn
+
+- Understand what context compaction is and why it is necessary
+- Decode how the TUI's "Context X% used" indicator is calculated—and how it differs from the actual trigger threshold
+- Run `/compact` at the right moment and interpret its output
+- Control *when* compaction triggers and *how much verbatim history* stays intact with `compaction.buffer` and `keep.tokens`
+- Know when background compaction precomputes summaries, and what you save—or give up—by turning it off
+- Follow the automatic recovery sequence: slim old attachments first, compact second
+- Override context window limits for individual models
 
 ---
 
-## What You'll Be Able to Do
+## The Problem
 
-- Understand what context compaction is and why it's necessary
-- Interpret what "Context X% used" on the TUI actually means
-- Master when and how to use the `/compact` command
-- Configure auto-compaction behavior to control when it triggers
-- Customize model context window sizes
-
----
-
-## Your Current Struggles
-
-- Mid-conversation, suddenly getting "context overflow" errors
-- Not understanding how "Context 85% used" on the TUI sidebar is calculated
-- Wanting to manually clean up historical messages but afraid of losing important context
-- Wondering why others can have longer conversations with the same model
+- Halfway through a session, you suddenly hit `context_length_exceeded`
+- You don't know where the "Context 85% used" readout in the TUI sidebar comes from
+- You want to trim old history manually, but worry about losing critical details
+- You wonder why someone else gets much longer conversations out of the same model
+- Near the limit, every message stalls for half a minute on "Compaction"
+- Pasting a few screenshots triggers HTTP 413 or a request timeout, leaving the session stuck
 
 ---
 
-## When to Use This Technique
+## When to Use This
 
-- When you need: Long debugging or refactoring sessions with accumulated history
-- And you don't want: Being forced to restart conversations due to context limits
-- When model reports: `Error: Request too large for context window`
+- When you need: long debugging or refactoring sessions that accumulate heavy conversation history
+- And you don't want: to restart a session from scratch because you hit the context ceiling
+- When a provider returns: `context_length_exceeded` or HTTP 413
 
 ---
 
 ## Core Concepts
 
-### What is Context Window?
+### What Is a Context Window?
 
-Every LLM model has a **Context Window** that limits the maximum number of tokens the model can "see" at once. Exceeding this limit means the model cannot process new requests.
+Every LLM has a **Context Window**—the maximum number of tokens the model can "see" in a single request. Once a conversation exceeds that limit, the model can no longer process new turns.
 
-**Key Concepts**:
-- **Context**: Total context window size
-- **Input tokens**: Text sent to the model (user messages + system prompts + tool call results)
-- **Output tokens**: Model-generated responses
-- **Cache tokens**: Cached tokens when using Prompt Caching
+**Key terms**:
+- **Context**: total context window capacity
+- **Input tokens**: text sent to the model (user messages + system prompt + tool results)
+- **Output tokens**: tokens generated by the model
+- **Cache tokens**: tokens cached via Prompt Caching
 
 ### What Does Compaction Do?
 
-OpenCode's compaction mechanism includes two actions:
+OpenCode compaction performs one core job: **replacing older turns with a far smaller structured summary**. Under the hood, that happens in three steps:
 
-1. **Prune**: Automatically clears old tool call outputs
-   - Retains the most recent 40,000 tokens of tool outputs
-   - Clears earlier tool outputs (like file contents, search results)
-   - Avoids deleting skill tool outputs (usually containing important state)
+1. **Summarize**: sends the conversation along with a fixed summarization prompt to the model, producing a structured summary with fixed sections: `Objective`, `Requirements`, `Decisions`, `Work State`, `Next Move`, `Relevant Files`, and `Important Context`
+2. **Keep**: leaves the most recent `keep` tokens (default `15,000`) out of the summary and places them verbatim beside it, so the model still reads what you just said word-for-word
+3. **Checkpoint**: combines the summary and the retained verbatim turns into a single `compaction` message. Every subsequent request starts from that checkpoint, followed only by new messages:
 
-2. **Summarize**: Uses LLM to generate a summary
-   - Sends historical conversation to a dedicated compaction agent
-   - Generates a detailed summary including: what was done, what's being done, next steps
-   - Replaces original historical messages with the summary, significantly reducing token usage
+```text
+<conversation-checkpoint>
+  <summary>...structured summary...</summary>
+  <recent-context>...verbatim recent turns...</recent-context>
+</conversation-checkpoint>
+[subsequent new messages]
+```
+
+::: warning Legacy v1 "Prune" Is Gone
+The old v1 pruning step ("keep the last 40,000 tokens of tool outputs") and the `compaction.prune` toggle no longer exist in `v2.5.1`. If you leave `prune` in your config, OpenCode ignores it and warns `omitted unsupported legacy setting`.
+:::
+
+::: details Models with "Native Compaction" Take a Different Path
+When a model's `compaction` config is set to `{ "type": "native" }`, OpenCode skips generating a summary and instead calls the provider's built-in compaction capability to retrieve a compacted context window. In the TUI, this row appears as `Provider compaction`, and background summarization described below does not apply to it.
+:::
 
 ---
 
-## Deep Dive into Principles
+## Deep Dive: How It Works
 
-### How is Context Percentage Calculated?
+### How Is the Context Percentage Calculated?
 
-The "Context X% used" displayed on the TUI right sidebar uses this formula:
+The "Context X% used" indicator in the TUI right sidebar uses this formula:
 
-```
-Context Percentage = (input + output + reasoning + cache.read + cache.write) / model.limit.context * 100
+```text
+tokens     = input + output + reasoning + cache.read + cache.write
+percentage = round(tokens / model.limit.context × 100)
 ```
 
 **Included token types**:
-- `input`: Tokens input to the model
-- `output`: Tokens output by the model
-- `reasoning`: Reasoning model's thinking process (like Claude Thinking)
-- `cache.read`: Tokens read from cache
-- `cache.write`: Tokens written to cache
+- `input`: tokens sent into the model
+- `output`: tokens generated by the model
+- `reasoning`: reasoning tokens from thinking models (such as Claude Thinking)
+- `cache.read`: tokens read from the prompt cache
+- `cache.write`: tokens written to the prompt cache
+
+These numbers come from **the last AI response with usage data after the most recent compaction**. Right after compaction finishes, the sidebar's token count and percentage temporarily vanish and reappear once the next AI reply arrives.
+
+::: tip Percentage ≠ How Much Room Remains Before Compaction
+The sidebar percentage divides by the model's `context` window, whereas the auto-compaction threshold uses the **input window**: `min(limit.input, limit.context)`. Whenever those two limits differ, the sidebar percentage can mislead you. For example, GPT-5.2 lists `context` 400,000 and `input` 272,000—so auto-compaction already kicks in when the sidebar shows only ~58%.
+:::
 
 ### When Does Auto-Compaction Trigger?
 
-**Core judgment function** (source: `src/session/compaction.ts:32-48`):
+The threshold logic lives in `calculateCeiling()` and `due()` inside `packages/core/src/session/compaction.ts`:
 
-```typescript
-Trigger condition: token_count >= (input_limit - reserved)
-Where reserved = min(20000, model_max_output)
+```text
+window    = min(limit.input, limit.context)              # Input window
+buffer    = max(floor(window × 15%), at least 16,000)    # When buffer is unset
+threshold = window - buffer
+trigger   = measured + estimated ≥ threshold
 ```
 
-**Formula breakdown**:
-1. Calculate total used tokens: `input + output + cache.read + cache.write`
-2. Calculate reserved space (reserved): defaults to `min(20,000, model max output)`
-3. Calculate available space: `input_limit - reserved`
-4. When used amount >= available space, auto-compaction triggers
+- `measured`: actual usage reported by the provider on the previous AI reply (`input + cache.read + cache.write + output + reasoning`)
+- `estimated`: newer messages added since that reply that the provider hasn't seen yet, estimated locally by OpenCode
+- The 16,000 floor applies only when `window` is at least 32,000
 
-**Example calculation**:
-- Model: Claude Sonnet 4.5 (context = 200,000, input = 200,000, output = 64,000)
-- Reserved space = min(20,000, 64,000) = **20,000**
-- Available space = 200,000 - 20,000 = **180,000**
-- Compaction triggers when `token_count >= 180,000`
+**Example calculations**:
 
-**Why need reserve token buffer?** (v1.1.57 improvement)
-- Ensures input window has enough space for compaction operation
-- Compaction itself needs to send summary requests, requiring reserved space
-- More reliable compaction, fewer "compaction failed" situations
+| Model | window | Buffer | Threshold |
+| --- | --- | --- | --- |
+| Claude Opus 4.5 (200,000) | 200,000 | max(30,000, 16,000) = 30,000 | **170,000** |
+| GPT-5.2 (context 400,000, input 272,000) | 272,000 | max(40,800, 16,000) = 40,800 | **231,200** |
+| Small-window model (100,000) | 100,000 | max(15,000, 16,000) = 16,000 | **84,000** |
 
-### Compaction Process Details
+**Three trigger modes**:
+
+| Trigger | When It Fires | What It Does |
+| --- | --- | --- |
+| `auto` | Before sending a request, once usage reaches the threshold | Normal compaction; if a ready background summary is on hand, swaps it right in |
+| `overflow` | Provider rejects the request: context too long, or payload too large and trimming attachments didn't resolve it | Immediate compaction: rewrites the conversation as plain text with an initial budget of 85% of the rejected request's estimated size; if the summary request itself is still rejected, shrinks it step by step to 85%, 70%, 50%, and 35% of the rejected request size—up to 4 attempts |
+| `manual` | You run `/compact` | Normal compaction, regardless of threshold |
+
+::: warning Turning Off Auto-Compaction Also Turns Off Overflow Recovery
+Setting `compaction.auto` to `false` restricts compaction to `manual` only—`overflow` recovery is disabled alongside it. If you hit a context overflow, OpenCode surfaces the error directly so you can run `/compact` manually and resend.
+:::
+
+**Why leave a buffer?** Comments in the source note two reasons: the buffer provides shared headroom for both "the final reply before compaction" and "the summary request itself"; the 15% margin also absorbs single-step spikes that jump past the threshold (in real sessions, p99 single-step growth is ~22k tokens), allowing the full conversation to be sent verbatim and continue hitting the prompt cache.
+
+Models with unknown window sizes (neither `context` nor `input` present in the catalog) have an infinite threshold—they never auto-trigger and only compact after a provider rejection.
 
 <AdInArticle />
 
-#### Step 1: Prune Tool Outputs
-```typescript
-// Retain last 40K tokens of tool outputs
-PRUNE_PROTECT = 40_000
-PRUNE_MINIMUM = 20_000
+### Step-by-Step Compaction Flow
+
+#### Step 1: Due Check
+
+Before every model request, the runner estimates current usage. Below the threshold, the request goes out normally; at or above it, compaction begins. If a background summary is already ready and still matches the current conversation, OpenCode swaps it straight in (at most waiting for it to finish writing).
+
+#### Step 2: Pick a Model and Send the Summary Request
+
+- By default, summarization uses the conversation's current model; if you configure `model` on the built-in `compaction` agent, OpenCode uses that model instead (see [Use a Cheaper Model for Summaries](#use-a-cheaper-model-for-summaries) below)
+- OpenCode tries to send the full conversation verbatim so it can reuse the prompt cache; if it won't fit in the window, it sends only the history prior to the retained tail
+- The summary prompt instructs the model to follow a fixed template with tool calls disabled. If the response lacks every single template heading, OpenCode prompts it once to fix the format; if it still fails, compaction fails
+
+#### Step 3: Conversation Too Large—Even the Summary Request Is Rejected
+
+OpenCode flattens the conversation into a plain-text transcript (stripping media and reasoning blocks) and **progressively shortens turns starting from the oldest**: it drops turns to Level 1 first; if the transcript still won't fit, it escalates from the oldest turn to Level 2, and so on:
+
+| Level | How Each Turn Is Shortened |
+| --- | --- |
+| 1 | Tool outputs truncated to the first 1,000 and last 1,000 characters (2,000 total) |
+| 2 | Tool outputs removed; tool input arguments also truncated |
+| 3 | Only user messages kept (also truncated) |
+| 4 | Entire turn omitted (the latest turn is never omitted) |
+
+#### Step 4: Create the Checkpoint
+
+- The summary is stored in a `compaction` message whose `metadata.keepID` records the first message kept verbatim
+- Future history loads start from this checkpoint and reattach the retained verbatim messages dynamically using `keepID`
+- Not a single older message is deleted from the database
+
+**Important clarification** (a frequent misconception):
+
+| Action | Can You See Original Messages? |
+| --- | --- |
+| Scrolling up in the UI | ✅ Yes (nothing is deleted from the database) |
+| Sent to the model | ❌ No (verbatim turns before the checkpoint are no longer sent) |
+
+Compaction **never deletes historical messages from the database**—it only changes **the context sent to the model**. You can scroll back through the full original conversation anytime.
+
+### Background Compaction: No More Waiting on Your Next Message
+
+`compaction.background` has been enabled by default since `v2.3.1`.
+
+::: info 🤔 What Is Background Compaction?
+Writing a summary takes 30–60 seconds. If OpenCode waits until you hit the threshold, you are stuck staring at a spinner right after pressing Enter. Background compaction moves that work ahead of time: as you approach the threshold, OpenCode drafts the summary in the background and swaps it in seamlessly when the threshold arrives.
+:::
+
+**When it starts** (`precompute()` in source):
+
+| Condition | Details |
+| --- | --- |
+| Within 60,000 tokens of the threshold | Constant `PRECOMPUTE_LEAD`. On smaller windows, this lead is capped at half the remaining room for the cycle |
+| Right before sending a request, or right after a turn finishes | Kicking off while the session is idle gives the summary time to complete |
+| The latest reply's prompt cache is still fresh | Skips if fewer than 30 seconds remain in the default 5-minute cache lifetime, or if you just switched models |
+
+**Why it is on by default**: a background summary only summarizes the portion of the conversation the provider just processed, so it reads straight from the prompt cache. Once finished, it isn't swapped in immediately—doing so early would rewrite the request prefix and bust the prompt cache for every subsequent step.
+
+**When a precomputed summary goes unused**:
+
+| Situation | Outcome |
+| --- | --- |
+| Too much new content arrives after the summary (more than 40% of the compaction budget) | Discarded and rewritten from the latest history |
+| History changes: messages undone/reverted, or another compaction already ran | Invalidated |
+| You switch to a model that uses native compaction | Invalidated |
+| 2 cumulative failures since the last compaction | Paused until the next compaction completes |
+| The session ends before reaching the threshold | The drafted summary is never used |
+
+**Cost trade-off**:
+
+| | Enabled (Default) | Disabled |
+| --- | --- | --- |
+| Hitting the threshold | Almost zero wait (at most waiting for an in-flight background summary to wrap up) | Wait 30–60 seconds live |
+| Token cost | When used, no wasted spend: the summary had to read the conversation anyway, and it reads from cache. Waste only comes from unused drafts—**billed as soon as written, even if never swapped in** | Billed only when compaction actually runs |
+| Best for | Long sessions, flat-rate subscriptions, latency-sensitive workflows | Pay-as-you-go billing, shorter sessions, or starting fresh sessions near the limit |
+
+To turn it off, add this to your config:
+
+```jsonc
+{
+  "compaction": {
+    "background": false   // Stop precomputing summaries in the background
+  }
+}
 ```
-- Traverse messages from end to beginning
-- Accumulate tool output tokens until reaching 40,000
-- Mark tool outputs beyond this as `compacted`
-- Only execute if cleanup amount > 20,000 (avoid trivial cleanups)
 
-#### Step 2: Call Compaction Agent
-- Creates a hidden agent (name: `compaction`)
-- Disables all tool permissions (`PermissionNext.fromConfig({ "*": "deny" })`)
-- Sends summary prompt:
-  ```
-  "Provide a detailed prompt for continuing our conversation above. 
-  Focus on information that would be helpful for continuing the conversation, 
-  including what we did, what we're doing, which files we're working on, 
-  and what we're going to do next considering new session will not have access to our conversation."
-  ```
+**You should see**: with background compaction off, hitting the threshold brings back the spinning `Compaction` divider while the summary streams live; with it on, that row typically finishes almost immediately.
 
-#### Step 3: Replace Historical Messages
-- Generated summary is marked as `summary: true`
-- Original historical messages are replaced, but summary appears in conversation history
-- Subsequent conversations only see the summary, not complete original messages
+::: details Don't Be Misled by the Filename `compaction-background.ts`
+Despite its name, `compaction-background.ts` manages something completely different: when the experimental `compaction_jobs` flag is enabled (`OPENCODE_FLAGS=compaction_jobs` or `experimental.compaction_jobs: true`), it captures background jobs still running in the session (up to 20, with shell commands truncated to 200 characters) into the checkpoint's `<background-work>` block; active subagents are written into a separate `<subagents>` block by `compaction-subagents.ts`. That way the agent still knows what background work is in flight after compaction. The actual background pre-summarization lives in `precompute()` inside `compaction.ts`.
+:::
+
+### Too Many or Too-Large Attachments? Slim Media First, Compact Second
+
+`v2.4.6` introduced a lighter recovery step before falling back to full compaction.
+
+::: info 🤔 How Does This Relate to Compaction?
+Screenshots, PDFs, audio, and video are inlined directly in the request body—a handful of high-resolution images can exceed the HTTP payload ceiling long before you fill the context window. Running full compaction for that is overkill; trimming the oldest attachments is usually enough.
+:::
+
+**Recovery order** (triggers only before the model starts producing output):
+
+```text
+Provider rejects the request before the model begins responding
+├─ media-limit (too many attachments) or payload-too-large (request body too big)
+│    → Try trimming media first: learn the new cap from the error, replace the oldest inline media with placeholders, and retry
+│        ├─ Succeeds → Continue conversation (up to 4 retries per step)
+│        └─ Nothing left to trim, or 4 retries exhausted in this step
+│             ├─ payload-too-large → Hand off to compaction
+│             └─ media-limit → Fail this turn with an error
+└─ context-overflow (context window exceeded) → Hand off directly to compaction
+
+If the compaction request itself is rejected → Resend a plain-text transcript with all media stripped
+Once compaction finishes → Clear the temporary media caps learned for this session
+```
+
+What counts as "payload too large": HTTP 413, error code `request_too_large`, or messages such as `payload too large`. GitHub Copilot has an additional quirk: when a payload is too large for it to finish reading, it responds with HTTP 408 (error code `user_request_timeout`) and a hint to `use a smaller request size`. OpenCode recognizes either of those two signals as "payload too large".
+
+When an attachment is trimmed, the model sees a placeholder string—for images, it reads:
+
+```text
+[This image was removed to reduce the request size and is no longer visible. Do not make claims about its contents from memory. If needed, retrieve it again with an available tool or ask the user to attach it again.]
+```
+
+That keeps the model from hallucinating image details from memory; instead, it re-reads the file with a tool or asks you to re-attach it.
+
+**You should see**: launching with `opencode --standalone --print-logs` and attaching a heavy batch of media logs `provider rejected request media; trimming older media and retrying`; when recovery escalates to compaction, you see `provider rejected the request as too long; compacting`.
+
+For the default media budgets (25 MiB image trigger, trimming down to 15 MiB, and so on) plus manual workarounds, see the full table in [2.1d Multimodal Conversations](/en/2-daily/01d-images).
 
 ---
 
-## Popular Model Context Windows
+## Context Windows of Popular Models
 
 ### Data Source
 
-OpenCode fetches the latest model data from **https://models.dev/api.json** remotely (source: `src/provider/models.ts`), updating local cache on each startup.
+In `v2.5.1`, the model catalog is fetched by default from `https://models.opencode.ai/experimental/v2.0/api.json` (`packages/core/src/models-dev.ts`), refreshing every 5 minutes and skipping reloads when unchanged. The installation also ships a built-in fallback snapshot at `packages/core/src/models-dev/snapshot.txt`.
 
-### Common Model List
+### Common Models
 
-| Model | Provider | Context | Output | Trigger Threshold* |
-|-------|----------|---------|--------|-------------------|
-| Claude Sonnet 4.5 | Anthropic | 200,000 | 64,000 | ~168,000 |
-| Claude Opus 4.5 | Anthropic | 200,000 | 64,000 | ~168,000 |
-| Gemini 3 Pro | Google | 1,000,000 | 64,000 | ~968,000 |
-| Gemini 3 Flash | Google | 1,048,576 | 65,536 | ~1,016,536 |
-| GPT 5.2 Pro | OpenAI | 400,000 | 128,000 | ~368,000 |
-| GPT 5.2 | OpenAI | 400,000 | 128,000 | ~368,000 |
-| GLM 4.7 | ZhipuAI | 204,800 | 131,072 | ~172,728 |
-| DeepSeek Chat | DeepSeek | 128,000 | 8,192 | ~119,808 |
+> Numbers below come from the `v2.5.1` bundled snapshot, with thresholds computed by the formula above. Because the online catalog updates continuously, treat your local catalog as the source of truth.
 
-> *Trigger threshold = context - min(output, 32,000), for reference only, actual values from models.dev
+| Model | Provider | context | input | output | Auto-Compaction Threshold |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 4.5 | Anthropic | 200,000 | - | 64,000 | 170,000 |
+| Claude Sonnet 4.6 | Anthropic | 1,000,000 | - | 128,000 | 850,000 |
+| Gemini 2.5 Pro | Google | 1,048,576 | - | 65,536 | 891,290 |
+| Gemini 3.8 Flash | Google | 1,048,576 | - | 65,536 | 891,290 |
+| GPT-5.2 | OpenAI | 400,000 | 272,000 | 128,000 | 231,200 |
+| GPT-5.4 | OpenAI | 1,050,000 | 922,000 | 128,000 | 783,700 |
+| GLM-5.4 | ZhipuAI | 1,000,000 | - | 131,072 | 850,000 |
+| DeepSeek V4 Pro | DeepSeek | 1,048,576 | - | 393,216 | 891,290 |
 
-**Key Findings**:
-- Gemini 3 Flash has the largest context window (~1M), suitable for super-long document analysis
-- DeepSeek Chat has smaller context (128K), more likely to trigger compaction
-- GPT 5.2 series has large output limits (128K), ample reserved space
+**Key takeaways**:
+- Most models trigger around 85% of their window because the 15% margin sits well above the 16,000 floor
+- OpenAI models have an `input` limit smaller than `context`, so compaction fires earlier than the sidebar percentage implies: ~58% on GPT-5.2 and ~75% on GPT-5.4
+- Models with windows smaller than ~107,000 hit the 16,000 floor buffer and compact slightly earlier than 85%
 
 ---
 
 ## Follow Along
 
-### Step 1: View Current Context Usage
+### Step 1: Check Current Context Usage
 
-In the TUI right sidebar, find the Context area:
+In the TUI right sidebar, look at the Context section:
 
 ```
 Context
-145,234 tokens 73% used
+145,234 tokens
+73% used
 ```
 
-This indicates the current conversation uses 145,234 tokens, occupying 73% of the model's context window.
+This means as of the last AI reply, the conversation used 145,234 tokens—73% of the model's `context` window.
 
-**What you should see**:
-- If using GPT 5.2 (context = 400,000), the percentage displayed is moderate
-- If using Gemini 3 Flash (context = 1,048,576), the percentage will be low
+**You should see**:
+- On GPT-5.2, the same 145,234 tokens show only ~36%, yet you are already well on your way to its 231,200 threshold
+- On Gemini 3.8 Flash, the same count displays as just ~14%
 
 ### Step 2: Manually Trigger Compaction
 
-When you feel the conversation is too long and want to manually compact:
+When a session feels bloated and you want to compact on demand:
 
-**Method 1: TUI Command**
-In the input box, type:
+**Method 1: Slash command** (works in both TUI and Desktop)
+
 ```
 /compact
 ```
-Or alias:
+
+In the TUI, `/compact` summarizes using whichever model is currently selected in the input box (or the session's active model if unchanged). In Desktop's command palette, this command appears as **Compact session**.
+
+**Method 2: TUI shortcut** `<leader>c`
+
+The default Leader key in `v2.5.1` is <kbd>Ctrl</kbd>+<kbd>X</kbd>. The chord takes three steps:
+
 ```
-/summarize
+┌──────────────────────────────────────────────────────────────┐
+│  Step 1              Step 2                Step 3            │
+│  Press Ctrl+X   →    Release all keys  →   Press c           │
+│                                                              │
+│  Important: release in Step 2—do not hold all three at once  │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-**Method 2: Keyboard Shortcut**
-Press `<leader>c` (default is `,c`)
+**You should see**:
 
-**What you should see**:
-- Input box shows `Compacting...` prompt
-- Model generates a detailed summary
-- After compaction, conversation history is replaced with summary content
+| Moment | UI State |
+| --- | --- |
+| Run while session is busy | Shows `◇ Compaction queued` first; starts after the current step finishes and before the next model call, jumping ahead of queued messages |
+| Compaction starts | Displays a spinning `Compaction` divider row while the summary streams in |
+| Compaction completes | Divider updates to `Compaction · 145.2K in · 3.2K out` |
 
-### Step 3: Observe Compaction Results
+Here `in` is the tokens read by the summary request (`input + cache.read + cache.write`) and `out` is the tokens written (`output + reasoning`), abbreviated with `K` or `M`. If a background summary was swapped in, these totals combine the underlying requests.
 
-After compaction, check the Context percentage:
+### Step 3: Observe the Result
+
+Immediately after compaction finishes, the token count and percentage disappear from the sidebar. Send one more message; once the reply returns, they reappear:
 
 ```
 Context
-45,678 tokens 23% used
+45,678 tokens
+23% used
 ```
 
-Compared to 73% before compaction, you'll see a significant drop in token usage.
+Compared with 73% beforehand, token usage drops sharply.
 
-**What you should see**:
-- Old tool call results are cleared (like file read contents)
-- A detailed conversation summary is retained
-- When continuing the conversation, the model works based on the summary
+**You should see**:
+- A structured summary (`Objective`, `Work State`, `Next Move`, etc.) right beneath the divider row
+- Your latest turns still present verbatim—15,000 tokens retained by default
+- The model seamlessly continuing from the summary plus the retained recent turns
 
 ---
 
 ## Checklist ✅
 
-- [ ] Understand the Context percentage calculation formula
-- [ ] Can manually trigger `/compact` command
-- [ ] Context percentage significantly drops after compaction
-- [ ] Model can continue conversation based on summary
+- [ ] Understand how the Context percentage is computed, and why it uses `context` while the trigger threshold uses `min(input, context)`
+- [ ] Manually trigger `/compact` and recognize the `Compaction` divider row and token stats
+- [ ] Send a follow-up message after compaction and confirm the Context percentage drops sharply
+- [ ] Configure `compaction.buffer` and `keep.tokens` and explain what each controls
+- [ ] Explain what `compaction.background: false` disables and what trade-off it makes
+- [ ] Confirm the model picks up cleanly from the generated summary
 
 ---
 
 ## Advanced Configuration
 
-### Configuration File Locations
+### Compaction Options in `v2.5.1`
 
-OpenCode supports multi-level configuration, by priority from high to low:
+The `compaction` object has exactly 4 fields:
 
-| Location | Priority | Description |
-|----------|----------|-------------|
-| `./opencode.json` | High | Project-level config (recommended for project-specific settings) |
-| `~/.config/opencode/opencode.json` | Low | Global config (recommended for personal preferences) |
-| `OPENCODE_CONFIG` env variable | Highest | Custom config file path |
-| `OPENCODE_CONFIG_DIR` env variable | - | Custom config directory |
+| Field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `auto` | boolean | `true` | Auto-compaction switch. When `false`, only `/compact` compacts—overflow errors will not auto-recover either |
+| `background` | boolean | `true` | Precomputes a summary in the background as usage approaches the threshold |
+| `buffer` | Percentage `"1%"`–`"99%"` or non-negative integer | Unset: 15% of window, at least 16,000 | Headroom reserved before triggering compaction, specified as a window percentage or exact token count |
+| `keep.tokens` | Non-negative integer | `15000` | Number of recent conversation tokens kept verbatim alongside the summary |
 
-### Configure Reserved Space (v1.1.57新增)
+A complete example:
 
-Compaction reserves some token space when triggering to ensure the compaction operation itself can proceed smoothly:
-
-**opencode.json**
-```json
+```jsonc
 {
   "compaction": {
-    "reserved": 30000
+    "auto": true,                 // Keep automatic compaction enabled
+    "background": false,          // Disable background pre-summarization
+    "buffer": "20%",              // Compact once usage reaches 80% of the window
+    "keep": { "tokens": 20000 }   // Keep more verbatim context beside the summary
   }
 }
 ```
 
-**Parameter description**:
-- Default value: `min(20000, model max output)`
-- Purpose: Controls when to trigger compaction (lead time)
-- Scenario: If compaction frequently fails, increase this value
+**Details to know about `buffer`**:
+- Percentages can include decimals, such as `12.5%`
+- When given as a token count, if the buffer is greater than or equal to the entire window (for instance, applying a large-model number to a smaller model), OpenCode ignores it and falls back to the default rule (15% of the window, with a 16,000 floor when the window is at least 32,000)
+- A larger `buffer` compacts earlier and more safely at the cost of less usable context; a smaller `buffer` does the opposite
+- Invalid values are skipped and fall back to defaults
+
+### Where Configuration Files Live
+
+`v2.5.1` loads configuration in the order below, with later entries overriding earlier ones (within the same directory, `opencode.json` loads before `opencode.jsonc`):
+
+| Location | Notes |
+| --- | --- |
+| Integration-injected config and remote `.well-known/opencode` | Pushed by signed-in integrations or organizations; lowest priority |
+| `~/.config/opencode/opencode.json[c]` | Global config (directory can be changed via `OPENCODE_CONFIG_DIR`) |
+| File referenced by `OPENCODE_CONFIG` | Explicitly specified single config file |
+| `opencode.json[c]` in current and parent directories | Closer to the working directory takes higher priority |
+| `opencode.json[c]` inside `.opencode/` directories | Project-level; overrides all locations above |
+| `~/.config/opencode/project/<project-id>/` | Personal project overlay directory; requires the experimental `project_overlay` flag |
+| `OPENCODE_CONFIG_CONTENT` | Inline JSON string; overridden only by managed system config |
+| System-managed directory (`/etc/opencode` on Linux) | Maintained by administrators; highest priority, overrides everything above |
+
+### Migrating Legacy Configuration
+
+| Legacy Setting | How `v2.5.1` Handles It |
+| --- | --- |
+| `compaction.reserved: 30000` | Automatically mapped to `buffer`; if both are set with different values, `buffer` wins and OpenCode logs a conflict warning |
+| `compaction.preserve_recent_tokens` | Automatically mapped to `keep.tokens` |
+| `compaction.prune` | No longer supported; ignored on load with `omitted unsupported legacy setting` |
+| `compaction.tail_turns` | Same as above |
+| Env var `OPENCODE_DISABLE_AUTOCOMPACT` | No longer read in v2 source; switch to `"auto": false` |
+| Env var `OPENCODE_DISABLE_PRUNE` | No longer read in v2 source; the pruning step itself has been removed |
 
 ### Disable Auto-Compaction
 
-If you don't want OpenCode to automatically compact, set in config file:
-
-**opencode.json**
-```json
+```jsonc
 {
-  "compaction": {
-    "auto": false
+  "compaction": { "auto": false }   // Compact only when running /compact manually
+}
+```
+
+Keep two things in mind:
+- `/compact` continues to work normally
+- On context overflow, OpenCode will not auto-compact; it displays the error directly, and you must run `/compact` manually before resending
+
+### Use a Cheaper Model for Summaries
+
+You don't need your most expensive flagship model to write summaries. Assign a model to the built-in `compaction` agent:
+
+```jsonc
+{
+  "agents": {
+    // Format: provider/model, plus #variant if needed
+    "compaction": { "model": "zhipuai-coding-plan/glm-5.3-flash" }
   }
 }
 ```
 
-Or via command line:
-```bash
-OPENCODE_DISABLE_AUTOCOMPACT=true opencode
-```
-
-### Disable Tool Output Pruning
-
-Prune automatically clears old tool outputs. If you want to retain all tool outputs:
-
-**opencode.json**
-```json
-{
-  "compaction": {
-    "prune": false
-  }
-}
-```
-
-Or via command line:
-```bash
-OPENCODE_DISABLE_PRUNE=true opencode
-```
+Because summaries must follow a fixed section template, overly weak models may fail to emit even a single template heading: OpenCode reminds the model once, and marks compaction failed if the retry still doesn't comply.
 
 ### Customize Model Context Limits
 
-If you want to modify a model's context or output limits (e.g., trigger compaction earlier):
+You can override a model's `context`, `input`, or `output` limit (for example, to trigger compaction earlier). In `v2.5.1`, the top-level provider key is `providers`, while the legacy `provider` key remains supported:
 
-**opencode.json**
-```json
+```jsonc
 {
-  "provider": {
+  "providers": {
     "openai": {
       "models": {
         "gpt-5.2": {
-          "limit": {
-            "context": 100000,
-            "output": 10000
-          }
+          // All three fields are optional integers
+          "limit": { "context": 100000, "output": 10000 }
         }
       }
     }
@@ -347,41 +514,47 @@ If you want to modify a model's context or output limits (e.g., trigger compacti
 ```
 
 **Example scenario**:
-- Original GPT 5.2: context = 400,000, trigger threshold ~368,000
-- After customization: context = 100,000, trigger threshold ~90,000
-- Effect: Triggers compaction earlier, avoiding limits
+- Default GPT-5.2: input window 272,000 → trigger threshold 231,200
+- Customized: input window 100,000 → trigger threshold 84,000 (hits the 16,000 floor buffer)
+- Result: compaction triggers much earlier in the conversation, avoiding overflow
 
 **Why do this?**
-- Some models perform worse at high context utilization
-- You want earlier compaction to preserve more generation space
-- Save API costs (fewer input tokens)
+- Some models degrade in accuracy when context utilization gets high
+- You want earlier compaction to preserve cleaner generation headroom
+- Lower API spend through smaller per-turn input payloads
 
 ---
 
 ## Common Pitfalls
 
-| Symptom | Cause | Solution |
-|---------|-------|----------|
-| Model forgets details after compaction | Summary lost key information | Manually supplement key info, or restart conversation |
-| Still exceeds limit after compaction | Model output too long, exceeds reserved space | Reduce max_tokens, or use model with larger context |
-| Context percentage displays incorrectly | models.dev data outdated, local cache not updated | Delete cache, restart OpenCode |
-| Don't want compaction but still triggers | Disabled auto-compaction but still triggers | Check if env variable `OPENCODE_DISABLE_AUTOCOMPACT` is effective |
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Compaction fires when the sidebar only shows 58% | The model's `input` limit is smaller than `context` (e.g., GPT-5.2, GPT-5.4), and thresholds use `input` | Expected behavior; reduce `buffer` if you want it to wait longer |
+| Model forgets details right after compaction | Too little verbatim tail retained (default 15,000 tokens), or summary omitted a nuance | Increase `keep.tokens`, or follow up with a short clarifying note after compaction |
+| Still overflows even after compaction | Buffer is too small, or the summary request itself was rejected | Increase `buffer`; rejected summary requests shrink automatically across 85%, 70%, 50%, 35% and only fail if all four fail |
+| Token count and percentage vanish right after compaction | The sidebar only reads usage from AI replies *after* the latest compaction | Send one more message and the fresh readout reappears |
+| Context percentage looks wrong | Model catalog data is stale | Wait for the next catalog refresh (every 5 minutes) or restart OpenCode |
+| Set `auto: false` and overflow fails immediately | Disabling auto-compaction also disables overflow recovery | Run `/compact` manually and resend, or turn `auto` back on |
+| Extra summary requests appear on your bill | Precomputed background summaries went unused | Set `"background": false` |
+| Pasting many images triggers HTTP 413 or Copilot 408 | Payload body is too large—not context length overflow | OpenCode usually trims older attachments and retries, falling back to compaction if needed; see [2.1d Multimodal Conversations](/en/2-daily/01d-images) |
+| Setting `prune` or `reserved` does nothing | Legacy keys: `prune` was removed and `reserved` was renamed to `buffer` | Update your config using the migration table above |
 
-### Poor Compaction Summary Quality
+### Poor Summary Quality
 
-The Compaction Agent uses a fixed prompt. If you find summary quality poor:
+The summary prompt is fixed and explicitly instructs the model to preserve exact file paths, symbol names, commands, and error strings—so those rarely disappear. What tends to drop out is intermediate reasoning or back-and-forth detail. If summary quality feels lacking:
 
-1. **Check original conversation quality**: Scattered conversations are hard to summarize
-2. **Manually supplement summary**: After compaction, manually input "Summary supplement: ..."
-3. **Use different model**: Compaction agent defaults to using the current conversation's model
+1. **Tighten the conversation focus**: scattered, multi-topic threads are harder to summarize cleanly
+2. **Add a manual supplement**: right after compaction, send a quick "Summary supplement: ..." message
+3. **Switch the summary model**: by default it uses the session's model, or you can assign a dedicated model to the `compaction` agent
 
-### Forgetting Context After Compaction
+### Model Forgets Context After Compaction
 
-Post-compaction summaries are detailed but can't include all details. If you find the model forgetting important information:
+Even a well-structured summary cannot retain every detail. If the model drops something important:
 
-1. **Restart conversation**: Start from scratch, but lose all history
-2. **Manually supplement**: Input summary of key information after compaction
-3. **Adjust summary quality**: Override compaction prompt via plugin (advanced usage)
+1. **Supplement manually**: paste a brief recap of the critical facts right after compaction
+2. **Keep more verbatim history**: raise `keep.tokens` so more recent turns stay verbatim next to the summary
+3. **Start a fresh session**: clean slate, though you leave earlier history behind
+4. **Take over summarization**: advanced users can register a plugin `compaction` hook to customize the summary request or supply a summary directly—see [5.12c Hook Tutorial](/en/5-advanced/12c-hooks)
 
 ---
 
@@ -389,24 +562,25 @@ Post-compaction summaries are detailed but can't include all details. If you fin
 
 You learned:
 
-1. **Context percentage formula**: `(input + output + reasoning + cache.read + cache.write) / model.limit.context * 100`
-2. **Auto-compaction trigger condition**: `token_count >= (input_limit - reserved)`, where reserved defaults to 20,000
-3. **Two-step compaction**: Prune (clear old tool outputs) + Summarize (generate summary)
-4. **Popular model context limits**: From 128K (DeepSeek Chat) to 1M (Gemini 3 Flash)
-5. **Control compaction behavior**: Via `compaction.auto`, `compaction.prune`, and `compaction.reserved` config
-6. **Customize model limits**: Override `limit.context` and `limit.output` in `provider.models`
-7. **v1.1.57 improvement**: Reserve token buffer ensures more reliable compaction
+1. **Context percentage**: `(input + output + reasoning + cache.read + cache.write) / limit.context`, read from the latest AI reply
+2. **Auto-compaction threshold**: `min(input, context)` minus "15% of window, at least 16,000"—which is why the sidebar percentage and true threshold can diverge
+3. **Compaction output**: a structured summary plus the latest `keep` tokens verbatim, combined into a checkpoint without deleting database history
+4. **Three trigger modes**: `auto`, `overflow`, and `manual`; disabling `auto` leaves only manual compaction
+5. **Background compaction** (default on since `v2.3.1`): drafts a summary within 60,000 tokens of the threshold; unused drafts still incur token charges and can be disabled with `"background": false`
+6. **Media slimming** (since `v2.4.6`): attachment-count or payload-size rejections trim older attachments first (up to 4 retries per step) before falling back to compaction
+7. **Config fields**: `auto`, `background`, `buffer`, and `keep.tokens`; `reserved` and `preserve_recent_tokens` auto-migrate while `prune` is removed
+8. **Custom model limits**: override `context`, `input`, and `output` under `providers.<id>.models.<model>.limit`
 
 ---
 
-## Next Lesson Preview
+## Next Lesson
 
-> Next lesson we'll learn **[5.21 Thinking Depth Configuration](./21-thinking-depth)**.
+> Next, we'll cover **[5.21 Thinking Depth Configuration](/en/5-advanced/21-thinking-depth)**.
 >
 > You'll learn:
-> - Set thinking budget for individual models
-> - Control reasoning depth with variant mechanism
-> - Quick switch with <kbd>Ctrl</kbd>+<kbd>T</kbd>
+> - Set a thinking budget for individual models
+> - Control reasoning depth using model variants
+> - Switch depths on the fly with <kbd>Ctrl</kbd>+<kbd>T</kbd>
 
 ---
 
@@ -415,25 +589,62 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Updated: 2026-02-14 (v1.1.57)
-
-If you're interested in the compaction mechanism implementation, check the source code:
+> Baseline version: OpenCode `v2.5.1`
 
 | Feature | File Path | Lines |
-|---------|-----------|-------|
-| Compaction core logic | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts) | Full file |
-| Auto-trigger judgment (with reserved) | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts#L32-L48) | 32-48 |
-| Prune logic | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts#L58-L90) | 58-90 |
-| Context percentage calculation | [`src/cli/cmd/tui/routes/session/sidebar.tsx`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/routes/session/sidebar.tsx#L51-L61) | 51-61 |
-| Compaction config options | [`src/config/config.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/config/config.ts#L927-L932) | 927-932 |
-| Model limit Schema | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/provider/provider.ts#L498-L501) | 498-501 |
-| User-defined limit | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/provider/provider.ts#L722-L724) | 722-724 |
-| Compaction Agent | [`src/agent/agent.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/agent.ts#L122-L136) | 122-136 |
-| Compaction Prompt | [`src/agent/prompt/compaction.txt`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/prompt/compaction.txt) | Full file |
+| --- | --- | --- |
+| Compaction config schema (`auto` / `background` / `keep` / `buffer`) | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| Legacy field migration (`reserved`, `preserve_recent_tokens`, `prune`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
+| Writing config into runtime settings | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/observers.ts#L62-L77) | 62-77 |
+| Default settings (`auto`, `keep` 15,000, `background`) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L276-L284) | 276-284 |
+| Threshold calculation `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L1220-L1248) | 1220-1248 |
+| Prompt usage estimation `estimatePrompt()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L1188-L1218) | 1188-1218 |
+| Due check `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L471-L480) | 471-480 |
+| Trigger types and compaction entry point `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L61-L71) / [`310-350`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L310-L350) | 61-71, 310-350 |
+| Background pre-summarization `precompute()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L352-L431) | 352-431 |
+| Swapping in a precomputed summary `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L433-L469) | 433-469 |
+| Key constants (`PRECOMPUTE_LEAD`, `RESERVE_SHARE`, `RESERVE_MIN`, `SHRINK_STEPS`, etc.) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L125-L176) | 125-176 |
+| Summary template and rules | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L178-L251) | 178-251 |
+| Summary model selection `selectModel()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L287-L308) | 287-308 |
+| Summary request `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L482-L586) | 482-586 |
+| Native compaction `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L588-L638) | 588-638 |
+| Rejection delivery and fallback `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L640-L745) | 640-745 |
+| Progressive transcript shortening `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L747-L827) | 747-827 |
+| Media-trimming recovery and overflow handoff to compaction | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L243-L272) | 243-272 |
+| Max 4 media recoveries per step and cap reset after compaction | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L47-L47) / [`375-393`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L375-L393) / [`459-466`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L459-L466) | 47, 375-393, 459-466 |
+| Pre-request and idle background summarization triggers | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L298-L306) / [`403-410`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L403-L410) | 298-306, 403-410 |
+| Error classification (`media-limit`, `payload-too-large`, Copilot 408) | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L61-L74) / [`259-285`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L259-L285) | 61-74, 259-285 |
+| Learning and clearing media limits | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
+| Default media budgets and `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L53-L60) / [`359-424`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L359-L424) | 53-60, 359-424 |
+| Checkpoint rendering format | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/to-llm-message.ts#L321-L359) | 321-359 |
+| Loading history starting from the latest checkpoint | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/history.ts#L221-L308) | 221-308 |
+| Background jobs block in checkpoint (`compaction_jobs` flag) | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
+| Hidden `compaction` agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/agent.ts#L96-L100) | 96-100 |
+| Agent config schema and override logic | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L11-L26) / [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-26, 74-106 |
+| Model catalog source, bundled snapshot, and refresh loop | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L842-L845) / [`950-967`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L950-L967) / [`1146-1198`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L1146-L1198) / [`1005`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L1005-L1005) | 842-845, 950-967, 1005, 1146-1198 |
+| Bundled model snapshot | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev/snapshot.txt) | Full file |
+| Model `limit` overrides (`context` / `input` / `output`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L54-L58) / [`75-111`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L75-L111) | 54-58, 75-111 |
+| Configuration loading precedence | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L312-L427) | 312-427 |
+| TUI Context percentage | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L42) / [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/util/session.ts#L46-L61) | 10-42, 46-61 |
+| TUI `/compact` command and Leader key | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L1286-L1309) / [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L41) / [`132`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L132-L132) | 1286-1309, 41, 132 |
+| TUI compaction divider row and queued indicator | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L2427-L2514) | 2427-2514 |
+| Desktop `/compact` command | [`packages/app/src/session/commands/use-session-commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/commands/use-session-commands.tsx#L569-L576) | 569-576 |
 
-**Key Constants**:
-- `COMPACTION_BUFFER = 20,000`: Default reserved space (v1.1.57 new)
-- `PRUNE_PROTECT = 40,000`: Protect last 40K tokens of tool outputs
-- `PRUNE_MINIMUM = 20,000`: Minimum pruning threshold
+**Key constants**:
+- `RESERVE_SHARE = 0.15`: share of the window reserved when `buffer` is unset
+- `RESERVE_MIN = 16_000`: minimum floor for the reserved buffer (applies when window ≥ 32,000)
+- `PRECOMPUTE_LEAD = 60_000`: how many tokens before the threshold background pre-summarization begins
+- `PRECOMPUTED_TAIL_SHARE = 0.4`: fraction of compaction budget after which new turns invalidate a precomputed summary
+- `PRECOMPUTE_MAX_FAILURES = 2`: cumulative failures since the last compaction before background pre-summarization pauses
+- `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`: progressive target ratios when a summary request is rejected (overflow compaction also starts at the first step, 0.85)
+- `MAX_MEDIA_RECOVERIES = 4`: maximum media-trimming retry attempts per step
+
+**Key functions**:
+- `calculateCeiling(limit, buffer)`: computes the auto-compaction trigger threshold
+- `due(context, ceiling, estimate)`: checks whether usage has reached the threshold
+- `precompute()`: drafts and caches a summary ahead of time in the background
+- `usePrecomputed()`: swaps in a cached background summary when due, or discards it if stale
+- `boundMedia()`: replaces the oldest inline media with placeholders based on default and learned caps
+- `recordCountFailure()` / `recordPayloadFailure()`: learns attachment-count and byte-size caps from provider rejection errors
 
 </details>

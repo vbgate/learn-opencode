@@ -1,11 +1,13 @@
 ---
 title: OpenCode 配置详解
-description: opencode.json 主配置与 tui.json 界面配置的详细参考手册
+description: OpenCode v2.5.1 opencode.json 主配置与 ~/.config/opencode/cli.json 终端界面配置的完整参考手册，涵盖 v2 原生键名、v1 自动兼容映射、MCP 连接池、plugin.use 策略及废弃字段说明。
 ---
 
 # OpenCode 配置详解
 
-> 本文档介绍 `opencode.json` 主配置和独立的 `tui.json` 界面配置。两者都支持 `.jsonc` 后缀。
+> 本文档对齐 **OpenCode `v2.5.1`** 源码，完整覆盖服务端/项目主配置 `opencode.json`（支持 `.jsonc`）与终端/TUI 全局偏好配置 `~/.config/opencode/cli.json`。
+>
+> 两类配置文件均支持保存后**热重载**，改完无需重启 OpenCode；需要强制重载时，可在 TUI 中运行 `/reload`，或在终端执行 `opencode reload`。
 
 ## 📝 课程笔记
 
@@ -19,167 +21,247 @@ description: opencode.json 主配置与 tui.json 界面配置的详细参考手�
 
 ## 配置文件位置与优先级
 
-OpenCode 按以下顺序加载配置（优先级从低到高，后者覆盖前者）：
+OpenCode v2 将配置拆分为两套职责清晰的文件：
 
-| 优先级 | 位置 | 说明 |
-|-------|-----|------|
-| 1（最低） | 远程 `.well-known/opencode` | 远程组织默认配置（通过 Auth 机制获取） |
-| 2 | `~/.config/opencode/opencode.json` | 全局用户配置 |
-| 3 | `OPENCODE_CONFIG` 环境变量 | 自定义配置文件路径 |
-| 4 | `./opencode.json` | 项目根目录配置 |
-| 5 | `./.opencode/opencode.json` | 项目 .opencode 目录配置 |
-| 6 | `OPENCODE_CONFIG_CONTENT` 环境变量 | 内联配置内容（JSON 字符串） |
-| 7（最高） | 受管配置目录 | 企业部署，管理员控制 |
+| 配置文件 | Schema 地址 | 作用域 | 用途 |
+|---------|------------|--------|------|
+| `opencode.json` / `opencode.jsonc` | `https://opencode.ai/config.json` | 全局 + 项目逐层覆盖 + 受管策略 | 模型、Provider、Agent、权限、MCP、插件、压缩、自动化等服务端/项目配置 |
+| `~/.config/opencode/cli.json` | `https://opencode.ai/v2/cli.json` | 仅全局（无项目级 `cli.json`） | 主题、快捷键、思考/工具折叠粒度、提醒音效、Diff 视图、标签栏等终端与 TUI 偏好 |
 
-**受管配置目录**（企业部署，最高优先级）：
+### 主配置 `opencode.json(c)` 加载优先级
+
+按以下顺序加载，**优先级从低到高**（后者覆盖前者；同一目录同时存在 `.json` 和 `.jsonc` 时，先加载 `.json`，再加载 `.jsonc`）：
+
+| 优先级 | 来源 | 说明 |
+|-------|------|------|
+| 1（最低） | 集成注入配置 | 例如 OpenCode Console 集成下发的默认设置（其携带的 `policies` 优先级仅次于受管策略） |
+| 2 | 远程 `.well-known/opencode` | 通过已登录集成凭证获取的组织默认配置，刷新失败时保留上次缓存 |
+| 3 | `~/.config/opencode/opencode.json(c)` | 全局用户配置（可通过 `OPENCODE_CONFIG_DIR` 覆盖全局配置目录） |
+| 4 | 显式配置文件 | 通过环境变量 `OPENCODE_CONFIG`（或编程选项 `file`）指定的配置文件路径 |
+| 5 | 逐层直接 `opencode.json(c)` | 从文件系统根向下查找到当前工作目录，越靠近当前目录越优先 |
+| 6 | 逐层 `.opencode/opencode.json(c)` | 任何 `.opencode/` 目录内的配置均高于同级和上级的直接 `opencode.json(c)` |
+| 7 | 个人项目覆盖目录（可选） | 开启 `experimental.project_overlay` 后读取 `~/.config/opencode/project/<project-id>/` |
+| 8 | `OPENCODE_CONFIG_CONTENT` | 内联 JSON/JSONC 字符串环境变量 |
+| 9（最高） | 受管配置目录 / macOS MDM 偏好 | 企业管理员下发，覆盖一切本地设置；其中的 `policies` 会优先锁定，项目文件无法绕过 |
+
+**受管配置目录位置**：
 
 | 平台 | 路径 |
 |------|------|
-| macOS | `/Library/Application Support/opencode` |
-| Windows | `%ProgramData%\opencode` |
+| macOS | `/Library/Application Support/opencode`；同时支持 MDM plist `/Library/Managed Preferences/[<user>/]ai.opencode.managed.plist` |
+| Windows | `<系统盘>\ProgramData\opencode`（固定跟随系统安装盘，不读取 `%ProgramData%` 环境变量防绕过） |
 | Linux | `/etc/opencode` |
 
----
-
-## 顶层配置 (Top Level)
-
-配置文件的根对象中包含的字段。
-
-### 基础设置
-
-| 字段 | 类型 | 说明 | 默认值 |
-|------|------|------|--------|
-| `username` | string | 在对话中显示的用户名。如果不设置，使用系统用户名。 | 系统用户 |
-| `autoupdate` | boolean \| "notify" | 自动更新行为。`true`=自动更新，`false`=禁用，`"notify"`=仅通知。 | - |
-| `logLevel` | enum | 日志级别。可选值：`"DEBUG"`, `"INFO"`, `"WARN"`, `"ERROR"`。 | - |
-| `snapshot` | boolean | 是否启用 Git 快照备份机制。设为 `false` 禁用。 | 未设置时启用 |
-
-### 模型与 Agent
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `model` | string | 主模型 ID (格式: `provider/model`)，用于复杂任务。 |
-| `small_model` | string | 小模型 ID，用于生成标题、摘要等简单任务。 |
-| `default_agent` | string | 默认启动的 Primary Agent 名称。默认为 `build`。 |
-
-### 行为控制
-
-| 字段 | 类型 | 说明 | 默认值 |
-|------|------|------|--------|
-| `share` | enum | 会话分享行为。`"manual"`(手动), `"auto"`(自动), `"disabled"`(禁用)。 | `"manual"` |
-| `disabled_providers` | string[] | 禁用的 Provider 列表。即使有 Key 也不会加载。 | `[]` |
-| `enabled_providers` | string[] | 仅启用的 Provider 列表。设置后，不在列表中的都会被忽略。 | - |
+::: tip 变量替换与配置诊断
+- 主配置文件支持 `{env:VAR}` 环境变量替换和 `{file:path}` 文件内容替换（支持 `~/` 与相对路径，缺失时替换为空字符串，不会导致整个配置加载失败）。
+- 随时可在终端运行 `opencode debug config` 查看规范化后当前目录实际生效的配置来源（敏感值已自动脱敏）。
+:::
 
 ---
 
-## TUI 界面配置 (tui.json)
+## v2 原生顶层键名与 v1 自动兼容速查
 
-终端界面配置使用独立的 `tui.json` 或 `tui.jsonc`。`theme`、`keybinds` 和其他界面字段都直接位于根对象，不能写在主 `opencode.json`，也不需要再套一层 `tui`。
+OpenCode v2 内置了配置规范化器（`ConfigNormalize.normalize`），把旧版 `opencode.json` 中的常见 v1 键名自动映射到 v2 原生结构。老配置不用推倒重写就能跑，但**新写配置推荐一律使用 v2 原生键名**。
+
+| v2 原生键名（推荐） | v1 旧键名（自动兼容） | 兼容转换规则 |
+|-------------------|---------------------|-------------|
+| `providers` | `provider` | `options` 自动拆分为 `settings` / `headers` / `body`；`setCacheKey` 迁至 `compatibility.supportsPromptCacheKey`；`npm` 迁至 `package` |
+| `agents` | `agent` / `mode` | `prompt` → `system`，`disable` → `disabled`，`temperature`/`top_p`/`options` → `request.body`；`small_model` 自动迁至 `agents.title.model` |
+| `permissions` | `permission` / `tools` | 对象映射自动展开为有序规则数组；旧工具名 `bash` → `shell`、`task` → `subagent`、`write`/`patch`/`apply_patch` → `edit`、`experimental_image_generate` → `generate_image`、`experimental_video_generate` → `generate_video` |
+| `plugins` | `plugin` | 数组项支持字符串或 `{ package, options }`；v1 元组 `[pkg, opts]` 自动转为对象 |
+| `commands` | `command` | 字段基本一致，`subtask` 兼容映射为 `subagent` |
+| `mcp.servers` / `mcp.timeout` | `mcp.<name>` / `experimental.mcp_timeout` | 扁平写法自动归入 `mcp.servers`；`enabled` 反转映射为 `disabled`；`mcp.timeout` 与单服务的单数字 `timeout` 展开为 `startup`/`catalog`/`execution`；`experimental.mcp_timeout` 仅映射为 `catalog` 与 `execution` |
+| `update` | `autoupdate` | `false` → `"disable"`，`"notify"` → `"notify"`，`true` → `"auto"` |
+| `snapshots` | `snapshot` | 布尔值原样映射 |
+| `media` | `attachment` | 媒体配置对象原样映射 |
+| `references` | `reference` | 外部上下文引用映射原样合并 |
+| `skills`（`string[]`） | `skills: { paths, urls }` | v1 对象中的 `paths` 与 `urls` 自动合并展平为数组 |
+| `policies` | `enabled_providers` / `disabled_providers` / `experimental.policies` | Provider 黑白名单自动转为 `provider.use` 策略并与顶层 `policies` 合并 |
+| `compaction.buffer` | `compaction.reserved` | 压缩缓冲预留空间原样映射（v2 新增百分比字符串支持） |
+| `compaction.keep.tokens` | `compaction.preserve_recent_tokens` | 压缩时保留的近期 Token 预算原样映射 |
+
+::: info 同一文件同时写新旧键时谁生效？
+当同一个配置文件中同时出现 v1 旧键和 v2 原生键且取值冲突时，**v2 原生键优先**，并在服务日志中记录一条 `conflict` 级别的规范化诊断。完整升级细节见 [OpenCode 迁移指南](./migration)。
+:::
+
+---
+
+## 顶层配置 (`opencode.json`)
+
+### 基础与运行设置
+
+| 字段 | 类型 | 说明 | 默认值 |
+|------|------|------|--------|
+| `$schema` | string | JSON Schema 地址，推荐设为 `"https://opencode.ai/config.json"` 以获得编辑器补全 | - |
+| `shell` | string | 终端和 `shell` 工具默认使用的 Shell 可执行文件路径 | 系统默认 Shell |
+| `username` | string | 对话中显示与遥测使用的用户名 | 系统用户 |
+| `timezone` | string | 定时任务与调度使用的 IANA 时区，例如 `"Asia/Shanghai"`、`"America/Los_Angeles"` | 服务端本地时区 |
+| `update` | `"disable"` \| `"notify"` \| `"auto"` | 更新策略：禁用、仅通知或自动安装更新 | - |
+| `snapshots` | boolean | 是否启用用于 `/undo` 和回退的 Git 快照机制 | 启用 |
+| `automations` | boolean | 是否启用 `/automation` 自动化（支持定时、Cron 与已连接 MCP 事件触发 Prompt / Code Mode / Shell）。设为 `false` 可全局关闭。详见 [自动化任务](../3-workflow/05-automations) | `true` |
+| `warming` | boolean \| object | 是否用轻量保活请求维持近期活跃会话的 Prompt Cache 预热。对象支持 `prompt`、`interval`（`"auto"` 或时长如 `"4 minutes"`）、`duration`（默认 `"30 minutes"`） | `false` |
+| `websearch` | `false` \| `{ provider: "random" \| string }` | 网页搜索提供商选择；`"random"` 随机复用直到限流后切换，`false` 禁用 | - |
+
+### 模型与 Agent 入口
+
+| 字段 | 类型 | 说明 | 默认值 |
+|------|------|------|--------|
+| `model` | string \| object | 默认模型。支持简写 `"provider/model"` 或 `"provider/model#variant"`，也支持对象 `{ "providerID": "...", "model": "...", "variant": "..." }` | - |
+| `default_agent` | string | 未指定时默认启动的 Primary Agent 名称 | `"build"` |
+
+### 媒体、工具输出与工作空间
+
+| 字段 | 类型 | 说明 | 默认值 |
+|------|------|------|--------|
+| `media.image` | object | 图片预处理设置：`auto_resize` (boolean)、`max_width` / `max_height` / `max_base64_bytes` (正整数) | - |
+| `tool_output` | object | 工具长输出截断阈值：`max_lines`（正整数）、`max_bytes`（正整数） | `2000` 行 / `51200` 字节（50 KiB） |
+| `worktree.directory` | string | 创建本地 Git Worktree 的父目录（相对路径基于主仓库根目录解析） | - |
+| `instructions` | string[] | 额外的全局指令文件路径或 URL 列表 | `[]` |
+| `skills` | string[] | 额外发现 Skill 的本地路径或 URL 列表 | `[]` |
+| `references` | Record\<string, string \| Git \| Local\> | 供 Agent 按需查阅的外部只读上下文（本地目录或 Git 仓库） | - |
+| `identities` | Record\<string, Oidc \| Command\> | 企业身份认证源（OIDC 登录或命令行取 Token），供 Provider 与远程 MCP 通过 `identity` 引用；需开启 `experimental.identities` | - |
+
+---
+
+## CLI 与 TUI 全局界面配置 (`~/.config/opencode/cli.json`)
+
+在 OpenCode v2 中，所有终端交互与 TUI 外观偏好统一放在全局 **`~/.config/opencode/cli.json`**（遵循 `XDG_CONFIG_HOME`，并可被 `OPENCODE_CONFIG_DIR` 覆盖），不再读取项目级 `tui.json`，也不要把界面字段写进 `opencode.json`。
+
+在 TUI 中输入 `/settings`（或按 `Ctrl+P` → **Open settings**）调整的设置会自动写回 `cli.json`。
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/tui.json",
-  "theme": "tokyonight",
-  "keybinds": {
-    "session_new": "<leader>n"
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "opencode",
+    "mode": "system"
   },
-  "scroll_speed": 3,
-  "diff_style": "auto",
+  "session": {
+    "verbosity": "low",      // 折叠/展开工具调用与思考活动粒度: low | medium | high
+    "thinking": "hide",      // 默认折叠或展开模型思考块: hide | show
+    "grouping": "auto",      // 是否自动合并连续的读/搜工具调用: auto | none
+    "tps": true
+  },
+  "attention": {
+    "notifications": true,   // 需要人工确认或完成时发送系统通知
+    "sound": true,           // 播放提示音
+    "volume": 0.4,           // 音量 0 ~ 1
+    "sound_pack": "opencode.default"
+  },
+  "diffs": {
+    "view": "auto",
+    "wrap": "word"
+  },
+  "scroll": {
+    "speed": 3,
+    "acceleration": false
+  },
   "cursor": {
     "style": "block",
     "blinking": true
+  },
+  "keybinds": {
+    "leader": "ctrl+x",
+    "session.new": "<leader>n",
+    "session.toggle.thinking": "<leader>h" // 可绑定未占用的按键（<leader>t 默认用于切换终端面板）
   }
 }
 ```
+
+### 会话展示配置 (`session`)
 
 | 字段 | 类型 | 说明 | 默认值 |
 |------|------|------|--------|
-| `scroll_speed` | number | 鼠标滚轮滚动速度倍率（最小 0.001）。 | 3 |
-| `scroll_acceleration` | object | 滚动加速配置。 | - |
-| `scroll_acceleration.enabled` | boolean | 是否启用 macOS 风格的惯性滚动加速。 | `false` |
-| `diff_style` | enum | 差异对比显示样式。`"auto"`(自适应), `"stacked"`(始终单列)。 | `"auto"` |
-| `theme` | string | 界面主题名称。详见 [主题列表](../5-advanced/06a-themes)。 | - |
-| `keybinds` | object | 快捷键覆盖映射，会与内置默认值合并。 | `{}` |
-| `cursor.style` | enum | `"block"`、`"underline"`、`"line"` 或 `"default"`。 | 配置了 `cursor` 时为 `"block"` |
-| `cursor.blinking` | boolean | 光标是否闪烁；style 为 `default` 时无效。 | 配置了 `cursor` 时为 `true` |
+| `session.verbosity` | `"low"` \| `"medium"` \| `"high"` | 对话活动展示粒度。`low` 把连续工具调用与思考收起为单条摘要；`medium` 保留分组但不套外层总摘要；`high` 默认展开探索类（`read`/`glob`/`grep`/`webfetch`/`websearch`）与指令分组 | `"low"` |
+| `session.thinking` | `"hide"` \| `"show"` | 是否默认展开模型思考过程（Reasoning） | `"hide"` |
+| `session.grouping` | `"auto"` \| `"none"` | 自动合并相邻的探索类工具调用，或逐条独立展示 | `"auto"` |
+| `session.sidebar` | `"auto"` \| `"hide"` | 侧边栏显示策略（`auto` 在窗口宽度足够时显示） | `"auto"` |
+| `session.scrollbar` | boolean | 是否显示对话区滚动条 | `false` |
+| `session.submit_scroll` | `"bottom"` \| `"keep"` | 发送消息时自动滚到最新位置或保持当前浏览位置 | `"bottom"` |
+| `session.markdown` | `"rendered"` \| `"source"` | 渲染 Markdown 还是直接显示源码标记 | `"rendered"` |
+| `session.image_preview` | boolean | 是否在对话记录中内联预览图片附件与工具输出图片 | `false`（开启 `rich_media` 时为 `true`） |
+| `session.tps` | boolean | 流式输出时显示每秒生成 Token 数（Tokens/sec） | `true` |
+| `session.new_location` | `"launch"` \| `"inherit"` | 新建会话落在 TUI 启动目录，还是继承当前活动会话的目录 | `"launch"` |
+| `session.permissions` | `"prompt"` \| `"autoaccept"` | 权限请求逐次询问，还是自动批准 | `"prompt"` |
 
-### TUI 配置加载优先级
+### 提醒通知与音效 (`attention`)
 
-优先级从低到高：
+| 字段 | 类型 | 说明 | 默认值 |
+|------|------|------|--------|
+| `attention.notifications` | boolean | 需要人工交互、出错或任务完成时发送系统桌面通知 | `false` |
+| `attention.sound` | boolean | 是否播放提示音效 | `false` |
+| `attention.volume` | number (`0` ~ `1`) | 提示音音量 | `0.4` |
+| `attention.sound_pack` | string | 当前启用的提示音包 ID | `"opencode.default"` |
+| `attention.sounds` | Record\<Event, string\> | 按事件覆盖自定义音频文件路径，支持事件键：`default`、`question`、`permission`、`error`、`done`、`subagent_done` | `{}` |
 
-1. 全局 `~/.config/opencode/tui.json`、`tui.jsonc`
-2. `OPENCODE_TUI_CONFIG` 指定的文件
-3. 从当前打开目录向文件系统根逐层发现，再按根侧到当前目录应用的 `tui.json`、`tui.jsonc`，越靠近当前目录优先级越高
-4. 逐层 `.opencode/tui.json`、`tui.jsonc`
-5. `OPENCODE_CONFIG_DIR` 中的同名文件
+### 其他常用 `cli.json` 字段
 
-同一配置目录同时存在时先加载 `.json`，再加载 `.jsonc`。各层配置深度合并，项目配置可以覆盖 `OPENCODE_TUI_CONFIG` 中的值。普通项目文件按根侧到当前目录应用，越近当前目录越优先；多个 `.opencode` 目录则按当前侧到根侧合并，冲突时更靠根侧者后加载并取胜。`OPENCODE_CONFIG_DIR` 最后加载。
+| 字段组 | 核心字段 | 说明与默认值 |
+|-------|---------|-------------|
+| `theme` | `name`、`mode` (`"system" \| "dark" \| "light"`) | 主题名称（默认 `"opencode"`，旧版配色可选 `"opencode-classic"`，详见 [主题列表](../5-advanced/06a-themes)）与深浅色模式 |
+| `keybinds` | `Record<CommandID, Binding>` | v2 快捷键映射，采用点分隔命令 ID（见下方快捷键章节） |
+| `leader` | `timeout` (正整数 ms) | 按下 Leader 键后等待下一个按键的超时时间，默认 `2000` |
+| `scroll` | `speed` (`>= 0.001`)、`acceleration` (boolean) | 鼠标滚轮滚动步长（默认 `3`）与惯性加速开关（默认 `false`） |
+| `diffs` | `source` (`"branch" \| ... \| "turn"`)、`view` (`"auto" \| "split" \| "unified"`)、`wrap` (`"word" \| "none"`)、`tree`、`single`、`fullscreen` | Diff 对比视图布局、换行、文件树与单文件模式 |
+| `tabs` | `mode` (`"auto" \| "on" \| "off"`)、`scope` (`"cwd" \| "global"`)、`layout` (`"horizontal" \| "vertical"`)、`indicators` (`"status" \| "numbers"`) | 会话标签栏开关与布局（旧键 `tabs.enabled` 仍兼容） |
+| `prompt` | `editor`、`paste` (`"compact" \| "full"`)、`image_preview`、`hints` | 编辑器上下文携带、大段粘贴折叠摘要、图片预览与底部快捷键提示 |
+| `terminal` | `title` (boolean)、`copy` (`"manual" \| "select"`) | 终端窗口标题同步与选中即复制（Windows 默认 `"manual"`，其他平台默认 `"select"`） |
+| `cursor` | `style` (`"block" \| "underline" \| "line" \| "default"`)、`blinking` (boolean) | 光标样式（默认 `"block"`）与闪烁（默认 `true`；`style` 为 `"default"` 时无效） |
+| `mini` | `thinking`、`tools`、`shell_output`、`turn_summary`、`footer`、`splash`、`work_spinner`、`mono`、`replay`、`replay_limit` | `opencode mini` 极简交互模式专属外观与历史回放配置 |
+| `debug` | `devtools`、`timing`、`turn_tokens` (`boolean \| "verbose"`) | TUI 调试栏、首帧耗时与每轮 Token 诊断 |
+| `plugins` | `(string \| { package, options })[]` | TUI 专用外部插件与开关指令 |
+| 顶层开关 | `animations` (boolean)、`highlights` (boolean)、`mouse` (boolean) | 动画开关（实际运行时默认 `true`；`/settings` 弹窗未显式设置时显示为 `off`）、更新亮点提示（默认 `true`）、终端鼠标捕获（默认 `true`） |
 
-### 旧配置迁移规则
+### 快捷键配置 (`cli.json` → `keybinds`)
 
-启动 TUI 时会逐目录检查旧主配置：
+v2 快捷键命令 ID 统一使用**点分隔命名**。值支持单个绑定字符串（如 `"<leader>n"`）、逗号分隔多绑定、数组、带 `preventDefault` 的对象，或设为 `"none"` / `false` 禁用。
 
-- 迁移检查覆盖全局主配置、从当前目录向上发现的项目主配置、配置目录中的主配置，以及 `OPENCODE_CONFIG` 指定文件。
-- 同目录已存在目标 `tui.json` 时，整个目录跳过迁移；只有 `tui.jsonc` 不会触发跳过。
-- 目标不存在时，识别 `theme` 字符串和 `keybinds` 对象；旧 `tui` 的 `scroll_speed`、`scroll_acceleration`、`diff_style` 会在迁移阶段直接按对应 Schema 解码，无效值不会写入新的扁平 `tui.json`。生成文件加载时还会执行完整 Schema 校验。
-- 新文件写入成功后，先创建 `<原主配置>.tui-migration.bak`；备份已存在则复用，不覆盖。
-- 只有备份成功后才删除原主配置中的三个旧字段。迁移不是事务操作：新 `tui.json` 写入后，即使备份或原配置回写失败也不会回滚；此时旧字段可能仍在，且下次启动会因目标文件已存在而跳过，不会自动重试。
-- 无论迁移是否发生，主配置加载器都会忽略 `theme`、`keybinds` 和 `tui`。
+常用命令 ID（完整列表见 [快捷键速查](./keybinds)）：
+
+- `leader`：前缀键（默认 `"ctrl+x"`）
+- `app.exit`：退出应用（默认 `"ctrl+c,ctrl+d,<leader>q"`）
+- `command.palette.show`：打开命令面板（默认 `"ctrl+p"`）
+- `opencode.settings`：打开设置弹窗（默认 `"none"`，也可用 `/settings`）
+- `session.new` / `session.list`：新建会话（`"<leader>n"`）/ 会话列表（`"<leader>l"`）
+- `model.list` / `agent.list`：切换模型（`"<leader>m"`）/ 切换 Agent（`"<leader>a"`）
+- `session.toggle.thinking` / `session.verbosity.cycle`：切换思考块显隐 / 循环切换活动粒度
+- `input.submit` / `input.newline`：发送消息（`"return"`）/ 换行（`"shift+return,ctrl+return,alt+return,ctrl+j"`）
+
+### `cli.json` 加载、覆盖与旧 `tui.json` 自动迁移
+
+- **加载顺序**：读取 `~/.config/opencode/cli.json`，再由环境变量 `OPENCODE_CLI_CONFIG_CONTENT`（内联 JSON）深度合并覆盖。
+- **v1 自动迁移**：当 `cli.json` 尚不存在时，OpenCode 首次启动会自动读取旧的 `~/.config/opencode/tui.json` 和状态目录里的 `kv.json`，把主题、旧下划线快捷键、`scroll_speed`、`diff_style`、`attention`、思考与分组偏好无损迁移并生成 `cli.json`。
+- **就地规范化**：如果 `cli.json` 已存在，启动时会自动把旧的 `terminal.copy_on_select` 迁移为 `terminal.copy`，并将残留的旧下划线快捷键名重命名为 v2 点分隔名。
 
 ---
 
-## Provider 配置 (provider)
+## Provider 配置 (`providers`)
 
-配置模型提供商的 API Key、端点和模型参数。
+配置模型提供商的端点、请求参数、重试超时、证书和自定义模型。
 
-**键名**：`provider` (单数)  
-**类型**：`Record<string, ProviderConfig>`
+**v2 键名**：`providers`（复数；自动兼容 v1 单数 `provider`）
 
-```json
-"provider": {
-  "anthropic": {
-    "options": {
-      "apiKey": "sk-...",
-      "timeout": 600000
-    }
-  }
-}
-```
-
-### 通用选项 (options)
-
-所有 Provider 都支持的 `options` 字段：
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `apiKey` | string | API 密钥。建议使用 `{env:VAR}` 引用环境变量。 |
-| `baseURL` | string | 自定义 API 端点地址（用于代理或兼容服务）。 |
-| `timeout` | number \| false | 请求超时时间（毫秒）。默认 300000 (5分钟)。`false` 禁用超时。 |
-| `setCacheKey` | boolean | 是否启用 Prompt Cache 键（用于 Anthropic/DeepSeek 等）。默认 `false`。 |
-| `enterpriseUrl` | string | GitHub Enterprise URL (仅 Copilot Provider)。 |
-
-### Provider 级字段
-
-Provider 对象本身还支持以下字段：
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `name` | string | Provider 显示名称。 |
-| `env` | string[] | 环境变量名列表（用于自动检测 API Key）。 |
-| `whitelist` | string[] | 仅允许使用的模型列表。 |
-| `blacklist` | string[] | 禁止使用的模型列表。 |
-
-### 模型特定配置 (models)
-
-针对特定模型进行微调：
-
-```json
-"provider": {
-  "anthropic": {
-    "models": {
-      "claude-3-7-sonnet": {
-        "variants": {
-          "thinking": { "disabled": true }
+```jsonc
+{
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "apiKey": "{env:ANTHROPIC_API_KEY}",
+        "timeout": 600000,
+        "cache": {
+          "ttl": "1h"
+        }
+      },
+      "headers": {
+        "X-Custom-Header": "value"
+      },
+      "models": {
+        "claude-sonnet-4-6": {
+          "disabled": false,
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          }
         }
       }
     }
@@ -187,253 +269,362 @@ Provider 对象本身还支持以下字段：
 }
 ```
 
----
-
-## Agent 配置 (agent)
-
-定义或覆盖 Agent 的行为。
-
-**键名**：`agent` (单数)  
-**类型**：`Record<string, AgentConfig>`
-
-```json
-"agent": {
-  "code-reviewer": {
-    "mode": "subagent",
-    "prompt": "You are a code reviewer...",
-    "permission": { "edit": "deny" }
-  }
-}
-```
+### Provider 级字段
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `description` | string | Agent 的简短描述，显示在 `/agents` 列表和 Agent 选择界面中。 |
-| `mode` | enum | Agent 类型。`"primary"`(独立模式), `"subagent"`(子代理), `"all"`。 |
-| `model` | string | 该 Agent 专用的模型 ID。 |
-| `variant` | string | 默认模型变体（仅在使用该 Agent 配置的模型时生效）。 |
-| `prompt` | string | System Prompt (人设指令)。 |
-| `temperature` | 有限 number | 温度系数；可用范围由模型和 Provider 决定，OpenCode Schema 不统一限制为 0–1。 |
-| `top_p` | 有限 number | 核采样参数；可用范围由模型和 Provider 决定，OpenCode Schema 不统一限制为 0–1。 |
-| `steps` | 正整数 | 最大自动迭代步数；达到上限后输出最终纯文本响应。 |
-| `color` | string | 在界面中显示的颜色 (Hex 格式，如 `#FF0000`)，或主题色名（如 `primary`）。 |
-| `hidden` | boolean | 是否在 `@` 自动补全菜单中隐藏此 Agent。 |
-| `permission` | object | 该 Agent 的专用权限配置 (覆盖全局权限)。 |
-| `disable` | boolean | 是否禁用此 Agent。 |
+| `name` | string | Provider 显示名称 |
+| `canonical` | string | 继承另一个内置 Provider 的默认配置与模型目录 |
+| `env` | string[] | 自动检测 API Key 的环境变量名列表 |
+| `package` | string | 适配器包名（如 `@opencode/ai/providers/openai-compatible` 或 `aisdk:@ai-sdk/...`） |
+| `compatibility` | object | 该 Provider 下所有模型的默认兼容能力覆盖（模型级 `compatibility` 可单独覆写） |
+| `settings` | object | Provider 运行参数（见下表），其余未知键会透传给底层 Provider 适配器 |
+| `headers` | Record\<string, string\> | 附加到所有请求的自定义 HTTP 请求头 |
+| `body` | Record\<string, Json\> | 合并到请求 JSON Body 中的额外字段 |
+| `identity` | string | 引用顶层 `identities` 中的身份 ID，将其 Token 作为 `Authorization: Bearer` 发送（需开启 `experimental.identities`） |
+| `models` | Record\<string, ModelConfig\> | 按模型 ID 覆盖或新增模型配置（支持 `modelID`、`type`、`family`、`name`、`releaseDate`、`package`、`compatibility`、`settings`、`headers`、`body`、`capabilities`、`variants`、`cost`、`limit`、`disabled`） |
 
----
-
-## 权限配置 (permission)
-
-控制 OpenCode 访问系统资源的权限。
-
-**键名**：`permission` (单数)  
-**类型**：已知权限键按下方两组校验；额外自定义权限键可使用 `Rule`
-
-值可以是以下字符串之一（Action）：
-- `"allow"`: 自动允许
-- `"ask"`: 每次询问
-- `"deny"`: 拒绝
-
-支持对象规则（Rule）的权限键可以按命令或路径模式做更细粒度控制。
-
-```json
-"permission": {
-  "edit": "ask",
-  "bash": {
-    "*": "ask",
-    "git *": "allow",
-    "rm *": "deny"
-  }
-}
-```
-
-**支持 `Rule` 或 `Action`**：
-- `read`、`edit`、`glob`、`grep`、`list`
-- `bash`、`task`、`external_directory`、`lsp`、`skill`
-
-**仅支持 `Action`**：
-- `todowrite`、`question`
-- `webfetch`、`websearch`、`doom_loop`
-
-额外的自定义权限键可以使用对象规则（Rule）。
-
----
-
-## 命令配置 (command)
-
-定义自定义斜杠命令。
-
-**键名**：`command` (单数)  
-**类型**：`Record<string, CommandConfig>`
-
-```json
-"command": {
-  "commit": {
-    "template": "Generate a commit message for these changes:\n$DIFF",
-    "agent": "build"
-  }
-}
-```
+### 通用 `settings` 字段
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `template` | string | 提示词模板。支持 `$ARGUMENTS` 等变量。 |
-| `description` | string | 命令描述。 |
-| `agent` | string | 执行此命令的 Agent。 |
-| `model` | string | 执行此命令的模型。 |
-| `subtask` | boolean | 是否作为子任务运行。 |
+| `apiKey` | string | API 密钥，强烈推荐用 `{env:VAR}` 引用环境变量 |
+| `baseURL` | string | 自定义 API 端点地址（兼容服务、本地 Ollama、企业网关等） |
+| `timeout` / `headerTimeout` / `chunkTimeout` | number \| `false` | 总超时、响应头超时、流式分块超时（毫秒）；`false` 禁用超时 |
+| `compaction` | `{ type: "summary" \| "native" }` | 指定使用摘要压缩还是厂商原生压缩 |
+| `cache` | `{ ttl?: "5m" \| "1h" \| ..., warming?: boolean \| { interval?, duration? } }` | Prompt Cache 生存期与该 Provider 专属保活预热配置（覆盖顶层 `warming`） |
+| `transport` | `"http"` \| `"websocket"` | 传输方式；不支持 WebSocket 的路由会告警并回退 HTTP |
+| `encoding` | `"zstd"` \| `"gzip"` \| `"none"` | HTTP 请求体压缩方式 |
+| `tls` | `{ cert, key, passphrase? }` | 双向 TLS 客户端证书（PEM 文本，建议配合 `{file:/path/to/client.pem}` 使用） |
+
+::: warning 已移除的 v1 Provider 字段
+v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时安全跳过）。禁用单个模型请改用 `models.<id>.disabled: true`；管控整家 Provider 访问请改用顶层 `policies` 的 `provider.use` 规则。
+:::
 
 ---
 
-## 快捷键配置 (tui.json → keybinds)
+## Agent 配置 (`agents`)
 
-自定义快捷键。
+定义自定义 Agent 或覆盖内置 Agent（如 `build`、`plan`、`explore`、`title`、`compaction`）的行为。
 
-**键名**：`keybinds` (**复数**，位于 `tui.json` 顶层)
+**v2 键名**：`agents`（复数；自动兼容 v1 `agent` 与 `mode`）
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/tui.json",
-  "keybinds": {
-    "leader": "ctrl+x",
-    "session_new": "<leader>n"
+  "agents": {
+    "code-reviewer": {
+      "description": "只读代码审查子代理",
+      "mode": "subagent",
+      "model": "anthropic/claude-sonnet-4-6",
+      "system": "You are a strict code reviewer...",
+      "steps": 15,
+      "color": "#3B82F6",
+      "request": {
+        "body": {
+          "temperature": 0.2
+        }
+      },
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    }
   }
-}
-```
-
-绑定值可设为 `"none"` 或 `false` 来禁用，也可使用单个绑定或绑定数组。
-
-常用配置项（完整列表见[快捷键速查](./keybinds.md)）：
-
-- `leader`: 前缀键（默认 `ctrl+x`）
-- `app_exit`: 退出应用
-- `session_new`: 新建会话
-- `session_list`: 会话列表
-- `model_list`: 切换模型
-- `agent_list`: 切换 Agent
-- `input_submit`: 发送消息
-- `input_newline`: 换行
-
----
-
-## 服务器配置 (server)
-
-配置 `opencode serve` 或 `opencode web` 的行为。
-
-```json
-"server": {
-  "port": 4096,
-  "hostname": "0.0.0.0",
-  "mdns": true,
-  "mdnsDomain": "opencode.local"
-}
-```
-
-| 字段 | 类型 | 说明 | 默认值 |
-|------|------|------|--------|
-| `port` | number | 监听端口。 | 4096 |
-| `hostname` | string | 监听地址。启用 mdns 时默认为 `0.0.0.0`。 | 127.0.0.1 |
-| `mdns` | boolean | 是否启用 mDNS 本地网络发现。 | false |
-| `mdnsDomain` | string | mDNS 服务的自定义域名。 | `opencode.local` |
-| `cors` | string[] | 允许跨域请求的来源列表。 | - |
-
----
-
-## 实验性功能 (experimental)
-
-启用正在开发中的实验性功能。**注意：这些功能不稳定，可能随时变更**。
-
-```json
-"experimental": {
-  "batch_tool": true,
-  "openTelemetry": true
 }
 ```
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `batch_tool` | boolean | 启用批量操作工具。 |
-| `openTelemetry` | boolean | 启用 OpenTelemetry 链路追踪。 |
-| `disable_paste_summary` | boolean | 禁用粘贴大段文本时的自动摘要。 |
-| `continue_loop_on_deny` | boolean | 当工具调用被用户拒绝时，是否让 Agent 继续思考（而不是中断）。 |
-| `primary_tools` | string[] | 指定仅限 Primary Agent 使用的工具列表。 |
-| `mcp_timeout` | number | MCP 请求的全局超时时间（毫秒）。 |
-
-> Hook（事件钩子）功能通过**插件系统**实现，不是 `experimental` 配置。详见 [Hooks 机制](../5-advanced/12c-hooks)。
+| `description` | string | Agent 简短说明，显示在 Agent 选择列表中 |
+| `mode` | `"primary"` \| `"subagent"` \| `"all"` | Agent 角色类型 |
+| `model` | string \| object | 该 Agent 专用模型（支持 `"provider/model#variant"`） |
+| `system` | string | System Prompt 人设指令（替代 v1 `prompt`） |
+| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（如 `temperature`、`top_p`） |
+| `steps` | 正整数 | 最大自动迭代步数；达到上限后输出最终纯文本总结 |
+| `color` | `#RRGGBB` | 界面显示颜色，v2 校验标准 6 位十六进制色值（不支持的旧主题色名会被忽略，不会导致 Agent 失效） |
+| `hidden` | boolean | 是否在 `@` 补全与切换列表中隐藏 |
+| `disabled` | boolean | 是否禁用此 Agent（替代 v1 `disable`） |
+| `permissions` | `Permission.Rule[]` | 该 Agent 专属权限规则数组（追加并覆盖全局 `permissions`） |
 
 ---
 
-## 其他配置
+## 权限配置 (`permissions`) 与策略控制 (`policies`)
 
-### compaction (压缩)
-控制上下文压缩行为。
+### 工具权限规则 (`permissions`)
 
-```json
-"compaction": {
-  "auto": true,
-  "prune": true,
-  "reserved": 10000
+**v2 键名**：`permissions`（有序规则数组，**后匹配覆盖先匹配**；自动兼容 v1 `permission` 对象写法）。
+
+每条规则包含三个必填字段：
+- `action`：工具或动作名称，如 `"read"`、`"edit"`、`"shell"`（原 `bash`）、`"subagent"`（原 `task`）、`"glob"`、`"grep"`、`"webfetch"`、`"websearch"`、`"external_directory"`、`"skill"`、`"artifact_publish"` 或 `"*"`。
+- `resource`：通配符资源模式（文件路径支持 `~` 和 `$HOME` 展开，Shell 规则匹配命令文本）。
+- `effect`：`"allow"`（自动允许）、`"ask"`（每次询问）或 `"deny"`（直接拒绝）。
+
+```jsonc
+{
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git *", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+  ]
+}
+```
+
+### 访问策略 (`policies`) 与 `plugin.use` 严格安全规则（`v2.5.0+`）
+
+顶层 `policies`（兼容旧的 `experimental.policies` 以及 `enabled_providers` / `disabled_providers`）用于组织或个人精细管控 Provider、工具、MCP、Skill、插件和远程访问，每条声明格式为 `{ "action": "...", "resource": "...", "effect": "allow" | "deny" }`。
+
+支持的 `action` 列表（`packages/schema/src/config/policy.ts`）：
+
+| `action` | `resource` 匹配对象 | 说明 |
+|---------|-------------------|------|
+| `provider.use` | Provider ID（如 `openai`） | 控制允许或禁止使用哪些模型提供商 |
+| `tool.use` | `<tool>:<input>`（如 `shell:git *`） | 组织级强制工具访问控制 |
+| `mcp.use` | MCP 服务器名称 | 控制允许或禁止连接指定 MCP |
+| `skill.use` | Skill ID | 控制允许或禁止加载指定 Skill |
+| `plugin.use` | 插件目标（包名、Git/URL 或绝对路径） | 控制允许或禁止加载外部插件（**v2.5.0 起执行严格来源校验**） |
+| `websearch.use` | Web 搜索提供方 ID（如 `opencode`、`exa`） | 控制允许使用的搜索后端 |
+| `integration.connect` / `integration.use` | 集成 ID 或 `<integration>#<account>` | 控制可连接及可下发资源的集成账号 |
+| `experimental.tool.auto` | `<tool>:<input>` | `deny` 禁止自动批准，每次必须重新确认 |
+| `experimental.permission.save` | `<tool>:<input>` | `deny` 关闭「Always allow」持久化授权 |
+| `experimental.server.pair` | `"*"` | `deny` 禁止设备配对、远程连接与远端访问隧道 |
+
+::: danger `v2.5.0+` `plugin.use` 严格校验规则
+在 `v2.5.0` 及以上版本中，服务端加载外部插件前会通过 `PluginModule` 执行严格策略评估，避免通配符与别名绕过：
+1. **解析真实安装目标**：npm / Git 声明会先通过 `Npm.installs` 解析真实安装源；形如 `alias@npm:real-pkg` 的别名按真实包名 `real-pkg` 校验；本地路径先做 `path.resolve` 消除 `..`。
+2. **Git / URL 来源禁止通配符放行**：带协议 scheme 的来源（如 `git+https://...`、`github:...`），除了裸 `"*"` 之外，**任何包含 `*` 或 `?` 通配符的 `allow` 规则都不会匹配它**，必须写精确的完整来源字符串才能放行。
+3. **`deny` 双重匹配**：`deny` 规则会同时比对解析后的真实目标和配置中的原始写法。
+4. **不可解析 spec 一律拦下**：如果某条插件声明无法被 npm 解析，只要策略中存在**任意一条** `plugin.use` 的 `deny` 规则，该插件都会直接被拒绝加载。
+:::
+
+```jsonc
+{
+  "policies": [
+    { "action": "plugin.use", "resource": "*", "effect": "deny" },
+    { "action": "plugin.use", "resource": "@acme/approved", "effect": "allow" },
+    { "action": "plugin.use", "resource": "acme-*", "effect": "allow" },
+    // Git / URL 必须精确写出完整来源，不能写 "git+https://*.corp.com/*"
+    { "action": "plugin.use", "resource": "git+https://github.com/acme/repo.git", "effect": "allow" },
+    { "action": "plugin.use", "resource": "/opt/plugins/*", "effect": "allow" }
+  ]
+}
+```
+
+---
+
+## 上下文压缩 (`compaction`)
+
+控制长会话接近模型上下文上限时的自动摘要行为（详见 [上下文压缩详解](../5-advanced/20-compaction)）。
+
+```jsonc
+{
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "buffer": "20%",
+    "keep": {
+      "tokens": 15000
+    }
+  }
 }
 ```
 
 | 字段 | 类型 | 说明 | 默认值 |
 |------|------|------|--------|
-| `auto` | boolean | 上下文满时自动触发压缩。 | `true` |
-| `prune` | boolean | 压缩时移除旧的工具输出。 | `true` |
-| `reserved` | number | 压缩时的 Token 缓冲区，预留足够窗口避免溢出。 | - |
+| `auto` | boolean | 上下文将满或触发溢出时是否自动压缩 | `true` |
+| `background` | boolean | 接近自动压缩阈值时是否在后台提前生成摘要，避免下一次发消息卡顿等待。注意：后台提前生成的摘要若后续未用上，依然会消耗 Token；预算敏感时可设为 `false` | `true` |
+| `buffer` | `"1%"` ~ `"99%"` \| 非负整数 | 触发自动压缩前在模型上下文窗口下方预留的缓冲空间。支持百分比字符串（如 `"20%"` 表示上下文用到 80% 时触发压缩，也支持小数如 `"12.5%"`）或具体 Token 数。兼容旧键 `reserved` | 窗口的 `15%`（窗口 ≥ 32k 时至少 `16,000` tokens） |
+| `keep.tokens` | 非负整数 | 压缩时保留的近期对话 Token 预算。兼容旧键 `preserve_recent_tokens` | `15000` |
 
-### watcher (监视器)
-控制文件系统监视。
+> 旧版字段 `compaction.prune` 和 `compaction.tail_turns` 在 v2 中已移除，保留在配置文件中会被安全跳过。
+
+---
+
+## MCP 服务器配置 (`mcp`)
+
+配置 Model Context Protocol 本地/远程服务器（基础用法见 [MCP 文档](../5-advanced/07a-mcp-basics)）。
+
+```jsonc
+{
+  "mcp": {
+    "timeout": {
+      "startup": 30000,
+      "catalog": 15000,
+      "execution": 60000
+    },
+    "servers": {
+      "github-remote": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "pool": true
+      },
+      "stateful-remote": {
+        "type": "remote",
+        "url": "https://mcp.example.com/sse",
+        "pool": false
+      },
+      "local-fs": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."],
+        "pool": false
+      }
+    }
+  }
+}
+```
+
+### MCP 全局与服务器字段
+
+| 字段 | 适用类型 | 类型 | 说明 | 默认值 |
+|------|---------|------|------|--------|
+| `mcp.timeout` | 全局 / 单服务 | `{ startup?, catalog?, execution? }` | 建连初始化、拉取工具目录、执行工具的分阶段超时（毫秒）；兼容单数字写法 | - |
+| `type` | 必填 | `"local"` \| `"remote"` | 本地子进程或远程 HTTP/SSE 服务 | - |
+| `command` / `cwd` / `environment` | `local` | `string[]` / `string` / `Record<string, string>` | 启动命令、工作目录（相对路径基于工作区解析）与环境变量 | - |
+| `url` / `headers` / `oauth` / `identity` | `remote` | string / Record / object \| `false` / string | 远程端点、自定义请求头、OAuth 配置（`false` 关闭）或引用 `identities` 中的身份 ID | - |
+| `disabled` | 通用 | boolean | 是否禁用该 MCP 服务器 | `false` |
+| `codemode` | 通用 | boolean | 是否通过 Code Mode 暴露该服务器的工具 | `true` |
+| `protocol` | 通用 | `"auto"` \| `"legacy"` \| `"2026-07-28"` | MCP 协议版本协商策略 | `"auto"` |
+| `pool` | 通用 | boolean | **连接池开关（`v2.5.0+`）**：在所有配置完全相同的目录间共享单条连接。仅当协商到 `2026-07-28` 协议（`"legacy"` 永不共享）且未配置 `identity` 时生效；本地服务还要求运行在宿主本地环境 | **远程默认 `true`**；**本地默认 `false`** |
+
+---
+
+## 命令 (`commands`) 与插件 (`plugins`)
+
+### 自定义斜杠命令 (`commands`)
+
+**v2 键名**：`commands`（复数；自动兼容 v1 `command`）
+
+```jsonc
+{
+  "commands": {
+    "commit": {
+      "template": "Generate a concise commit message for these changes:\n$ARGUMENTS",
+      "description": "生成规范的 Git 提交信息",
+      "agent": "build",
+      "subagent": false
+    }
+  }
+}
+```
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `template` | string | 提示词模板（必填），支持 `$ARGUMENTS` 等变量 |
+| `description` | string | 命令说明 |
+| `agent` | string | 执行该命令的 Agent |
+| `model` | string \| object | 执行该命令的模型 |
+| `subagent` | boolean | 是否作为子代理运行（旧字段 `subtask` 作为已弃用别名保留） |
+
+### 插件列表 (`plugins`)
+
+**v2 键名**：`plugins`（复数；自动兼容 v1 `plugin`），详见 [插件入门](../5-advanced/12a-plugins-basics) 与 [Hooks 机制](../5-advanced/12c-hooks)。
+
+```jsonc
+{
+  "plugins": [
+    "opencode-helicone-session",
+    {
+      "package": "./.opencode/plugins/my-plugin",
+      "options": { "debug": true }
+    },
+    "-opencode.some-builtin"
+  ]
+}
+```
+
+支持 npm 包名（含 `@latest` / semver 范围 / Git 源）、本地插件目录路径、`{ package, options }` 对象，以及以 `-` 开头的禁用指令。
+
+---
+
+## 实验性功能 (`experimental`)
+
+`experimental` 用于控制预览中或可选项功能，**接口与默认状态可能随版本调整**。
+
+```jsonc
+{
+  "experimental": {
+    "artifacts": true,
+    "image_generate": {
+      "model": "google/gemini-2.5-flash-image-preview"
+    },
+    "subagent_depth": 1,
+    "location_idle_timeout": "60 minutes"
+  }
+}
+```
+
+### 高频 `experimental` 字段
+
+| 字段 | 类型 | 说明 | 默认值 |
+|------|------|------|--------|
+| `artifacts` | boolean | 开启实验性交互式静态产物发布能力（提供 `artifact_create` / `artifact_read` / `artifact_update` / `artifact_delete` 等工具） | 正式版关闭 |
+| `image_generate` | boolean \| `{ model?: string \| object }` | 配置原生生图工具 `generate_image`。当已连接 Provider 包含生图模型时自动提供；可传 `{ "model": "providerID/modelID" }` 指定默认生图模型，或设 `false` 关闭 | 自动（有生图模型时启用） |
+| `video_generate` | boolean \| `{ model?: string \| object }` | 配置原生视频生成工具 `generate_video`，用法与 `image_generate` 一致 | 自动（有视频模型时启用） |
+| `subagent_depth` | 非负整数 | 子代理最大嵌套调用深度（替代已移除的顶层 `subagent_depth`） | `1` |
+| `location_idle_timeout` | 时长字符串 \| `false` | 目录无会话活动多久后卸载对应服务；`false` 表示永不卸载 | `"60 minutes"` |
+| `part_rows` | boolean | 将每个助手 part 独立写入 `session_part` 表行，而不是每次事件整条消息重写 | `true` |
+| `machine_relays` | string[] \| `false` | 远程 Machine 连接使用的自定义 Iroh Relay URL 列表；`false` 或 `[]` 禁用中继（仅直连 UDP），需重启服务生效 | 公共中继 |
+| `all_flags` | boolean | 启用除 `optInOnly` 之外的所有特性标志（等同 `OPENCODE_FLAGS=all`）；单项配置优先于 `all_flags` | `false` |
+
+### 其他常用特性标志（`ConfigFlag.registry`）
+
+可通过 `experimental.<flag>: true/false` 或环境变量 `OPENCODE_FLAGS=flag1,-flag2` 控制（其中 `todo`、`env_secrets`、`model_speeds` 为 **opt-in only**，即使设置 `all_flags: true` 也不会自动开启）：
+
+| 标志名 | 说明 |
+|-------|------|
+| `mcp_apps` | 在桌面端渲染 MCP Apps 交互视图（`io.modelcontextprotocol/ui` 扩展） |
+| `env_secrets` | 启用只写环境密钥存储，注入 Shell 并自动脱敏工具输出（opt-in only） |
+| `identities` | 允许 Provider 与远程 MCP 通过 `identities` 使用企业 OIDC / 命令行令牌 |
+| `full_codemode` / `codemode_repl` / `codemode_agents` | 完整 Code Mode、跨调用持久化 REPL 及脚本内 `agent()`/`llm()` 编排 |
+| `project_overlay` | 从 `~/.config/opencode/project/<project-id>/` 加载个人项目覆盖配置 |
+| `home_memory` | 启用跨项目共享的全局 `memory/`、`docs/`、`scripts/` 工作区 |
+| `sqlite_fts` | 后台构建会话全文检索索引并开启 `opencode.session.search` / `read` |
+| `rich_media` | 在 TUI 中内联展示与附加视频，并开启全屏/画中画查看 |
+| `mcp_skills` | 加载 MCP 服务器提供的扩展 Skill（`io.modelcontextprotocol/skills`） |
+| `todo` | 启用实验性 `todowrite` 工具（opt-in only） |
+
+---
+
+## 其他配置项速查
+
+### `watcher`（文件监视器）
 
 ```json
 "watcher": {
   "ignore": ["node_modules/**", ".git/**"]
 }
 ```
-- `ignore`: 忽略监视的文件 glob 模式列表。
 
-### instructions (指令)
-```json
-"instructions": ["docs/rules.md", ".cursor/rules/*.md"]
-```
-指定额外的全局指令文件列表。
+### `formatter`（代码格式化器）
 
-### plugin (插件)
-```json
-"plugin": ["opencode-helicone-session", "./my-plugin.js"]
-```
-要加载的插件列表。支持 npm 包名或本地文件路径。
+设为 `false` 关闭内置格式化器，或按名称覆盖配置（`disabled`、`command`、`environment`、`extensions`）。详见 [格式化器文档](../5-advanced/18-formatters)。
 
-### skills (技能路径)
-```json
-"skills": {
-  "paths": ["./skills", "~/shared-skills"],
-  "urls": ["https://example.com/.well-known/skills/"]
-}
-```
+### `lsp`（语言服务）
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `paths` | string[] | 额外的 Skill 文件夹路径。 |
-| `urls` | string[] | 远程 Skill 获取地址。 |
+设为 `false` 关闭内置 LSP，或按名称配置 `{ disabled: true }` / `{ command, extensions?, env?, initialization?, disabled? }`。详见 [LSP 文档](../5-advanced/19-lsp)。
 
-### mcp (扩展协议)
-配置 Model Context Protocol 服务器。详见 [MCP 文档](../5-advanced/07a-mcp-basics)。
+---
 
-### formatter (格式化)
-配置代码格式化工具。详见 [格式化器文档](../5-advanced/18-formatters)。
+## 已移除或失效的旧 v1 配置字段（安全忽略清单）
 
-### lsp (语言服务)
-配置 LSP 服务器。详见 [LSP 文档](../5-advanced/19-lsp)。
+从 v1 升级上来的配置文件中，如果仍残留以下字段，**不会阻塞 OpenCode 启动**，但需要了解它们的真实状态与替代方案：
 
-### enterprise (企业版)
-```json
-"enterprise": {
-  "url": "https://github.example.com"
-}
-```
-配置 GitHub Enterprise 实例地址。
+| 旧字段 | v2.5.1 中的实际状态 | 替代方案 |
+|-------|--------------------|---------|
+| `share` / `autoshare` | **Schema 仍接受但运行时已失效**：会话分享服务已于 `v1.19.1` 下线，`v2.5.1` 仅为兼容旧文件保留解析，服务端没有任何读取逻辑 | 分享功能已停用；如需导出记录，请用 `opencode session export` |
+| `enterprise` (`enterprise.url`) | **Schema 仍接受但运行时已失效**：原用于企业分享服务地址，v2 运行时已无消费方 | GitHub Enterprise 接入改在 `/connect` 选 GitHub Copilot 的 Enterprise 选项完成 |
+| `logLevel`（顶层） | 规范化跳过（`unsupported`） | 改用环境变量 `OPENCODE_LOG_LEVEL=DEBUG\|INFO\|WARN\|ERROR` |
+| `server`（顶层） | 规范化跳过（`unsupported`） | 改用 `opencode serve --port ... --hostname ...` 或 `opencode service set` 管理后台服务 |
+| `subagent_depth`（顶层） | 规范化跳过（`unsupported`） | 移至 `experimental.subagent_depth` |
+| `layout`（顶层） | 规范化跳过（`unsupported`） | 已移除 |
+| `theme` / `keybinds` / `tui`（主配置顶层） | 主配置中忽略 | 全部迁移至全局 `~/.config/opencode/cli.json` |
+| `compaction.prune`、`compaction.tail_turns` | 规范化跳过（`unsupported`） | 改用 `compaction.buffer` 与 `compaction.keep.tokens` |
+| `experimental.automations`、`experimental.schedules` | 已移除并打印 `removed` 警告 | 改用顶层 `automations`（默认已开启） |
+| `experimental.batch_tool`、`openTelemetry`、`disable_paste_summary`、`continue_loop_on_deny`、`primary_tools` | 规范化跳过（`unsupported`） | 粘贴摘要改在 `cli.json` 中用 `prompt.paste: "full"` 控制，其余已移除 |
+| `experimental.portable_shell_scanner`、`experimental.codemode_vm` | 已废弃（解析但忽略） | Shell 安全扫描器与 Code Mode VM 现已始终内置启用 |
+| `provider.<id>.whitelist` / `blacklist` / `id` | 规范化跳过（`unsupported`） | 改用 `providers.<id>.models.<model>.disabled` 或 `policies` |
+| `provider.<id>.models.<m>.release_date` / `attachment` / `reasoning` / `temperature` / `experimental` | 规范化跳过（`unsupported`） | 改用 v2 模型 Schema 字段 `releaseDate`、`capabilities`、`request`/`body` |
+
+> 想确认旧配置中到底有哪些键被跳过了？先运行 `opencode debug paths log` 找到日志目录，在 `opencode.log` 中搜索 `configuration normalization diagnostic` 即可逐条定位。遇到问题也可查阅 [故障排除](./troubleshoot)。
 
 ---
 
@@ -442,15 +633,30 @@ Provider 对象本身还支持以下字段：
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 目标版本：v1.18.22（commit `47b6b6f5f4f9b42d2bce7af1c4e5bf6efaf22ba7`）
+> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
 
-| 配置范围 | 固定版本源码 |
-|----------|--------------|
-| 主配置 Schema | [`packages/core/src/v1/config/config.ts` L32-L190](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L32-L190) |
-| 主配置过滤旧 TUI 字段 | [`packages/opencode/src/config/config.ts` L53-L61](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/config/config.ts#L53-L61) |
-| TUI Schema | [`packages/tui/src/config/index.tsx` L61-L75](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/tui/src/config/index.tsx#L61-L75) |
-| 快捷键值与默认映射 | [`packages/tui/src/config/keybind.ts` L28-L159](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/tui/src/config/keybind.ts#L28-L159) |
-| TUI 自动迁移 | [`packages/opencode/src/config/tui-migrate.ts` L24-L132](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/config/tui-migrate.ts#L24-L132) |
-| TUI 加载层级 | [`packages/opencode/src/config/tui.ts` L171-L209](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/config/tui.ts#L171-L209) |
+| 配置范围 | 文件路径 | 行号 |
+|----------|----------|------|
+| 主配置顶层 Schema（含 `automations`/`update`/`share`/`policies`） | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L27-L126) | 27-126 |
+| v1 → v2 配置自动规范化与废弃字段诊断 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L46-L255) | 46-255, 389-527 |
+| v1 迁移工具函数（动作重命名、Provider/MCP/Agent 转换） | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L28-L194) | 28-194 |
+| 主配置发现路径、受管目录与加载优先级 | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/discovery.ts#L28-L185) / [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L312-L427) / [`server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L130-L136) | 28-185 / 312-427 / 130-136 |
+| 变量替换 `{env:...}` 与 `{file:...}` | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L27-L96) | 27-96 |
+| `cli.json` Schema、加载与旧 `tui.json` 迁移 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L1-L18) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L114) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L258) | 1-18 / 26-114 / 37-258 |
+| TUI 界面偏好 Schema（`session.verbosity` / `attention` / `diffs` / `mini`） | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L70-L347) | 70-347 |
+| TUI 点分隔快捷键定义 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| 压缩配置 Schema 与运行时默认值（`background`、`buffer`、`keep.tokens`） | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/compaction.ts#L6-L27) / [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L129-L135) | 6-27 / 129-135, 276-284 |
+| 工具输出截断默认阈值（`tool_output`） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
+| MCP 配置与 `pool` 连接池默认值 | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L7-L79) / [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L913) | 7-79 / 904-913 |
+| 策略 `policies` Schema 与 `plugin.use` 严格来源校验 | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/policy.ts#L24-L66) / [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/module.ts#L47-L75) | 24-66 / 47-75 |
+| 实验性功能与 Feature Flag 注册表（`artifacts` / `image_generate`） | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L10-L79) / [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L10-L59) | 10-79 / 10-59 |
+| Provider / Agent / Command / Permission 子 Schema | [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L10-L126) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/command.ts#L7-L14) / [`permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/permission.ts#L56-L67) | 10-126 / 9-26 / 7-14 / 56-67 |
+
+**关键常量与默认值**：
+- `SchemaURL = "https://opencode.ai/v2/cli.json"`（`cli/src/config/schema.ts`）：CLI/TUI 全局配置 Schema
+- `unsupportedTopLevel = ["logLevel", "server", "subagent_depth", "layout"]`（`normalize.ts`）：规范化阶段跳过的旧顶层字段
+- `RemoteConfig.pool = true` / `LocalConfig.pool = false`（`mcp.ts` & `mcp/index.ts`）：远程与本地 MCP 默认连接池开关
+- `compaction` 运行时默认值：`auto = true`、`background = true`、`keep.tokens = 15000`、`RESERVE_SHARE = 0.15` / `RESERVE_MIN = 16000`（`packages/core/src/session/compaction.ts`）
+- `tool_output` 默认值：`MAX_LINES = 2000`、`MAX_BYTES = 50 * 1024`（`packages/core/src/tool-output.ts`）
 
 </details>

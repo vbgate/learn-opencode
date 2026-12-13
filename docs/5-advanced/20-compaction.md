@@ -4,9 +4,9 @@ subtitle: 智能管理超长对话
 course: OpenCode 中文实战课
 stage: 第五阶段
 lesson: "5.20"
-duration: 15 分钟
+duration: 22 分钟
 level: 进阶
-description: 学习上下文压缩机制，理解 Context 百分比计算，掌握压缩命令和自动触发原理。
+description: 学习 OpenCode 上下文压缩：看懂 Context 百分比与自动触发阈值，用 compaction 配置控制压缩时机和保留量，理解后台无感压缩与媒体瘦身恢复，用好 /compact 命令。
 tags:
   - 上下文
   - 压缩
@@ -24,30 +24,36 @@ prerequisite:
 
 <img src="/images/5-advanced/compaction-notes.mini.webp" 
      alt="上下文压缩学霸笔记" 
-     data-zoom-src="/images/5-advanced/compaction-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/5-advanced/compaction-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 > 当对话太长时，OpenCode 会自动压缩历史消息，腾出空间继续对话。
 
----
+::: info 本文对应的版本
+文中的阈值、配置项和快捷键都按 OpenCode `v2.5.1` 源码核对过。v1 时代的 `compaction.prune`、`compaction.reserved` 写法和两个环境变量已经有了变化，迁移方法见下文「高级配置」。
+:::
 
 ## 学完你能做什么
 
-- 理解什么是上下文压缩及其必要性
-- 看懂 TUI 上的 "Context X% used" 到底代表什么
-- 掌握 `/compact` 命令的使用时机和效果
-- 配置自动压缩行为，控制何时触发压缩
+- 理解什么是上下文压缩，以及它为什么必须存在
+- 看懂 TUI 上的 "Context X% used" 是怎么算的，和真正的触发阈值差在哪
+- 学会在合适的时机用 `/compact`，并看懂它的效果
+- 用 `compaction.buffer`、`keep.tokens` 控制「什么时候压」和「留多少原文」
+- 知道后台压缩什么时候提前干活，关掉它能省什么、又会失去什么
+- 看懂「先裁剪旧附件、再压缩」的自动恢复顺序
 - 自定义模型的上下文窗口大小
 
 ---
 
 ## 你现在的困境
 
-- 对话进行到一半，突然报错 "context overflow"
+- 对话进行到一半，突然报错 `context_length_exceeded`
 - 不知道 TUI 右侧的 "Context 85% used" 是怎么算出来的
 - 想手动清理历史消息，但怕丢失重要上下文
 - 同样的模型，为什么别人能用更长的对话？
+- 快满的时候每发一条消息都要等半分钟，卡在 "Compaction" 上
+- 贴了几张截图，模型直接报 413 或者请求超时，对话续不上
 
 ---
 
@@ -55,7 +61,7 @@ prerequisite:
 
 - 当你需要：长时间 debug 或重构，对话积累了大量历史记录
 - 而且不想：因为上下文超限而被迫重启对话
-- 模型报错：`Error: Request too large for context window` 时
+- 模型报错：`context_length_exceeded`，或者 HTTP 413 时
 
 ---
 
@@ -73,17 +79,27 @@ prerequisite:
 
 ### 压缩做了什么？
 
-OpenCode 的压缩机制包含两个动作：
+OpenCode 的压缩只有一个核心动作：**把旧对话换成一份数量小得多的摘要**。拆开看是三步：
 
-1. **Prune（裁剪）**: 自动清除旧的工具调用输出
-   - 保留最近 40,000 tokens 的工具输出
-   - 清除更早的工具输出（如文件内容、搜索结果）
-   - 避免删除 skill 类工具的输出（通常包含重要状态）
+1. **Summarize（总结）**：把对话连同一段固定的摘要提示发给模型，产出一份分节摘要，固定的小节有 `Objective`、`Requirements`、`Decisions`、`Work State`、`Next Move`、`Relevant Files`、`Important Context`
+2. **Keep（保留）**：最新的 `keep` 个 token（默认 15,000）不进摘要，原文留在摘要旁边，模型仍然逐字看得到你刚说的话
+3. **Checkpoint（存档）**：摘要和保留的原文合成一条 `compaction` 消息。之后每次请求都以它开头，后面只跟新消息：
 
-2. **Summarize（总结）**: 用 LLM 生成摘要
-   - 将历史对话发送给专门的 compaction agent
-   - 生成一份详细摘要，包含：做了什么、在做什么、下一步计划
-   - 用摘要替换原始历史消息，大幅减少 token 占用
+```text
+<conversation-checkpoint>
+  <summary>……结构化摘要……</summary>
+  <recent-context>……最近几轮原文……</recent-context>
+</conversation-checkpoint>
+[之后的新消息]
+```
+
+::: warning v1 的「Prune 裁剪」已经没有了
+旧版教程里的「保留最近 40,000 tokens 工具输出」裁剪步骤，以及 `compaction.prune` 开关，在 v2.5.1 里都不存在。`prune` 写进配置会被忽略，并提示 `omitted unsupported legacy setting`。
+:::
+
+::: details 模型支持「原生压缩」时走另一条路
+当模型的 `compaction` 设置是 `{ "type": "native" }` 时，OpenCode 不写摘要，而是调用厂商自己的压缩能力，拿回一段上下文窗口。TUI 里这一行显示为 `Provider compaction`，下文的后台摘要对它也不生效。
+:::
 
 ---
 
@@ -93,8 +109,9 @@ OpenCode 的压缩机制包含两个动作：
 
 TUI 右侧显示的 "Context X% used" 计算公式：
 
-```
-Context 百分比 = (input + output + reasoning + cache.read + cache.write) / model.limit.context * 100
+```text
+tokens = input + output + reasoning + cache.read + cache.write
+百分比 = round(tokens / model.limit.context × 100)
 ```
 
 **包含的 token 类型**：
@@ -104,64 +121,180 @@ Context 百分比 = (input + output + reasoning + cache.read + cache.write) / mo
 - `cache.read`: 从缓存读取的 token
 - `cache.write`: 写入缓存的 token
 
+这几个数取自**最近一次压缩之后的最后一条带用量信息的 AI 回复**，所以刚压缩完时侧栏里的 token 数和百分比会暂时消失，等下一条 AI 回复后才重新出现。
+
+::: tip 百分比不等于「还剩多少才压缩」
+侧栏百分比按模型的 `context` 窗口算，自动压缩的阈值却按「输入窗口」算：`min(limit.input, limit.context)`。两个值不一样的模型，侧栏数字会骗人。比如 GPT-5.2 标称 `context` 400,000、`input` 272,000，侧栏才显示约 58% 时自动压缩就已经触发了。
+:::
+
 ### 自动压缩什么时候触发？
 
-**核心判断函数**（源码位置：`src/session/compaction.ts:32-48`）：
+判断逻辑在 `packages/core/src/session/compaction.ts` 的 `calculateCeiling()` 和 `due()` 里：
 
-```typescript
-触发条件: token_count >= (input_limit - reserved)
-其中 reserved = min(20000, model_max_output)
+```text
+window = min(limit.input, limit.context)      # 输入窗口
+余量   = max(floor(window × 15%), 至少 16,000)  # 没配 buffer 时
+阈值   = window - 余量
+触发   = measured + estimated ≥ 阈值
 ```
 
-**公式解读**：
-1. 计算已使用的 token 总量：`input + output + cache.read + cache.write`
-2. 计算预留空间（reserved）：默认取 `min(20,000, 模型最大输出)` 
-3. 计算可用空间：`input_limit - reserved`
-4. 当已使用量 >= 可用空间时，触发自动压缩
+- `measured`：上一条 AI 回复里厂商实际报告的用量（`input + cache.read + cache.write + output + reasoning`）
+- `estimated`：那之后新增、厂商还没见过的消息，由 OpenCode 本地估算
+- 16,000 的保底只在窗口不小于 32,000 时生效
 
 **示例计算**：
-- 模型：Claude Sonnet 4.5（context = 200,000, input = 200,000, output = 64,000）
-- 预留空间 = min(20,000, 64,000) = **20,000**
-- 可用空间 = 200,000 - 20,000 = **180,000**
-- 当 `token_count >= 180,000` 时触发压缩
 
-**为什么需要 reserve token buffer？**（v1.1.57 改进）
-- 确保 input window 有足够空间进行压缩操作
-- 压缩过程本身需要发送摘要请求，需要预留空间
-- 压缩更加可靠，减少"压缩失败"的情况
+| 模型 | window | 余量 | 阈值 |
+|-----|--------|------|------|
+| Claude Opus 4.5（200,000） | 200,000 | max(30,000, 16,000) = 30,000 | **170,000** |
+| GPT-5.2（context 400,000，input 272,000） | 272,000 | max(40,800, 16,000) = 40,800 | **231,200** |
+| 小窗口模型（100,000） | 100,000 | max(15,000, 16,000) = 16,000 | **84,000** |
 
-### 压缩流程详解
+**三种触发方式**：
+
+| 触发方式 | 什么时候 | 做什么 |
+|---------|---------|-------|
+| `auto` | 每次准备发请求前，用量到了阈值 | 正常压缩；手里有后台写好的摘要就直接换入 |
+| `overflow` | 厂商把请求拒了：上下文超长，或请求体过大且裁掉附件后仍不行 | 立刻压缩：对话改写成纯文本，初始预算先压到被拒请求估算大小的 85%；摘要请求还被拒的话，再以被拒的那次为基准按 85%、70%、50%、35% 逐次缩小，最多 4 次 |
+| `manual` | 你执行 `/compact` | 正常压缩，不看阈值 |
+
+::: warning 关掉自动压缩后，超限也不会自救
+`compaction.auto` 设为 `false` 后，只有 `manual` 能触发压缩，`overflow` 也被一并关掉。上下文溢出时会直接报错，要你手动 `/compact` 后再重发。
+:::
+
+**为什么要留余量？** 源码注释给了两个原因：余量是「压缩前的最后一条回复」和「写摘要这次请求本身」共用的空间；15% 的比例还能吸收一步跳过阈值的尖峰（真实会话里，p99 一步就能涨约 22k token），让整段对话原样重发、继续命中 prompt cache。
+
+窗口大小未知的模型（目录里既没有 `context` 也没有 `input`）阈值为无穷大，永远不会自动触发，只有厂商拒收后才会压缩。
 
 <AdInArticle />
 
-#### 第 1 步：Prune 工具输出
-```typescript
-// 保留最近 40K tokens 的工具输出
-PRUNE_PROTECT = 40_000
-PRUNE_MINIMUM = 20_000
+### 压缩流程详解
+
+#### 第 1 步：到期检查
+
+每次准备发请求前，runner 先估算当前用量。没到阈值就照常发，到了就进入压缩。如果手里有一份后台写好的摘要，并且它描述的还是当前这段对话，就直接换入，最多等它写完。
+
+#### 第 2 步：选模型，发摘要请求
+
+- 摘要默认用当前对话的模型；如果给内置的 `compaction` Agent 配了 `model`，就用那个（写法见下文「给摘要换个便宜模型」）
+- 请求尽量原样发送整段对话，这样能复用 prompt cache；窗口装不下时只发保留部分之前的历史
+- 摘要提示要求模型按固定模板输出，不许调用工具。回复里一个模板标题都没有时会先提醒一次，再不合格才算压缩失败
+
+#### 第 3 步：对话太大，连摘要请求都被拒
+
+OpenCode 把对话改写成一段纯文本记录（不含媒体和思考过程），并且**从最旧的轮次开始逐级缩短**：先把各轮依次降到第 1 级，仍然放不下，再从最旧的轮次开始升到第 2 级，以此类推：
+
+| 级别 | 缩短方式 |
+|-----|---------|
+| 1 | 工具输出截断，只留首尾各 1,000 字符（共 2,000） |
+| 2 | 去掉工具输出，工具入参也截断 |
+| 3 | 只留用户说的话（同样截断） |
+| 4 | 整轮省略（最新一轮永远不会被省略） |
+
+#### 第 4 步：生成 Checkpoint
+
+- 摘要写进一条 `compaction` 消息，并用 `metadata.keepID` 记下从哪条消息开始保留原文
+- 之后加载历史时只从这条 checkpoint 开始读，保留部分的原文按 `keepID` 现场拼回去
+- 数据库里的旧消息一条都没删
+
+**重要澄清**（容易误解）：
+
+| 场景 | 能否看到原始对话 |
+|------|------------------|
+| 用户翻页查看 | ✅ 能（数据库未删除） |
+| 发送给模型 | ❌ 不能（checkpoint 之前的原文不再发送） |
+
+压缩**不删除数据库**中的历史消息，只影响**发送给模型的上下文**。你随时可以往上翻页查看完整历史。
+
+### 后台压缩：让下一条消息不再卡住
+
+`compaction.background` 从 v2.3.1 起默认开启。
+
+::: info 🤔 什么是后台压缩？
+写一份摘要要 30–60 秒。到了阈值才开始写，你发完消息就只能干等。后台压缩把这一步提前：快到阈值时先在后台把摘要写好存着，真到期时直接换入。
+:::
+
+**什么时候开工**（源码里的 `precompute()`）：
+
+| 条件 | 说明 |
+|-----|------|
+| 距离阈值不到 60,000 token | 常量 `PRECOMPUTE_LEAD`。小窗口上这个提前量最多是本轮剩余空间的一半 |
+| 时机是「准备发请求前」或「一轮对话刚结束」 | 会话空闲时开工，摘要有时间写完 |
+| 最新一条回复的缓存还新鲜 | 默认 5 分钟的缓存寿命只剩不到 30 秒就不开工；刚切换过模型也不开工 |
+
+**为什么默认开着**：后台摘要只总结「厂商刚处理过的那部分对话」，读的是 prompt cache。摘要写好后先不换入，因为立刻换入会改写请求前缀，让之后每一步的缓存全部失效。
+
+**哪些摘要会白写**：
+
+| 情况 | 结果 |
+|-----|------|
+| 摘要之后又新增了太多内容（超过压缩预算的 40%） | 丢掉，按最新历史重写 |
+| 历史变了：撤销或回退消息、中间已经压缩过一次 | 作废 |
+| 切换到走原生压缩的模型 | 作废 |
+| 自上次压缩以来累计失败 2 次 | 到下一次压缩前不再开工 |
+| 会话在到期前就结束了 | 没人用得上这份摘要 |
+
+**成本权衡**：
+
+| | 开着（默认） | 关掉 |
+|---|---|---|
+| 到阈值那一下 | 几乎不等，最多等后台摘要收尾 | 现场等 30–60 秒 |
+| Token | 用得上的那份不亏：摘要请求本来就要读一遍对话，而且读的是缓存。亏的是白写的那些，**写完就计费，没用上也要付钱** | 只在真正压缩时付一次 |
+| 适合 | 长会话、包月订阅、怕卡顿 | 按量计费、会话偏短、习惯快满时直接开新会话 |
+
+想关掉，在配置里写：
+
+```jsonc
+{
+  "compaction": {
+    "background": false   // 不再后台提前写摘要
+  }
+}
 ```
-- 从后往前遍历消息
-- 累积工具输出 token，直到达到 40,000
-- 超出部分的工具输出标记为 `compacted`
-- 如果清理量 > 20,000，才真正执行（避免微不足道的清理）
 
-#### 第 2 步：调用 Compaction Agent
-- 创建一个隐藏的 agent（名称：`compaction`）
-- 禁用所有工具权限（`PermissionNext.fromConfig({ "*": "deny" })`）
-- 发送总结 prompt：
-  ```
-  "Provide a detailed prompt for continuing our conversation above. 
-  Focus on information that would be helpful for continuing the conversation, 
-  including what we did, what we're doing, which files we're working on, 
-  and what we're going to do next considering new session will not have access to our conversation."
-  ```
+**你应该看到**：关掉后，用量到阈值时 TUI 会重新出现带转圈的 `Compaction` 分隔行，表示正在现场写摘要；开着的时候这一行通常很快就结束。
 
-#### 第 3 步：生成摘要并标记压缩点
-- 生成的摘要会被标记为 `summary: true`
-- 在用户消息中插入 `compaction` 标记，记录压缩点
-- **关键区别**：
-  - 用户翻页查看：**仍能看到完整历史**（数据库未删除）
-  - 发送给模型：**只发送压缩点之后的上下文**（节省 token）
+::: details 别被 compaction-background.ts 的名字骗了
+这个名字很像「后台压缩」，其实它管的是另一件事：打开 `compaction_jobs` 实验开关后（`OPENCODE_FLAGS=compaction_jobs` 或配置 `experimental.compaction_jobs: true`），压缩时它会把本会话仍在运行的后台任务（最多 20 个，shell 命令截到 200 字符）写进 checkpoint 的 `<background-work>` 块；子代理列表由另一个文件 `compaction-subagents.ts` 写进单独的 `<subagents>` 块。这样压缩后 Agent 还知道有哪些活没干完。真正提前写摘要的代码在 `compaction.ts` 的 `precompute()` 里。
+:::
+
+### 附件太多太大？先裁媒体，再压缩
+
+v2.4.6 加入了一道比压缩更轻的恢复。
+
+::: info 🤔 这和压缩有什么关系？
+截图、PDF、音视频是内联在请求体里的，几张高清图就能让请求体先于上下文窗口撑爆。这种报错靠压缩来解决太重了，先裁掉最旧的附件往往就够了。
+:::
+
+**恢复顺序**（只在模型还没开始输出时触发）：
+
+```text
+厂商在模型开口前拒收了请求
+├─ media-limit（附件数量超限）或 payload-too-large（请求体过大）
+│    → 先试着裁媒体：从报错里学新上限，把最旧的内联媒体换成占位提示后重发
+│        ├─ 成功 → 继续对话（单步最多重试 4 次）
+│        └─ 没有可裁的了，或者本步已重试满 4 次
+│             ├─ payload-too-large → 转交压缩
+│             └─ media-limit → 这一轮直接报错
+└─ context-overflow（上下文超长）→ 直接转交压缩
+
+压缩请求自己也被拒 → 改发不带任何媒体的纯文本对话记录
+压缩完成 → 清掉本会话临时学到的媒体上限
+```
+
+哪些报错算「请求体过大」：HTTP 413、错误码 `request_too_large`、`payload too large` 这类文字。GitHub Copilot 还有一种情况：请求体大到它读不完时，会回 HTTP 408（错误码 `user_request_timeout`）并提示 `use a smaller request size`，OpenCode 把这两个信号中的任何一个都识别为「请求体过大」。
+
+被裁掉的附件，模型看到的是一段占位文字，比如图片会变成：
+
+```text
+[This image was removed to reduce the request size and is no longer visible. Do not make claims about its contents from memory. If needed, retrieve it again with an available tool or ask the user to attach it again.]
+```
+
+所以裁剪之后模型不会凭记忆瞎编图片内容，它会重新读文件，或者请你再贴一次。
+
+**你应该看到**：用 `opencode --standalone --print-logs` 启动后重贴大批附件，日志里会出现 `provider rejected request media; trimming older media and retrying`；走到压缩时是 `provider rejected the request as too long; compacting`。
+
+默认的媒体预算（图片 25 MiB 触发、裁到 15 MiB 等）和手动处理办法，在 [2.1d 多模态对话](/2-daily/01d-images) 里有完整表格。
 
 ---
 
@@ -169,27 +302,27 @@ PRUNE_MINIMUM = 20_000
 
 ### 数据来源
 
-OpenCode 从 **https://models.dev/api.json** 远程获取最新的模型数据（源码：`src/provider/models.ts`），每次启动时会更新本地缓存。
+v2.5.1 的模型目录默认从 `https://models.opencode.ai/experimental/v2.0/api.json` 拉取（源码 `packages/core/src/models-dev.ts`），每 5 分钟刷新一次，内容没变就不重新加载；安装包里还内置了一份快照 `packages/core/src/models-dev/snapshot.txt` 作为兜底。
 
 ### 常用模型列表
 
-| 模型 | Provider | Context | Output | 触发阈值* |
-|-----|----------|---------|--------|----------|
-| Claude Sonnet 4.5 | Anthropic | 200,000 | 64,000 | ~168,000 |
-| Claude Opus 4.5 | Anthropic | 200,000 | 64,000 | ~168,000 |
-| Gemini 3 Pro | Google | 1,000,000 | 64,000 | ~968,000 |
-| Gemini 3 Flash | Google | 1,048,576 | 65,536 | ~1,016,536 |
-| GPT 5.2 Pro | OpenAI | 400,000 | 128,000 | ~368,000 |
-| GPT 5.2 | OpenAI | 400,000 | 128,000 | ~368,000 |
-| GLM 4.7 | ZhipuAI | 204,800 | 131,072 | ~172,728 |
-| DeepSeek Chat | DeepSeek | 128,000 | 8,192 | ~119,808 |
+> 数值取自 v2.5.1 内置快照，阈值按上面的公式算；线上目录随时会更新，以你本机为准。
 
-> *触发阈值 = context - min(output, 32,000)，仅供参考，实际值以 models.dev 为准
+| 模型 | Provider | context | input | output | 自动压缩阈值 |
+|-----|----------|---------|-------|--------|-------------|
+| Claude Opus 4.5 | Anthropic | 200,000 | - | 64,000 | 170,000 |
+| Claude Sonnet 4.6 | Anthropic | 1,000,000 | - | 128,000 | 850,000 |
+| Gemini 2.5 Pro | Google | 1,048,576 | - | 65,536 | 891,290 |
+| Gemini 3.8 Flash | Google | 1,048,576 | - | 65,536 | 891,290 |
+| GPT-5.2 | OpenAI | 400,000 | 272,000 | 128,000 | 231,200 |
+| GPT-5.4 | OpenAI | 1,050,000 | 922,000 | 128,000 | 783,700 |
+| GLM-5.4 | ZhipuAI | 1,000,000 | - | 131,072 | 850,000 |
+| DeepSeek V4 Pro | DeepSeek | 1,048,576 | - | 393,216 | 891,290 |
 
 **关键发现**：
-- Gemini 3 Flash 有最大的上下文窗口（~1M），适合超长文档分析
-- DeepSeek Chat 的上下文较小（128K），更容易触发压缩
-- GPT 5.2 系列的输出限制很大（128K），预留空间充足
+- 大多数模型的阈值在窗口的 85% 左右，因为 15% 的余量远高于 16,000 的保底
+- OpenAI 系列的 `input` 小于 `context`，压缩比侧栏百分比更早：GPT-5.2 在侧栏约 58% 时就触发，GPT-5.4 约 75%
+- 窗口小于约 107,000 的模型会吃到 16,000 的保底余量，压缩比 85% 还要早一点
 
 ---
 
@@ -201,155 +334,178 @@ OpenCode 从 **https://models.dev/api.json** 远程获取最新的模型数据�
 
 ```
 Context
-145,234 tokens 73% used
+145,234 tokens
+73% used
 ```
 
-这表示当前对话使用了 145,234 个 token，占模型上下文窗口的 73%。
+这表示最后一条 AI 回复时，对话占用了 145,234 个 token，相当于模型 `context` 窗口的 73%。
 
 **你应该看到**：
-- 如果你使用的是 GPT 5.2（context = 400,000），显示的百分比适中
-- 如果使用的是 Gemini 3 Flash（context = 1,048,576），显示的百分比会很低
+- 同样是 145,234 token，换到 GPT-5.2 上只显示约 36%，但离它的阈值 231,200 已经不远
+- 换到 Gemini 3.8 Flash 上只有约 14%
 
 ### 第 2 步：手动触发压缩
 
-当你觉得对话太长，想手动压缩时，可以使用以下方式：
+当你觉得对话太长，想手动压缩时：
 
-**方式 1：TUI 命令**
-在输入框中输入：
+**方式 1：斜杠命令**（TUI 和 Desktop 通用）
+
 ```
 /compact
 ```
-或别名：
-```
-/summarize
-```
 
-**方式 2：快捷键**
-按 `<leader>c`（默认是 `,c`）
+TUI 里 `/compact` 用你在输入框中选中的模型来写摘要，没另选就是会话当前的模型；Desktop 的命令面板里它叫「Compact session / 压缩会话」。
+
+**方式 2：TUI 快捷键** `<leader>c`
+
+v2.5.1 的 Leader 键默认是 <kbd>Ctrl</kbd>+<kbd>X</kbd>，完整操作分三步：
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  第 1 步          第 2 步          第 3 步                    │
+│  按下 Ctrl+X  →   松开所有键   →   按下 c                    │
+│                                                              │
+│  关键：第 2 步必须松开，不是同时按住三个键                   │
+└──────────────────────────────────────────────────────────────┘
+```
 
 **你应该看到**：
-- 输入框会出现 `Compacting...` 提示
-- 模型会生成一份详细摘要
-- 压缩完成后，对话历史会被替换为摘要内容
+
+| 时机 | 界面 |
+|-----|------|
+| 会话正忙时执行 | 先出现 `◇ Compaction queued`，等当前这一步跑完、下一次模型调用前就开始，排在已排队的消息前面 |
+| 开始压缩 | 出现一条带转圈符号的 `Compaction` 分隔行，摘要边生成边流式显示 |
+| 压缩完成 | 分隔行变成 `Compaction · 145.2K in · 3.2K out` |
+
+`in` 是摘要请求读入的 token（`input + cache.read + cache.write`），`out` 是写出的（`output + reasoning`），数字用 K、M 缩写。如果换入了后台摘要，这里显示的是几次请求的合计。
 
 ### 第 3 步：观察压缩效果
 
-压缩完成后，查看 Context 百分比：
+刚压缩完时，侧栏里的 token 数和百分比会先消失。再发一条消息，收到回复后它们重新出现：
 
 ```
 Context
-45,678 tokens 23% used
+45,678 tokens
+23% used
 ```
 
-对比压缩前的 73%，你会发现 token 使用量大幅下降。
+对比压缩前的 73%，token 使用量少了一大截。
 
 **你应该看到**：
-- 旧的工具调用结果被清除（如文件读取内容）
-- 保留了一份详细的对话摘要
-- 继续对话时，模型会基于摘要继续工作
-
-**重要澄清**（容易误解）：
-
-| 场景 | 能否看到原始对话 |
-|------|------------------|
-| 用户翻页查看 | ✅ 能（数据库未删除） |
-| 发送给模型 | ❌ 不能（只发送压缩点之后的消息） |
-
-压缩**不删除数据库**中的历史消息，只影响**发送给模型的上下文**。用户随时可以往上翻页查看完整历史。
+- 分隔行下方是一份分节摘要（`Objective`、`Work State`、`Next Move`……）
+- 最近几轮对话的原文还在，默认保留 15,000 token
+- 继续对话时，模型基于摘要和最近原文接着干
 
 ---
 
 ## 检查点 ✅
 
-- [ ] 理解 Context 百分比的计算公式
-- [ ] 能手动触发 `/compact` 命令
-- [ ] 压缩后 Context 百分比明显下降
+- [ ] 理解 Context 百分比的计算公式，知道它按 `context` 算、阈值按 `min(input, context)` 算
+- [ ] 能手动触发 `/compact`，认出 `Compaction` 分隔行和用量
+- [ ] 压缩后再发一条消息，Context 百分比明显下降
+- [ ] 能写出 `compaction.buffer` 和 `keep.tokens`，并说出生效范围
+- [ ] 知道 `compaction.background: false` 关的是什么、代价是什么
 - [ ] 模型能基于摘要继续对话
 
 ---
 
 ## 高级配置
 
-### 配置文件位置
+### v2.5.1 的 compaction 配置项
 
-OpenCode 支持多层级配置，按优先级从高到低：
+`compaction` 下面只有 4 个字段：
 
-| 位置 | 优先级 | 说明 |
-|-----|-------|------|
-| `./opencode.json` | 高 | 项目级配置（推荐用于项目特定设置） |
-| `~/.config/opencode/opencode.json` | 低 | 全局配置（推荐用于个人偏好） |
-| `OPENCODE_CONFIG` 环境变量 | 最高 | 自定义配置文件路径 |
-| `OPENCODE_CONFIG_DIR` 环境变量 | - | 自定义配置目录 |
+| 字段 | 类型 | 默认值 | 作用 |
+|-----|------|-------|------|
+| `auto` | boolean | `true` | 自动压缩开关。`false` 时只有 `/compact` 能压缩，超限报错也不会自动救回 |
+| `background` | boolean | `true` | 接近阈值时在后台提前写摘要 |
+| `buffer` | `"1%"` 到 `"99%"` 的百分比，或非负整数 | 不填：留出窗口的 15%，且至少 16,000 | 触发压缩前留出的余量，可以写窗口百分比，也可以写 token 数 |
+| `keep.tokens` | 非负整数 | `15000` | 摘要旁边原样保留的最近对话量 |
 
-### 配置预留空间（v1.1.57 新增）
+一份完整的示例：
 
-压缩触发时会预留一定的 token 空间，确保压缩操作本身能顺利进行：
-
-**opencode.json**
-```json
+```jsonc
 {
   "compaction": {
-    "reserved": 30000
+    "auto": true,                 // 保持自动压缩
+    "background": false,          // 关掉后台提前写摘要
+    "buffer": "20%",              // 窗口用到 80% 就压缩
+    "keep": { "tokens": 20000 }   // 摘要旁多留一点原文
   }
 }
 ```
 
-**参数说明**：
-- 默认值：`min(20000, 模型最大输出)`
-- 作用：控制何时触发压缩（提前量）
-- 场景：如果压缩经常失败，可以增大此值
+**关于 `buffer` 的几个细节**：
+- 百分比可以带小数，比如 `12.5%`
+- 写成 token 数时，如果余量大于等于整个窗口（比如按大模型的数值配到了小模型上），这条设置会被忽略，退回默认的余量规则（窗口的 15%，窗口不小于 32,000 时至少 16,000）
+- 调大 `buffer`：压缩更早、更安全，代价是可用上下文变少；调小则相反
+- 非法值会被跳过，按默认值处理
 
-### 禁用自动压缩
+### 配置文件写在哪
 
-如果你不想让 OpenCode 自动压缩，可以在配置文件中设置：
+v2.5.1 按下面的顺序加载配置，后面的覆盖前面的（同一目录里 `opencode.json` 先于 `opencode.jsonc` 加载）：
 
-**opencode.json**
-```json
+| 位置 | 说明 |
+|-----|------|
+| 集成注入的配置与远程 `.well-known/opencode` | 由登录的集成或组织下发，优先级最低 |
+| `~/.config/opencode/opencode.json[c]` | 全局配置（目录可用 `OPENCODE_CONFIG_DIR` 改） |
+| `OPENCODE_CONFIG` 指向的文件 | 显式指定的单个文件 |
+| 当前目录及上级目录里的 `opencode.json[c]` | 越靠近当前目录优先级越高 |
+| 各级 `.opencode/` 目录里的 `opencode.json[c]` | 项目级，排在上面所有文件之后 |
+| `~/.config/opencode/project/<项目 ID>/` | 个人项目覆盖目录，需要开启 `project_overlay` 实验开关 |
+| `OPENCODE_CONFIG_CONTENT` | 内联 JSON 字符串，仅次于系统托管配置 |
+| 系统级托管目录（Linux 上是 `/etc/opencode`） | 由管理员维护，排在最后，覆盖以上所有 |
+
+### 旧配置怎么迁移
+
+| 旧写法 | v2.5.1 的处理 |
+|-------|--------------|
+| `compaction.reserved: 30000` | 自动当成 `buffer`；两个都写且值不同时以 `buffer` 为准，并提示冲突 |
+| `compaction.preserve_recent_tokens` | 自动当成 `keep.tokens` |
+| `compaction.prune` | 不再支持，加载时被忽略并提示 `omitted unsupported legacy setting` |
+| `compaction.tail_turns` | 同上 |
+| 环境变量 `OPENCODE_DISABLE_AUTOCOMPACT` | v2 源码不再读取，改用 `"auto": false` |
+| 环境变量 `OPENCODE_DISABLE_PRUNE` | v2 源码不再读取；裁剪步骤本身已经移除 |
+
+### 关掉自动压缩
+
+```jsonc
 {
-  "compaction": {
-    "auto": false
+  "compaction": { "auto": false }   // 只有手动 /compact 才压缩
+}
+```
+
+注意两点：
+- `/compact` 照常可用
+- 上下文溢出时 OpenCode 不再自动压缩，会直接把错误显示出来，需要你先手动 `/compact` 再重发
+
+### 给摘要换个便宜模型
+
+摘要不必用最贵的模型。给内置的 `compaction` Agent 指定一个模型即可：
+
+```jsonc
+{
+  "agents": {
+    // 写法是 provider/model，需要的话再加 #variant
+    "compaction": { "model": "zhipuai-coding-plan/glm-5.3-flash" }
   }
 }
 ```
 
-或在命令行中：
-```bash
-OPENCODE_DISABLE_AUTOCOMPACT=true opencode
-```
-
-### 禁用工具输出裁剪
-
-Prune 功能会自动清除旧的工具输出。如果你想保留所有工具输出：
-
-**opencode.json**
-```json
-{
-  "compaction": {
-    "prune": false
-  }
-}
-```
-
-或在命令行中：
-```bash
-OPENCODE_DISABLE_PRUNE=true opencode
-```
+摘要必须按固定模板输出，太弱的模型可能一个模板标题都写不出来：OpenCode 会先提醒一次，仍然不合格就算压缩失败。
 
 ### 自定义模型上下文限制
 
-如果你想修改某个模型的 context 或 output 限制（例如，想提前触发压缩）：
+如果你想修改某个模型的 context 或 output 限制（例如，想提前触发压缩）。v2.5.1 的 provider 配置键是 `providers`，旧键 `provider` 仍然兼容：
 
-**opencode.json**
-```json
+```jsonc
 {
-  "provider": {
+  "providers": {
     "openai": {
       "models": {
         "gpt-5.2": {
-          "limit": {
-            "context": 100000,
-            "output": 10000
-          }
+          // 三个都是可选的整数
+          "limit": { "context": 100000, "output": 10000 }
         }
       }
     }
@@ -358,8 +514,8 @@ OPENCODE_DISABLE_PRUNE=true opencode
 ```
 
 **示例场景**：
-- 原始 GPT 5.2: context = 400,000，触发阈值 ~368,000
-- 自定义后: context = 100,000，触发阈值 ~90,000
+- 原始 GPT-5.2：输入窗口 272,000，阈值 231,200
+- 自定义后：输入窗口 100,000，阈值 84,000（余量取 16,000 的保底值）
 - 效果：在对话更早期就触发压缩，避免超限
 
 **为什么这样做？**
@@ -373,26 +529,32 @@ OPENCODE_DISABLE_PRUNE=true opencode
 
 | 现象 | 原因 | 解决 |
 |-----|-----|-----|
-| 压缩后模型记不住细节 | 压缩摘要丢失了关键信息 | 手动补充关键信息，或重启对话 |
-| 压缩了还是超限 | 模型输出太长，超过预留空间 | 减少 max_tokens，或换 context 更大的模型 |
-| Context 百分比显示不正确 | models.dev 数据过期，本地缓存未更新 | 删除缓存，重启 OpenCode |
-| 不想用压缩 | 禁用了自动压缩，但还是触发 | 检查环境变量 `OPENCODE_DISABLE_AUTOCOMPACT` 是否生效 |
+| 侧栏才 58% 就压缩了 | 模型的 `input` 窗口小于 `context`（如 GPT-5.2、GPT-5.4），阈值按 `input` 算 | 属于正常现象；想晚点压就调小 `buffer` |
+| 压缩后模型记不住细节 | 保留的原文太少（默认 15,000 token），或摘要漏了要点 | 调大 `keep.tokens`，或压缩后手动补一句关键信息 |
+| 压缩了还是超限 | 余量太小，或摘要请求本身被拒 | 调大 `buffer`；摘要请求会自动按 85%、70%、50%、35% 逐级缩小，四级都被拒才会失败 |
+| 压缩刚完成，Context 里的 token 和百分比不见了 | 侧栏只统计最近一次压缩之后的 AI 回复用量 | 再发一条消息，新数值就会出现 |
+| Context 百分比显示不正确 | 模型目录数据过期 | 等下一次目录刷新（每 5 分钟一次），或重启 OpenCode |
+| 设了 `auto: false`，超限时直接报错 | 关掉自动压缩后，溢出恢复也一并关闭 | 手动 `/compact` 后重发，或重新打开 `auto` |
+| 账单里多出几次摘要请求 | 后台摘要白写了 | 设 `"background": false` |
+| 贴图多时报 413 或 Copilot 408 | 请求体过大，不是上下文超长 | 通常会自动裁旧附件重试，仍不行会自动压缩，详见 [2.1d](/2-daily/01d-images) |
+| `prune`、`reserved` 写了没反应 | 旧字段：`prune` 已移除，`reserved` 已改名 `buffer` | 按上面的迁移表改写 |
 
 ### 压缩摘要质量不高
 
-Compaction Agent 使用的 prompt 是固定的。如果你发现压缩质量不好：
+摘要提示是固定的，里面明确要求保留精确的文件路径、符号、命令和错误字符串，所以这些通常不会丢，丢的往往是过程性细节。如果你发现压缩质量不好：
 
 1. **检查原始对话质量**：过于分散的对话难以总结
 2. **手动补充摘要**：压缩后手动输入 "总结补充：..."
-3. **使用不同的模型**：compaction agent 默认使用当前对话的模型
+3. **换个模型**：默认用当前对话的模型，可以给 `compaction` Agent 单独配一个
 
 ### 压缩后忘记上下文
 
-压缩后的摘要虽然详细，但无法包含所有细节。如果你发现模型忘记重要信息：
+压缩后的摘要虽然结构化，但无法包含所有细节。如果你发现模型忘记重要信息：
 
-1. **重启对话**：从头开始，但会丢失所有历史
-2. **手动补充**：在压缩后输入关键信息的总结
-3. **调整摘要质量**：通过插件覆盖 compaction prompt（高级用法）
+1. **手动补充**：在压缩后输入关键信息的总结
+2. **调大保留量**：把 `keep.tokens` 调大，让更多最近原文留在摘要旁边
+3. **重启对话**：从头开始，但会丢失所有历史
+4. **接管摘要**：进阶做法是用插件注册 `compaction` 钩子，改写摘要请求甚至直接提供摘要，Hook 的写法见 [5.12c Hook 教程](/5-advanced/12c-hooks)
 
 ---
 
@@ -400,13 +562,14 @@ Compaction Agent 使用的 prompt 是固定的。如果你发现压缩质量不�
 
 你学会了：
 
-1. **Context 百分比计算公式**：`(input + output + reasoning + cache.read + cache.write) / model.limit.context * 100`
-2. **自动压缩触发条件**：`token_count >= (input_limit - reserved)`，其中 reserved 默认 20,000
-3. **压缩的两步操作**：Prune（清除旧工具输出）+ Summarize（生成摘要）
-4. **主流模型的上下文限制**：从 128K（DeepSeek Chat）到 1M（Gemini 3 Flash）
-5. **控制压缩行为**：通过 `compaction.auto`、`compaction.prune` 和 `compaction.reserved` 配置
-6. **自定义模型限制**：在 `provider.models` 中覆盖 `limit.context` 和 `limit.output`
-7. **v1.1.57 改进**：reserve token buffer 确保压缩更可靠
+1. **Context 百分比**：`(input + output + reasoning + cache.read + cache.write) / limit.context`，取自最后一条 AI 回复
+2. **自动压缩阈值**：`min(input, context)` 减去「窗口的 15%，且至少 16,000」，所以侧栏百分比和真实阈值可能对不上
+3. **压缩产物**：一份结构化摘要加上最近 `keep` 个 token 的原文，合成一条 checkpoint；数据库不删
+4. **三种触发**：`auto`、`overflow`、`manual`；关掉 `auto` 后只剩手动
+5. **后台压缩**（v2.3.1 起默认开）：距阈值 60,000 token 内提前写摘要，白写的照样计费，`"background": false` 可关
+6. **媒体瘦身**（v2.4.6 起）：附件超限或请求体过大先裁旧附件，单步最多 4 次，再回退到压缩
+7. **配置项**：`auto`、`background`、`buffer`、`keep.tokens`；`reserved`、`preserve_recent_tokens` 自动迁移，`prune` 已移除
+8. **自定义模型限制**：在 `providers.<id>.models.<model>.limit` 中覆盖 `context`、`input`、`output`
 
 ---
 
@@ -426,28 +589,62 @@ Compaction Agent 使用的 prompt 是固定的。如果你发现压缩质量不�
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 更新时间：2026-02-14（v1.1.57）
-
-如果你对压缩机制的实现感兴趣，可以查看源码：
+> 基准版本：OpenCode `v2.5.1`
 
 | 功能 | 文件路径 | 行号 |
 |-----|---------|------|
-| 压缩核心逻辑 | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts) | 全文件 |
-| 自动触发判断（含 reserved） | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts#L32-L48) | 32-48 |
-| Prune 裁剪逻辑 | [`src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/compaction.ts#L58-L90) | 58-90 |
-| Context 百分比计算 | [`src/cli/cmd/tui/routes/session/sidebar.tsx`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/cli/cmd/tui/routes/session/sidebar.tsx#L51-L61) | 51-61 |
-| 压缩配置项 | [`src/config/config.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/config/config.ts#L927-L932) | 927-932 |
-| 模型 limit Schema | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/provider/provider.ts#L498-L501) | 498-501 |
-| 用户自定义 limit | [`src/provider/provider.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/provider/provider.ts#L722-L724) | 722-724 |
-| Compaction Agent | [`src/agent/agent.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/agent.ts#L122-L136) | 122-136 |
-| Compaction Prompt | [`src/agent/prompt/compaction.txt`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/agent/prompt/compaction.txt) | 全文件 |
-| TUI 显示消息（不过滤） | [`src/session/index.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/index.ts#L492-L506) | 492-506 |
-| 发送给模型时过滤 | [`src/session/prompt.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/prompt.ts#L298) | 298 |
-| filterCompacted 实现 | [`src/session/message-v2.ts`](https://github.com/anomalyco/opencode/blob/dev/packages/opencode/src/session/message-v2.ts#L794-L809) | 794-809 |
+| 压缩配置 Schema（`auto` / `background` / `keep` / `buffer`） | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| 旧字段迁移（`reserved`、`preserve_recent_tokens`、`prune`） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
+| 配置写入运行时设置 | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/observers.ts#L62-L77) | 62-77 |
+| 默认设置（`auto`、`keep` 15,000、`background`） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L276-L284) | 276-284 |
+| 阈值计算 `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L1220-L1248) | 1220-1248 |
+| 用量估算 `estimatePrompt()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L1188-L1218) | 1188-1218 |
+| 到期判断 `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L471-L480) | 471-480 |
+| 三种触发类型与压缩入口 `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L61-L71) / [`310-350`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L310-L350) | 61-71, 310-350 |
+| 后台摘要 `precompute()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L352-L431) | 352-431 |
+| 换入后台摘要 `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L433-L469) | 433-469 |
+| 关键常量（`PRECOMPUTE_LEAD`、`RESERVE_SHARE`、`RESERVE_MIN`、`SHRINK_STEPS` 等） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L125-L176) | 125-176 |
+| 摘要模板与规则 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L178-L251) | 178-251 |
+| 摘要模型选择 `selectModel()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L287-L308) | 287-308 |
+| 摘要请求 `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L482-L586) | 482-586 |
+| 原生压缩 `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L588-L638) | 588-638 |
+| 拒收后的发送与降级 `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L640-L745) | 640-745 |
+| 逐级缩短对话 `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L747-L827) | 747-827 |
+| 媒体裁剪恢复与溢出转压缩 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L243-L272) | 243-272 |
+| 单步最多 4 次媒体恢复、压缩后清上限 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L47-L47) / [`375-393`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L375-L393) / [`459-466`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L459-L466) | 47, 375-393, 459-466 |
+| 发请求前与空闲时的后台摘要触发 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L298-L306) / [`403-410`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L403-L410) | 298-306, 403-410 |
+| 报错分类（`media-limit`、`payload-too-large`、Copilot 408） | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L61-L74) / [`259-285`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L259-L285) | 61-74, 259-285 |
+| 媒体上限的学习与清空 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
+| 默认媒体预算与 `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L53-L60) / [`359-424`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/model-request.ts#L359-L424) | 53-60, 359-424 |
+| checkpoint 的渲染格式 | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/to-llm-message.ts#L321-L359) | 321-359 |
+| 历史只从最新 checkpoint 读起 | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/history.ts#L221-L308) | 221-308 |
+| checkpoint 里的后台任务列表（`compaction_jobs` 开关） | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
+| 隐藏的 Compaction Agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/agent.ts#L96-L100) | 96-100 |
+| Agent 配置 Schema 与覆盖逻辑 | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L11-L26) / [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-26, 74-106 |
+| 模型目录来源、内置快照与刷新 | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L842-L845) / [`950-967`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L950-L967) / [`1146-1198`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L1146-L1198) / [`1005`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev.ts#L1005-L1005) | 842-845, 950-967, 1005, 1146-1198 |
+| 内置模型快照 | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/models-dev/snapshot.txt) | 全文件 |
+| 模型 `limit` 覆盖（`context` / `input` / `output`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L54-L58) / [`75-111`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L75-L111) | 54-58, 75-111 |
+| 配置加载顺序 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L312-L427) | 312-427 |
+| TUI Context 百分比 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L42) / [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/util/session.ts#L46-L61) | 10-42, 46-61 |
+| TUI `/compact` 命令与 Leader 键 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L1286-L1309) / [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L41) / [`132`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L132-L132) | 1286-1309, 41, 132 |
+| TUI 压缩分隔行与排队提示 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L2427-L2514) | 2427-2514 |
+| Desktop `/compact` 命令 | [`packages/app/src/session/commands/use-session-commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/commands/use-session-commands.tsx#L569-L576) | 569-576 |
 
 **关键常量**：
-- `COMPACTION_BUFFER = 20,000`：默认预留空间（v1.1.57 新增）
-- `PRUNE_PROTECT = 40,000`：保护最近 40K tokens 的工具输出
-- `PRUNE_MINIMUM = 20,000`：最小裁剪阈值
+- `RESERVE_SHARE = 0.15`：未配置 `buffer` 时留出的窗口比例
+- `RESERVE_MIN = 16_000`：余量的保底值（窗口不小于 32,000 时生效）
+- `PRECOMPUTE_LEAD = 60_000`：距阈值多少 token 时开始写后台摘要
+- `PRECOMPUTED_TAIL_SHARE = 0.4`：摘要之后的新增内容超过预算的这个比例就作废重写
+- `PRECOMPUTE_MAX_FAILURES = 2`：自上次压缩以来累计失败几次后暂停后台摘要
+- `SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]`：摘要请求被拒后逐次缩小的目标比例（溢出压缩的初始预算也取首项 0.85）
+- `MAX_MEDIA_RECOVERIES = 4`：单步最多裁剪媒体重试次数
+
+**关键函数**：
+- `calculateCeiling(limit, buffer)`：算出自动压缩的阈值
+- `due(context, ceiling, estimate)`：判断用量是否到了阈值
+- `precompute()`：在后台提前写摘要并暂存
+- `usePrecomputed()`：到期时换入后台摘要，不合适就丢弃
+- `boundMedia()`：按默认和学到的上限，把最旧的内联媒体换成占位提示
+- `recordCountFailure()` / `recordPayloadFailure()`：从厂商的拒收报错里学出媒体数量和字节上限
 
 </details>
