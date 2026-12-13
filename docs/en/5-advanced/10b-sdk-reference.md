@@ -1,15 +1,16 @@
 ---
-title: "5.10b API Reference"
-subtitle: "Complete SDK API Documentation"
+title: "5.10b API Reference: @opencode/client Modules & Events | OpenCode Tutorial"
+subtitle: "Complete @opencode/client v2.5.1 API Modules, Parameters, and Event Reference"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.10b"
-duration: "30 minutes"
+duration: "35 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "OpenCode SDK provides 20 API modules, one permission-response method, and 32 event types covering sessions, files, configuration, MCP, LSP, and more."
+description: "Explore the complete OpenCode v2.5.1 @opencode/client API: 28 top-level modules (207 methods), 107 live events, core TypeScript types, and 46 error guards."
 tags:
   - "SDK"
+  - "Client"
   - "API"
   - "Reference"
 prerequisite:
@@ -18,7 +19,7 @@ prerequisite:
 
 # 5.10b API Reference
 
-> **One-line summary**: OpenCode SDK provides 20 API modules, one permission-response method, and 32 event types covering sessions, files, configuration, MCP, LSP, and more.
+> **In one sentence**: OpenCode `v2.5.1`'s `@opencode/client` is generated directly from the authoritative `HttpApi` contract, exposing **28 top-level modules (27 stable modules + 22 experimental subgroups under `experimental`, totaling 207 endpoint methods)**, **107 real-time events**, and **46 business error type guards**.
 
 ---
 
@@ -27,926 +28,656 @@ prerequisite:
 Key takeaways from this lesson:
 
 <img src="/images/5-advanced/10b-sdk-reference-notes.mini.webp"
-     alt="5.10b API Reference Notes"
-     data-zoom-src="/images/5-advanced/10b-sdk-reference-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="5.10b API Reference Study Notes"
+     data-zoom-src="/images/5-advanced/10b-sdk-reference-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
----
+::: warning ⚠️ Version Boundary and Removed v1 Modules
+This reference is strictly aligned with OpenCode **`v2.5.1`** `@opencode/client` (Promise root entry, `OpenCode.make(...)`). The embedded runtime `@opencode/sdk` shares the exact same method contract, except that `session` / `event` are recommended in plural form (`sessions` / `events`) and `plugin` is enhanced into a callable registration function.
 
-## API Module Overview
-
-The SDK client exposes the following modules through the `OpencodeClient` class:
-
-::: info Version boundary
-The tables in this chapter describe the V1 entry point, `@opencode-ai/sdk`. `v1.18.22` continues to export and retain V1 while extending sessions, questions, the current location, event streams, paginated history, runtime operations, and permission requests through `@opencode-ai/sdk/v2`. Do not mix V2's flat parameters with the V1 `{ path, body }` syntax used in this chapter.
+Several legacy `v1` (`@opencode-ai/sdk`) modules and old signatures have been removed or reorganized in v2:
+- **Removed modules**: `lsp`, `formatter`, `global`, `app`, `tui`, `path`, `tool`, `instance`, `find`, `auth`
+- **Replacements**:
+  - `find.files()` → `file.find()`; legacy `file.status()` → `vcs.status()`
+  - `app.agents()` → `agent.list()`; `global.event()` → `event.subscribe()`
+  - `auth.*` → `integration.*` (login flows) and `credential.*` (credential storage)
+  - `postSessionIdPermissionsPermissionId()` → `permission.reply({ sessionID, requestID, decision })`
+  - All `/api/experimental/*` routes are grouped under `client.experimental.*`
 :::
 
-> Source: [`packages/sdk/js/package.json:12-20`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/package.json#L12-L20), [`V1 OpencodeClient:1157-1197`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/gen/sdk.gen.ts#L1157-L1197), [`V2 Session3:5426-5873`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/v2/gen/sdk.gen.ts#L5426-L5873)
+---
 
-| Module | Description | Source |
-|--------|-------------|--------|
-| `global` | Global event subscription | `sdk.gen.ts:233-243` |
-| `project` | Project management | `sdk.gen.ts:245-265` |
-| `session` | Session management (core) | `sdk.gen.ts:431-700` |
-| `file` | File operations | `sdk.gen.ts:808-838` |
-| `find` | Search functionality | `sdk.gen.ts:776-806` |
-| `config` | Configuration management | `sdk.gen.ts:337-371` |
-| `app` | Application info | `sdk.gen.ts:840-864` |
-| `tui` | TUI interface control | `sdk.gen.ts:1026-1143` |
-| `event` | Event subscription | `sdk.gen.ts:1145-1155` |
-| `auth` | Authentication management | `sdk.gen.ts:866-926` |
-| `provider` | Model providers | `sdk.gen.ts:753-774` |
-| `mcp` | MCP server management | `sdk.gen.ts:928-974` |
-| `lsp` | LSP server status | `sdk.gen.ts:976-986` |
-| `formatter` | Formatter status | `sdk.gen.ts:988-998` |
-| `command` | Command list | `sdk.gen.ts:703-713` |
-| `path` | Path information | `sdk.gen.ts:407-417` |
-| `vcs` | Version control info | `sdk.gen.ts:419-429` |
-| `pty` | PTY terminal sessions | `sdk.gen.ts:267-335` |
-| `tool` | Tool management (experimental) | `sdk.gen.ts:373-393` |
-| `instance` | Instance management | `sdk.gen.ts:395-405` |
+## Calling Conventions and Return Value Rules
+
+Before looking up individual modules, keep these 4 universal rules in mind—they cover almost every signature pattern:
+
+1. **Flat inputs + optional `RequestOptions`**: Every method takes a single flat input object (path parameters, query parameters, and request body merged into one object) plus an optional second `RequestOptions` argument (`{ signal?, headers?, onActivity? }`).
+2. **Direct returns on success, exceptions on failure**: The legacy `{ data, error }` wrapper is gone. Network and protocol errors throw `ClientError`; declared server business errors throw an `Error` with `_tag` (narrowable via `isXxxError` guards).
+3. **Four return value shapes**:
+   - **Auto-unwrapped single resources / direct lists**: Endpoints that return `{ data: T }` over the wire (such as `session.create`, `session.get`, `permission.list`, `credential.list`, `experimental.automation.*`) are automatically unwrapped by the code generator via `.then((v) => v.data)` and return `T` directly.
+   - **Paginated lists keep their envelope**: `session.list`, `message.list`, and `experimental.blob.list` return `{ data, cursor: { previous?, next? } }`.
+   - **Location-scoped endpoints keep their envelope**: `agent`, `model`, `provider`, `mcp`, `skill`, `command`, `file.list`/`find`, `vcs`, `pty`, `shell`, `permission.request.list`, `form.list`, and similar modules return `{ location: { directory }, data }`.
+   - **Empty responses / binary / SSE**: `204` mutations return `void` (`undefined`); file and media reads return `Uint8Array`; `event.subscribe` and `experimental.session.log` return `AsyncIterable<T>`.
+4. **Passing working directories**: Every location-scoped input accepts an optional `location: { directory }`, or you can set a global default directory via `OpenCode.make({ baseUrl, headers: { "x-opencode-directory": "..." } })`.
 
 ---
+
+## API Module Overview (28 Top-Level Modules)
+
+The `OpenCodeClient` returned by `OpenCode.make(options)` exposes all **28 top-level modules** (207 endpoint methods total) in `v2.5.1`:
 
 <AdInArticle />
 
-## Session Management
+| Module | Methods | Responsibility | Source Lines (`generated/client.ts`) |
+| --- | --- | --- | --- |
+| `server` | 3 | Server metadata, pairing code generation, and token redemption | `L554-576` |
+| `location` | 2 | Resolve directory project info and reload configuration | `L577-601` |
+| `agent` | 2 | List available agents and inspect agent details | `L602-627` |
+| `plugin` | 4 | Plugin status, GUI bundles, update checks, and upgrades | `L628-679` |
+| `session` | 34 | Session lifecycle, prompts, revert, forms, and inbox (core) | `L680-1132` |
+| `message` | 1 | Cursor-paginated session message history | `L2369-2382` |
+| `model` | 2 | List available models (filtered by type) and fetch default model | `L2383-2408` |
+| `provider` | 2 | List active model providers and fetch provider details | `L2409-2434` |
+| `integration` | 11 | Discover integrations and run Key / External / OAuth / Command auth flows | `L2435-2579` |
+| `credential` | 5 | List, create, rename, activate, and remove stored credentials | `L2608-2666` |
+| `mcp` | 2 | MCP server status and resource catalog (runtime mutations live in `experimental.mcp`) | `L2580-2607` |
+| `permission` | 8 | Query/create permission requests, reply to approvals, manage saved allowlists | `L2712-2818` |
+| `form` | 1 | List pending interactive forms for a directory | `L2698-2711` |
+| `config` | 2 | Inspect layered config entries and available shells (updates live in `experimental.config`) | `L3286-3310` |
+| `command` | 1 | List registered slash commands in the current directory | `L2858-2871` |
+| `skill` | 1 | List registered skills (read skill assets via `experimental.skill.file`) | `L2872-2885` |
+| `reference` | 1 | List external reference sources (local directories or Git repositories) | `L3068-3081` |
+| `file` | 3 | Read file bytes (`Uint8Array`), list directories, and fuzzy-find files | `L2819-2857` |
+| `vcs` | 6 | Git metadata, base branch, working status, branches, diffs, and repo init | `L3138-3219` |
+| `worktree` | 4 | List, create, remove, and refresh Git worktrees | `L3082-3137` |
+| `project` | 2 | List known projects and update project metadata | `L2667-2697` |
+| `shell` | 5 | Create, inspect, read byte-cursor output, and remove non-interactive shell processes | `L3000-3067` |
+| `pty` | 6 | Pseudo-terminal lifecycle management and one-time WebSocket `connect.token` | `L2915-2999` |
+| `rpc` | 1 + fn | Custom plugin RPC (callable as typed proxy `client.rpc(def)` or raw `client.rpc.call`) | `L2886-2900` + `promise/rpc.ts` |
+| `event` | 1 | Shared-connection SSE real-time event subscriber | `L2901-2914` + `shared-events.ts` |
+| `websearch` | 2 | List web search providers and run web queries | `L3259-3285` |
+| `debug` | 3 | Capture V8 heap dumps and list/evict loaded location instances | `L3220-3258` |
+| `experimental` | 92 | 22 experimental subgroups (`automation`, `session.*`, `generate.*`, `artifacts`, `persistentPty`, `job`, `mcp`, `config`, etc.) | `L1133-2368` |
 
-Sessions are the core module of the SDK, providing message sending, history management, and more.
-
-### Method List
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `session.list()` | List all sessions | `Session[]` |
-| `session.get({ path })` | Get a single session | `Session` |
-| `session.create({ body })` | Create a new session | `Session` |
-| `session.delete({ path })` | Delete a session | `boolean` |
-| `session.update({ path, body })` | Update session properties | `Session` |
-| `session.status()` | Get all session statuses | `{ [sessionID: string]: SessionStatus }` |
-| `session.children({ path })` | Get child session list | `Session[]` |
-| `session.todo({ path })` | Get session Todo list | `Todo[]` |
-| `session.init({ path, body })` | Analyze project and create AGENTS.md | `boolean` |
-| `session.fork({ path, body })` | Fork session at specified message | `Session` |
-| `session.abort({ path })` | Abort running session | `boolean` |
-| `session.share({ path })` | Share session | `Session` |
-| `session.unshare({ path })` | Unshare session | `Session` |
-| `session.diff({ path })` | Get session file changes | `FileDiff[]` |
-| `session.summarize({ path, body })` | Summarize session content | `boolean` |
-| `session.messages({ path })` | Get session message list | `{info: Message, parts: Part[]}[]` |
-| `session.message({ path })` | Get single message details | `{info: Message, parts: Part[]}` |
-| `session.prompt({ path, body })` | Send message and wait for response | `{info: AssistantMessage, parts: Part[]}` |
-| `session.promptAsync({ path, body })` | Send message asynchronously (no wait) | `204 No Content` |
-| `session.command({ path, body })` | Send command | `{info: AssistantMessage, parts: Part[]}` |
-| `session.shell({ path, body })` | Run shell command | `AssistantMessage` |
-| `session.revert({ path, body })` | Revert to specified message | `Session` |
-| `session.unrevert({ path })` | Redo the reverted message and file state | `Session` |
-
-::: tip Responding to permission requests
-The Session class does **not** have a `permission()` method. Respond to permission requests with this direct method on `OpencodeClient`:
-
-```typescript
-await client.postSessionIdPermissionsPermissionId({
-  path: { id: "session-id", permissionID: "perm-id" },
-  body: { response: "always" },  // "once" | "always" | "reject"
-})
-```
+::: tip ⚠️ Note on `@deprecated` Top-Level Aliases Retained in `v2.5.1`
+To ease migration for existing callers, `generated/client.ts:3312-3408` temporarily keeps 26 `@deprecated` legacy aliases (including top-level `generate`, `voice`, `migration`, `usage`, and several experimental methods mirrored under `session`/`mcp`/`file`/`config`/`integration`). The source explicitly marks them for **removal in the next minor release**. Always call `client.experimental.*` in new code.
 :::
 
-### Undo / Revert / Redo
+---
 
-V1's `session.revert()` performs undo/revert: it moves the session boundary to the specified `messageID` (optionally narrowed to a `partID`), collects patches after that boundary, and restores the related file snapshot by default. `session.unrevert()` performs redo/unrevert: it restores the original snapshot and then clears the revert state. Both reject requests while the session is running.
+## Session Management (34 Stable Methods)
 
-```typescript
-// Undo: return to a specific message and roll back later file patches by default
-await client.session.revert({
-  path: { id: sessionID },
-  body: { messageID: "msg-123" },
-})
+`session` is the central domain module. Below are all 34 stable methods (experimental session methods such as `wait`, `export`, `import`, `stats`, and `log` live under `experimental.session.*` later in this reference).
 
-// Redo: restore the messages and file state that were just undone
-await client.session.unrevert({ path: { id: sessionID } })
-```
+### 1. Lifecycle and Metadata
 
-Setting `snapshot: false` disables only file-snapshot undo/redo; it does not remove message-boundary revert support.
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `session.list(input?)` | `{ limit?, order?, search?, parentID?, archived?, directory?, project?, subpath?, cursor? }` | `{ data: SessionInfo[], cursor }` | List matching sessions with cursor pagination |
+| `session.create(input?)` | `{ id?, parentID?, title?, agent?, model?, location?, metadata?, permissions? }` | `SessionInfo` | Create a new session (pass `id` for idempotent retries) |
+| `session.active()` | None | `Record<SessionID, { type: "running" }>` | Return a map of sessions currently executing |
+| `session.get(input)` | `{ sessionID }` | `SessionInfo` | Fetch session details (including cumulative `cost`, `tokens`, `outcome`, and `revert`) |
+| `session.update(input)` | `{ sessionID, title?, metadata?, permissions?, archived? }` | `void` | Update title, metadata, permission rules, or archive state |
+| `session.remove(input)` | `{ sessionID }` | `void` | Delete a session and all of its child sessions |
+| `session.fork(input)` | `{ sessionID, before? }` | `SessionInfo` | Fork a child session at an optional `before` message boundary |
+| `session.move(input)` | `{ sessionID, directory, delivery? }` | `void` | Switch the session's working directory (`delivery`: `"steer" \| "queue"`) |
+| `session.switchAgent(input)` | `{ sessionID, agent }` | `void` | Switch the active agent for subsequent turns |
+| `session.switchModel(input)` | `{ sessionID, model: { providerID, id, variant? } }` | `void` | Switch the active model and optional variant for subsequent turns |
+| `session.environment(input)` | `{ sessionID, variables: Record<string, string> }` | `void` | Set session-scoped environment variable overrides |
+| `session.view(input)` | `{ sessionID, idle }` | `void` | Mark the session's viewed/read cursor |
 
-> Source: [`V1 sdk.gen.ts:678-700`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/gen/sdk.gen.ts#L678-L700), [`session/revert.ts:38-98`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/revert.ts#L38-L98), [`config.ts:52-55`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/v1/config/config.ts#L52-L55)
+### 2. Input Delivery, Execution Control, and Inbox
 
-### Code Example
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `session.prompt(input)` | `{ sessionID, text, files?, agents?, skills?, id?, metadata?, delivery?, resume? }` | `SessionInboxUser` | **Asynchronously enqueue** a user prompt and start the agent; returns immediately |
+| `session.command(input)` | `{ sessionID, name, text, files?, agents?, skills?, delivery? }` | `void` | Invoke a named slash command |
+| `session.synthetic(input)` | `{ sessionID, text, description?, id?, metadata?, delivery?, resume? }` | `SessionInboxSynthetic` | Inject a model-visible synthetic message |
+| `session.shell(input)` | `{ sessionID, command, id? }` | `void` | Execute a single shell command within session context |
+| `session.compact(input)` | `{ sessionID, id?, delivery? }` | `SessionInboxCompaction` | Queue context compaction (defaults to `steer` priority) |
+| `session.generate(input)` | `{ sessionID, prompt }` | `{ text, tokens, cost }` | Run a one-shot text generation reusing the session's context and config |
+| `session.interrupt(input)` | `{ sessionID, resume? }` | `{ interrupted: boolean }` | Interrupt an active session run |
+| `session.background(input)` | `{ sessionID }` | `void` | Move the current execution into the background |
+| `session.inbox.list(input)` | `{ sessionID }` | `SessionInboxItem[]` | Inspect queued inbox items not yet delivered to the model |
+| `session.inbox.update(input)` | `{ sessionID, inboxID, delivery }` | `void` | Update delivery mode (`"steer" \| "queue"`) for a pending inbox item |
+| `session.inbox.cancel(input)` | `{ sessionID, inboxID }` | `void` | Cancel an undelivered inbox item |
 
-```typescript
-// Create session
-const session = await client.session.create({
-  body: { title: "Code Refactoring Task" },
-})
+### 3. Context, Diffs, Single Messages, Three-Stage Revert, and Session Forms
 
-// Send message
-const result = await client.session.prompt({
-  path: { id: session.data!.id },
-  body: {
-    model: { providerID: "anthropic", modelID: "claude-opus-4-5-thinking" },
-    parts: [{ type: "text", text: "Please help me refactor this function" }],
-  },
-})
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `session.context(input)` | `{ sessionID }` | `SessionMessageInfo[]` | Fetch active context messages since the latest compaction |
+| `session.diff(input)` | `{ sessionID, from?, to?, context? }` | `FileDiffInfo[]` | Retrieve file diff patches produced by the session |
+| `session.message.get(input)` | `{ sessionID, messageID }` | `SessionMessageInfo` | Fetch a single message by `messageID` |
+| `session.revert.stage(input)` | `{ sessionID, messageID, files? }` | `SessionRevert` | Stage a revert boundary and optionally restore files (throws `SessionBusyError` if running) |
+| `session.revert.clear(input)` | `{ sessionID }` | `void` | Clear a staged revert and restore the previous state |
+| `session.revert.commit(input)` | `{ sessionID }` | `void` | Permanently commit a staged revert |
+| `session.form.list(input)` | `{ sessionID }` | `FormInfo[]` | List pending structured interactive forms for a session |
+| `session.form.create(input)` | `{ sessionID, title, fields, id?, metadata? }` | `FormInfo` | Create a pending interactive form for the user to fill out |
+| `session.form.get(input)` | `{ sessionID, formID }` | `FormInfo` | Fetch a single form definition |
+| `session.form.reply(input)` | `{ sessionID, formID, answer }` | `void` | Submit form answers (`Record<string, FormValue>`) |
+| `session.form.cancel(input)` | `{ sessionID, formID, message? }` | `void` | Cancel a pending form with an optional reason |
 
-// Get message list
-const messages = await client.session.messages({
-  path: { id: session.data!.id },
-})
+### Example: Monitoring Token Costs and Tool Calls
 
-// Get Todo list
-const todos = await client.session.todo({
-  path: { id: session.data!.id },
-})
-
-// Fork session
-const forked = await client.session.fork({
-  path: { id: session.data!.id },
-  body: { messageID: "msg-123" },
-})
-
-// Get file changes
-const diff = await client.session.diff({
-  path: { id: session.data!.id },
-})
-
-// Abort session
-await client.session.abort({
-  path: { id: session.data!.id },
-})
-
-// Share the session (generates an accessible URL)
-const shared = await client.session.share({ path: { id: session.data!.id } })
-console.log(`Share URL: ${shared.data?.share?.url}`)
-
-// Stop sharing
-await client.session.unshare({ path: { id: session.data!.id } })
-```
-
-### prompt body Parameters
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `parts` | `Array<TextPartInput \| FilePartInput \| AgentPartInput \| SubtaskPartInput>` | Message content parts |
-| `model` | `{providerID, modelID}` | Specify model |
-| `noReply` | `boolean` | Set to `true` to not trigger AI response (inject context) |
-| `agent` | `string` | Use specified Agent |
-
-### Token Usage and Cost
-
-Every AI response includes token usage and cost, with no extra request required. The `info` field returned by `session.prompt()` (an `AssistantMessage`) contains `cost` and `tokens`:
+In `v2.5.1`, assistant messages (`msg.type === "assistant"`) unify text, reasoning, and tool calls inside `msg.content`, attaching per-message `cost` and `tokens`. Meanwhile, `SessionInfo` tracks cumulative `cost` and `tokens` across the whole session:
 
 ```typescript
-const result = await client.session.prompt({
-  path: { id: sessionID },
-  body: {
-    parts: [{ type: "text", text: "Analyze this code" }],
-  },
-})
+// Fetch the latest 20 messages and inspect per-message costs and tool execution states
+const page = await client.message.list({ sessionID, limit: 20, order: "desc" })
 
-const info = result.data?.info  // AssistantMessage
-if (info) {
-  console.log(`Cost: $${info.cost}`)
-  console.log(`Input tokens: ${info.tokens.input}`)
-  console.log(`Output tokens: ${info.tokens.output}`)
-  console.log(`Reasoning tokens: ${info.tokens.reasoning}`)
-  console.log(`Cache reads: ${info.tokens.cache.read}`)
-  console.log(`Cache writes: ${info.tokens.cache.write}`)
-}
-```
+for (const msg of page.data) {
+  if (msg.type !== "assistant") continue
+  console.log(`Message ${msg.id} cost: $${msg.cost ?? 0}, finish reason: ${msg.finish}`)
 
-> Source: `types.gen.ts:112-141` (`AssistantMessage` type)
-
-**Per-step usage**: If a model runs multiple steps, such as tool calls, each completed step produces a `StepFinishPart` with its own `cost` and `tokens`, allowing you to measure usage for **each step**:
-
-```typescript
-// Iterate over every Part in a message and report per-step usage
-const msg = await client.session.message({
-  path: { id: sessionID, messageID: "msg-1" },
-})
-
-for (const part of msg.data?.parts ?? []) {
-  if (part.type === "step-finish") {
-    console.log(`Step cost: $${part.cost}, output: ${part.tokens.output} tokens`)
+  for (const part of msg.content) {
+    if (part.type !== "tool") continue
+    const { state } = part
+    switch (state.status) {
+      case "streaming":
+        console.log(`  [Streaming args] ${part.name}: ${state.input.length} chars`)
+        break
+      case "running":
+        console.log(`  [Running] ${part.name}`, state.input)
+        break
+      case "completed":
+        console.log(`  [Completed] ${part.name}, elapsed ${(part.time.completed ?? 0) - (part.time.ran ?? 0)}ms`)
+        break
+      case "error":
+        console.log(`  [Failed] ${part.name}: ${state.error.message}`)
+        break
+    }
   }
 }
 ```
 
-> Source: `types.gen.ts:315-332` (`StepFinishPart` type)
-
-::: tip Calculate total usage for an entire session
-Iterate over all messages returned by `session.messages()` and sum the `cost` and `tokens` values from each `AssistantMessage`.
-:::
-
-### Monitoring Tool Calls
-
-Each `ToolPart` in an AI response records the complete lifecycle of a tool call. Inspect `part.state` to identify its current phase and obtain the input, output, and duration:
+### Example: Three-Stage Revert (Replacing Legacy `revert`/`unrevert`)
 
 ```typescript
-const msg = await client.session.message({
-  path: { id: sessionID, messageID: "msg-1" },
+// 1. Stage a revert to a target message (files: true also restores file snapshots)
+const staged = await client.session.revert.stage({
+  sessionID,
+  messageID: "msg_01...",
+  files: true,
+})
+console.log("Affected files:", staged.files?.length ?? 0)
+
+// 2a. Commit once verified
+await client.session.revert.commit({ sessionID })
+
+// 2b. Or discard the staged revert and restore the previous state
+// await client.session.revert.clear({ sessionID })
+```
+
+---
+
+## Message Pagination
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `message.list(input)` | `{ sessionID, limit?, order?, cursor?, type? }` | `{ data: SessionMessageInfo[], cursor: { previous?, next? } }` | Cursor-paginate delivered messages; `limit` range is `1`–`200` |
+
+`type` filters across all 11 message kinds: `"user"`, `"assistant"`, `"synthetic"`, `"system"`, `"skill"`, `"shell"`, `"compaction"`, `"idle"`, `"agent-switched"`, `"model-switched"`, and `"location-switched"`.
+
+```typescript
+let cursor: string | undefined
+do {
+  const page = await client.message.list({ sessionID, limit: 50, order: "asc", cursor })
+  for (const msg of page.data) {
+    console.log(msg.id, msg.type)
+  }
+  cursor = page.cursor.next ?? undefined
+} while (cursor)
+```
+
+---
+
+## Permissions and Forms
+
+The `permission` module combines pending request inspection, programmatic permission checks, approval replies, and persistent allowlist management (8 methods total):
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `permission.request.list(input?)` | `{ location? }` | `{ location, data: PermissionRequest[] }` | List pending permission requests across all sessions in a directory |
+| `permission.list(input)` | `{ sessionID }` | `PermissionRequest[]` | List pending permission requests for a specific session |
+| `permission.get(input)` | `{ sessionID, requestID }` | `PermissionRequest` | Fetch details for a single permission request |
+| `permission.create(input)` | `{ sessionID, action, resources, id?, save?, metadata?, source?, agent? }` | `{ id, effect }` | Evaluate or create a permission policy request |
+| `permission.reply(input)` | `{ sessionID, requestID, decision, message? }` | `void` | Reply to a permission request; `decision` is `"once" \| "always" \| "reject"` |
+| `permission.saved.list(input?)` | `{ projectID? }` | `PermissionSavedInfo[]` | List persisted allowlist rules |
+| `permission.saved.update(input)` | `{ id, action?, resource? }` | `PermissionSavedInfo` | Update an existing saved allowlist rule |
+| `permission.saved.remove(input)` | `{ id }` | `void` | Delete a saved allowlist rule |
+| `form.list(input?)` | `{ location? }` | `{ location, data: FormInfo[] }` | List all pending interactive forms for a directory |
+
+```typescript
+// List all pending permission requests in a project and auto-approve read actions
+const { data: requests } = await client.permission.request.list({
+  location: { directory: "/path/to/my-project" },
 })
 
-for (const part of msg.data?.parts ?? []) {
-  if (part.type !== "tool") continue
-  console.log(`Tool: ${part.tool}`)
-  const state = part.state
-  switch (state.status) {
-    case "completed":
-      console.log(`  Result: ${state.output}`)
-      console.log(`  Duration: ${state.time.end - state.time.start}ms`)
-      break
-    case "error":
-      console.log(`  Error: ${state.error}`)
-      break
-    case "running":
-      console.log(`  Running...`)
-      break
-    case "pending":
-      console.log(`  Pending`)
-      break
+for (const req of requests) {
+  if (req.action === "read") {
+    await client.permission.reply({
+      sessionID: req.sessionID,
+      requestID: req.id,
+      decision: "always",
+    })
   }
 }
-```
 
-The four tool-call states are:
-
-| State | Description | Available Fields |
-| --- | --- | --- |
-| `pending` | Waiting to run | `input` (arguments), `raw` (raw input) |
-| `running` | Running | `input`, `title`, `time.start` |
-| `completed` | Completed | `input`, `output` (result), `title`, `time.{start,end}`, `attachments` |
-| `error` | Failed | `input`, `error` (error message), `time.{start,end}` |
-
-> Source: `types.gen.ts:237-305` (the four `ToolState` subtypes and `ToolPart`)
-
-### Session Code-Change Statistics
-
-The `Session` type includes a `summary` field that records how much code the session changed, so you do not need to calculate a diff manually:
-
-```typescript
-const session = await client.session.get({ path: { id: sessionID } })
-const summary = session.data?.summary
-if (summary) {
-  console.log(`Files changed: ${summary.files}`)
-  console.log(`Lines added: ${summary.additions}`)
-  console.log(`Lines deleted: ${summary.deletions}`)
-  // summary.diffs contains the diff for each file
-}
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `summary.files` | `number` | Number of files changed |
-| `summary.additions` | `number` | Number of lines added |
-| `summary.deletions` | `number` | Number of lines deleted |
-| `summary.diffs` | `FileDiff[]?` | Per-file diff details |
-
-> Source: `types.gen.ts:533-560` (`Session.summary` field)
-
----
-
-## Project Management
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `project.list()` | List all projects | `Project[]` |
-| `project.current()` | Get current project | `Project` |
-
-```typescript
-// Get current project
-const current = await client.project.current()
-console.log(`Project path: ${current.data?.worktree}`)
-
-// List all projects
-const projects = await client.project.list()
-```
-
-### Project Type
-
-```typescript
-type Project = {
-  id: string
-  worktree: string      // Working directory
-  vcsDir?: string       // VCS directory (e.g., .git)
-  vcs?: "git"           // Version control type
-  time: {
-    created: number
-    initialized?: number
-  }
+// Review persisted allowlist rules for cleanup
+const saved = await client.permission.saved.list()
+for (const rule of saved) {
+  console.log(`${rule.id}: ${rule.action} -> ${rule.resource}`)
 }
 ```
 
 ---
 
-## File Operations
+## Models and Providers
 
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `file.list({ query })` | List files and directories | `FileNode[]` |
-| `file.read({ query })` | Read file content | `FileContent` |
-| `file.status()` | Get file status (git changes) | `File[]` |
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `model.list(input?)` | `{ location?, types? }` | `{ location, data: ModelInfo[] }` | List available models; `types` defaults to `["chat"]` and also supports `"decision" \| "image" \| "video" \| "realtime" \| "embedding" \| "transcription"` |
+| `model.default(input?)` | `{ location? }` | `{ location, data: ModelInfo \| null }` | Fetch the resolved default chat model for the working directory |
+| `provider.list(input?)` | `{ location? }` | `{ location, data: ProviderInfo[] }` | List all configured model providers and their active state |
+| `provider.get(input)` | `{ providerID, location? }` | `{ location, data: ProviderInfo }` | Fetch details for a single model provider |
 
 ```typescript
-// List directory contents
-const nodes = await client.file.list({
-  query: { path: "src" },
-})
+const location = { directory: "/path/to/my-project" }
 
-// Read file
-const content = await client.file.read({
-  query: { path: "src/index.ts" },
-})
-console.log(content.data?.content)
+// Query the default chat model
+const def = await client.model.default({ location })
+console.log("Default model:", def.data ? `${def.data.providerID}/${def.data.id}` : "not configured")
 
-// Get git status
-const status = await client.file.status()
-for (const file of status.data ?? []) {
-  console.log(`${file.status}: ${file.path} (+${file.added}/-${file.removed})`)
+// List both chat and image models
+const { data: models } = await client.model.list({
+  location,
+  types: ["chat", "image"],
+})
+for (const m of models.filter((item) => item.enabled)) {
+  console.log(`[${m.type ?? "chat"}] ${m.providerID}/${m.id} (${m.name})`)
 }
 ```
 
 ---
 
-## Find Search Functionality
+## Agent, Command, Skill, and Reference Catalogs
 
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `find.text({ query })` | Search text in file contents | Match result array |
-| `find.files({ query })` | Find files/directories by name | `string[]` |
-| `find.symbols({ query })` | Find workspace symbols | `Symbol[]` |
+These read-only modules expose every extension loaded for the target working directory:
 
-### find.files Query Parameters
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `agent.list(input?)` | `{ location? }` | `{ location, data: AgentInfo[] }` | List all registered agents (built-in and custom) |
+| `agent.get(input)` | `{ agentID, location? }` | `{ location, data: AgentInfo }` | Fetch permissions, model, and prompt config for an agent |
+| `command.list(input?)` | `{ location? }` | `{ location, data: CommandInfo[] }` | List all slash commands (`name`, `description`) |
+| `skill.list(input?)` | `{ location? }` | `{ location, data: SkillInfo[] }` | List all available skills (`id`, `name`, `autoinvoke`, `path`, `content`) |
+| `reference.list(input?)` | `{ location? }` | `{ location, data: ReferenceInfo[] }` | List configured external reference sources (local paths or Git repos) |
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `query` | `string` | Search pattern (supports glob; required) |
-| `dirs` | `"true" \| "false"` | Whether to return directories only (string; optional) |
-| `directory` | `string` | Override search root directory (optional) |
+> To read bundled asset files inside a skill directory, call `client.experimental.skill.file({ skillID, path, location? })` (returns `Uint8Array`).
 
 ```typescript
-// Search text
-const matches = await client.find.text({
-  query: { pattern: "TODO|FIXME" },
-})
-
-// Find files
-const tsFiles = await client.find.files({
-  query: { query: "*.ts" },
-})
-
-// Find directories only
-const dirs = await client.find.files({
-  query: { query: "src", dirs: "true" },
-})
-
-// Find symbols
-const symbols = await client.find.symbols({
-  query: { query: "handleRequest" },
-})
-```
-
----
-
-## Config Configuration Management
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `config.get()` | Get current configuration | `Config` |
-| `config.update({ body })` | Update configuration | `Config` |
-| `config.providers()` | Get provider list and default models | `{providers, default}` |
-
-```typescript
-// Get configuration
-const config = await client.config.get()
-console.log(`Current model: ${config.data?.model}`)
-
-// Dynamically update configuration
-await client.config.update({
-  body: {
-    model: "anthropic/claude-haiku-4-5",
-    logLevel: "DEBUG",
-  },
-})
-
-// Get provider information
-const { providers, default: defaults } = (await client.config.providers()).data!
-```
-
----
-
-## App Application Info
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `app.log({ body })` | Write log entry | `boolean` |
-| `app.agents()` | List all Agents | `Agent[]` |
-
-```typescript
-// Write log
-await client.app.log({
-  body: {
-    service: "my-plugin",
-    level: "info",
-    message: "Operation complete",
-  },
-})
-
-// Get Agent list
-const agents = await client.app.agents()
-for (const agent of agents.data ?? []) {
-  console.log(`${agent.name}: ${agent.description}`)
+const { data: skills } = await client.skill.list({ location: { directory: "/path/to/my-project" } })
+for (const skill of skills) {
+  console.log(`${skill.name} (${skill.id}): ${skill.description ?? "No description"}`)
 }
 ```
 
 ---
 
-## TUI Interface Control
+## Config, Location, Server, Project, and Plugin
 
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `tui.appendPrompt({ body })` | Append text to input box | `boolean` |
-| `tui.submitPrompt()` | Submit current input | `boolean` |
-| `tui.clearPrompt()` | Clear input box | `boolean` |
-| `tui.showToast({ body })` | Show notification | `boolean` |
-| `tui.openHelp()` | Open help dialog | `boolean` |
-| `tui.openSessions()` | Open session selector | `boolean` |
-| `tui.openThemes()` | Open theme selector | `boolean` |
-| `tui.openModels()` | Open model selector | `boolean` |
-| `tui.executeCommand({ body })` | Execute TUI command | `boolean` |
-| `tui.publish({ body })` | Publish TUI event | `boolean` |
-| `tui.control.next()` | Get next TUI request | - |
-| `tui.control.response()` | Submit TUI response | - |
+| Module & Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `config.get(input?)` | `{ location? }` | `ConfigEntry[]` | Return effective layered configuration entries in load precedence order |
+| `config.shells()` | None | `ConfigShellOption[]` | List shells detected on the host along with their `acceptable` flags |
+| `location.get(input?)` | `{ location? }` | `LocationPublicInfo` | Resolve directory path and owning project metadata |
+| `location.reload()` | None | `void` | Rebuild all loaded directory instances and reload configuration files |
+| `server.info()` | None | `ServerInfo` | Return server version, `pid`, `hostname`, `urls`, `paths.tmp`, and `capabilities` |
+| `server.pair()` | None | `{ code, expires_in }` | Generate a one-time pairing code for remote browser or mobile login |
+| `server.connect(input)` | `{ code }` | `{ token }` | Redeem a pairing code for a session token (usable as a Basic Auth password) |
+| `project.list(input?)` | `{ archived? }` | `Project[]` | List known projects |
+| `project.update(input)` | `{ projectID, canonical?, name?, icon?, commands? }` | `Project` | Update project display name, icon, or startup commands |
+| `plugin.list(input?)` | `{ location? }` | `{ location, data: PluginInfo[] }` | List loaded plugins, capability flags, and active/failed status |
+| `plugin.gui(input)` | `{ id, location? }` | `{ location, data: PluginGuiBundle }` | Fetch the frontend GUI bundle for a plugin |
+| `plugin.check(input?)` | `{ target?, location? }` | `{ location, data: PluginUpdateCheck[] }` | Check whether package plugins have updates available |
+| `plugin.update(input)` | `{ targets, location? }` | `void` | Trigger updates for specified package plugins |
 
-### showToast Parameters
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `message` | `string` | Notification content |
-| `title` | `string` | Notification title (optional) |
-| `variant` | `"info" \| "success" \| "warning" \| "error"` | Notification type |
-| `duration` | `number` | Display duration (milliseconds) |
-
-```typescript
-// Show success notification
-await client.tui.showToast({
-  body: {
-    title: "Success",
-    message: "File saved",
-    variant: "success",
-    duration: 3000,
-  },
-})
-
-// Execute command
-await client.tui.executeCommand({
-  body: { command: "session.new" },
-})
-```
-
----
-
-## Auth Authentication Management
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `auth.set({ path, body })` | Set authentication credentials | `boolean` |
-| `auth.remove({ path })` | Remove MCP OAuth credentials | `boolean` |
-| `auth.start({ path })` | Start OAuth flow | - |
-| `auth.callback({ path, body })` | OAuth callback | - |
-| `auth.authenticate({ path })` | Auto OAuth (open browser) | - |
-
-```typescript
-// Set API Key
-await client.auth.set({
-  path: { id: "anthropic" },
-  body: { type: "api", key: "sk-xxx" },
-})
-
-// Set OAuth credentials
-await client.auth.set({
-  path: { id: "github" },
-  body: {
-    type: "oauth",
-    access: "access-token",
-    refresh: "refresh-token",
-    expires: Date.now() + 3600000,
-  },
-})
-```
-
----
-
-## Provider Management
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `provider.list()` | List all providers | `{ all: Provider[], default: Record<string, string>, connected: string[] }` |
-| `provider.auth()` | Get provider authentication methods | `Record<string, ProviderAuthMethod[]>` |
-| `provider.oauth.authorize({ path, body })` | OAuth authorize | - |
-| `provider.oauth.callback({ path, body })` | OAuth callback | - |
-
-```typescript
-// Get provider list
-const providers = await client.provider.list()
-for (const p of providers.data?.all ?? []) {
-  console.log(`${p.name} (${p.id}): ${Object.keys(p.models).length} models`)
-}
-
-// Get authentication methods
-const authMethods = await client.provider.auth()
-for (const [providerID, methods] of Object.entries(authMethods.data ?? {})) {
-  console.log(providerID, methods)
-}
-```
+> To mutate supported global configuration fields at runtime (`shell`, `agents.<name>.model`, `experimental.mcp_apps`/`env_secrets`), call `client.experimental.config.update(...)`.
 
 ---
 
 ## MCP Server Management
 
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `mcp.status()` | Get MCP server status | `Record<string, McpStatus>` |
-| `mcp.add({ body })` | Dynamically add MCP server | - |
-| `mcp.connect({ path })` | Connect MCP server | - |
-| `mcp.disconnect({ path })` | Disconnect MCP server | - |
-| `mcp.auth.*` | MCP OAuth authentication | - |
+The stable `mcp` namespace handles read-only status and resource discovery; dynamic add/remove, connect/disconnect, and MCP App calls live under `experimental.mcp`:
 
-### McpStatus Type
-
-```typescript
-type McpStatus = 
-  | { status: "connected" }
-  | { status: "disabled" }
-  | { status: "failed"; error: string }
-  | { status: "needs_auth" }
-  | { status: "needs_client_registration"; error: string }
-```
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `mcp.list(input?)` | `{ location? }` | `{ location, data: McpServer[] }` | Inspect live status for each MCP server (`connected`/`pending`/`disabled`/`failed`/`needs_auth`) |
+| `mcp.resource.catalog(input?)` | `{ location? }` | `{ location, data: McpResourceCatalog }` | List resources and resource templates exposed by connected MCP servers |
+| `experimental.mcp.add(input)` | `{ server, config, location? }` | `void` | Dynamically register a local (`type: "local"`) or remote (`type: "remote"`) MCP server |
+| `experimental.mcp.remove(input)` | `{ server, location? }` | `void` | Remove a dynamically added MCP server |
+| `experimental.mcp.connect(input)` | `{ server, location? }` | `void` | Connect to a specified MCP server |
+| `experimental.mcp.disconnect(input)` | `{ server, location? }` | `void` | Disconnect from a specified MCP server |
+| `experimental.mcp.app.resource(input)` | `{ server, uri, location? }` | `{ location, data: McpResourceContent }` | Read an MCP App resource payload |
+| `experimental.mcp.app.call(input)` | `{ server, name, arguments?, location? }` | `{ location, data: McpAppCallResult }` | Invoke an MCP App tool directly |
+| `experimental.mcp.client.token(input)` | `{ location? }` | `{ location, data: PtyTicketConnectToken }` | Issue a one-time ticket for client-side MCP connection |
 
 ```typescript
-// Get status
-const status = await client.mcp.status()
-for (const [name, value] of Object.entries(status.data ?? {})) {
-  console.log(name, value.status)
+// Inspect all MCP server states
+const { data: servers } = await client.mcp.list({ location: { directory: "/path/to/my-project" } })
+for (const srv of servers) {
+  console.log(`${srv.name}: ${srv.status.status}`)
 }
 
-// Dynamically add MCP server
-await client.mcp.add({
-  body: {
-    name: "my-mcp",
-    config: {
-      type: "local",
-      command: ["node", "mcp-server.js"],
-    },
+// Register and connect a local MCP server at runtime
+await client.experimental.mcp.add({
+  server: "my-local-mcp",
+  config: {
+    type: "local",
+    command: ["node", "mcp-server.js"],
   },
 })
-
-// Connect/disconnect
-await client.mcp.connect({ path: { name: "my-mcp" } })
-await client.mcp.disconnect({ path: { name: "my-mcp" } })
+await client.experimental.mcp.connect({ server: "my-local-mcp" })
 ```
 
 ---
 
-## LSP and Formatter Status
+## Integrations and Credentials
+
+`v2.5.1` replaces legacy `auth` with `integration` (discovering login methods and driving authentication flows) and `credential` (CRUD and active-account switching):
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `integration.list(input?)` | `{ location? }` | `{ location, data: IntegrationInfo[] }` | List all available integrations and their connection status |
+| `integration.get(input)` | `{ integrationID, location? }` | `{ location, data: IntegrationInfo }` | Inspect supported auth methods for an integration (Key / OAuth / Command / External / Env) |
+| `integration.connect.key(input)` | `{ integrationID, key, label?, answer?, location? }` | `void` | Connect an integration using an API key |
+| `integration.connect.external(input)` | `{ integrationID, methodID, label?, answer?, location? }` | `void` | Bind an externally provided authentication method |
+| `integration.oauth.connect(input)` | `{ integrationID, methodID, label?, answer?, location? }` | `{ location, data: IntegrationAttempt }` | Start an OAuth login flow (returns authorization URL / device code and `attemptID`) |
+| `integration.oauth.status(input)` | `{ integrationID, attemptID, location? }` | `{ location, data: IntegrationAttemptStatus }` | Poll OAuth login progress |
+| `integration.oauth.complete(input)` | `{ integrationID, attemptID, code, location? }` | `void` | Submit a manual authorization code to complete OAuth |
+| `integration.oauth.cancel(input)` | `{ integrationID, attemptID, location? }` | `void` | Cancel an in-progress OAuth attempt |
+| `integration.command.connect` / `.status` / `.cancel` | `{ integrationID, methodID \| attemptID, location? }` | `IntegrationCommandAttempt*` | Start, poll, or cancel a command-based login flow |
+| `credential.list()` | None | `CredentialEntry[]` | List all stored credentials |
+| `credential.create(input)` | `{ integrationID, value, id?, label?, activate? }` | `CredentialEntry` | Store a `key`, `oauth`, or `external` credential directly |
+| `credential.update(input)` | `{ credentialID, label }` | `void` | Rename a credential's label |
+| `credential.activate(input)` | `{ credentialID }` | `void` | Set the specified credential as active |
+| `credential.remove(input)` | `{ credentialID }` | `void` | Delete a stored credential |
+
+---
+
+## Filesystem, VCS, and Worktree
+
+### 1. Filesystem (`file`: Read/List/Find Stable; Write/Watch Experimental)
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `file.list(input?)` | `{ location?, path? }` | `{ location, data: FileSystemEntry[] }` | List files and directories under a relative path |
+| `file.find(input)` | `{ query, location?, type?, limit? }` | `{ location, data: FileSystemEntry[] }` | Fuzzy-find files or directories by name (`type`: `"file" \| "directory"`) |
+| `file.read(input)` | `{ path, location? }` | `Uint8Array` | Stream raw file bytes (supports `ETag` and single-range `Range` headers) |
+| `experimental.file.write(input)` | `{ path, payload, location? }` | `{ location, data: { path } }` | Write a binary `Uint8Array` or `Blob` payload to disk |
+| `experimental.file.watch(input)` / `.unwatch(input)` | `{ path, location? }` | `void` | Subscribe to or unsubscribe from filesystem change events for a path |
+
+### 2. Version Control (`vcs`, 6 Methods)
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `vcs.get(input?)` | `{ location? }` | `{ location, data: VcsInfo }` | Fetch VCS type, current branch, and default branch |
+| `vcs.base(input?)` | `{ location? }` | `{ location, data: VcsBase \| null }` | Fetch the comparison baseline (`reflog` or `default`) for the current branch |
+| `vcs.status(input?)` | `{ location? }` | `{ location, data: VcsFileStatus[] }` | List modified workspace files and line addition/deletion stats (replaces legacy `file.status()`) |
+| `vcs.branch.list(input?)` | `{ location?, limit? }` | `{ location, data: string[] }` | List local Git branch names |
+| `vcs.diff(input)` | `{ mode, location?, base?, context?, untracked? }` | `{ location, data: FileDiffInfo[] }` | Retrieve full diff patches for `mode: "working" \| "branch" \| "committed"` |
+| `vcs.init(input?)` | `{ location?, branch? }` | `void` | Initialize a Git repository in the directory |
+
+### 3. Multi-Branch Worktrees (`worktree`, 4 Methods)
+
+For day-to-day multi-branch workflows, see [5.25 Git Worktree](/en/5-advanced/25-git-worktree). The client exposes:
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `worktree.list(input)` | `{ projectID }` | `WorktreeDirectory[]` | List all worktree directories and strategies for a project |
+| `worktree.create(input)` | `{ projectID, from?, branch?, directory?, name? }` | `{ directory }` | Create an isolated worktree from a branch or ref |
+| `worktree.remove(input)` | `{ projectID, directory, force }` | `void` | Remove a worktree (`force: true` discards uncommitted changes) |
+| `worktree.refresh(input)` | `{ projectID }` | `void` | Rescan and sync on-disk worktree state |
 
 ```typescript
-// LSP status
-const lspStatus = await client.lsp.status()
-for (const lsp of lspStatus.data ?? []) {
-  console.log(`${lsp.name}: ${lsp.status}`)
-}
-
-// Formatter status
-const formatterStatus = await client.formatter.status()
-for (const fmt of formatterStatus.data ?? []) {
-  console.log(`${fmt.name}: ${fmt.enabled ? "enabled" : "disabled"}`)
+// Inspect project worktrees and create an isolated directory for a feature branch
+const [project] = await client.project.list()
+if (project) {
+  const created = await client.worktree.create({
+    projectID: project.id,
+    name: "feat-sdk-audit",
+    branch: "feat/sdk-audit",
+  })
+  console.log("New worktree path:", created.directory)
 }
 ```
 
 ---
 
-## PTY Terminal Sessions
+## Shell, PTY, RPC, WebSearch, and Debug
 
-For managing pseudo-terminal sessions (experimental feature).
+### 1. Shell (Non-Interactive Processes) and PTY (Pseudo-Terminals)
 
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `pty.list()` | List all PTY sessions | `Pty[]` |
-| `pty.create({ body })` | Create PTY session | `Pty` |
-| `pty.get({ path })` | Get PTY session info | `Pty` |
-| `pty.update({ path, body })` | Update PTY session | `Pty` |
-| `pty.remove({ path })` | Remove PTY session | `boolean` |
-| `pty.connect({ path })` | Connect PTY session | `boolean` |
-
-### Pty Type
-
-```typescript
-type Pty = {
-  id: string
-  title: string
-  command: string
-  args: string[]
-  cwd: string
-  status: "running" | "exited"
-  pid: number
-}
-```
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `shell.list(input?)` | `{ location? }` | `{ location, data: ShellInfo1[] }` | List running or completed shell processes |
+| `shell.create(input)` | `{ command, location?, cwd?, timeout?, metadata? }` | `{ location, data: ShellInfo1 }` | Start a non-interactive shell command |
+| `shell.get(input)` | `{ id, location? }` | `{ location, data: ShellInfo1 }` | Inspect process status, exit code, and elapsed time |
+| `shell.output(input)` | `{ id, location?, cursor?, limit? }` | `{ location, data: { output, cursor, size, truncated } }` | Read merged output incrementally by byte cursor |
+| `shell.remove(input)` | `{ id, location? }` | `void` | Terminate and clean up a shell process record |
+| `pty.list(input?)` | `{ location? }` | `{ location, data: Pty[] }` | List pseudo-terminal sessions in the directory |
+| `pty.create(input?)` | `{ location?, command?, args?, cwd?, title?, env? }` | `{ location, data: Pty }` | Create a PTY (uses configured default shell if `command` is omitted) |
+| `pty.get(input)` / `.update(input)` / `.remove(input)` | `{ ptyID, location?, title?, size? }` | `{ location, data: Pty }` / `void` | Inspect, resize (`rows`/`cols`), or close a PTY |
+| `pty.connect.token(input)` | `{ ptyID, location? }` | `{ location, data: { ticket, expires_in } }` | Mint a one-time ticket for browser WebSocket PTY connections |
 
 ```typescript
-// Create PTY session
-const pty = await client.pty.create({
-  body: {
-    command: "bash",
-    cwd: "/home/user/project",
-    title: "Dev Terminal",
-  },
+// Create a PTY (uses the default shell when command is omitted) and resize it
+const { data: term } = await client.pty.create({
+  location: { directory: "/path/to/my-project" },
+  title: "Build monitor terminal",
 })
-
-// Update window size
 await client.pty.update({
-  path: { id: pty.data!.id },
-  body: {
-    size: { rows: 24, cols: 80 },
-  },
+  ptyID: term.id,
+  size: { rows: 30, cols: 120 },
 })
 ```
 
----
+### 2. RPC (Custom Plugin Remote Procedure Calls), WebSearch, and Debug
 
-## Tool Management (Experimental)
-
-> The following APIs are located at `/experimental/` path and may change in future versions.
-
-| Method | Description | Return Type |
-|--------|-------------|-------------|
-| `tool.ids()` | List all tool IDs | `string[]` |
-| `tool.list({ query })` | Get tool JSON Schema | `ToolListItem[]` |
-
-```typescript
-// Get all tool IDs
-const toolIds = await client.tool.ids()
-console.log("Available tools:", toolIds.data)
-
-// Get tool details (need to specify model)
-const tools = await client.tool.list({
-  query: {
-    provider: "anthropic",
-    model: "claude-opus-4-5-thinking",
-  },
-})
-```
+- **Typed plugin RPC**: `client.rpc` acts both as a low-level method `client.rpc.call({ rpcID, method, input?, location? })` and as a factory accepting a plugin's `Rpc.PortableDefinition` (`const myRpc = client.rpc(def)`), returning a strongly typed client proxy with `myRpc.events.subscribe(name)` and `myRpc.events.on(name, handler)`.
+- **Web search**: `websearch.providers({ location? })` lists configured search engines, and `websearch.query({ query, providerID?, location? })` returns structured search results.
+- **Debugging tools**: `debug.heapDump({ directory? })` captures a V8 heap snapshot; `debug.location.list()` lists cached directory instances in memory; `debug.location.evict({ location? })` evicts a cached directory instance.
 
 ---
 
-## Path and VCS Information
+## Shared Real-Time Event Stream
+
+`client.event.subscribe(options?)` is backed by `SharedEvents` (`packages/client/src/shared-events.ts`), giving you four built-in guarantees over raw HTTP SSE:
+
+1. **Single shared connection across subscribers**: Any number of concurrent `event.subscribe()` loops on the same `client` share a single `GET /api/event` connection, which closes automatically when the last subscriber exits.
+2. **Reconnect state resynchronization**: Even when a `types` filter array is passed, `server.connected` always passes through so callers can refresh state after reconnects.
+3. **Backpressure and frame-size protection**: Each subscriber's in-memory buffer is capped at `4096` events (slow consumers fail fast rather than leaking memory), and individual SSE frames are capped at `16 MiB` (throwing `ClientError("SseEventTooLarge")` if exceeded).
+4. **Keepalive activity callbacks**: Provide `onActivity` to observe every incoming frame, including the server's 15-second `: heartbeat` keepalive comments.
 
 ```typescript
-// Get path information
-const pathInfo = await client.path.get()
-console.log(`State directory: ${pathInfo.data?.state}`)
-console.log(`Config directory: ${pathInfo.data?.config}`)
-console.log(`Worktree: ${pathInfo.data?.worktree}`)
-console.log(`Current directory: ${pathInfo.data?.directory}`)
-
-// Get VCS information
-const vcsInfo = await client.vcs.get()
-console.log(`Current branch: ${vcsInfo.data?.branch}`)
-```
-
----
-
-## Instance Management
-
-```typescript
-// Dispose current instance
-await client.instance.dispose()
-```
-
----
-
-## Command List
-
-```typescript
-// Get all commands
-const commands = await client.command.list()
-for (const cmd of commands.data ?? []) {
-  console.log(`/${cmd.name}: ${cmd.description}`)
-}
-```
-
----
-
-## Complete Event Types List
-
-The SDK supports 32 real-time events, subscribable via `client.event.subscribe()`.
-
-### Server Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `server.connected` | Server connected | - |
-| `server.instance.disposed` | Instance disposed | `directory` |
-
-### Installation Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `installation.updated` | Installation updated | `version` |
-| `installation.update-available` | Update available | `version` |
-
-### Session Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `session.created` | Session created | `info: Session` |
-| `session.updated` | Session updated | `info: Session` |
-| `session.deleted` | Session deleted | `info: Session` |
-| `session.status` | Session status changed | `sessionID`, `status` |
-| `session.idle` | Session became idle | `sessionID` |
-| `session.compacted` | Session compacted | `sessionID` |
-| `session.diff` | Session file changes | `sessionID`, `diff: FileDiff[]` |
-| `session.error` | Session error | `sessionID?`, `error` |
-
-### Message Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `message.updated` | Message updated | `info: Message` |
-| `message.removed` | Message removed | `sessionID`, `messageID` |
-| `message.part.updated` | Message part updated | `part: Part`, `delta?: string` |
-| `message.part.removed` | Message part removed | `sessionID`, `messageID`, `partID` |
-
-### Permission Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `permission.updated` | Permission request pending | `Permission` |
-| `permission.replied` | Permission responded | `sessionID`, `permissionID`, `response` |
-
-### File Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `file.edited` | File edited | `file` |
-| `file.watcher.updated` | File watcher updated | `file`, `event: "add" \| "change" \| "unlink"` |
-
-### Todo Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `todo.updated` | Todo list updated | `sessionID`, `todos: Todo[]` |
-
-### Command Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `command.executed` | Command executed | `name`, `sessionID`, `arguments`, `messageID` |
-
-### VCS Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `vcs.branch.updated` | Branch switched | `branch?` |
-
-### LSP Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `lsp.updated` | LSP status updated | - |
-| `lsp.client.diagnostics` | LSP diagnostics | `serverID`, `path` |
-
-### TUI Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `tui.prompt.append` | Input box text appended | `text` |
-| `tui.command.execute` | TUI command executed | `command` |
-| `tui.toast.show` | Show notification | `title?`, `message`, `variant`, `duration?` |
-
-### PTY Events
-
-| Event Type | Description | Properties |
-|------------|-------------|------------|
-| `pty.created` | PTY session created | `info: Pty` |
-| `pty.updated` | PTY session updated | `info: Pty` |
-| `pty.exited` | PTY session exited | `id`, `exitCode` |
-| `pty.deleted` | PTY session deleted | `id` |
-
-### Event Listener Example
-
-```typescript
-const events = await client.event.subscribe()
-
-for await (const event of events.stream) {
-  switch (event.type) {
-    case "message.part.updated":
-      // Incremental update, can be used for streaming display
-      if (event.properties.delta) {
-        process.stdout.write(event.properties.delta)
-      }
-      break
-      
-    case "session.status":
-      const { sessionID, status } = event.properties
-      if (status.type === "busy") {
-        console.log(`Session ${sessionID} processing...`)
-      } else if (status.type === "idle") {
-        console.log(`Session ${sessionID} completed`)
-      } else if (status.type === "retry") {
-        console.log(`Session ${sessionID} retrying (${status.attempt})`)
-      }
-      break
-      
-    case "permission.updated":
-      console.log(`Permission request: ${event.properties.title}`)
-      // Can auto-respond to permission requests
-      await client.postSessionIdPermissionsPermissionId({
-        path: {
-          id: event.properties.sessionID,
-          permissionID: event.properties.id,
-        },
-        body: { response: "always" },  // "once" allows once | "always" always allows | "reject" rejects
-      })
-      break
-      
-    case "file.edited":
-      console.log(`File modified: ${event.properties.file}`)
-      break
-      
-    case "todo.updated":
-      console.log(`Todo updated:`, event.properties.todos)
-      break
+const controller = new AbortController()
+for await (const event of client.event.subscribe({
+  types: ["session.text.delta", "permission.asked", "worktree.updated"],
+  signal: controller.signal,
+})) {
+  if (event.type === "server.connected") {
+    console.log("Connected to event stream:", event.data.stream)
+  } else if (event.type === "session.text.delta") {
+    process.stdout.write(event.data.delta)
   }
 }
 ```
 
 ---
 
-## Complete Type Definitions
+## Experimental Namespace (22 Subgroups, 92 Methods)
 
-### Core Types
+Every endpoint under `/api/experimental/*` is mounted beneath `client.experimental.*` and **does not guarantee compatibility across minor versions**.
+
+### Featured Module: `experimental.automation` (Scheduled and Event-Driven Automation)
+
+The automation module triggers prompts, Code Mode scripts, or shell commands on a one-time timestamp (`at`), fixed interval (`every`), cron schedule (`cron`), or MCP push event (`event`):
+
+| Method | Core Input | Return Type | Description |
+| --- | --- | --- | --- |
+| `experimental.automation.create(input)` | `{ name, trigger, action, sessionID?, directory?, expires? }` | `AutomationInfo` | Create an automation job |
+| `experimental.automation.list(input?)` | `{ sessionID?, directory? }` | `AutomationInfo[]` | List created automation jobs |
+| `experimental.automation.get(input)` | `{ automationID }` | `AutomationInfo` | Inspect job details and last run outcome |
+| `experimental.automation.pause(input)` | `{ automationID }` | `AutomationInfo` | Pause scheduling |
+| `experimental.automation.resume(input)` | `{ automationID }` | `AutomationInfo` | Resume scheduling |
+| `experimental.automation.run(input)` | `{ automationID }` | `AutomationInfo` | Trigger an immediate manual run |
+| `experimental.automation.delete(input)` | `{ automationID }` | `void` | Delete an automation job |
 
 ```typescript
-// Session
-type Session = {
+// Schedule a weekday 9:00 AM dependency audit automation
+const job = await client.experimental.automation.create({
+  name: "Daily dependency security audit",
+  directory: "/path/to/my-project",
+  trigger: { type: "cron", cron: "0 9 * * 1-5", tz: "Asia/Shanghai" },
+  action: {
+    type: "shell",
+    command: "npm audit --audit-level=high",
+  },
+})
+console.log("Next scheduled run:", job.nextDueAt ? new Date(job.nextDueAt).toISOString() : "pending")
+```
+
+### Quick Reference for the Remaining 21 Experimental Subgroups
+
+| Subgroup | Methods | Full Method List | Purpose |
+| --- | --- | --- | --- |
+| `experimental.session` | 11 | `stats`, `import`, `export`, `skill`, `wait`, `contextUsage`, `contextRaw`, `instructions.entry.{list,put,remove}`, `log` | Wait for idle, import/export sessions, usage stats, context breakdown, dynamic instructions, and persistent SSE log replay |
+| `experimental.generate` | 5 | `text`, `image`, `video.create`, `video.get`, `decisions` | Stateless text, image, async video, and probabilistic decision generation (see [5.10c](/en/5-advanced/10c-sdk-v2)) |
+| `experimental.voice` | 2 | `models`, `session` | Query real-time voice models and establish WebRTC / WebSocket voice sessions |
+| `experimental.mcp` | 7 | `add`, `remove`, `connect`, `disconnect`, `app.resource`, `app.call`, `client.token` | Runtime MCP server management and MCP App invocations |
+| `experimental.file` | 3 | `write`, `watch`, `unwatch` | Binary file writes and directory change watchers |
+| `experimental.skill` | 1 | `file` | Read binary asset files inside a skill directory (`Uint8Array`) |
+| `experimental.persistentPty` | 10 | `read`, `list`, `create`, `shutdown`, `handoff`, `get`, `update`, `snapshot`, `remove`, `connectToken` | Persistent session terminals surviving server restarts |
+| `experimental.artifacts` | 7 | `providers`, `list`, `create`, `get`, `update`, `delete`, `view` | Publish, manage, and preview interactive static/HTML artifacts |
+| `experimental.blob` | 6 | `list`, `create`, `get`, `content`, `update`, `remove` | Session-associated media and binary large object (Blob) storage |
+| `experimental.media` | 1 | `get` | Fetch raw bytes for a media reference (`media:<hash>`) by 64-char hex hash |
+| `experimental.secret` | 3 | `list`, `set`, `remove` | Manage global or project-scoped encrypted environment secrets (Env Secrets) |
+| `experimental.job` | 2 | `list`, `cancel` | Inspect or cancel background async jobs (`shell`/`subagent`/`image`/`video`/`codemode`) |
+| `experimental.machine` | 7 | `list`, `add`, `remove`, `update`, `file.ticket`, `file.read`, `file.list` | Pair, update, and browse files on remote worker machines |
+| `experimental.push` | 9 | `get`, `device.{register,remove,update}`, `device.session.{set,remove}`, `session.{set,remove}`, `settings.set` | iOS / Android push device registration and per-session mute settings |
+| `experimental.space` | 5 | `write`, `sync`, `subscribe`, `unsubscribe`, `reset` | Cross-client synchronized key-value collaboration spaces (Space) |
+| `experimental.browser` | 1 | `tunnel` | Check built-in browser tunnel availability |
+| `experimental.integration` | 1 | `wellknown.add` | Dynamically register an enterprise well-known remote config source |
+| `experimental.migration` | 1 | `v1.status` | Inspect local v1 → v2 data migration progress |
+| `experimental.usage` | 1 | `limits` | Query model/plan quota utilization and reset times |
+| `experimental.flag` | 1 | `get` | Query active feature flags for the working directory |
+| `experimental.config` | 1 | `update` | Dynamically update supported global config fields |
+
+---
+
+## Utilities and Subpath Exports
+
+In addition to the default Promise root `@opencode/client`, `packages/client/package.json` exposes these utility entry points:
+
+- **`@opencode/client/service`**: Exports `discover`, `ensure`, `stop`, `headers`, `fallback`, and the `Service` namespace to manage local `opencode serve --service` with zero Effect dependencies.
+- **`withMediaRefs(client)` / `mediaHashFromUri(uri)`** (exported from the root entry): When the server has `experimental.media_blob` enabled, wrapped `message.list`, `session.message.get`, and `session.inbox.list` calls attach `X-OpenCode-Capabilities: experimental-media-uri` so responses carry lightweight `media:<hash>` references that you fetch on demand via `client.experimental.media.get({ hash })`.
+- **`@opencode/client/effect`**: Effect-native HTTP client that re-exports canonical `@opencode/schema` data types (`Session.ID`, `Location.Ref`, `Prompt`, etc.), ideal for Effect codebases and browser bundles.
+- **`@opencode/client/solid`** / **`@opencode/client/mcp`**: SolidJS reactive bindings and MCP client helpers.
+
+---
+
+## Complete Event Types Reference
+
+In `v2.5.1`, `OpenCodeEvent` (the `V2Event` union) contains **107 event members** (the always-forwarded `server.connected`, wildcard plugin events `rpc.*`, 3 Space sync events, and 102 named domain events). Every event envelope shares the uniform shape `{ id, created, type, location?, durable?, data }`.
+
+### 1. Server and Connection Events (2)
+
+| Event `type` | Description | Key `data` Fields |
+| --- | --- | --- |
+| `server.connected` | Initial frame emitted upon SSE connect (always bypasses `types` filters) | `stream?` |
+| `rpc.<pluginID>.<event>` | Real-time event emitted by a plugin over custom RPC | Plugin-defined payload |
+
+### 2. Session Lifecycle and Metadata Events (15)
+
+| Event `type` | Description | Key `data` Fields |
+| --- | --- | --- |
+| `session.created` | Session created | `sessionID`, `projectID`, `location`, `parentID?` |
+| `session.deleted` | Session deleted | `sessionID` |
+| `session.forked` | Session forked | `sessionID`, `parentID`, `boundary` |
+| `session.renamed` | Session title updated | `sessionID`, `title` |
+| `session.moved` | Session working directory changed | `sessionID`, `location`, `projectID`, `subpath?` |
+| `session.agent.selected` | Active agent changed | `sessionID`, `agent`, `previous?` |
+| `session.model.selected` | Active model changed | `sessionID`, `model`, `previous?` |
+| `session.metadata.updated` | Custom session metadata updated | `sessionID`, `metadata` |
+| `session.permissions` | Session-level permission rules updated | `sessionID`, `permissions` |
+| `session.viewed` | Session viewed/read marker updated | `sessionID`, `idle` |
+| `session.archived` / `session.unarchived` | Session archived or unarchived | `sessionID` |
+| `session.usage.updated` | Cumulative cost and token counters updated | `sessionID`, `cost`, `tokens` |
+| `session.status` / `session.idle` | Session status updated or transitioned to idle | `sessionID` (`session.status` also carries `status`) |
+
+### 3. Inbox, Execution Control, Steps, and Compaction/Revert Events (26)
+
+| Event `type` | Description | Key `data` Fields |
+| --- | --- | --- |
+| `session.inbox.enqueued` / `delivered` / `cancelled` / `delivery.changed` | Inbox item enqueued, delivered, cancelled, or reprioritized | `sessionID`, `inboxID` (plus `item` / `delivery`) |
+| `session.execution.started` / `succeeded` | Session execution started or succeeded | `sessionID` |
+| `session.execution.failed` | Session execution failed | `sessionID`, `error: SessionStructuredError` |
+| `session.execution.interrupted` | Session execution interrupted | `sessionID`, `reason` (`user`/`shutdown`/`superseded`/`inactivity`) |
+| `session.step.started` / `first-token` / `streamed` / `ended` / `failed` | Single model inference step start, TTFT, streaming completion, end, or failure | `sessionID`, `assistantMessageID` (plus `finish`/`error`) |
+| `session.retry.scheduled` | Model request scheduled for automatic backoff retry | `sessionID`, `assistantMessageID`, `attempt`, `at`, `error` |
+| `session.compaction.started` / `delta` / `ended` / `failed` | Context compaction start, summary delta, completion, or failure | `sessionID`, `reason: "auto" \| "manual"` (plus `text`/`error`) |
+| `session.revert.staged` / `cleared` / `committed` | Three-stage revert staged, cleared, or committed | `sessionID` (plus `revert` / `to`) |
+| `session.instructions.updated` | Dynamic instruction entries changed | `sessionID`, `delta` |
+| `session.synthetic` / `session.skill.activated` | Synthetic message injected or skill activated | `sessionID` (plus `text`/`id`/`name`) |
+| `session.shell.started` / `session.shell.ended` | In-session shell command started or finished | `sessionID`, `shell` (`ended` includes `output`) |
+
+### 4. Text, Reasoning, and Tool-Call Streaming Events (14)
+
+| Event `type` | Description | Key `data` Fields |
+| --- | --- | --- |
+| `session.text.started` / `delta` / `ended` | Assistant text block start, streaming delta, and end | `sessionID`, `assistantMessageID`, `ordinal`, `delta`/`text` |
+| `session.reasoning.started` / `delta` / `ended` | Reasoning/thinking block start, streaming delta, and end | `sessionID`, `assistantMessageID`, `ordinal`, `delta`/`text` |
+| `session.tool.input.started` / `delta` / `ended` | Tool argument streaming start, delta, and end | `sessionID`, `assistantMessageID`, `id`, `name`/`delta`/`text` |
+| `session.tool.called` | Tool invocation dispatched | `sessionID`, `assistantMessageID`, `id`, `input`, `executed` |
+| `session.tool.durable` / `session.tool.progress` | Durable intermediate tool state or live progress update | `sessionID`, `assistantMessageID`, `id`, `data`/`metadata` |
+| `session.tool.success` / `session.tool.failed` | Tool execution succeeded or failed | `sessionID`, `assistantMessageID`, `id`, `content`/`error` |
+
+### 5. Permission, Form, Terminal, and Background Job Events (16)
+
+| Event `type` | Description | Key `data` Fields |
+| --- | --- | --- |
+| `permission.asked` / `permission.replied` | Permission requested or answered | `id`/`requestID`, `sessionID`, `action`, `resources` / `reply` |
+| `form.created` / `form.replied` / `form.cancelled` | Interactive form created, submitted, or cancelled | `form` / `id`, `sessionID`, `answer` |
+| `pty.created` / `updated` / `exited` / `deleted` | Ephemeral PTY lifecycle | `info: Pty` / `id`, `exitCode` |
+| `persistent-pty.added` / `updated` / `removed` | Persistent terminal added, updated, or removed | `sessionID`, `terminal` / `ptyID` |
+| `shell.created` / `shell.exited` / `shell.deleted` | Non-interactive shell process lifecycle | `info: ShellInfo` / `id`, `exit`, `status` |
+| `experimental.job.updated` | Background async job state updated | `info: JobInfo` |
+
+### 6. Location, Config, Filesystem, VCS, Worktree, MCP, TUI, and System Events (34)
+
+| Category | Event `type` List | Description |
+| --- | --- | --- |
+| Credentials & catalog refreshes (12) | `location.shutdown`, `models-dev.refreshed`, `credential.updated`, `credential.switched`, `integration.updated`, `provider.updated`, `model.updated`, `agent.updated`, `plugin.updated`, `command.updated`, `config.updated`, `skill.updated` | Location unloaded or config/model/plugin/credential catalogs refreshed |
+| Projects, files & VCS (6) | `project.updated`, `filesystem.changed`, `reference.updated`, `vcs.branch.updated`, `worktree.updated`, `worktree.resolved` | Project metadata, file changes, branch switches, and worktree state updates |
+| MCP, search & extensions (7) | `mcp.status.changed`, `mcp.resources.changed`, `experimental.mcp.event`, `websearch.updated`, `artifact.updated`, `env_secret.updated`, `experimental.push.updated` | MCP connection/push events and artifact/secret/push configuration updates |
+| Space sync (3) | `experimental.space.resync`, `experimental.space.updated`, `experimental.space.deleted` | Key-value Space sync events (subscribed via `experimental.space.subscribe`) |
+| TUI & installation updates (6) | `tui.prompt.append`, `tui.command.execute`, `tui.toast.show`, `tui.session.select`, `installation.updated`, `installation.update-available` | Client UI bridge events and version upgrade notifications |
+
+---
+
+## Core TypeScript Type Definitions
+
+All types below are exported directly from `@opencode/client` (matching `packages/client/src/promise/generated/types.ts`):
+
+### Sessions, Messages, and Tool States
+
+```typescript
+export type SessionInfo = {
   id: string
-  projectID: string
-  directory: string
   parentID?: string
-  title: string
-  version: string
-  summary?: {
-    additions: number
-    deletions: number
-    files: number
-    diffs?: FileDiff[]
-  }
-  share?: { url: string }
-  time: {
-    created: number
-    updated: number
-    compacting?: number
-  }
-  revert?: {
-    messageID: string
-    partID?: string
-    snapshot?: string
-    diff?: string
-  }
-}
-
-// Session status
-type SessionStatus =
-  | { type: "idle" }
-  | { type: "busy" }
-  | { type: "retry"; attempt: number; message: string; next: number }
-
-// Message
-type Message = UserMessage | AssistantMessage
-
-type UserMessage = {
-  id: string
-  sessionID: string
-  role: "user"
-  agent: string
-  model: { providerID: string; modelID: string }
-  time: { created: number }
-  summary?: { title?: string; body?: string; diffs: FileDiff[] }
-  system?: string
-  tools?: { [key: string]: boolean }
-}
-
-type AssistantMessage = {
-  id: string
-  sessionID: string
-  role: "assistant"
-  parentID: string
-  modelID: string
-  providerID: string
-  mode: string
-  path: { cwd: string; root: string }
-  time: { created: number; completed?: number }
-  error?: MessageError
+  fork?: { sessionID: string; boundary: { type: "before" | "through"; messageID: string } }
+  projectID: string
+  agent?: string
+  model?: { id: string; providerID: string; variant?: string }
   cost: number
   tokens: {
     input: number
@@ -954,203 +685,192 @@ type AssistantMessage = {
     reasoning: number
     cache: { read: number; write: number }
   }
-  finish?: string
-  summary?: boolean
-}
-```
-
-### Part Types
-
-```typescript
-type Part =
-  | TextPart
-  | ReasoningPart
-  | FilePart
-  | ToolPart
-  | StepStartPart
-  | StepFinishPart
-  | SnapshotPart
-  | PatchPart
-  | AgentPart
-  | RetryPart
-  | CompactionPart
-  | SubtaskPart
-
-type TextPart = {
-  id: string
-  sessionID: string
-  messageID: string
-  type: "text"
-  text: string
-  synthetic?: boolean
-  ignored?: boolean
-  time?: { start: number; end?: number }
-  metadata?: { [key: string]: unknown }
+  outcome?: "succeeded" | "failed" | "interrupted"
+  time: { created: number; updated: number; busy?: number; idle?: number; viewed?: number; archived?: number }
+  title?: string
+  subpath?: string
+  metadata?: Record<string, JsonValue>
+  permissions?: Array<{ action: string; resource: string; effect: "allow" | "deny" | "ask" }>
+  revert?: { messageID: string; partID?: string; snapshot?: string; files?: FileDiffInfo[] }
+  location: { directory: string }
 }
 
-type ToolPart = {
+export type SessionMessageAssistant = {
   id: string
-  sessionID: string
-  messageID: string
+  type: "assistant"
+  agent: string
+  model: { id: string; providerID: string; variant?: string }
+  content: Array<
+    | { type: "text"; text: string }
+    | { type: "reasoning"; text: string }
+    | SessionMessageAssistantTool
+  >
+  time: { created: number; firstToken?: number; streamed?: number; completed?: number }
+  finish?: "stop" | "length" | "tool-calls" | "content-filter" | "error" | "unknown"
+  cost?: number
+  tokens?: TokenUsageInfo
+  error?: SessionStructuredError
+}
+
+export type SessionMessageAssistantTool = {
   type: "tool"
-  callID: string
-  tool: string
-  state: ToolState
-  metadata?: { [key: string]: unknown }
-}
-
-type ToolState =
-  | { status: "pending"; input: object; raw: string }
-  | { status: "running"; input: object; title?: string; time: { start: number } }
-  | { status: "completed"; input: object; output: string; title: string; time: { start: number; end: number } }
-  | { status: "error"; input: object; error: string; time: { start: number; end: number } }
-```
-
-### Error Types
-
-```typescript
-type MessageError =
-  | ProviderAuthError
-  | UnknownError
-  | MessageOutputLengthError
-  | MessageAbortedError
-  | ApiError
-
-type ApiError = {
-  name: "APIError"
-  data: {
-    message: string
-    statusCode?: number
-    isRetryable: boolean
-    responseHeaders?: { [key: string]: string }
-    responseBody?: string
-  }
-}
-```
-
-`AssistantMessage.error` can be one of five types:
-
-| Error Type | Meaning | Common Cause |
-| --- | --- | --- |
-| `ProviderAuthError` | Authentication failed | API key is invalid or expired |
-| `MessageOutputLengthError` | Output too long | The model's maximum output-token limit was exceeded |
-| `MessageAbortedError` | Interrupted | The user called `session.abort()` or the request timed out |
-| `ApiError` | API returned an error | Rate limiting (429), server errors (500), and similar failures; inspect `data.statusCode` and `data.isRetryable` |
-| `UnknownError` | Unknown error | Other unclassified errors |
-
-```typescript
-const result = await client.session.prompt({ path: { id: sessionID }, body: { ... } })
-const error = result.data?.info.error
-if (error) {
-  switch (error.name) {
-    case "APIError":
-      if (error.data.isRetryable) console.log("Retryable; try again later")
-      else console.log(`API error ${error.data.statusCode}: ${error.data.message}`)
-      break
-    case "ProviderAuthError":
-      console.log("API key problem; check the authentication configuration")
-      break
-    // ...
-  }
-}
-```
-
-> Source: `types.gen.ts:70-110` (the five `MessageError` subtypes)
-
-### Other Types
-
-```typescript
-type Todo = {
   id: string
-  content: string
-  status: string  // pending, in_progress, completed, cancelled
-  priority: string  // high, medium, low
-}
-
-type Permission = {
-  id: string
-  type: string
-  pattern?: string | string[]
-  sessionID: string
-  messageID: string
-  callID?: string
-  title: string
-  metadata: { [key: string]: unknown }
-  time: { created: number }
-}
-
-type Agent = {
   name: string
+  executed?: boolean
+  state:
+    | { status: "streaming"; input: string }
+    | { status: "running"; input: Record<string, JsonValue>; metadata: Record<string, JsonValue>; data?: JsonValue }
+    | { status: "completed"; input: Record<string, JsonValue>; content: [ToolContent, ...ToolContent[]]; metadata?: Record<string, JsonValue> }
+    | { status: "error"; input: Record<string, JsonValue>; error: SessionStructuredError; content?: [ToolContent, ...ToolContent[]] }
+  time: { created: number; ran?: number; completed?: number }
+}
+
+export type SessionStructuredError = {
+  type: string
+  message: string
+  status?: number
+  response?: { body: string }
+  retryAfterMs?: number
+}
+```
+
+### Permissions, Agents, MCP, and File Diffs
+
+```typescript
+export type PermissionRequest = {
+  id: string
+  sessionID: string
+  action: string // e.g., "read" | "edit" | "shell" | "webfetch"
+  resources: string[]
+  save?: string[]
+  metadata?: Record<string, JsonValue>
+  source?: { type: "tool"; messageID: string; id: string }
+  message?: string
+}
+
+export type AgentInfo = {
+  id: string
+  name: string
+  model?: { id: string; providerID: string; variant?: string }
   description?: string
   mode: "subagent" | "primary" | "all"
-  builtIn: boolean
-  topP?: number
-  temperature?: number
+  hidden: boolean
   color?: string
-  model?: { modelID: string; providerID: string }
-  prompt?: string
-  tools: { [key: string]: boolean }
-  options: { [key: string]: unknown }
-  maxSteps?: number
-  permission: {
-    edit: "ask" | "allow" | "deny"
-    bash: { [key: string]: "ask" | "allow" | "deny" }
-    webfetch?: "ask" | "allow" | "deny"
-    doom_loop?: "ask" | "allow" | "deny"
-    external_directory?: "ask" | "allow" | "deny"
-  }
+  steps?: number
+  permissions: Array<{ action: string; resource: string; effect: "allow" | "deny" | "ask" }>
 }
 
-type FileDiff = {
+export type McpServer = {
+  name: string
+  status:
+    | { status: "connected" }
+    | { status: "pending" }
+    | { status: "disabled" }
+    | { status: "failed"; error: string }
+    | { status: "needs_auth"; error: string }
+  title?: string
+  integrationID?: string
+}
+
+export type FileDiffInfo = {
   file: string
-  before: string
-  after: string
+  patch: string
   additions: number
   deletions: number
+  status: "added" | "deleted" | "modified"
+  more?: true
 }
 ```
+
+### Client Errors and 46 Server Business Error Guards
+
+`@opencode/client` exports `ClientError` alongside 46 `isXxxError` runtime type guards (most commonly used below):
+
+| Error Category | Type / Guards | Typical HTTP Status |
+| --- | --- | --- |
+| Transport & protocol errors | `error instanceof ClientError` (inspect `error.reason`) | Network failure, undeclared status, unexpected Content-Type, SSE frame > 16 MiB |
+| Auth & access control | `isUnauthorizedError`, `isForbiddenError`, `isServiceUnavailableError` | 401, 403, 503 |
+| Request validation & cursors | `isInvalidRequestError`, `isInvalidCursorError`, `isConflictError` | 400, 409 |
+| Sessions & messages | `isSessionNotFoundError`, `isSessionBusyError`, `isMessageNotFoundError` | 404, 409 |
+| Capabilities & workspace | `isLocationNotFoundError`, `isAgentNotFoundError`, `isModelNotFoundError`, `isUnsupportedModelError`, `isProviderRequestError`, `isPermissionNotFoundError`, `isMcpServerNotFoundError`, `isSkillNotFoundError`, `isFileNotFoundError`, `isWorktreeError` | 400, 404, 502 |
+| Forms, automation & RPC | `isFormNotFoundError`, `isFormInvalidAnswerError`, `isFormAlreadySettledError`, `isAutomationNotFoundError`, `isRpcError`, `isRpcInternalError` | 400, 404, 409, 500 |
 
 ---
 
 ## Common Pitfalls
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| `data` returns `undefined` | Request failed, check `error` field | Check `result.error` |
-| Event stream disconnected | Network interruption or server restart | Implement reconnection logic |
-| `tool.list` returns empty | Need to specify `provider` and `model` | Add query parameters |
-| Permission request no response | Need manual response | Use `postSessionIdPermissionsPermissionId` |
-| MCP status `needs_auth` | MCP server requires OAuth authentication | Call `mcp.auth.authenticate` |
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Accessing `client.lsp`, `client.formatter`, or `client.tui` returns `undefined` | Those legacy v1 modules were removed in v2 | Check the module overview table at the top and use the corresponding v2 module or event stream |
+| Reading `.data.id` on `session.create()` returns `undefined` | Single-resource endpoints auto-unwrap and return `SessionInfo` directly | Access `session.id` directly; only paginated lists and location-scoped endpoints wrap `.data` |
+| `permission.reply()` fails with a 400 validation error | Missing `sessionID` or using legacy field names `response` / `reply` | Pass `{ sessionID, requestID, decision: "once" \| "always" \| "reject" }` |
+| `client.event.subscribe()` throws a queue overflow error | Blocking or slow serial work in the consumer backed up beyond `4096` events | Filter with `types` to subscribe only to needed events and offload heavy work asynchronously; use `experimental.session.log` for durable per-session replay |
+| Calling `session.revert.stage()` throws `SessionBusyError` | Reverting is disallowed while the session is actively running | Call `session.interrupt({ sessionID })` or wait for `experimental.session.wait()` before staging a revert |
+| Deprecation warnings on top-level `client.generate.*` or `client.session.wait()` | Those are temporary `@deprecated` aliases kept for migration | Switch to `client.experimental.generate.*` and `client.experimental.session.wait()` |
 
 ---
 
 ## Lesson Summary
 
-You learned:
+You now have a complete reference for:
 
-1. **The complete method list for 20 API modules plus one permission-response method**
-
-2. **32 event types** and their properties
-3. **Core type definitions**: Session, Message, Part, Todo, Agent, etc.
-4. **Experimental APIs**: Tool management, PTY terminal
+1. **Full module map**: All 28 top-level `@opencode/client` modules, 207 endpoint methods, and the four return value unwrapping rules
+2. **Core domain APIs**: `session` (34 methods + three-stage revert), cursor-paginated `message`, `permission` (`decision` replies + saved allowlists), `model`/`provider`, `mcp`, `skill`, `worktree`, `vcs`, `shell`/`pty`, `rpc`, and `experimental.automation`
+3. **Real-time events and types**: All 107 `V2Event` members over shared SSE connections, core TypeScript types, and `ClientError` + 46 server business error guards
 
 ---
 
 ## Next Lesson Preview
 
-> We have finished V1, but OpenCode also ships an evolving V2 entry point alongside it. In the next lesson, we cover **[5.10c SDK V2: Next-Generation API](/en/5-advanced/10c-sdk-v2)**.
+> Now that you know the full `@opencode/client` API surface, move on to **[5.10c SDK V2: Inside the OpenCode v2 Programmatic Ecosystem](/en/5-advanced/10c-sdk-v2)**.
 >
 > You'll learn:
-> - Top-level compatibility modules and the `client.v2.*` namespace
-> - Standalone Permission and Question modules for managing permissions and questions across sessions
-> - Enhanced Session3 methods: interrupt, wait, compact, switching models, and switching agents
-> - New V2 concepts including Sync, Worktree, and Workspace
-> - A complete guide to migrating from V1 to V2
+> - How `@opencode/sdk`, `@opencode/client`, and `@opencode/ai` work together across real architectures
+> - Per-session plugin isolation (`instances`) in `@opencode/sdk` and Cloudflare Durable Object deployment (`@opencode/sdk/workerd`)
+> - Calling multi-provider LLMs directly via `@opencode/ai`, plus the experimental image and probabilistic decision APIs
 
 ---
 
 ## Related Resources
 
-- [5.10a SDK Basics](/en/5-advanced/10a-sdk-basics) - Getting started tutorial
-- [5.9 Remote Development](/en/5-advanced/09a-remote-basics) - HTTP Server details
-- [SDK Type Definitions Source (v1.18.22)](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/sdk/js/src/gen/types.gen.ts)
+- [5.10a SDK Basics](/en/5-advanced/10a-sdk-basics) - Installation, connection modes, event streaming, and v1 migration guide
+- [5.10c SDK V2](/en/5-advanced/10c-sdk-v2) - Deep dive into in-process plugin isolation, Workerd, and `@opencode/ai`
+- [5.9b HTTP API Reference](/en/5-advanced/09b-remote-api) - Underlying `/api/*` HTTP contract, `/openapi.json`, and `opencode api`
+- [5.25 Git Worktree Workflow](/en/5-advanced/25-git-worktree) - Multi-branch parallel development paired with the `worktree` API
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| `@opencode/client` public exports and subpath configuration | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/package.json#L12-L28) | 12-28 |
+| Promise root exports, `OpenCodeClient`, and `OpenCodeEvent` | [`packages/client/src/promise/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/index.ts#L1-L29) | 1-29 |
+| `OpenCode.make()` composing shared events and typed RPC | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/client.ts#L1-L18) | 1-18 |
+| Module-level API type aliases (`SessionApi`/`McpApi`/`WorktreeApi`, etc.) | [`packages/client/src/promise/api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/api.ts#L1-L28) | 1-28 |
+| Full generated implementation of 28 top-level modules and 207 methods | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L553-L3311) | 553-3311 |
+| List of 26 `@deprecated` compatibility aliases | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L3312-L3409) | 3312-3409; [`protocol/src/client.ts:80-107`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/client.ts#L80-L107) |
+| `experimental.automation.*` (7 automation endpoints) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L1780-L1867) | 1780-1867 |
+| `permission.*` (`decision` replies and persisted allowlists) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L2712-L2818) | 2712-2818 |
+| `worktree.*` and `vcs.*` implementations | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client.ts#L3082-L3219) | 3082-3219 |
+| Strongly typed plugin RPC proxy and event listeners (`makeRpc`) | [`packages/client/src/promise/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/rpc.ts#L45-L125) | 45-125 |
+| Media reference capability wrapper (`withMediaRefs`, `mediaHashFromUri`) | [`packages/client/src/promise/media.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/media.ts#L1-L57) | 1-57 |
+| Shared SSE event connection manager (`SharedEvents`) | [`packages/client/src/shared-events.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/shared-events.ts#L1-L164) | 1-164 |
+| All 107 `V2Event` union members and `EventSubscribeInput` | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/types.ts#L3442-L3550) | 3442-3550; [`L5049-L5159`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/types.ts#L5049-L5159) |
+| 46 business error definitions and `isXxxError` runtime guards | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/types.ts#L3553-L3903) | 3553-3903 |
+| `ClientError` and its 5 error reasons | [`packages/client/src/promise/generated/client-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/generated/client-error.ts#L1-L17) | 1-17 |
+| `@opencode/client/service` background service lifecycle manager | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/promise/service.ts#L18-L108) | 18-108 |
+| Protocol group mapping and experimental namespace rules | [`packages/protocol/src/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/client.ts#L36-L127) | 36-127 |
+
+**Key Constants and Types**:
+- `maxSseEventBytes = 16 * 1024 * 1024`: Single-frame SSE decode buffer cap
+- `capacity = 4_096`: Per-subscriber pending event queue cap in `SharedEvents`
+- `OpenCodeClient` / `OpenCodeEvent`: Client instance type and full event union type
+- `withMediaRefs()`: Enables `X-OpenCode-Capabilities: experimental-media-uri` for on-demand media retrieval
+
+</details>
