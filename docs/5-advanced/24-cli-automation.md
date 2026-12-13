@@ -1,24 +1,26 @@
 ---
 title: "CLI 自动化：让 OpenCode 跑在脚本里 | OpenCode 教程"
 subtitle: "CLI 自动化"
-course: OpenCode 中文实战课
-stage: 第五阶段
+course: "OpenCode 中文实战课"
+stage: "第五阶段"
 lesson: "5.24"
-duration: 25 分钟
-practice: 30 分钟
-level: 进阶
-description: 学习用命令行自动化 OpenCode，包括非交互模式、远程服务器、CI/CD 集成，让你的工作流全自动运转。
+duration: "30 分钟"
+practice: "30 分钟"
+level: "进阶"
+description: "学习用命令行自动化 OpenCode v2.5.1：opencode run 全量参数、opencode serve 与密码保护、--server 连接远程服务器、opencode api、acp、session、stats 等命令，以及 CI/CD 集成。"
 tags:
-  - CLI
-  - 自动化
-  - CI/CD
-  - 远程访问
+  - "CLI"
+  - "自动化"
+  - "CI/CD"
+  - "远程访问"
 prerequisite:
-  - 5.1a 配置基础
-  - 2.2 管理对话
+  - "5.1a 配置基础"
+  - "2.2 管理对话"
 ---
 
 # CLI 自动化：让 OpenCode 跑在脚本里
+
+> 💡 **一句话总结**：脚本里用 `opencode run`，对外服务用 `opencode serve`，连别人的服务器加 `--server <url>`，其余命令用 `opencode --help` 随时查。
 
 ## 📝 课程笔记
 
@@ -26,16 +28,16 @@ prerequisite:
 
 <img src="/images/5-advanced/24-cli-automation-notes.mini.webp"
      alt="CLI 自动化学霸笔记"
-     data-zoom-src="/images/5-advanced/24-cli-automation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/5-advanced/24-cli-automation-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 ## 学完你能做什么
 
 - 在脚本里调用 OpenCode，无需人工干预
-- 启动远程服务器，让团队成员共享同一个 AI 会话
+- 启动带密码保护的服务器，用浏览器或另一台机器连上去
 - 把 OpenCode 嵌入 CI/CD 流水线，自动审查代码
-- 一键拉取 PR 并启动对应的 OpenCode 会话
+- 在干净的 git worktree 里跑一次性任务，不弄乱当前分支
 
 ---
 
@@ -52,7 +54,7 @@ prerequisite:
 
 - **脚本自动化**：批量处理多个项目、定时任务
 - **CI/CD 集成**：代码审查、自动修复、生成文档
-- **远程开发**：在服务器上运行，本地终端连接
+- **远程开发**：在服务器上运行，本地终端或浏览器连接
 - **团队协作**：共享 OpenCode 实例，协同编辑
 
 ---
@@ -67,68 +69,75 @@ prerequisite:
 
 ## 核心思路
 
-OpenCode 提供了四类终端使用方式：
+本课的命令和参数都对齐 OpenCode `v2.5.1`。完整参数表见 [CLI 命令参考](/appendix/cli)，这里只讲自动化最常用的部分。
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        OpenCode 使用方式                                  │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│   ┌─────────────────┐              ┌─────────────────┐                  │
-│   │   交互模式 TUI   │              │  非交互模式 CLI  │                  │
-│   │                 │              │                 │                  │
-│   │  opencode       │              │  opencode run   │                  │
-│   │                 │              │                 │                  │
-│   │  • 适合日常开发  │              │  • 适合脚本     │                  │
-│   │  • 实时对话     │              │  • 适合 CI/CD   │                  │
-│   │  • 人工决策     │              │  • 自动化流程   │                  │
-│   └─────────────────┘              └─────────────────┘                  │
-│                                                                          │
-│   ┌─────────────────────────────────────────────────────────────────┐   │
-│   │                      精简交互模式                                 │   │
-│   │                                                                   │   │
-│   │  opencode --mini   →  精简界面，适合连续对话与 Shell 操作         │   │
-│   │                                                                   │   │
-│   └─────────────────────────────────────────────────────────────────┘   │
-│                                                                          │
-│   ┌─────────────────────────────────────────────────────────────────┐   │
-│   │                      服务器模式                                   │   │
-│   │                                                                   │   │
-│   │  opencode serve    →  启动无头服务器（只有 API）                   │   │
-│   │  opencode web      →  启动 Web 界面服务器                         │   │
-│   │  opencode attach   →  连接远程服务器                              │   │
-│   │                                                                   │   │
-│   └─────────────────────────────────────────────────────────────────┘   │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                     OpenCode v2.5.1 使用方式                         │
+├──────────────────────────────────────────────────────────────────────┤
+│ 交互（需要终端）                                                     │
+│   opencode             TUI，适合日常开发                             │
+│   opencode mini        精简界面，适合连续对话和 Shell 操作           │
+│                                                                      │
+│ 非交互（脚本、CI/CD）                                                │
+│   opencode run         执行一次任务，跑完就退出                      │
+│                                                                      │
+│ 服务器                                                               │
+│   opencode serve       前台启动 API + Web 界面服务器                 │
+│   opencode service     管理后台服务（TUI 等默认连它）                │
+│   --server <url>       让 TUI、run、session 等命令改连指定服务器     │
+│   opencode pair        打印一次性配对链接（浏览器 / App）            │
+│   opencode api         向运行中的服务器发一次请求                    │
+│   opencode acp         ACP 协议服务器（给编辑器用）                  │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 **关键区别**：
 
 | 模式 | 命令 | 特点 |
-|------|------|------|
+| --- | --- | --- |
 | TUI | `opencode` | 交互式，适合人工操作 |
-| Mini | `opencode --mini` | 精简交互界面，保留连续输入与会话回放 |
+| Mini | `opencode mini` | 精简交互界面，适合连续对话和 Shell 操作 |
 | Run | `opencode run` | 非交互式，执行完退出 |
-| Serve | `opencode serve` | 无头服务器，只暴露 API |
-| Web | `opencode web` | 带 Web 界面的服务器 |
+| Serve | `opencode serve` | 前台服务器，同一个端口提供 API 和 Web 界面 |
 
-### 精简交互模式：opencode --mini
+### 精简交互模式：opencode mini
 
-`opencode --mini` 是精简交互界面的公开入口。不要写成 `opencode run --mini`；`opencode run` 默认仍是执行一次任务后退出的非交互命令。
+`opencode mini` 是精简交互界面的入口。不要写成 `opencode run --mini`：`opencode run` 是执行一次任务就退出的非交互命令，`--mini` 也不是 TUI 的启动参数。
 
 ```bash
 # 启动精简交互界面
-opencode --mini
+opencode mini
 
-# 继续最近会话；默认回放会话历史，并在终端缩放后重新回放
-opencode --mini --continue
+# 继续最近会话；默认回放会话历史，终端缩放后也会重新回放
+opencode mini -c
 
 # 继续会话，但关闭历史回放
-opencode --mini --continue --no-replay
+opencode mini -c --no-replay
 ```
 
-在 Mini 输入框开头输入 `!` 会进入 **Shell mode**。继续输入命令并提交即可执行；按 <kbd>Esc</kbd> 可直接退出，或在光标位于输入开头时按 <kbd>Backspace</kbd> 退出。
+`opencode mini` 需要真正的终端，放不进脚本。其余选项：`-s <id>` 指定会话，`--fork` 配合 `-c` 或 `-s` 先分叉再继续，`--replay-limit <N>` 限制回放条数（默认 200），`-m` 指定模型，`--agent` 指定 Agent。
+
+在 Mini 输入框开头输入 `!` 会进入 **Shell mode**，输入命令回车即可执行。按 <kbd>Esc</kbd> 退出，或者在光标位于输入开头时按 <kbd>Backspace</kbd> 退出。
+
+### v1 命令迁移对照
+
+旧教程里的这些写法在 `v2.5.1` 已经不适用：
+
+| v1 写法 | v2.5.1 怎么写 |
+| --- | --- |
+| `opencode --mini` | `opencode mini` |
+| `opencode web` | `opencode serve`，同一个端口自带 Web 界面 |
+| `opencode attach <url>` | `opencode --server <url>`，密码用 `OPENCODE_PASSWORD` |
+| `opencode run --attach <url>` | `opencode run --server <url>` |
+| `OPENCODE_SERVER_USERNAME` | 已移除，用户名固定为 `opencode` |
+| `OPENCODE_SERVER_PASSWORD` | 仍然生效，推荐改写 `OPENCODE_PASSWORD` |
+| `opencode export`、`opencode import` | `opencode session export`、`opencode session import` |
+| `opencode agent list` | `opencode debug agents` |
+| `opencode serve --mdns`、`opencode.json` 里的 `server` 配置块 | 已移除，改用 `opencode serve --port` 等参数，或 `opencode service set` |
+| `opencode models <提供商> --verbose --refresh` | `opencode models` 不接受参数，用 `grep` 过滤 |
+| `opencode run --share`、`--port`、`--variant`、`--command` | 已移除。变体写进模型参数：`-m provider/model#high` |
+| `opencode pr` | 已移除，没有内置替代 |
 
 ---
 
@@ -136,37 +145,52 @@ opencode --mini --continue --no-replay
 
 ### 1.1 基本用法
 
-`opencode run` 是最常用的 CLI 命令。即使从终端直接运行，它默认也不会进入交互界面，而是执行完任务后自动退出。
+`opencode run` 是最常用的 CLI 命令。它不进交互界面，执行完任务就退出。
 
 ```bash
 # 最简单的用法
 opencode run "列出这个项目里所有的 TypeScript 文件"
 
 # 你会看到：
-# > opencode · anthropic/claude-sonnet-4-5
-# 
-# ✱ Glob "**/*.ts" in . · 12 matches
-# 
+# > build · <模型 ID>
+#
 # 这个项目中有 12 个 TypeScript 文件：
 # - src/index.ts
 # - src/utils.ts
 # ...
 ```
 
-### 1.2 常用选项
+第一行 `> Agent 名 · 模型 ID` 是步骤头。接管道或重定向时，AI 的正文走标准输出，步骤头、工具行和报错走标准错误，所以加 `2>/dev/null` 就只剩正文。
 
-| 选项 | 说明 | 示例 |
-|------|------|------|
-| `-m, --model` | 指定模型 | `-m anthropic/claude-opus-4-5` |
-| `--agent` | 指定 Agent | `--agent code-reviewer` |
-| `-f, --file` | 附加文件 | `-f src/main.ts -f package.json` |
-| `-c, --continue` | 继续上次会话 | `-c` |
-| `-s, --session` | 指定会话 ID | `-s session_abc123` |
-| `--format json` | JSON 格式输出 | `--format json` |
-| `--share` | 自动分享会话 | `--share` |
-| `--title` | 设置会话标题 | `--title "修复登录 Bug"` |
+### 1.2 全量参数
 
-### 1.3 实战示例
+| 选项 | 说明 |
+| --- | --- |
+| `message...` | 要发送的消息；省略时从 stdin 读 |
+| `-c, --continue` | 继续当前目录最近的一次会话 |
+| `-s, --session <id>` | 指定会话 ID，不存在则创建 |
+| `--fork` | 续聊前先分叉，必须搭配 `-c` 或 `-s` |
+| `-w, --worktree[=name]` | 在新建的 git worktree 里开新会话，名字要用 `=` 贴着写 |
+| `-m, --model <provider/model#variant>` | 指定模型，推理变体用 `#` 接在后面 |
+| `--agent <name>` | 指定 Agent |
+| `--format default\|json` | 输出格式，默认 `default`；`json` 是逐行输出的 JSON 事件 |
+| `-f, --file <path>` | 附加文件，可重复，最多 100 个，单个不超过 10 MiB |
+| `--title <text>` | 新会话的标题；传空值时取消息的前 50 个字符 |
+| `--archived` | 新会话以归档状态创建，不进会话列表 |
+| `--thinking` | 显示思考块 |
+| `--auto` | 自动批准未被显式拒绝的权限请求 |
+| `--server <url>`、`--standalone` | 连接指定服务器，或者用本次命令私有的服务器 |
+
+### 1.3 几条容易踩的规则
+
+- `--worktree` 的名字必须用 `=` 紧贴参数：`--worktree=fix-login`。写成 `--worktree fix-login "任务"` 时，`fix-login` 会被当成任务内容。它只能开新会话，和 `-c`、`-s` 一起用会直接报错。
+- `--fork` 必须搭配 `-c` 或 `-s`。用 `-s <id> --fork` 时这个会话要先存在，否则报 `Session not found`。
+- 带了消息参数时，stdin 作为附加上下文接在后面；不带消息时，stdin 就是提示词。
+- 非交互模式下没人回答提问：权限请求默认自动拒绝，加了 `--auto` 才会批准；问题类请求会被取消，模型带着假设继续；其他输入请求会让这次运行失败。
+- 出错时退出码是 1。`Ctrl+C` 或 `SIGTERM` 会取消当前会话和它的后台任务，等它们停了再退出。
+- 后台服务在跑就复用，不在就临时起一个私有服务器，跑完不会留下新的后台服务。
+
+### 1.4 实战示例
 
 #### 示例 1：代码审查脚本
 
@@ -183,10 +207,11 @@ if [ -z "$CHANGED_FILES" ]; then
   exit 0
 fi
 
-# 对每个文件进行审查
+# 对每个文件进行审查；--archived 让这些会话不进会话列表
 for file in $CHANGED_FILES; do
   echo "审查: $file"
-  opencode run -f "$file" "请审查这个文件的代码质量，重点关注：1) 潜在 Bug 2) 性能问题 3) 代码风格"
+  opencode run --archived -f "$file" \
+    "请审查这个文件的代码质量，重点关注：1) 潜在 Bug 2) 性能问题 3) 代码风格"
 done
 ```
 
@@ -203,147 +228,158 @@ git diff main | opencode run "检查这些变更是否有问题"
 #### 示例 3：JSON 格式输出（适合脚本解析）
 
 ```bash
-# 获取 JSON 格式的输出
-opencode run --format json "列出所有 TODO 注释" > todos.json
+opencode run --format json "列出所有 TODO 注释" > events.jsonl
 
-# JSON 输出格式示例：
-# {"type":"text","timestamp":1705316400000,"sessionID":"xxx","part":{"text":"找到 5 个 TODO..."}}
+# 每行一个 JSON 对象。正文事件长这样（数值是示意）：
+# {"type":"text","timestamp":1797000000000,"sessionID":"ses_…","part":{"id":"prt_…","sessionID":"ses_…","messageID":"msg_…","type":"text","text":"找到 5 个 TODO…","time":{"start":1797000000000,"end":1797000000123}}}
+
+# 只取 AI 的正文
+opencode run --format json "列出所有 TODO 注释" | jq -r 'select(.type == "text") | .part.text'
 ```
+
+常见的事件类型：
+
+| `type` | 含义 |
+| --- | --- |
+| `step_start`、`step_finish` | 一步推理的开始和结束，结束时带上 token 和费用 |
+| `text`、`reasoning` | AI 的正文和思考（`reasoning` 要加 `--thinking` 才输出） |
+| `tool_use` | 工具调用，带输入、输出和状态 |
+| `background_wait` | 在等后台任务 |
+| `retry` | 请求失败后重试 |
+| `error` | 出错，这次运行以退出码 1 结束 |
+
+#### 示例 4：在 worktree 里跑一次性任务
+
+```bash
+opencode run --worktree=fix-login "修复登录校验的 bug"
+
+# 你会看到（标准错误）：
+# worktree <新 worktree 的路径>
+```
+
+任务在新 worktree 里跑，当前分支不受影响。worktree 的创建、查看和清理见 [Git Worktree](/5-advanced/25-git-worktree)。
 
 ---
 
 ## 第二部分：服务器模式
 
-### 2.1 启动远程服务器
+### 2.1 两种服务器
 
-::: info 🤔 什么时候需要远程服务器？
+v2.5.1 有两种跑服务器的方式，按需要选：
+
+- **前台服务器**：`opencode serve`。你自己启动、自己看日志，适合放到服务器上长期运行。
+- **后台服务**：TUI、`opencode auth` 这些命令默认连接的服务，第一次使用时自动拉起，用 `opencode service` 管理。`opencode run` 只复用已经在跑的后台服务，没在跑时用私有服务器（见 1.3）。
+
+::: info 🤔 什么时候需要自己启动服务器？
 - **共享会话**：团队成员连接同一个 OpenCode 实例
 - **服务器开发**：在远程服务器上运行，本地终端连接
-- **避免冷启动**：保持 MCP 服务器常驻，`opencode run --attach` 直接连入
+- **浏览器使用**：在同一台机器上启动，用浏览器的 Web 界面操作
 :::
 
-#### opencode serve（无头模式）
+### 2.2 启动前台服务器
 
 ```bash
-# 启动无头服务器（只有 API，没有界面）
 opencode serve
 
 # 你会看到：
-# Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured.
-# opencode server listening on http://localhost:4096
+# server listening on http://127.0.0.1:4096
+# server password <随机密码>
 ```
 
-::: warning ⚠️ 安全警告
-默认情况下，`opencode serve` **没有认证保护**。
+浏览器打开 `http://127.0.0.1:4096` 就是 Web 界面：用户名固定是 `opencode`，密码是第二行那一个。
 
-但默认只监听 `127.0.0.1`（localhost），外部网络无法直接访问。只有当你：
-- 使用 `--hostname 0.0.0.0` 开放所有网络接口
-- 服务器有公网 IP 且防火墙开放端口
+- 默认只监听 `127.0.0.1`。端口不指定时从 4096 开始，被占用就往后顺延。
+- 第二行只在没设置 `OPENCODE_PASSWORD` 时出现，密码每次启动随机生成。
 
-...才会面临安全风险。
+::: warning ⚠️ 安全提醒
+v1 的「不设密码就没有认证」在 v2.5.1 已经不成立：服务器永远要求密码。要对外开放时，建议设一个固定密码，并写明监听地址：
 
-**开放外网访问时必须设置密码**：
 ```bash
-# 设置服务器密码
-export OPENCODE_SERVER_PASSWORD=your-secure-password
-
-# 然后启动
-opencode serve
-# 现在访问需要认证了
+export OPENCODE_PASSWORD=your-secure-password
+opencode serve --hostname 0.0.0.0 --port 4096
 ```
+
+- 密码只认环境变量：`OPENCODE_PASSWORD`。旧名 `OPENCODE_SERVER_PASSWORD` 仍然生效，优先级更低。
+- 用户名固定为 `opencode`，`OPENCODE_SERVER_USERNAME` 已经不存在。
+- Basic 认证本身不加密流量。跨公网请走 HTTPS，或者用 SSH 端口转发。
 :::
 
-#### opencode web（Web 界面模式）
+### 2.3 服务器选项
+
+| 选项 | 说明 |
+| --- | --- |
+| `--hostname <host>` | 监听地址，默认 `127.0.0.1` |
+| `--port <port>` | 监听端口，0 到 65535；不指定时从 4096 起顺延 |
+| `--cors <origin>` | 额外允许的 CORS 源，可重复 |
+| `--service` | 以后台服务模式运行 |
+| `--stdio` | stdio 模式：就绪时向 stdout 输出一行 `{"url": ...}`，stdin 关闭后退出 |
+
+`--service` 和 `--stdio` 不能同时用。
 
 ```bash
-# 启动带 Web 界面的服务器
-opencode web
-
-# 你会看到：
-# Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured.
-# 
-#   Local access:      http://localhost:4096
-#   Network access:    http://192.168.1.100:4096
-```
-
-### 2.2 服务器选项
-
-| 选项 | 说明 | 默认值 |
-|------|------|--------|
-| `--port` | 监听端口 | 自动（优先 4096） |
-| `--hostname` | 监听地址 | 127.0.0.1 |
-| `--mdns` | 启用 mDNS 服务发现 | false |
-| `--mdns-domain` | mDNS 域名 | opencode.local |
-| `--cors` | CORS 白名单域名 | - |
-
-```bash
-# 监听所有网络接口（允许局域网访问）
+# 监听所有网络接口（局域网可访问）
 opencode serve --hostname 0.0.0.0
 
 # 指定端口
 opencode serve --port 8080
-
-# 启用 mDNS 发现（局域网内可通过 opencode.local 访问）
-opencode serve --hostname 0.0.0.0 --mdns
 ```
 
-### 2.3 安全配置
-
-**环境变量**：
-
-| 变量 | 说明 |
-|------|------|
-| `OPENCODE_SERVER_PASSWORD` | 服务器密码 |
-| `OPENCODE_SERVER_USERNAME` | 用户名（默认 opencode） |
+### 2.4 管理后台服务
 
 ```bash
-# 设置密码和用户名
-export OPENCODE_SERVER_USERNAME=admin
-export OPENCODE_SERVER_PASSWORD=MySecurePassword123!
+opencode service status                 # 打印后台服务地址，没在跑则打印 stopped
+opencode service start                  # 启动并打印地址
+opencode service restart
+opencode service stop
 
-opencode serve --hostname 0.0.0.0
+opencode service get password           # 读取后台服务的密码
+opencode service set hostname 0.0.0.0   # 让局域网设备能连上
+opencode service set env HTTPS_PROXY http://proxy:8080   # 给后台服务加环境变量
 ```
 
-::: info 💡 为什么只能用环境变量？
-密码相关的配置**不支持放在 `opencode.json` 配置文件中**，只能通过环境变量设置。
+可以配置的键有 `disabled`、`remote`、`hostname`、`port`、`password`、`cors`、`env`。修改 `hostname`、`port`、`password`、`cors`、`env` 会先停掉后台服务，下次使用时按新配置启动。后台服务不一定继承你 shell 里的环境变量，要代理之类的配置就用 `service set env`。
 
-这是出于安全考虑——避免密码被意外提交到 Git 仓库。
-
-全局配置文件 `~/.config/opencode/opencode.json` 只支持以下服务器选项：
-```json
-{
-  "server": {
-    "port": 4096,
-    "hostname": "0.0.0.0",
-    "mdns": true,
-    "mdnsDomain": "opencode.local",
-    "cors": ["http://example.com"]
-  }
-}
-```
-:::
-
-### 2.4 连接远程服务器
-
-#### 用 attach 连接
+### 2.5 连接服务器：--server
 
 ```bash
-# 在本地连接远程服务器
-opencode attach http://192.168.1.100:4096
+# 本机 TUI 连局域网另一台机器上的服务器
+OPENCODE_PASSWORD=xxx opencode --server http://192.168.1.100:4096
 
-# 指定工作目录
-opencode attach http://192.168.1.100:4096 --dir /projects/myapp
+# 非交互命令也一样
+OPENCODE_PASSWORD=xxx opencode run --server http://192.168.1.100:4096 "分析这个项目的架构"
+OPENCODE_PASSWORD=xxx opencode session list --server http://192.168.1.100:4096
 ```
 
-#### 用 run 连接
+- `--server` 可以省略协议：回环地址按 `http://`，其他主机按 `https://`。`opencode serve` 本身说的是 HTTP，连它时要自己写上 `http://`。
+- `--server` 和 `--standalone` 不能同时用。`--standalone` 表示不连后台服务，改用本次命令私有的服务器。
+- 只有需要连服务器的命令才认 `--server`：TUI、`run`、`mini`、`api`、`session`、`auth`、`models`、`stats` 等。`serve`、`service`、`pair`、`acp`、`upgrade` 不支持。
+- 连接靠密码认证，两边的 `OPENCODE_PASSWORD` 要一致。
+
+连接出错时，报错信息已经说明了原因：
+
+| 报错 | 原因 |
+| --- | --- |
+| `Server at <url> requires a password; set OPENCODE_PASSWORD` | 客户端没带密码 |
+| `Server at <url> rejected the password` | 密码不对 |
+| `Could not reach server at <url>: <原因>` | 服务没启动，或者网络不通 |
+| `Server at <url> did not provide a compatible V2 health response` | 地址不对，连上的不是 v2 服务器 |
+
+### 2.6 让浏览器或 App 连接：opencode pair
 
 ```bash
-# 先在服务器上启动
-opencode serve --hostname 0.0.0.0
+opencode pair
 
-# 在另一台机器上连接并执行
-opencode run --attach http://192.168.1.100:4096 "分析这个项目的架构"
+# 你会看到：
+#   Open a link to connect. Links work once and expire in 5 minutes.
+#
+#   http://<服务器地址>/auth/connect/<配对码>
 ```
+
+打开链接的浏览器或 App 会拿到一个配对凭证，只要服务器密码不变，以后就不用再登录。
+
+- 链接只能用一次，5 分钟后过期。
+- `--remote` 通过远程隧道配对，会把服务器暴露到公网；非交互终端必须加 `--yes`。
+- `--url <url>` 指定配对链接里使用的外部地址，不能和 `--remote` 同时用。
 
 ---
 
@@ -364,33 +400,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Setup OpenCode
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/anomalyco/opencode/main/install | bash
-          echo "$HOME/.opencode/bin" >> $GITHUB_PATH
-      
+        with:
+          fetch-depth: 0    # 要和 main 比较差异，需要完整历史
+
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
+
       - name: AI Review
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          # 获取变更的文件
+          # 变更文件最多取前 10 个
           FILES=$(git diff --name-only origin/main...HEAD | head -10)
-          
+
           for file in $FILES; do
             echo "审查: $file"
-            opencode run -f "$file" --title "AI Review: $file" \
+            opencode run --archived --title "AI Review: $file" -f "$file" \
               "作为代码审查员，审查这个文件的变更。关注：
-              1. 潜在的 Bug 或安全问题
-              2. 代码可读性和维护性
-              3. 是否符合最佳实践
-              
-              输出格式：
-              - 🟢 通过
-              - 🟡 建议改进
-              - 🔴 必须修复"
+                1. 潜在的 Bug 或安全问题
+                2. 代码可读性和维护性
+                3. 是否符合最佳实践
+
+                输出格式：
+                - 通过
+                - 建议改进
+                - 必须修复"
           done
 ```
+
+安装脚本的 `--no-modify-path` 表示不改 shell 配置文件。装完的目录是 `$HOME/.opencode/bin`；在 GitHub Actions 里，脚本会自动把它写进 `$GITHUB_PATH`，后面的步骤直接能用 `opencode`。
 
 ### 3.2 GitLab CI 示例
 
@@ -399,223 +437,176 @@ jobs:
 ai-review:
   stage: test
   image: node:20
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: 0    # 要和目标分支比较差异，需要完整历史
   script:
-    - curl -fsSL https://raw.githubusercontent.com/anomalyco/opencode/main/install | bash
-    - export PATH="$HOME/.opencode/bin:$PATH"
+    - npm i -g @opencode/cli@latest
     - |
-      git diff --name-only origin/main...$CI_COMMIT_SHA | while read file; do
-        opencode run -f "$file" "审查代码：$file"
+      git diff --name-only $CI_MERGE_REQUEST_DIFF_BASE_SHA...HEAD | while read file; do
+        opencode run --archived -f "$file" "审查代码：$file"
       done
-  only:
-    - merge_requests
 ```
 
 ### 3.3 自动化脚本模板
 
 ```bash
 #!/bin/bash
-# auto-fix.sh - 自动修复代码风格问题
+# auto-fix.sh - 在独立的 worktree 里修复 src 的代码风格问题
 
 set -e
 
-# 检查是否有未提交的变更
-if ! git diff --quiet; then
-  echo "错误：有未提交的变更，请先提交或暂存"
-  exit 1
-fi
-
-# 获取所有需要检查的文件
-FILES=$(find src -name "*.ts" -o -name "*.tsx")
-
-for file in $FILES; do
-  echo "处理: $file"
-  
-  opencode run -f "$file" \
-    "请修复这个文件的代码风格问题，但不要改变功能逻辑。重点关注：
+# --auto 会自动批准需要权限的操作，所以放进 worktree 里跑，不碰当前分支
+opencode run --auto --worktree=style-fix \
+  "修复 src 目录下的代码风格问题，但不要改变功能逻辑。重点关注：
     1. 变量命名规范
     2. 代码缩进和格式
-    3. 移除未使用的导入
-    4. 添加必要的注释"
-done
+    3. 移除未使用的导入"
 
-echo "所有文件处理完成"
+# 你会看到新 worktree 的路径（标准错误）：worktree <路径>
+# 进去检查改动，没问题再提交
 ```
 
----
-
-## 第四部分：opencode pr 命令
-
-### 4.1 功能介绍
-
-`opencode pr` 是一个专门处理 GitHub PR 的命令，它会：
-
-1. 拉取指定的 PR 到本地
-2. 自动创建分支 `pr/<PR号>`
-3. 如果 PR 描述里有 OpenCode 会话链接，自动导入
-
-```bash
-# 拉取 PR 并启动 OpenCode
-opencode pr 123
-
-# 你会看到：
-# Fetching and checking out PR #123...
-# Successfully checked out PR #123 as branch 'pr/123'
-# 
-# Starting opencode...
-```
-
-### 4.2 使用场景
-
-| 场景 | 说明 |
-|------|------|
-| 审查别人的 PR | 一键拉取，直接在 OpenCode 里审查 |
-| 继续之前的会话 | PR 作者分享了会话链接，你可以恢复上下文 |
-| 处理 Fork PR | 自动添加 Fork 远程仓库，正确设置上游 |
-
-### 4.3 前置条件
-
-```bash
-# 确保已安装 gh CLI
-gh --version
-
-# 确保已认证
-gh auth status
-```
-
-::: details 如何安装 gh CLI
-```bash
-# macOS
-brew install gh
-
-# Ubuntu/Debian
-sudo apt install gh
-
-# Windows
-winget install GitHub.cli
-```
+::: danger ⚠️ `--auto` 的风险
+`--auto` 会自动批准没有被显式拒绝的权限请求。别在本机的主工作区里随手加：要加就放进 worktree、容器或 CI 这类能随时丢弃的环境。
 :::
 
 ---
 
-## 第五部分：会话管理 CLI
+## 第四部分：其余命令速查
 
-### 5.1 列出会话
-
-```bash
-# 列出所有会话
-opencode session list
-
-# 你会看到：
-# Session ID              Title                      Updated
-# ─────────────────────────────────────────────────────────────
-# session_abc123          Fix login bug              Today 14:30
-# session_def456          Add user profile           Yesterday
-
-# 限制数量
-opencode session list -n 10
-
-# JSON 格式（适合脚本）
-opencode session list --format json
-```
-
-### 5.2 导出会话
+### 4.1 opencode api：向服务器发请求
 
 ```bash
-# 导出指定会话
-opencode export session_abc123 > backup.json
+# 拉取 OpenAPI 文档，找可用的 operation ID
+opencode api get /openapi.json
 
-# 不指定 ID 会交互式选择
-opencode export > backup.json
+# 查看服务器开启了哪些特性开关
+opencode api get /api/experimental/flag
+
+# 「HTTP 方法 + 路径」的写法；-d 带请求体，默认按 JSON 发送
+opencode api patch /api/session/ses_7Kd2Qx… -d '{"title":"新的标题"}'
 ```
 
-### 5.3 导入会话
+支持 `--server <url>`，所以也能调远程服务器。请求失败时退出码是 1。
+
+### 4.2 opencode acp：给编辑器用的协议服务器
 
 ```bash
-# 从文件导入
-opencode import backup.json
-
-# 从分享链接导入
-opencode import https://opncd.ai/share/abc123
+opencode acp
 ```
+
+通过 stdin/stdout 用 nd-JSON 通信，给支持 ACP 的编辑器接入，配置方法见 [ACP 协议](/5-advanced/08b-acp)。`opencode acp --login` 不启动服务器，改为执行登录。
+
+### 4.3 会话管理：opencode session
+
+```bash
+opencode session list                 # 列出当前项目的顶层会话，最新的在前
+opencode session list -n 10           # 只要最近 10 个
+opencode session list --format json   # 给脚本解析
+
+opencode session export ses_7Kd2Qx… > backup.json     # 导出
+opencode session export ses_7Kd2Qx… --sanitize        # 脱敏导出
+opencode session import backup.json                   # 导入
+opencode session delete ses_7Kd2Qx…                   # 删除会话及其子会话
+```
+
+详细用法见 [2.2 管理对话](/2-daily/02-sessions)。
+
+### 4.4 查模型、Agent 和统计
+
+```bash
+# 可用模型，每行一个 providerID/modelID
+opencode models
+
+# 只看某个提供商
+opencode models | grep ^anthropic/
+
+# 当前可用的 Agent（JSON）
+opencode debug agents
+
+# 使用统计
+opencode stats
+opencode stats --days 7                       # 最近 7 天
+opencode stats --project . --models           # 当前项目的模型使用明细
+opencode stats --json > stats.json            # 给脚本解析
+```
+
+`stats` 的 `--days`、`--year`、`--all` 三选一，都不传时看今年至今。
+
+### 4.5 登录、MCP、插件
+
+```bash
+opencode auth login          # 连接一个集成（提供商账号）
+opencode auth list           # 已认证的集成
+opencode auth switch         # 切换当前使用的账号
+
+opencode mcp list            # MCP 服务器及状态
+opencode mcp add docs -- npx -y <mcp-package>   # 添加本地 MCP 服务器
+
+opencode plugin list         # 已配置的插件
+```
+
+API Key 这类凭证除了 `auth login`，也可以直接用环境变量，CI 里通常这么做。
+
+### 4.6 调试、路径、升级
+
+```bash
+opencode debug config        # 列出各配置来源及其内容，密钥已脱敏
+opencode debug paths         # 数据、配置、缓存、日志等目录
+opencode debug paths db      # 只打印数据库文件路径
+
+opencode reload              # 让服务器重新加载配置
+opencode upgrade             # 升级到最新版本
+opencode upgrade v2.5.1      # 升级或回退到指定版本
+opencode uninstall --dry-run # 预览将删除的内容；卸载默认保留会话数据和配置
+```
+
+想查数据库位置就用 `opencode debug paths db`，v2.5.1 没有 `db` 子命令。
 
 ---
 
-## 第六部分：其他实用命令
+## 第五部分：和 v2.5.1 新功能的衔接
 
-### 6.1 opencode models
+CLI 自动化适合「一次说清、跑完就走」的任务。v2.5.1 另外三个能力，分别对应不同的需求：
 
-```bash
-# 列出所有可用模型
-opencode models
+| 你的需求 | 用什么 | 详见 |
+| --- | --- | --- |
+| 把一个目标交给 AI 自主推进，直到 Reviewer 验收通过 | `/goal <目标>` | [/goal 目标模式](/3-workflow/04-goal-mode) |
+| 按时间、Cron 或 MCP 事件自动干活 | `/automation ...` | [自动化任务](/3-workflow/05-automations) |
+| 在独立的 git worktree 里跑任务，不碰当前分支 | `opencode run --worktree=名字 "任务"` | [Git Worktree](/5-advanced/25-git-worktree) |
 
-# 列出特定提供商的模型
-opencode models anthropic
-
-# 显示详细信息（包括价格）
-opencode models --verbose
-
-# 刷新模型缓存
-opencode models --refresh
-```
-
-### 6.2 opencode stats
-
-```bash
-# 查看使用统计
-opencode stats
-
-# 查看最近 7 天
-opencode stats --days 7
-
-# 查看模型使用明细
-opencode stats --models
-
-# 只看当前项目
-opencode stats --project ""
-```
-
-### 6.3 opencode upgrade / uninstall
-
-```bash
-# 升级到最新版本
-opencode upgrade
-
-# 升级到指定版本
-opencode upgrade 0.1.50
-
-# 使用指定方式安装
-opencode upgrade --method npm
-
-# 卸载（保留配置）
-opencode uninstall --keep-config
-
-# 预览将删除的内容
-opencode uninstall --dry-run
-```
+`/goal` 和 `/automation` 是在会话输入框里用的斜杠命令，不是 `opencode run` 的参数。想定时执行任务，先看看 `/automation`，不一定非要自己写 crontab 去调 `opencode run`。
 
 ---
 
 ## 检查点 ✅
 
-- [ ] 能用 `opencode run` 执行一次性任务
-- [ ] 能用 `opencode serve` 启动远程服务器并设置密码
-- [ ] 能用 `opencode attach` 连接远程服务器
-- [ ] 能用 `opencode pr` 拉取并处理 GitHub PR
-- [ ] 能用 `opencode session list` 查看会话历史
-- [ ] 能用 `opencode export/import` 备份恢复会话
+- [ ] 能用 `opencode run` 执行一次性任务，并用 `--format json` 取到结果
+- [ ] 能用 `opencode serve` 启动服务器，并用 `OPENCODE_PASSWORD` 固定密码
+- [ ] 能用 `opencode --server <url>` 连接另一台机器上的服务器
+- [ ] 能用 `opencode service status` 和 `opencode service get password` 查后台服务
+- [ ] 能用 `opencode session list`、`session export`、`session import` 管理会话
+- [ ] 能用 `opencode run --worktree=名字` 在 worktree 里跑任务
 
 ---
 
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|------|------|------|
-| `opencode serve` 报错 "address already in use" | 端口被占用 | 换个端口：`--port 8080` |
-| 远程连接被拒绝 | 防火墙或 hostname 设置 | 确认 `--hostname 0.0.0.0`，检查防火墙 |
-| `opencode pr` 报错 "gh CLI not found" | 未安装 GitHub CLI | 先安装 gh 并认证 |
-| `opencode run` 一直等待 | AI 在执行长时间任务 | 脚本里加超时：`timeout 60 opencode run ...` |
-| JSON 输出解析失败 | 输出包含多行 JSON | 按换行分割，每行是一个 JSON 对象 |
-| 服务器无认证警告 | 没有设置密码 | `export OPENCODE_SERVER_PASSWORD=xxx` |
+| --- | --- | --- |
+| 写了 `opencode web`、`opencode --mini`、`opencode attach` 后报错 | 这些是 v1 写法，v2.5.1 已移除 | 照上面的 v1 命令迁移对照改写 |
+| 设了 `OPENCODE_SERVER_USERNAME` 没效果 | v2.5.1 不读这个变量 | 用户名固定是 `opencode`，只设 `OPENCODE_PASSWORD` |
+| 启动后不知道密码 | 没设 `OPENCODE_PASSWORD`，密码是随机生成的 | 看输出里的 `server password` 那一行，或者设 `OPENCODE_PASSWORD` |
+| 连接报 `requires a password` 或 `rejected the password` | 没带密码，或者密码不对 | 两边用同一个 `OPENCODE_PASSWORD` |
+| 连接报 `Could not reach server` | 服务没启动，或者网络、防火墙不通 | 先确认 `opencode serve` 在跑，或用 `opencode service status` 查后台服务 |
+| `--worktree fix` 把 `fix` 当成了任务 | `--worktree` 的值必须用 `=` 连接 | 写成 `--worktree=fix` |
+| `--fork` 报错 | 没搭配 `-c` 或 `-s`，或者 `-s` 指定的会话不存在 | 加上 `-c`，或换成已存在的会话 ID |
+| `opencode run` 一直等待 | AI 在执行长时间任务，或者在等后台任务 | 脚本里加超时：`timeout 600 opencode run ...` |
+| AI 中途不干活了 | 非交互模式下权限请求被自动拒绝 | 确认安全后加 `--auto`，或在配置里放行对应权限 |
+| JSON 输出解析失败 | 输出是逐行的 JSON 事件，不是单个 JSON | 按行解析，或者用 `jq` 流式处理 |
+| CI 的会话挤满列表 | 每次运行都新建会话 | 给 `opencode run` 加 `--archived` |
 
 ---
 
@@ -623,21 +614,23 @@ opencode uninstall --dry-run
 
 你学会了：
 
-1. **非交互模式**：用 `opencode run` 在脚本里调用 OpenCode
-2. **服务器模式**：用 `opencode serve/web` 启动远程服务
-3. **安全配置**：设置 `OPENCODE_SERVER_PASSWORD` 保护服务器
-4. **CI/CD 集成**：把 OpenCode 嵌入自动化流程
-5. **PR 处理**：用 `opencode pr` 一键拉取并处理 PR
-6. **会话管理**：用 CLI 命令列出、导出、导入会话
+1. **非交互模式**：用 `opencode run` 在脚本里调用 OpenCode，`--format json` 方便解析
+2. **服务器模式**：`opencode serve` 在同一个端口提供 API 和 Web 界面，v2.5.1 的服务器始终有密码
+3. **连接与配对**：用 `--server <url>` 连接服务器，用 `opencode pair` 给浏览器或 App 配对
+4. **后台服务**：用 `opencode service` 查状态、改配置
+5. **CI/CD 集成**：把 OpenCode 嵌入自动化流程，用 `--archived`、`--worktree`、`--auto` 控制副作用
+6. **其余命令**：`api`、`acp`、`session`、`models`、`stats`、`debug`、`upgrade` 等
 
 ---
 
 ## 下一课预告
 
-> 本课是进阶手册的最后一课。接下来你可以：
-> - 回顾 [速查手册](/appendix/) 中的 CLI 命令参考
-> - 尝试 [场景实战](/4-scenarios/) 中的 CI/CD 集成案例
-> - 深入学习 [SDK 开发](/5-advanced/10a-sdk-basics) 编写自己的集成工具
+> 下一课我们学习 **[5.25 Git Worktree：多分支并行开发](./25-git-worktree)**。
+>
+> 你会学到：
+> - 一个仓库同时检出多个分支，告别频繁 stash
+> - 用 TUI 的 `/worktrees` 和 Desktop 新建会话界面在 worktree 里开会话
+> - 用 `opencode run --worktree` 让 AI 在 worktree 里并行干活
 
 ---
 
@@ -646,21 +639,68 @@ opencode uninstall --dry-run
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 版本基准：[`v1.18.22`](https://github.com/anomalyco/opencode/tree/v1.18.22)
+> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
 
 | 功能 | 文件路径 | 行号 |
-|-----|---------|------|
-| `run` 默认非交互与 Mini 入口 | [`packages/opencode/src/cli/cmd/run.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/run.ts#L3-L15) | 3-15 |
-| `--mini`、`--no-replay` 参数与入口转发 | [`packages/opencode/src/cli/cmd/tui.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/tui.ts#L123-L175) | 123-175 |
-| Mini Shell mode | [`packages/opencode/src/cli/cmd/run/footer.prompt.tsx`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/run/footer.prompt.tsx#L1055-L1094) | 1055-1094 |
-| `opencode serve` 命令实现 | [`packages/opencode/src/cli/cmd/serve.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/serve.ts#L6-L24) | 6-24 |
-| `opencode web` 命令实现 | [`packages/opencode/src/cli/cmd/web.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/web.ts#L31-L84) | 31-84 |
-| `opencode pr` 命令实现 | [`packages/opencode/src/cli/cmd/pr.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/cli/cmd/pr.ts#L8-L115) | 8-115 |
-| 服务器认证环境变量 | [`packages/core/src/flag/flag.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/flag/flag.ts#L32-L33) | 32-33 |
-| 服务器认证逻辑 | [`packages/opencode/src/server/auth.ts`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/server/auth.ts#L17-L47) | 17-47 |
-
-**关键环境变量**：
-- `OPENCODE_SERVER_PASSWORD`：服务器密码
-- `OPENCODE_SERVER_USERNAME`：服务器用户名（默认 opencode）
+| --- | --- | --- |
+| 完整命令树：子命令、参数、别名 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L73-L654) | 73-654 |
+| 全局选项 `--print-logs`、`--standalone`、`--server` | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L47) | 8-47 |
+| `--auto` 与隐藏的兼容别名 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L49-L59) | 49-59 |
+| 默认命令（TUI）的参数 `-c`、`-s`、`-p` | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L73-L93) | 73-93 |
+| `upgrade`、`uninstall`、`acp`、`api`、`debug`、`auth`、`mcp`、`plugin` 的定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L95-L348) | 95-348 |
+| `models`、`stats`、`mini`、`run` 的定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L349-L471) | 349-471 |
+| `session`、`service`、`reload`、`machine`、`pair`、`serve` 的定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L472-L650) | 472-650 |
+| 命令到处理函数的映射（没有 `web`、`attach`、`pr`） | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/index.ts#L54-L116) | 54-116 |
+| `--worktree[=name]` 的值必须用 `=` 连接 | [`packages/cli/src/framework/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/framework/flag.ts#L3-L12) | 3-12 |
+| `run`：`--fork`、`--worktree` 的互斥检查与 stdin 规则 | [`packages/cli/src/run/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L59-L78) | 59-78 |
+| `run`：worktree、标题、归档、模型与 Agent | [`packages/cli/src/run/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L80-L146) | 80-146 |
+| `run`：附加文件的大小上限与文本内联 | [`packages/cli/src/run/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L163-L195) | 163-195 |
+| `run`：报错时的 JSON 输出与退出码 | [`packages/cli/src/run/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L224-L238) | 224-238 |
+| 非交互下对权限和提问的处理 | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L54-L58) | 54-58, 97-141 |
+| 等待后台任务与取消 | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L184-L209) | 184-209, 260-288 |
+| 退出码来自会话的最终结果 | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L313-L330) | 313-330 |
+| `--format json` 的逐行事件与正文事件结构 | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L360-L467) | 360-467 |
+| 步骤头 `> Agent · 模型` | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L499-L504) | 499-504 |
+| 步骤头、工具行、报错写入 stderr | [`packages/cli/src/run/ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/ui.ts#L10-L25) | 10-25 |
+| `-s <id> --fork` 的校验与分叉 | [`packages/cli/src/session-target.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/session-target.ts#L98-L133) | 98-133 |
+| `--worktree` 创建 worktree | [`packages/cli/src/session-target.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/session-target.ts#L135-L159) | 135-159 |
+| `run` 复用后台服务，不留新服务 | [`packages/cli/src/commands/handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L6-L44) | 6-44 |
+| `serve` 的三种运行模式与互斥 | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
+| `serve` 默认地址、端口、密码 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L69-L97) | 69-97 |
+| `serve` 的启动输出 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L226-L228) | 226-228 |
+| 端口从 4096 起顺延 | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/process.ts#L182-L189) | 182-189 |
+| 服务器始终带密码，用户名固定 | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/process.ts#L222-L250) | 222-250 |
+| 用户名校验 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/auth.ts#L20-L49) | 20-23, 39-49 |
+| `serve` 同时托管 Web 界面 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/web-ui.ts#L7-L33) | 7-33 |
+| `OPENCODE_PASSWORD` 与旧名回退 | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/env.ts#L7-L13) | 7-13 |
+| `--server`、`--standalone` 的解析与互斥 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66 |
+| 连接报错的四种文案 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L101-L116) | 101-116 |
+| `--server` 省略协议时的推断 | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
+| 私有服务器的启动方式 | [`packages/cli/src/services/standalone.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/standalone.ts#L17-L32) | 17-32 |
+| 后台服务配置的键与默认端口 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L16-L29) | 16-29, 41, 56-70 |
+| `service set` 先停服务再写入 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L288-L350) | 288-350 |
+| `service get password` | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L222-L231) | 222-231, 275-277 |
+| `service status` 打印地址或 `stopped` | [`packages/cli/src/commands/handlers/service/status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) | 8-14 |
+| `service start` 打印地址 | [`packages/cli/src/commands/handlers/service/start.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/start.ts#L8-L14) | 8-14 |
+| `--server`、`--standalone` 只挂在需要连服务器的命令上 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L30-L30) | 30, 133-135, 384-422, 634-650 |
+| `pair` 的输出与远程确认 | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/pair.ts#L13-L74) | 13-74, 94-120 |
+| 配对码 5 分钟过期、只能用一次 | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/pairing.ts#L7-L31) | 7-31 |
+| `api` 的两种请求写法 | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L18-L49) | 18-49, 70-94 |
+| `acp` 的 nd-JSON 通信与 `--login` | [`packages/cli/src/commands/handlers/acp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/acp.ts#L13-L59) | 13-59 |
+| `mini` 入口与回放默认值 | [`packages/cli/src/commands/handlers/mini.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/mini.ts#L9-L45) | 9-45 |
+| `mini` 需要 TTY，`--fork`、`--replay-limit` 的校验 | [`packages/cli/src/mini.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/mini.ts#L185-L202) | 185-202 |
+| Mini Shell mode 的进入与退出 | [`packages/tui/src/mini/footer.prompt.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/mini/footer.prompt.tsx#L1244-L1281) | 1244-1281, 1410-1421 |
+| `models` 的输出 | [`packages/cli/src/commands/handlers/models.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/models.ts#L10-L25) | 10-25 |
+| `stats` 的互斥与时间范围 | [`packages/cli/src/commands/handlers/stats.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/stats.ts#L12-L56) | 12-56, 141-160 |
+| `debug agents`、`debug paths` | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `debug paths` 的输出 | [`packages/cli/src/commands/handlers/debug/paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) | 8-23 |
+| `reload` | [`packages/cli/src/commands/handlers/reload.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/reload.ts#L9-L20) | 9-20 |
+| `upgrade` | [`packages/cli/src/commands/handlers/upgrade.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/upgrade.ts#L10-L50) | 10-50 |
+| 安装方式列表 | [`packages/cli/src/services/updater.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/updater.ts#L14-L16) | 14-16 |
+| `uninstall` 保留会话数据和配置 | [`packages/cli/src/commands/handlers/uninstall.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/uninstall.ts#L14-L118) | 14-118 |
+| 安装脚本的选项、安装目录，以及在 GitHub Actions 里自动写 `$GITHUB_PATH` | [`install`](https://github.com/anomalyco/opencode/blob/v2.5.1/install#L12-L29) | 12-29, 70, 521-524 |
+| 安装命令与安装目录说明 | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/README.md#L46-L60) | 46-60, 81-83 |
+| 内置 Agent：`build`、`plan` | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/README.md#L85-L96) | 85-96 |
+| `/goal` 命令 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L351-L355) | 351-355 |
 
 </details>
