@@ -1,99 +1,100 @@
 ---
-title: "C3 Learning Programming with AI"
-subtitle: "Let AI Be Your Programming Tutor"
+title: "C3 Learning Programming with AI: Hands-On Coding Tutor"
+subtitle: "Turn AI into Your Personal Programming Tutor"
 course: "OpenCode Practical Course"
 stage: "Stage 4"
 lesson: "C3"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Beginner"
-description: "Use AI as your programming tutor to learn programming from scratch, practice while learning, and quickly master programming skills."
+description: "Learn programming from scratch with OpenCode v2.5.1: switch plan/build with Shift+Tab, run code via shell, review with @file, and reuse learning skills."
 tags:
   - "Learning"
   - "Programming"
   - "Tutorial"
 prerequisite:
-  - "2.1 Interface and Basic Operations"
+  - "2.1 Interface & Basic Operations"
 ---
 
 # C3 Learning Programming with AI
 
-> 💡 **One-sentence summary**: Use AI as your private tutor to learn programming from scratch, practice while learning.
+> 💡 **TL;DR**: Turn AI into your personal programming tutor—learn from scratch by asking, coding, and building hands-on.
 
 ## 📝 Course Notes
 
-Key knowledge points from this lesson:
+Key takeaways from this lesson:
 
 <img src="/images/4-scenarios/office-learn-notes.mini.webp"
-     alt="C3 Learning Programming with AI Notes"
-     data-zoom-src="/images/4-scenarios/office-learn-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="C3 Learning Programming with AI Study Notes"
+     data-zoom-src="/images/4-scenarios/office-learn-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You Can Do After This Lesson
+## What You'll Learn
 
-- Learn new programming languages with AI
-- Have AI explain code principles
-- Complete practice projects
-- Build correct methods for learning programming
+- Pick up a new programming language with AI guidance
+- Have AI break down how code actually works
+- Build and complete practical mini-projects
+- Develop effective habits for learning to code
 
 ---
 
-## Your Current Challenges
+## Your Current Struggles
 
-- Want to learn programming but don't know where to start
-- Watching tutorials is easy, but getting stuck when writing code
-- Don't know who to ask when encountering problems
+- You want to learn programming, but have no idea where to start
+- Tutorials make sense while reading, yet you freeze the moment you try to write code yourself
+- You get stuck on errors with nobody around to ask
 
 ---
 
 ## When to Use This Approach
 
-- When you need: To learn programming from scratch with a patient tutor
-- And you don't want: To fall asleep watching tutorials by yourself
+- When you need: a patient, interactive tutor to guide you from zero programming experience
+- And you don't want to: nod off halfway through dry passive tutorials
 
 ---
 
-## 🎒 Preparations Before Starting
+## 🎒 Before You Start
 
 > Make sure you have completed the following:
 
-- [ ] Completed [2.1 Interface and Basic Operations](../2-daily/01-interface)
-- [ ] Prepared a learning mindset
+- [ ] Completed [2.1 Interface & Basic Operations](/en/2-daily/01-interface)
+- [ ] Brought a curious, hands-on mindset
 
 ---
 
 ## Core Concepts
 
-### Advantages of Learning Programming with AI
+### Why Learn Programming with AI
 
 | Traditional Learning | AI-Assisted Learning |
-|---------------------|----------------------|
-| Watch tutorials, take notes | Learn by asking, instant Q&A |
-| Get stuck, then search | Ask AI directly for explanations |
-| No feedback on exercises | AI grading and suggestions |
-| Fixed pace | Learn at your own pace |
+| --- | --- |
+| Watch tutorials and take passive notes | Ask questions as you go and get instant answers |
+| Search forums whenever you get stuck | Ask AI directly to explain the concept or error |
+| No feedback on practice exercises | Immediate AI code review and suggestions |
+| Fixed syllabus pace | Learn entirely at your own pace |
 
-### Learning Method
+### Learning Loop
 
+```text
+Concept Learning → Hands-On Practice → Troubleshooting → Project Building
 ```
-Concept Learning → Hands-on Practice → Problem Solving → Project Practice
-```
 
-### Available Tools/Commands (OpenCode)
+### Available Tools & Commands (OpenCode v2.5.1)
 
-| Tool/Command | Purpose | Key Notes (Verifiable) |
-|--------------|---------|------------------------|
-| `@explore` subagent | Quickly explore codebase, find files, check implementations | Explore is a built-in subagent, can be invoked via `@` manually (Official: `opencode/packages/web/src/content/docs/agents.mdx:35`~`opencode/packages/web/src/content/docs/agents.mdx:40`; `opencode/packages/web/src/content/docs/agents.mdx:91`~`opencode/packages/web/src/content/docs/agents.mdx:97`) |
-| `skill` tool | Load reusable learning templates (`SKILL.md`) | Supports `.opencode/skill/*/SKILL.md` and `.claude/skills/*/SKILL.md` paths (Official: `opencode/packages/web/src/content/docs/skills.mdx:16`~`opencode/packages/web/src/content/docs/skills.mdx:20`; Source: `opencode/packages/opencode/src/skill/skill.ts:69`~`opencode/packages/opencode/src/skill/skill.ts:113`) |
-| `/editor` | Write long content/code with external editor | Uses `EDITOR` environment variable (Official: `opencode/packages/web/src/content/docs/tui.mdx:74`~`opencode/packages/web/src/content/docs/tui.mdx:115`) |
-| `/details` | Toggle tool execution details display | Built-in TUI command (Official: `opencode/packages/web/src/content/docs/tui.mdx:94`~`opencode/packages/web/src/content/docs/tui.mdx:103`) |
-| `codesearch` | Search for "usage context" of APIs/libraries | Configurable tokens (1000-2000+, default 2000+) (Source: `opencode/packages/opencode/src/tool/codesearch.ts:43`~`opencode/packages/opencode/src/tool/codesearch.ts:50`); Availability depends on provider/environment variables (Source: `opencode/packages/opencode/src/tool/registry.ts:122`~`opencode/packages/opencode/src/tool/registry.ts:127`) |
-| `lsp` | LSP-based definition/reference/hover etc. | Tool only registered when `OPENCODE_EXPERIMENTAL_LSP_TOOL` is enabled (Source: `opencode/packages/opencode/src/tool/registry.ts:107`~`opencode/packages/opencode/src/tool/registry.ts:109`), operation list has fixed 9 items (Source: `opencode/packages/opencode/src/tool/lsp.ts:9`~`opencode/packages/opencode/src/tool/lsp.ts:19`) |
+| Tool / Command | Purpose | Key Notes |
+| --- | --- | --- |
+| `Shift+Tab` | Switch between `plan` (read-only discussion) and `build` (writing code) | Use `plan` to explore concepts first, then switch to `build` for hands-on exercises |
+| `@explore` subagent | Quickly explore codebases, locate files, and trace implementations | Built-in read-only subagent that you can invoke manually via `@explore` |
+| `read` / `shell` tools | Read source files / run practice scripts | In v2, file and directory browsing is handled by `read`, `glob`, and `grep`; command execution is named `shell` |
+| `skill` tool | Load reusable learning templates (`SKILL.md`) | Supports `.opencode/skills/<name>/SKILL.md` (also compatible with `.opencode/skill/` and `.claude/skills/`) |
+| `/editor` | Draft long prompts or multi-line code in an external editor | Opens the editor configured in your `EDITOR` environment variable |
+| `/models` | Switch between models | Use a cost-effective model for basic explanations and switch to a stronger reasoning model for tough debugging |
+| `websearch` / `webfetch` | Look up official docs and API usage | Ask AI to search the web or fetch documentation pages whenever you need up-to-date library references |
 
 ::: tip Tips
-- Reference files in TUI: `@path/to/file` (Official: `opencode/packages/web/src/content/docs/tui.mdx:30`~`opencode/packages/web/src/content/docs/tui.mdx:43`).
-- Boolean environment variables like `OPENCODE_ENABLE_EXA` are recognized as true when set to `"true"` or `"1"` in the source code (Source: `opencode/packages/opencode/src/flag/flag.ts:35`~`opencode/packages/opencode/src/flag/flag.ts:38`).
+- In the TUI, type `@path/to/file` to reference a file directly and have AI review your code line by line.
+- The legacy v1 standalone `codesearch` tool (formerly gated by `OPENCODE_ENABLE_EXA`) and the experimental `lsp` tool (`OPENCODE_EXPERIMENTAL_LSP_TOOL`) have been removed in OpenCode `v2.5.1`. Use `@explore`, `grep`, and `read` to inspect local code, and `websearch` / `webfetch` to check external documentation.
 :::
 
 ---
@@ -102,227 +103,197 @@ Concept Learning → Hands-on Practice → Problem Solving → Project Practice
 
 ### Step 1: Choose a Language to Learn
 
-**Why**
-Let AI help you evaluate where to start.
+**Why**  
+Let AI evaluate your goals and point you to the best starting line.
 
-#### Use @explore to Quickly Assess a Project
+#### Use `@explore` to Size Up an Open-Source Project
 
-```
-@explore Use "quick" intensity to analyze this project:
-1. Main language/framework
-2. Directory structure (entry/core modules)
-3. Top 3 files worth reading first for beginners
-```
+If you prefer learning by reading real open-source repositories, switch to `plan` mode and ask `@explore` for a quick map first:
 
-> Note: Explore is a subagent specifically designed to "quickly find things/view structure" (Official: `opencode/packages/web/src/content/docs/agents.mdx:79`~`opencode/packages/web/src/content/docs/agents.mdx:84`).
-
-#### Ask AI for Recommendations (Zero Background)
-
-```
-I have zero programming background and want to learn programming to improve my work efficiency. Please help me analyze:
-1. Which is suitable for me to start: Python, JavaScript, or Go
-2. Characteristics and application scenarios of each language
-3. Recommended learning path
+```text
+@explore Analyze this project at "quick" thoroughness:
+1. Primary language and framework
+2. Directory structure (entry points and core modules)
+3. The top 3 files a beginner should read first
 ```
 
-### Step 2: Learn the First Concept
+#### Ask AI for a Beginner Recommendation
+
+```text
+I have zero programming background and want to learn coding to boost my productivity at work. Please help me compare:
+1. Which is the best starting language for me: Python, JavaScript, or Go?
+2. Key strengths and typical use cases of each language
+3. A recommended step-by-step learning path
+```
+
+### Step 2: Learn Your First Concept
 
 <AdInArticle />
 
 **Why**  
-Start from the basics, progress step by step.
+Start from the fundamentals and build up one concept at a time.
 
-Assuming you choose Python:
+Assuming you picked Python:
 
+```text
+I'm starting to learn Python. Please teach me from the very basics:
+1. What is a variable?
+2. Give me a simple, concrete example
+3. Give me a short hands-on exercise to try
 ```
-I'm starting to learn Python, please teach me from the basics:
-1. What is a variable
-2. Give me a simple example
-3. Let me do a small exercise
-```
 
-### Step 3: Write Code Hands-on
+### Step 3: Write Code Hands-On
 
-**Why**
-Programming requires hands-on practice.
+**Why**  
+Programming is a skill you only build by writing and running real code.
 
-#### Use /editor Command to Write Long Code
+#### Use `/editor` for Multi-Line Code or Long Questions
 
-```
+Whenever you want to paste a longer code snippet or draft a detailed question, run:
+
+```text
 /editor
 ```
 
-> `/editor` will open the editor specified in your `EDITOR` environment variable (Official: `opencode/packages/web/src/content/docs/tui.mdx:104`~`opencode/packages/web/src/content/docs/tui.mdx:115`).
+> `/editor` launches the editor set in your `EDITOR` environment variable. Save and close the editor, and its contents automatically populate the prompt input box.
 
-#### Switch to Build Mode, Let AI Help Create Practice Files
+#### Press `Shift+Tab` to Switch to Build Mode and Create a Practice File
 
-```
-Help me create a practice file learn/01_hello.py:
-- Print "Hello, World!"
-- Create a variable to store my name
-- Print a welcome message
+```text
+Create a practice file learn/01_hello.py that:
+- Prints "Hello, World!"
+- Stores my name in a variable
+- Prints a personalized welcome message
 
-After creating, teach me how to run it
-```
-
-#### Use /details to Manage "Tool Output Noise"
-
-```
-/details
+Once created, show me how to run it using the shell tool.
 ```
 
-### Step 4: Solve Problems Encountered
+**What you should see**: AI uses the `write` tool to generate `learn/01_hello.py`, then walks you through running it (or requests permission to run `python3 learn/01_hello.py` via the `shell` tool).
+
+### Step 4: Debug Errors as They Happen
 
 **Why**  
-Ask AI when stuck.
+Whenever you hit a wall, bring the exact error straight to AI.
 
-```
-I got an error running the code:
+```text
+I ran my code and hit this error:
 SyntaxError: invalid syntax
 
-What does this mean? How to fix it?
+What does this mean, and how do I fix it?
 ```
 
-### Step 5: Complete Practice Projects
+### Step 5: Build a Small Practice Project
 
 **Why**  
-You truly learn by doing projects.
+Real retention happens when you combine concepts inside a working project.
 
-```
-I've learned variables, conditions, and loops. Please give me a suitable practice project:
-- Moderate difficulty
-- Uses knowledge I've learned
-- Has practical use
+```text
+I've learned variables, conditionals, and loops. Suggest a fitting practice project that:
+- Has moderate difficulty
+- Uses the concepts I've learned so far
+- Solves a genuinely useful task
 
-Then guide me step by step to complete it
+Then guide me through building it step by step.
 ```
 
 ---
 
 ## Learning Tips
 
-### Asking Questions Effectively
+### Ask Effective Questions
 
-```
-# ❌ Bad way to ask
-Why doesn't this code work
+```text
+# ❌ Vague question
+Why doesn't this code work?
 
-# ✅ Good way to ask
-This code gives an IndexError, I expected it to print the first element of the list,
-but it errored. Here's the code:
+# ✅ Specific question
+This code throws an IndexError. I expected it to print the first item in the list,
+but it failed instead. Here is the code:
 print(my_list[1])
 ```
 
-### Let AI Check Your Code (Use @ to Reference Files)
+### Have AI Review Your Code (Reference Files with `@`)
 
-```
-@learn/my_code.py Please check this code:
-1. Are there any bugs
-2. Are there any optimizations
-3. Does it follow Python best practices
+```text
+@learn/my_code.py Please review this file:
+1. Are there any bugs?
+2. What can be simplified or improved?
+3. Does it follow Python best practices?
 ```
 
 ---
 
 ## Checkpoint ✅
 
-> All must pass before continuing
+> Complete all items below before moving on:
 
-- [ ] Used AI to understand which language to learn
-- [ ] Learned at least one basic concept
-- [ ] Wrote and ran code yourself
-- [ ] Completed a small exercise
+- [ ] Used AI to decide which programming language to learn
+- [ ] Practiced switching between `plan` and `build` modes with `Shift+Tab`
+- [ ] Learned at least one core concept, then wrote and ran code yourself
+- [ ] Completed a small hands-on exercise
 
 ---
 
 ## Common Pitfalls
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Can't understand concepts | Explanations too technical | Explicitly request "explain in beginner-friendly terms + give examples + give exercises" |
-| Exercises too hard | Skipped steps | Start from the simplest, progress gradually |
-| `codesearch` not found/unavailable | Provider/environment variables don't meet activation conditions | See "codesearch Activation Conditions" below |
+| Symptom | Cause | How to Fix It |
+| --- | --- | --- |
+| Explanations go over your head | The response is too jargon-heavy | Explicitly ask AI to "explain in plain beginner terms + give a concrete example + give a small exercise" |
+| Exercises feel overwhelming | Skipped foundational steps | Step back to the simplest concept and build up gradually |
+| Pressing `Tab` doesn't switch modes | In v2, the default shortcut for cycling agents changed to `Shift+Tab` | Press `Shift+Tab` to toggle between `plan` and `build` |
+| Can't find `lsp` or `codesearch` from older tutorials | Both legacy tools were removed in `v2.5.1` | Use `read`, `grep`, and `@explore` for local code, and `websearch` for external docs |
 
 ---
 
 ## Advanced: Explore More Features
 
-### 1) codesearch: Check API/Library Usage Context
+### 1) `websearch`: Look Up Current API & Library Usage
 
+When you encounter an unfamiliar third-party or standard library module, ask AI to fetch current official documentation and examples directly:
+
+```text
+Use websearch to look up common Python pathlib file-operation examples, then give me 3 beginner exercises.
 ```
-Use codesearch to search: React useState hook examples
-```
 
-::: tip Tips
-- `codesearch.tokensNum` range 1000-2000+, default 2000+ (Source: `opencode/packages/opencode/src/tool/codesearch.ts:43`~`opencode/packages/opencode/src/tool/codesearch.ts:50`).
-- Activation condition: When providerID is `opencode`, or environment variable `OPENCODE_ENABLE_EXA` is true, `codesearch/websearch` will appear in the tool list (Source: `opencode/packages/opencode/src/tool/registry.ts:122`~`opencode/packages/opencode/src/tool/registry.ts:127`; `opencode/packages/opencode/src/flag/flag.ts:26`~`opencode/packages/opencode/src/flag/flag.ts:28`).
-- Official documentation writes OpenCode Zen models in `opencode/...` format (Official: `opencode/packages/web/src/content/docs/agents.mdx:334`~`opencode/packages/web/src/content/docs/agents.mdx:335`).
-:::
+### 2) `skill`: Turn Your Learning Style into a Reusable Template
 
-### 2) LSP Tool (Experimental)
+You can capture your preferred tutoring workflow in a Skill so every new topic follows the exact teaching style that works best for you.
 
-> Note: The `lsp` tool is only available when `OPENCODE_EXPERIMENTAL_LSP_TOOL=true` (or `OPENCODE_EXPERIMENTAL=true`) is enabled (Official: `opencode/packages/web/src/content/docs/tools.mdx:216`~`opencode/packages/web/src/content/docs/tools.mdx:235`; Source: `opencode/packages/opencode/src/tool/registry.ts:107`~`opencode/packages/opencode/src/tool/registry.ts:109`).
-
-You can ask AI to perform these operations (choose 1 of 9):
-
-- `goToDefinition`
-- `findReferences`
-- `hover`
-- `documentSymbol`
-- `workspaceSymbol`
-- `goToImplementation`
-- `prepareCallHierarchy`
-- `incomingCalls`
-- `outgoingCalls`
-
-(Source: `opencode/packages/opencode/src/tool/lsp.ts:9`~`opencode/packages/opencode/src/tool/lsp.ts:19`)
-
-For detailed LSP server configuration, see: [5.19 LSP Server](../5-advanced/19-lsp).
-
-### 3) skill: Make "Learning Process" Reusable Templates
-
-Create a skill file (example):
-
-**Create `.opencode/skill/python-basics/SKILL.md`**:
+**Create `.opencode/skills/python-basics/SKILL.md`**:
 
 ```markdown
 ---
 name: python-basics
-description: Python basics teaching
+description: Beginner-friendly Python fundamentals tutor
 ---
 
 ## What I do
 
-- Explain Python basic concepts
-- Provide exercises and example code
-- Help debug common errors
+- Explain Python fundamentals using everyday analogies
+- Include 1 short example and 1 hands-on exercise after every explanation
+- Help debug common mistakes step by step—give hints first instead of revealing the full solution right away
 
 ## When to use me
 
-Use when learning Python basic syntax, data types, control flow.
+Use when learning Python basic syntax, data types, and control flow.
 ```
 
-Discoverable paths for skills include:
+OpenCode automatically discovers `SKILL.md` files in the following directories:
 
-- `.opencode/skill/<name>/SKILL.md`
-- `~/.config/opencode/skill/<name>/SKILL.md`
-- `.claude/skills/<name>/SKILL.md`
-- `~/.claude/skills/<name>/SKILL.md`
+- `.opencode/skills/<name>/SKILL.md` (compatible with `.opencode/skill/<name>/SKILL.md`)
+- `~/.config/opencode/skills/<name>/SKILL.md` (compatible with `~/.config/opencode/skill/<name>/SKILL.md`)
+- `.claude/skills/<name>/SKILL.md` and `~/.claude/skills/<name>/SKILL.md`
 
-(Official: `opencode/packages/web/src/content/docs/skills.mdx:16`~`opencode/packages/web/src/content/docs/skills.mdx:20`)
+### 3) Config Variable Substitution (`{env:...}` / `{file:...}`)
 
-### 4) Configuration Variable Substitution (env/file)
-
-OpenCode supports `{env:VAR}` and `{file:path}` variable substitution (Official: `opencode/packages/web/src/content/docs/config.mdx:75`~`opencode/packages/web/src/content/docs/config.mdx:95`; Source: `opencode/packages/opencode/src/config/config.ts:1023`~`opencode/packages/opencode/src/config/config.ts:1026`).
-
-Example (using `provider.openai.options.apiKey`, note `apiKey` is under `options`):
+If you configure custom models or API keys in `opencode.json`, reference secrets with `{env:VAR}` or `{file:path}` instead of hardcoding plaintext credentials:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "openai": {
-      "options": {
+      "settings": {
         "apiKey": "{env:OPENAI_API_KEY}"
       }
     }
@@ -330,33 +301,42 @@ Example (using `provider.openai.options.apiKey`, note `apiKey` is under `options
 }
 ```
 
----
-
-## Evidence Index (OpenCode Behaviors Covered in This Lesson)
-
-| Topic | Conclusion | Evidence |
-|-------|------------|----------|
-| Built-in subagent | Explore can be invoked via `@` | `opencode/packages/web/src/content/docs/agents.mdx:35`~`opencode/packages/web/src/content/docs/agents.mdx:40` |
-| `codesearch` tokens range | 1000-2000+, default 2000+ | `opencode/packages/opencode/src/tool/codesearch.ts:43`~`opencode/packages/opencode/src/tool/codesearch.ts:50` |
-| `codesearch` activation condition | providerID=opencode or `OPENCODE_ENABLE_EXA` | `opencode/packages/opencode/src/tool/registry.ts:122`~`opencode/packages/opencode/src/tool/registry.ts:127` |
-| `OPENCODE_ENABLE_EXA` truth value | Recognizes `true`/`1` | `opencode/packages/opencode/src/flag/flag.ts:35`~`opencode/packages/opencode/src/flag/flag.ts:38` |
-| `lsp` tool operations | Fixed 9 operations | `opencode/packages/opencode/src/tool/lsp.ts:9`~`opencode/packages/opencode/src/tool/lsp.ts:19` |
-| Skills paths | `.opencode` and `.claude` compatible directories | `opencode/packages/web/src/content/docs/skills.mdx:16`~`opencode/packages/web/src/content/docs/skills.mdx:20` |
-| `{env:...}` substitution | Replaced with empty string when not set | `opencode/packages/web/src/content/docs/config.mdx:94`~`opencode/packages/web/src/content/docs/config.mdx:95` |
+> For complete configuration details, see [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) and [5.19 LSP Servers](/en/5-advanced/19-lsp).
 
 ---
 
 ## Lesson Summary
 
-You have learned:
+You learned how to:
 
-1. Use AI to plan your programming learning path
-2. Learn while asking, progress step by step
-3. Let AI help you check and explain code
-4. Consolidate knowledge through projects
+1. Map out a programming learning path with AI and switch between `plan` and `build` modes using `Shift+Tab`
+2. Learn interactively by asking questions and practicing code with `read`, `shell`, and `/editor`
+3. Reference files with `@path/to/file` for code reviews and encode reusable tutoring preferences with `skill`
+4. Lock in new concepts by building practical mini-projects
 
 ---
 
 ## Next Lesson Preview
 
-> In the next lesson, we will learn about automation scripts, using AI to help you write scripts to free yourself from repetitive tasks.
+> Up next: **[C4 Automation Scripts](/en/4-scenarios/office-automation)** — have AI write scripts and set up native scheduled automations to eliminate repetitive manual work for good.
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| `Shift+Tab` agent-cycling keybind (`agent.cycle`) | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L175-L182) | 175-182 |
+| `/models` model-switching prompt | [`packages/tui/src/component/usage.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/usage.tsx#L295-L310) | 295-310 |
+| `/editor` command entry point | [`packages/tui/src/mini/footer.command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/mini/footer.command.tsx#L418-L426) | 418-426 |
+| `shell` tool implementation | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L1-L40) | 1-40 |
+| `read` tool implementation | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/read.ts#L1-L40) | 1-40 |
+| `skill` directory scanning (`skill/` and `skills/`) | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill.ts#L120-L132) | 120-132 |
+| Top-level `providers` configuration schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L115-L125) | 115-125 |
+
+</details>

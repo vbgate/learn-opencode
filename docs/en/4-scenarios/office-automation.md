@@ -1,96 +1,96 @@
 ---
-title: "C4 Automation Scripts"
-subtitle: "Free Yourself from Repetitive Work"
+title: "C4 Automation Scripts: Custom Commands & /automation"
+subtitle: "Eliminate Repetitive Work for Good"
 course: "OpenCode Practical Course"
 stage: "Stage 4"
 lesson: "C4"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Use AI to help you write automation scripts and scheduled tasks, freeing yourself from repetitive work and improving office efficiency."
+description: "Learn to automate repetitive tasks in OpenCode v2.5.1 with custom commands, testable scripts, native /automation, opencode run, permissions, and MCP servers."
 tags:
-  - Automation
-  - Scripts
-  - Scheduled Tasks
+  - "Automation"
+  - "Scripts"
+  - "Scheduled Tasks"
 prerequisite:
   - "C1 File Organization"
 ---
 
 # C4 Automation Scripts
 
-> 💡 **One-line summary**: Turn repetitive workflows into "commands + scripts" for one-click reuse.
+> 💡 **TL;DR**: Package repetitive routines into "custom commands + testable scripts + scheduled automations" so you can trigger them in one click—or let them run on autopilot.
 
 ## 📝 Course Notes
 
 Key takeaways from this lesson:
 
 <img src="/images/4-scenarios/office-automation-notes.mini.webp"
-     alt="C4 Automation Scripts Notes"
-     data-zoom-src="/images/4-scenarios/office-automation-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="C4 Automation Scripts Study Notes"
+     data-zoom-src="/images/4-scenarios/office-automation-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-- Identify repetitive tasks that can be automated
-- Turn tasks into reusable "custom commands"
-- Let AI help you generate and iterate on scripts
-- Chain automation together using CLI
+- Spot repetitive tasks that are strong candidates for automation
+- Turn recurring workflows into reusable custom commands
+- Have AI generate and iterate on testable, `--dry-run`-ready scripts
+- Run tasks on a schedule or in pipelines with built-in Automations or `opencode run`
 
 ---
 
 ## Your Current Struggles
 
-- Doing repetitive work every day, wasting time
-- Want to write automation scripts, but don't know how to program
-- Want "one-click execution", but have to re-describe requirements each time
+- Spending time every day on the exact same mechanical steps
+- Wanting to automate tasks with scripts, without knowing how to code them from scratch
+- Wanting one-click execution instead of retyping the same multi-line instructions every time
 
 ---
 
 ## When to Use This Approach
 
-- When you need: Let the computer automatically complete repetitive tasks
-- And don't want to: Manually do the same thing every day
+- When you need: your computer to handle recurring tasks automatically
+- And you don't want to: repeat the exact same manual steps every single day
 
 ---
 
 ## 🎒 Before You Start
 
-> Make sure you've completed the following:
+> Make sure you have completed the following:
 
-- [ ] Completed [C1 File Organization](./office-files)
-- [ ] Have a repetitive task you want to automate
+- [ ] Completed [C1 File Organization](/en/4-scenarios/office-files)
+- [ ] Picked one repetitive task you want to automate
 
 ---
 
 ## Core Concepts
 
-### Identifying Automation Opportunities
+### Spotting Automation Opportunities
 
-| Characteristic | Example |
-|-----|------|
-| Repeated execution | Organizing invoice files daily |
-| Clear rules | Archiving by month |
-| Time-consuming but simple | Batch renaming |
-| Error-prone | Manual copy/paste, missing steps |
+| Trait | Example |
+| --- | --- |
+| Repeated regularly | Organizing invoice PDFs every day |
+| Clear, explicit rules | Archiving files into monthly folders |
+| Tedious yet straightforward | Batch-renaming files |
+| Prone to human error | Manual copy/pasting or skipping steps |
 
-### Automation Layers
+### Automation Progression
 
+```text
+Manual Steps → One-Click Command → Reusable Script → Native Automation / CLI Scheduling
 ```
-Manual Operation → One-click Command → Scripted → (Optional) External Scheduling
-```
 
-### Available Tools/Features (OpenCode)
+### Available Tools & Features (OpenCode v2.5.1)
 
-| Tool/Feature | Purpose | Key Notes (Verifiable) |
-|-----------|------|------------------|
-| Custom Commands | Turn "prompt templates" into fixed `/command-name` | Command templates come from: Markdown file content (Official: `opencode/packages/web/src/content/docs/commands.mdx:33`~`opencode/packages/web/src/content/docs/commands.mdx:34`; Source: `opencode/packages/opencode/src/config/config.ts:214`~`opencode/packages/opencode/src/config/config.ts:218`) |
-| Command Arguments | Pass arguments to commands | `$ARGUMENTS` / `$1` / `$2`… (Official: `opencode/packages/web/src/content/docs/commands.mdx:111`~`opencode/packages/web/src/content/docs/commands.mdx:161`) |
-| Command Shell Output Embedding | Inject ``!`cmd` `` output into prompt | Syntax ``!`command` `` (Official: `opencode/packages/web/src/content/docs/commands.mdx:164`~`opencode/packages/web/src/content/docs/commands.mdx:179`; Source: `opencode/packages/opencode/src/config/markdown.ts:7`~`opencode/packages/opencode/src/config/markdown.ts:15`) |
-| Command File Reference | Inject file content using `@path/to/file` | Syntax `@...` (Official: `opencode/packages/web/src/content/docs/commands.mdx:198`~`opencode/packages/web/src/content/docs/commands.mdx:212`; Source: `opencode/packages/opencode/src/config/markdown.ts:6`~`opencode/packages/opencode/src/config/markdown.ts:12`) |
-| `opencode run` | Non-interactive execution (for scripting/pipelines) | CLI supports `opencode run [message..]` (Official: `opencode/packages/web/src/content/docs/cli.mdx:311`~`opencode/packages/web/src/content/docs/cli.mdx:350`) |
-| MCP Servers | Introduce external tools (databases/APIs/search) | MCP tools become automatically available, but consume context (Official: `opencode/packages/web/src/content/docs/mcp-servers.mdx:8`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:21`) |
-| `/compact` | Compress session, reduce redundant tool output | Alias `/summarize`; shortcut `ctrl+x c` (Official: `opencode/packages/web/src/content/docs/tui.mdx:82`~`opencode/packages/web/src/content/docs/tui.mdx:90`) |
+| Tool / Feature | Purpose | Key Notes |
+| --- | --- | --- |
+| Custom commands (`commands`) | Save reusable prompt templates as `/command-name` | Defined in `.opencode/commands/*.md` (backward-compatible with `.opencode/command/`) or under top-level `commands` in `opencode.json` |
+| Command arguments | Pass dynamic inputs to a command | Supports `$ARGUMENTS`, `$1`, `$2`, and so on |
+| Shell output embedding | Inject ``!`cmd` `` output directly into a prompt | Executes in the project root and substitutes stdout; note that `evaluateTemplate()` in `v2.5.1` **no longer expands static `@path` syntax** |
+| Native Automations (`/automation`) | Trigger tasks at a set time, on an interval, on a Cron schedule, or via MCP events | Enabled by default (`automations: true`); supports `prompt`, `shell`, and `code` actions without having to wrangle system `crontab` |
+| `opencode run` | Non-interactive execution for scripts and pipelines | Supports `--standalone`, `-m provider/model`, `--format json`, `--archived`, `--auto`, and more |
+| `permissions` rules | Whitelist safe commands for automated scripts | Top-level plural `permissions` ordered rule array allowing fine-grained rules such as `action: "shell"` |
+| `/compact` | Compress session history and trim verbose tool output | Keeps long script-debugging sessions lean and focused |
 
 ---
 
@@ -98,229 +98,252 @@ Manual Operation → One-click Command → Scripted → (Optional) External Sche
 
 <AdInArticle />
 
-### Step 1: Describe Your Repetitive Task (Get "Rules" First, Then "Execution")
+### Step 1: Describe Your Repetitive Task (Define Rules First, Execute Second)
 
-**Why**
-The biggest fear in automation is "unclear rules". You need to express the process as rules that machines can execute.
+**Why**  
+The #1 failure mode in automation is vague rules. Turn your routine into unambiguous, machine-executable logic before writing a single line of code.
 
+```text
+I do these repetitive tasks every day:
+1. Move invoice PDFs from my Downloads folder into Finance/Invoices/
+2. Create monthly subfolders (such as 2026-01/)
+3. Rename each file using the pattern "Invoice_Date_Amount.pdf"
+
+Do two things first:
+A) Spell out the exact rules (where date and amount come from, and how to handle naming conflicts)
+B) Propose a "preview first, execute second" workflow
 ```
-I need to do these repetitive tasks every day:
-1. Move invoice PDFs from the downloads folder to Finance/Invoices/
-2. Create subdirectories by month (e.g., 2025-01/)
-3. Rename to "Invoice_Date_Amount.pdf" format
 
-Please do two things first:
-A) Write down the rules clearly (date source, amount source, how to handle conflicts)
-B) Provide a "preview first, execute later" solution
-```
+### Step 2: Codify the Workflow as a Custom Command
 
-### Step 2: Turn the Process into a "Custom Command"
+**Why**  
+You shouldn't have to rewrite a long prompt every time you want to run the same workflow.
 
-**Why**
-You don't want to rewrite long prompts every time.
+#### Method 1: Markdown Command Files (Recommended)
 
-#### Method 1: Use Markdown Command Files (Recommended)
+Command file directories:
 
-> Command file locations (Official):
+- Project-level: `.opencode/commands/` (backward-compatible with `.opencode/command/`)
+- Global: `~/.config/opencode/commands/` (backward-compatible with `~/.config/opencode/command/`)
 
-- Project-level: `.opencode/command/`
-- Global: `~/.config/opencode/command/`
-
-(Official: `opencode/packages/web/src/content/docs/commands.mdx:80`~`opencode/packages/web/src/content/docs/commands.mdx:84`)
-
-Create `.opencode/command/organize-invoices.md`:
+Create `.opencode/commands/organize-invoices.md`:
 
 ```markdown
 ---
 description: Organize invoices (archive + rename)
 agent: build
-model: anthropic/claude-opus-4-5-thinking
+model: anthropic/claude-sonnet-4-5
 ---
 
-Please organize invoice PDFs from the $1 directory into $2:
+Organize invoice PDFs from $1 into $2:
 
 Requirements:
-1. First output "list of operations to be performed" (move/rename), don't execute directly
-2. Execute after I confirm
+1. First print a clear list of planned operations (moves and renames) without executing anything
+2. Proceed only after I confirm
 
 Hint: Today's date is !`date +%Y-%m-%d`
 ```
 
-Run the command:
+Invoke the command in the TUI:
 
 ```text
 /organize-invoices ~/Downloads ~/Documents/Finance/Invoices
 ```
 
-> Explanation:
-> - The "body content" of the command file is the template (Official: `opencode/packages/web/src/content/docs/commands.mdx:33`~`opencode/packages/web/src/content/docs/commands.mdx:34`).
-> - ``!`date ...` `` will inject command output into the prompt (Official: `opencode/packages/web/src/content/docs/commands.mdx:164`~`opencode/packages/web/src/content/docs/commands.mdx:179`).
+> Notes:
+> - The Markdown body is the prompt template: `$1` and `$2` are replaced positionally, while `$ARGUMENTS` expands to all passed arguments.
+> - ``!`date +%Y-%m-%d` `` runs the shell command in the project root and injects its output into the prompt.
+> - Heads-up: `evaluateTemplate()` in `v2.5.1` no longer expands static `@path/to/file` references inside command templates. If a command needs to inspect a rules file, mention the file path in the prompt body so AI reads it with the `read` tool.
 
-#### Method 2: Configure Commands in `opencode.json` using JSONC
+#### Method 2: JSONC Configuration in `opencode.json`
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "command": {
+  "commands": {
     "organize-invoices": {
-      "template": "Please organize invoice PDFs from the $1 directory into $2:\n\nRequirements:\n1. First output operation list (move/rename), don't execute directly\n2. Execute after I confirm\n",
+      "template": "Organize invoice PDFs from $1 into $2:\n\nRequirements:\n1. First print a list of planned operations (moves and renames) without executing anything\n2. Proceed only after I confirm\n",
       "description": "Organize invoices (archive + rename)",
       "agent": "build",
-      "model": "anthropic/claude-opus-4-5-thinking",
-      "subtask": true
+      "model": "anthropic/claude-sonnet-4-5",
+      "subagent": true
     }
   }
 }
 ```
 
-> Notes:
-> - `command.<name>.template` is required (Official: `opencode/packages/web/src/content/docs/commands.mdx:221`~`opencode/packages/web/src/content/docs/commands.mdx:236`).
-> - `description/agent/model/subtask` are all optional (Source: `opencode/packages/opencode/src/config/config.ts:49`~`opencode/packages/opencode/src/config/config.ts:55`; Official: `opencode/packages/web/src/content/docs/commands.mdx:57`~`opencode/packages/web/src/content/docs/commands.mdx:66`).
-> - `subtask: true` forces subagent usage (Official: `opencode/packages/web/src/content/docs/commands.mdx:77`~`opencode/packages/web/src/content/docs/commands.mdx:93`).
+### Step 3: Have AI Generate a Testable Script
 
-### Step 3: Let AI Generate the "Script", But Require Testability
+**Why**  
+The riskiest habit with automation scripts is "write once and run live." Make sure every script is testable, reusable, and easy to iterate on.
 
-**Why**
-The biggest fear with automation scripts is "write once and run directly". You need to be able to test, reuse, and iterate.
-
-```
-Based on the rules above, help me create a script scripts/organize_invoices.py:
-1. Scan source directory for PDFs
-2. Parse date/amount (provide strategy if parsing fails)
-3. Generate target directory structure
-4. Output detailed logs (how each file is processed)
+```text
+Based on the rules we agreed on, create scripts/organize_invoices.py that:
+1. Scans the source directory for PDF files
+2. Extracts the date and amount (with a fallback strategy when parsing fails)
+3. Creates the target monthly directory structure
+4. Prints clear logs explaining how each file is handled
 
 Requirements:
-- Implement both "preview mode (dry-run)" and "execute mode"
-- Give me a minimal runnable command
+- Implement both a preview mode (--dry-run) and an execute mode
+- Give me a minimal runnable command to test it
 ```
 
-### Step 4: Use CLI to Chain Automation for "Scripted Invocation"
+### Step 4: Put the Task on a Schedule (Native Automation or CLI)
 
-**Why**
-You may want to trigger the same prompts in terminal scripts or pipelines.
+**Why**  
+Previously, scheduling scripts meant fighting with system `crontab` or OS task schedulers. In OpenCode `v2.5.1`, you can use built-in scheduled automations directly—or wire `opencode run` into external pipelines.
 
-OpenCode CLI supports non-interactive execution:
+#### Option A: Use OpenCode's Native `/automation` (Recommended)
+
+`v2.5.1` ships with a built-in `/automation` command and automation engine (enabled by default via `automations: true`). It supports one-off schedules (`at`), fixed intervals (`every`), Cron expressions (`cron`), and MCP push events (`event`), and each trigger can run a `shell` command, send a `prompt`, or execute a Code Mode `code` script.
+
+Run `/automation` with no arguments to inspect all active automations in the current project. To create a new one, describe it in plain language:
+
+```text
+/automation Every Friday at 17:00 (cron: "0 17 * * 5"), run `python3 scripts/organize_invoices.py --dry-run` via shell and report the results to me
+```
+
+No need to memorize tricky `crontab` syntax—AI invokes the built-in `automation` tool to register and manage the job, and you can adjust it anytime with prompts like `/automation pause ...` or `/automation delete ...`.
+
+#### Option B: Scripted Calls with `opencode run` (Best for CI & External Schedulers)
+
+When you want to plug OpenCode into shell scripts, GitHub Actions, or an existing job scheduler, use the non-interactive CLI command:
 
 ```bash
-opencode run "Please help me check the parameter design of scripts/organize_invoices.py and provide improvement suggestions"
+# Run an isolated private instance with an explicit model, JSON output, and an archived session
+opencode run --standalone \
+  -m anthropic/claude-sonnet-4-5 \
+  --format json \
+  --archived \
+  "Review the CLI argument design of scripts/organize_invoices.py and suggest improvements"
 ```
 
-(Official: `opencode/packages/web/src/content/docs/cli.mdx:311`~`opencode/packages/web/src/content/docs/cli.mdx:350`)
+Common scripting flags (`v2.5.1`):
+- `--standalone`: starts an isolated private server for this invocation without relying on a background daemon
+- `-m provider/model`: explicitly selects the model (supports `#variant` suffixes)
+- `--format json`: emits structured JSON events for downstream tools such as `jq`
+- `--archived`: marks the session as archived so automated runs don't clutter your daily session list
+- `--auto`: automatically approves permissions not explicitly denied (use cautiously in unattended runs, and pair with the `permissions` whitelist below)
+- `-f <path>`: attaches one or more files to the prompt
 
 ---
 
-## Advanced: Extended Features
+## Advanced: Extending Your Automation
 
-### Using MCP Servers (Optional)
+### Enforce Least Privilege with `permissions`
 
-MCP lets OpenCode introduce external tools. After configuration, MCP tools automatically appear in the available tools list (Official: `opencode/packages/web/src/content/docs/mcp-servers.mdx:8`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:9`).
-
-**Example: Add a Local Test MCP** (Official example: `@modelcontextprotocol/server-everything`):
+In `opencode.json`, permissions are configured as a top-level plural `permissions` ordered rule array. You can whitelist dry-run previews while keeping destructive or file-moving commands behind explicit prompts:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "mcp_everything": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-everything"]
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "python3 scripts/organize_invoices.py --dry-run*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf *",
+      "effect": "deny"
     }
-  }
+  ]
 }
 ```
 
-(Official: `opencode/packages/web/src/content/docs/mcp-servers.mdx:70`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:82`)
+### Connect MCP Servers (Optional)
+
+MCP lets OpenCode integrate external tools—databases, team messaging platforms, calendars, and more. Add servers via the CLI so you don't risk breaking existing JSON config by hand:
+
+```bash
+opencode mcp add mcp_everything -- npx -y @modelcontextprotocol/server-everything
+opencode mcp list
+```
+
+If you prefer editing config manually, declare servers under `mcp.servers` in `opencode.json` (see [5.7a MCP Basics](/en/5-advanced/07a-mcp-basics)).
 
 ::: tip Tips
-- MCP consumes context; more tools make it easier to hit context limits (Official: `opencode/packages/web/src/content/docs/mcp-servers.mdx:14`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:21`).
-- You can use `enabled: false` to temporarily disable a server (Official: `opencode/packages/web/src/content/docs/mcp-servers.mdx:43`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:44`).
+- Every enabled MCP tool consumes context window space—enable only the servers you actively need.
+- During long script-debugging sessions, run `/compact` anytime to compress history, save tokens, and cut down on noise.
 :::
 
-### Use /compact to Keep Sessions "Lightweight"
+### Reference Secrets with `{env:...}` Substitution
 
-```
-/compact
-```
-
-- Alias: `/summarize`
-- Shortcut: `ctrl+x c`
-
-(Official: `opencode/packages/web/src/content/docs/tui.mdx:82`~`opencode/packages/web/src/content/docs/tui.mdx:90`)
-
-### env/file Variable Substitution in Config (Also Correcting provider.apiKey Syntax)
-
-OpenCode supports `{env:VAR}` and `{file:path}` (Official: `opencode/packages/web/src/content/docs/config.mdx:75`~`opencode/packages/web/src/content/docs/config.mdx:95`).
-
-Using `anthropic` as an example, `apiKey` goes in `provider.<id>.options.apiKey`:
+When configuring provider API keys in `opencode.json`, use top-level plural `providers` and `settings.apiKey`:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "anthropic": {
-      "options": {
+      "settings": {
         "apiKey": "{env:ANTHROPIC_API_KEY}"
       }
     }
   },
-  "model": "anthropic/claude-opus-4-5-thinking",
-  "small_model": "anthropic/claude-haiku-4-5"
+  "model": "anthropic/claude-sonnet-4-5"
 }
 ```
-
-(Official: `opencode/packages/web/src/content/docs/config.mdx:170`~`opencode/packages/web/src/content/docs/config.mdx:181`; Source: `opencode/packages/opencode/src/config/config.ts:740`~`opencode/packages/opencode/src/config/config.ts:763`)
 
 ---
 
 ## Checkpoint ✅
 
-> Must pass all items to continue
+> Complete all items below before moving on:
 
-- [ ] Identified an automatable task
-- [ ] Turned the process into a custom command (Markdown or JSON)
-- [ ] Generated a testable script (supports dry-run)
-- [ ] Know how to use `opencode run` for scripted triggers
+- [ ] Identified a concrete repetitive task worth automating
+- [ ] Saved the workflow as a custom command (`.opencode/commands/*.md` or `commands` config)
+- [ ] Generated a testable script that supports `--dry-run`
+- [ ] Know how to trigger jobs with native `/automation` or `opencode run --standalone`
 
 ---
 
 ## Common Pitfalls
 
-| Symptom | Cause | Solution |
-|-----|-----|-----|
-| Custom command "seems not to work" after execution | Wrote template in frontmatter instead of body | Command file "body content" is the template (Official: `opencode/packages/web/src/content/docs/commands.mdx:33`~`opencode/packages/web/src/content/docs/commands.mdx:34`) |
-| Custom command has same name as built-in command | Will override built-in command | Avoid naming conflicts with `/init`, `/share`, etc. (Official: `opencode/packages/web/src/content/docs/commands.mdx:319`~`opencode/packages/web/src/content/docs/commands.mdx:323`) |
-| ``!`cmd` `` output in command doesn't match expectations | Command executes in project root directory | Write paths relative to project root, or specify directory in template (Official: `opencode/packages/web/src/content/docs/commands.mdx:194`~`opencode/packages/web/src/content/docs/commands.mdx:195`) |
-| Provider's `apiKey` doesn't work | Written as `provider.<id>.apiKey` | Put it in `provider.<id>.options.apiKey` per Schema (Source: `opencode/packages/opencode/src/config/config.ts:740`~`opencode/packages/opencode/src/config/config.ts:763`) |
-
----
-
-## Evidence Index (OpenCode Behaviors Covered in This Lesson)
-
-| Topic | Conclusion | Evidence |
-|---|---|---|
-| Command template source | Markdown body is template | `opencode/packages/web/src/content/docs/commands.mdx:33`~`opencode/packages/web/src/content/docs/commands.mdx:34` |
-| Command argument placeholders | Supports `$ARGUMENTS` and `$1...` | `opencode/packages/web/src/content/docs/commands.mdx:111`~`opencode/packages/web/src/content/docs/commands.mdx:161` |
-| Command shell embedding | Supports ``!`command` `` | `opencode/packages/web/src/content/docs/commands.mdx:164`~`opencode/packages/web/src/content/docs/commands.mdx:179` |
-| CLI automation | Supports `opencode run` | `opencode/packages/web/src/content/docs/cli.mdx:311`~`opencode/packages/web/src/content/docs/cli.mdx:350` |
-| MCP capabilities | MCP tools become automatically available but increase context | `opencode/packages/web/src/content/docs/mcp-servers.mdx:8`~`opencode/packages/web/src/content/docs/mcp-servers.mdx:21` |
+| Symptom | Cause | How to Fix It |
+| --- | --- | --- |
+| Custom command runs but seems to do nothing | Prompt template was placed in frontmatter instead of the Markdown body | Put the prompt template in the body of the command file |
+| `@file.txt` inside a command template isn't expanded | `evaluateTemplate()` in `v2.5.1` no longer expands static `@path` references | State the file path explicitly in the prompt body so AI reads it via `read` |
+| ``!`cmd` `` output doesn't match expectations | Embedded shell commands run in the project root directory | Use paths relative to the project root, or specify the target directory explicitly |
+| Provider `apiKey` doesn't take effect | Used legacy singular `provider.<id>.options.apiKey` or a top-level `apiKey` | Place it under `providers.<id>.settings.apiKey` per the v2 schema |
 
 ---
 
 ## Lesson Summary
 
-You learned:
+You learned how to:
 
-1. Identify repetitive tasks that can be automated
-2. Use custom commands to solidify processes
-3. Let AI generate testable scripts
-4. Use CLI to chain automation together
+1. Identify repetitive tasks well-suited for automation
+2. Package recurring workflows into reusable custom commands (`.opencode/commands/*.md`)
+3. Generate testable scripts with `--dry-run` and guard boundaries using `permissions`
+4. Run tasks automatically via built-in `/automation` or `opencode run --standalone`
 
-🎉 **Congratulations on completing all Efficiency Boost courses!**
+🎉 **Congratulations on completing the entire Productivity & Automation track!**
 
 ---
 
 ## Next Steps
 
-- Want to learn more customization techniques? → [Stage 5: Deep Customization](/en/5-advanced/)
-- Want to try other scenarios? → [Content Creation Track](/en/4-scenarios/writer-workflow) or [Developer Track](/en/4-scenarios/coder-daily)
+- Ready to go deeper on customization? → [Stage 5: Deep Customization](/en/5-advanced/)
+- Want to explore another track? → [Content Creation Track](/en/4-scenarios/writer-workflow) or [Developer Track](/en/4-scenarios/coder-daily)
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Custom command template evaluation (`$ARGUMENTS` / `$1` / ``!`cmd` ``, no `@path` expansion) | [`packages/core/src/config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/command.ts#L168-L215) | 168-215 |
+| `opencode run` CLI flags (`--standalone` / `-m` / `--format` / `--archived` / `--auto`) | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L420-L470) | 420-470 |
+| Native scheduled automation engine (`at` / `every` / `cron` / `event`) | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L1-L55) | 1-55 |
+| Top-level configuration schema (`automations` / `permissions` / `commands` / `providers` / `mcp`) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L60-L125) | 60-125 |
+| `/compact` session compaction command | [`packages/tui/src/mini/footer.command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/mini/footer.command.tsx#L448-L456) | 448-456 |
+
+</details>

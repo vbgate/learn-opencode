@@ -1,13 +1,13 @@
 ---
-title: C3 AI 学编程
-subtitle: 让 AI 成为你的编程导师
-course: OpenCode 中文实战课
-stage: 第四阶段
+title: "C3 AI 学编程"
+subtitle: "让 AI 成为你的编程导师"
+course: "OpenCode 中文实战课"
+stage: "第四阶段"
 lesson: "C3"
-duration: 20 分钟
-practice: 25 分钟
-level: 新手
-description: 让 AI 当你的编程导师，从零开始学编程，边学边练，快速掌握编程技能。
+duration: "20 分钟"
+practice: "25 分钟"
+level: "新手"
+description: "让 AI 当你的编程导师，从零开始学编程，边学边练，快速掌握编程技能。"
 tags:
   - 学习
   - 编程
@@ -26,7 +26,7 @@ prerequisite:
 
 <img src="/images/4-scenarios/office-learn-notes.mini.webp"
      alt="C3 AI 学编程学霸笔记"
-     data-zoom-src="/images/4-scenarios/office-learn-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/4-scenarios/office-learn-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -68,7 +68,7 @@ prerequisite:
 ### AI 学编程的优势
 
 | 传统学习 | AI 辅助学习 |
-|---------|-----------|
+| --- | --- |
 | 看教程、记笔记 | 边问边学、即时答疑 |
 | 卡住就搜索 | 直接问 AI 解释 |
 | 练习题无反馈 | AI 批改和建议 |
@@ -80,20 +80,21 @@ prerequisite:
 概念学习 → 动手实践 → 问题解答 → 项目练习
 ```
 
-### 可用工具/命令（OpenCode）
+### 可用工具/命令（OpenCode v2.5.1）
 
-| 工具/命令 | 用途 | 关键说明（可验证） |
-|-----------|------|------------------|
-| `@explore` 子代理 | 快速探索代码库、找文件、查实现 | Explore 是内置 subagent，可通过 `@` 手动调用（官方：`opencode/packages/web/src/content/docs/agents.mdx:35`～`opencode/packages/web/src/content/docs/agents.mdx:40`；`opencode/packages/web/src/content/docs/agents.mdx:91`～`opencode/packages/web/src/content/docs/agents.mdx:97`） |
-| `skill` 工具 | 加载可复用的学习模板（`SKILL.md`） | 支持 `.opencode/skill/*/SKILL.md` 和 `.claude/skills/*/SKILL.md` 等路径（官方：`opencode/packages/web/src/content/docs/skills.mdx:16`～`opencode/packages/web/src/content/docs/skills.mdx:20`；源码：`opencode/packages/opencode/src/skill/skill.ts:69`～`opencode/packages/opencode/src/skill/skill.ts:113`） |
-| `/editor` | 用外部编辑器写长内容/代码 | 使用 `EDITOR` 环境变量（官方：`opencode/packages/web/src/content/docs/tui.mdx:74`～`opencode/packages/web/src/content/docs/tui.mdx:115`） |
-| `/details` | 切换工具执行详情显示 | 内置 TUI 命令（官方：`opencode/packages/web/src/content/docs/tui.mdx:94`～`opencode/packages/web/src/content/docs/tui.mdx:103`） |
-| `codesearch` | 搜索 API/库的“用法上下文” | 返回 tokens 可配置（1000-2000+，默认 2000+）（源码：`opencode/packages/opencode/src/tool/codesearch.ts:43`～`opencode/packages/opencode/src/tool/codesearch.ts:50`）；是否可用受 provider/环境变量影响（源码：`opencode/packages/opencode/src/tool/registry.ts:122`～`opencode/packages/opencode/src/tool/registry.ts:127`） |
-| `lsp` | 基于 LSP 的定义/引用/悬停等 | 工具仅在启用 `OPENCODE_EXPERIMENTAL_LSP_TOOL` 时注册（源码：`opencode/packages/opencode/src/tool/registry.ts:107`～`opencode/packages/opencode/src/tool/registry.ts:109`），操作列表固定 9 项（源码：`opencode/packages/opencode/src/tool/lsp.ts:9`～`opencode/packages/opencode/src/tool/lsp.ts:19`） |
+| 工具/命令 | 用途 | 关键说明 |
+| --- | --- | --- |
+| `Shift+Tab` | 在 `plan`（只读规划）与 `build`（动手写代码）之间切换 | 学概念先用 `plan` 讨论，写练习题再切 `build` |
+| `@explore` 子代理 | 快速探索代码库、找文件、查实现 | 内置只读子代理，可通过 `@explore` 手动调用 |
+| `read` / `shell` 工具 | 读取代码文件 / 运行练习脚本 | v2 中文件与目录浏览由 `read`、`glob`、`grep` 承担，命令执行工具名为 `shell` |
+| `skill` 工具 | 加载可复用的学习模板（`SKILL.md`） | 支持 `.opencode/skills/<name>/SKILL.md`（兼容 `.opencode/skill/` 与 `.claude/skills/`） |
+| `/editor` | 用外部编辑器写长内容/代码 | 使用 `EDITOR` 环境变量打开外部编辑器 |
+| `/models` | 切换不同模型 | 概念讲解可用高性价比模型，疑难排错切推理更强的模型 |
+| `websearch` / `webfetch` | 查官方文档、查 API 用法 | 需要联网查最新库文档时直接让 AI 搜索或抓取文档页 |
 
 ::: tip 技巧
-- 在 TUI 里引用文件：`@path/to/file`（官方：`opencode/packages/web/src/content/docs/tui.mdx:30`～`opencode/packages/web/src/content/docs/tui.mdx:43`）。
-- `OPENCODE_ENABLE_EXA` 这类布尔环境变量，源码按 `"true"` 或 `"1"` 识别为真（源码：`opencode/packages/opencode/src/flag/flag.ts:35`～`opencode/packages/opencode/src/flag/flag.ts:38`）。
+- 在 TUI 里引用文件可直接输入 `@path/to/file`，把你写的代码交给 AI 逐行点评。
+- 旧版 v1 中的独立 `codesearch` 工具与实验性 `lsp` 工具（`OPENCODE_EXPERIMENTAL_LSP_TOOL`）在 OpenCode `v2.5.1` 中已移除；查代码结构用 `@explore` / `grep` / `read`，查外部文档用 `websearch` / `webfetch` 即可。
 :::
 
 ---
@@ -105,16 +106,16 @@ prerequisite:
 **为什么**
 让 AI 帮你评估从哪开始。
 
-#### 用 @explore 快速评估一个项目
+#### 用 `@explore` 快速评估一个项目
+
+如果你想通过看别人的开源项目来学习，可以先在 `plan` 模式下让 `@explore` 帮你摸底：
 
 ```
-@explore 用“quick”强度快速分析这个项目：
+@explore 用"quick"强度快速分析这个项目：
 1. 主要语言/框架
 2. 目录结构（入口/核心模块）
 3. 新手最值得先读的 3 个文件
 ```
-
-> 说明：Explore 是专门用来“快速找东西/看结构”的 subagent（官方：`opencode/packages/web/src/content/docs/agents.mdx:79`～`opencode/packages/web/src/content/docs/agents.mdx:84`）。
 
 #### 询问 AI 推荐（零基础）
 
@@ -129,7 +130,7 @@ prerequisite:
 
 <AdInArticle />
 
-**为什么**  
+**为什么**
 从最基础的开始，循序渐进。
 
 假设选择 Python：
@@ -146,15 +147,17 @@ prerequisite:
 **为什么**
 编程必须动手练。
 
-#### 使用 /editor 命令写长代码
+#### 使用 `/editor` 命令写长代码
+
+想一次贴入多行代码或写长提问时，直接输入：
 
 ```
 /editor
 ```
 
-> `/editor` 会打开你 `EDITOR` 环境变量指定的编辑器（官方：`opencode/packages/web/src/content/docs/tui.mdx:104`～`opencode/packages/web/src/content/docs/tui.mdx:115`）。
+> `/editor` 会打开你 `EDITOR` 环境变量指定的编辑器，保存关闭后内容自动回到输入框。
 
-#### 切换到 Build 模式，让 AI 帮你创建练习文件
+#### 按 `Shift+Tab` 切换到 Build 模式，让 AI 帮你创建练习文件
 
 ```
 帮我创建一个练习文件 learn/01_hello.py：
@@ -162,18 +165,14 @@ prerequisite:
 - 创建一个变量存储我的名字
 - 打印欢迎信息
 
-创建后教我怎么运行它
+创建后用 shell 工具教我怎么运行它
 ```
 
-#### 用 /details 管理“工具输出噪音”
-
-```
-/details
-```
+**你应该看到**：AI 用 `write` 工具生成 `learn/01_hello.py`，并提示你如何运行（或请求权限通过 `shell` 工具执行 `python3 learn/01_hello.py`）。
 
 ### 第 4 步：解决遇到的问题
 
-**为什么**  
+**为什么**
 卡住了就问 AI。
 
 ```
@@ -185,7 +184,7 @@ SyntaxError: invalid syntax
 
 ### 第 5 步：完成练习项目
 
-**为什么**  
+**为什么**
 做项目才能真正学会。
 
 ```
@@ -213,7 +212,7 @@ SyntaxError: invalid syntax
 print(my_list[1])
 ```
 
-### 让 AI 检查代码（用 @ 引用文件）
+### 让 AI 检查代码（用 `@` 引用文件）
 
 ```
 @learn/my_code.py 请检查这段代码：
@@ -229,8 +228,8 @@ print(my_list[1])
 > 全部通过才能继续
 
 - [ ] 用 AI 了解了要学什么语言
-- [ ] 学习了至少一个基础概念
-- [ ] 自己写并运行了代码
+- [ ] 会用 `Shift+Tab` 在 `plan` 和 `build` 模式之间切换
+- [ ] 学习了至少一个基础概念，并自己写并运行了代码
 - [ ] 完成了一个小练习
 
 ---
@@ -238,52 +237,29 @@ print(my_list[1])
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|-----|-----|
-| 概念听不懂 | 解释太专业 | 明确要求“用小白能懂的话解释 + 给例子 + 给练习” |
+| --- | --- | --- |
+| 概念听不懂 | 解释太专业 | 明确要求"用小白能懂的话解释 + 给例子 + 给练习" |
 | 练习太难 | 跳步骤了 | 从最简单的开始，循序渐进 |
-| `codesearch` 找不到/不可用 | provider/环境变量未满足启用条件 | 见下方“codesearch 启用条件” |
+| 按 `Tab` 切不了模式 | v2 切换 Agent 的默认快捷键改为 `Shift+Tab` | 按 `Shift+Tab` 在 `plan` 与 `build` 之间切换 |
+| 找不到旧教程里的 `lsp` / `codesearch` 工具 | `v2.5.1` 已移除这两项旧工具 | 查本地代码用 `read` / `grep` / `@explore`，查外部文档用 `websearch` |
 
 ---
 
 ## 进阶：探索更多功能
 
-### 1) codesearch：查 API/库的用法上下文
+### 1) `websearch`：查 API / 库的最新用法
+
+遇到不熟悉的第三方库，直接让 AI 联网查官方文档和示例：
 
 ```
-用 codesearch 搜索：React useState hook examples
+用 websearch 搜索：Python pathlib 常用文件操作示例，并给我 3 个入门小练习
 ```
 
-::: tip 技巧
-- `codesearch.tokensNum` 范围 1000-2000+，默认 2000+（源码：`opencode/packages/opencode/src/tool/codesearch.ts:43`～`opencode/packages/opencode/src/tool/codesearch.ts:50`）。
-- 启用条件：当 providerID 为 `opencode`，或环境变量 `OPENCODE_ENABLE_EXA` 为真时，`codesearch/websearch` 才会出现在工具列表里（源码：`opencode/packages/opencode/src/tool/registry.ts:122`～`opencode/packages/opencode/src/tool/registry.ts:127`；`opencode/packages/opencode/src/flag/flag.ts:26`～`opencode/packages/opencode/src/flag/flag.ts:28`）。
-- 官方文档中把 OpenCode Zen 的模型写成 `opencode/...` 形式（官方：`opencode/packages/web/src/content/docs/agents.mdx:334`～`opencode/packages/web/src/content/docs/agents.mdx:335`）。
-:::
+### 2) `skill`：把"学习流程"做成可复用模板
 
-### 2) LSP 工具（实验性）
+你可以把自己的学习偏好写成 Skill，以后每次学新语法都能一键复用。
 
-> 说明：`lsp` 工具只有在启用 `OPENCODE_EXPERIMENTAL_LSP_TOOL=true`（或 `OPENCODE_EXPERIMENTAL=true`）时可用（官方：`opencode/packages/web/src/content/docs/tools.mdx:216`～`opencode/packages/web/src/content/docs/tools.mdx:235`；源码：`opencode/packages/opencode/src/tool/registry.ts:107`～`opencode/packages/opencode/src/tool/registry.ts:109`）。
-
-你可以让 AI 做这些操作（9 选 1）：
-
-- `goToDefinition`
-- `findReferences`
-- `hover`
-- `documentSymbol`
-- `workspaceSymbol`
-- `goToImplementation`
-- `prepareCallHierarchy`
-- `incomingCalls`
-- `outgoingCalls`
-
-（源码：`opencode/packages/opencode/src/tool/lsp.ts:9`～`opencode/packages/opencode/src/tool/lsp.ts:19`）
-
-详细 LSP 服务器配置见：[5.19 LSP 服务器](../5-advanced/19-lsp)。
-
-### 3) skill：把“学习流程”做成可复用模板
-
-创建一个技能文件（示例）：
-
-**创建 `.opencode/skill/python-basics/SKILL.md`**：
+**创建 `.opencode/skills/python-basics/SKILL.md`**：
 
 ```markdown
 ---
@@ -293,36 +269,31 @@ description: Python 基础知识教学
 
 ## What I do
 
-- 解释 Python 基础概念
-- 提供练习和示例代码
-- 帮助调试常见错误
+- 用通俗类比解释 Python 基础概念
+- 每次讲解后附带 1 个小例子和 1 道动手练习题
+- 帮我逐行调试常见错误，不直接给完整答案，先给提示
 
 ## When to use me
 
 当学习 Python 基础语法、数据类型、控制流时使用。
 ```
 
-技能的可发现路径包括：
+OpenCode 会自动扫描以下目录中的 `SKILL.md`：
 
-- `.opencode/skill/<name>/SKILL.md`
-- `~/.config/opencode/skill/<name>/SKILL.md`
-- `.claude/skills/<name>/SKILL.md`
-- `~/.claude/skills/<name>/SKILL.md`
+- `.opencode/skills/<name>/SKILL.md`（兼容 `.opencode/skill/<name>/SKILL.md`）
+- `~/.config/opencode/skills/<name>/SKILL.md`（兼容 `~/.config/opencode/skill/<name>/SKILL.md`）
+- `.claude/skills/<name>/SKILL.md` 与 `~/.claude/skills/<name>/SKILL.md`
 
-（官方：`opencode/packages/web/src/content/docs/skills.mdx:16`～`opencode/packages/web/src/content/docs/skills.mdx:20`）
+### 3) 配置变量替换（`{env:...}` / `{file:...}`）
 
-### 4) 配置变量替换（env/file）
-
-OpenCode 支持 `{env:VAR}` 与 `{file:path}` 变量替换（官方：`opencode/packages/web/src/content/docs/config.mdx:75`～`opencode/packages/web/src/content/docs/config.mdx:95`；源码：`opencode/packages/opencode/src/config/config.ts:1023`～`opencode/packages/opencode/src/config/config.ts:1026`）。
-
-示例（以 `provider.openai.options.apiKey` 为例，注意 `apiKey` 在 `options` 下）：
+如果你在 `opencode.json` 中配置了自定义模型或 API Key，建议用 `{env:VAR}` 或 `{file:path}` 引用密钥，避免把明文写进配置文件：
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "openai": {
-      "options": {
+      "settings": {
         "apiKey": "{env:OPENAI_API_KEY}"
       }
     }
@@ -330,19 +301,7 @@ OpenCode 支持 `{env:VAR}` 与 `{file:path}` 变量替换（官方：`opencode/
 }
 ```
 
----
-
-## 证据索引（本课涉及的 OpenCode 行为）
-
-| 主题 | 结论 | 证据 |
-|---|---|---|
-| 内置 subagent | Explore 可通过 `@` 调用 | `opencode/packages/web/src/content/docs/agents.mdx:35`～`opencode/packages/web/src/content/docs/agents.mdx:40` |
-| `codesearch` tokens 范围 | 1000-2000+，默认 2000+ | `opencode/packages/opencode/src/tool/codesearch.ts:43`～`opencode/packages/opencode/src/tool/codesearch.ts:50` |
-| `codesearch` 启用条件 | providerID=opencode 或 `OPENCODE_ENABLE_EXA` | `opencode/packages/opencode/src/tool/registry.ts:122`～`opencode/packages/opencode/src/tool/registry.ts:127` |
-| `OPENCODE_ENABLE_EXA` 真值 | 识别 `true`/`1` | `opencode/packages/opencode/src/flag/flag.ts:35`～`opencode/packages/opencode/src/flag/flag.ts:38` |
-| `lsp` 工具操作 | 固定 9 个 operation | `opencode/packages/opencode/src/tool/lsp.ts:9`～`opencode/packages/opencode/src/tool/lsp.ts:19` |
-| Skills 路径 | `.opencode` 与 `.claude` 兼容目录 | `opencode/packages/web/src/content/docs/skills.mdx:16`～`opencode/packages/web/src/content/docs/skills.mdx:20` |
-| `{env:...}` 替换 | 未设置时替换为空字符串 | `opencode/packages/web/src/content/docs/config.mdx:94`～`opencode/packages/web/src/content/docs/config.mdx:95` |
+> 详细配置规范见 [5.1a 配置基础](../5-advanced/01a-config-basics) 与 [5.19 LSP 服务器](../5-advanced/19-lsp)。
 
 ---
 
@@ -350,13 +309,34 @@ OpenCode 支持 `{env:VAR}` 与 `{file:path}` 变量替换（官方：`opencode/
 
 你学会了：
 
-1. 用 AI 规划编程学习路径
-2. 边学边问，循序渐进
-3. 让 AI 帮你检查和解释代码
-4. 通过做项目巩固知识
+1. 用 AI 规划编程学习路径，用 `Shift+Tab` 切换 `plan` / `build` 模式
+2. 边学边问，用 `read` / `shell` 和 `/editor` 动手练代码
+3. 用 `@文件` 让 AI 检查和解释代码，用 `skill` 固化学习模板
+4. 通过做小项目巩固知识
 
 ---
 
 ## 下一课预告
 
-> 下一课我们将学习自动化脚本，用 AI 帮你写脚本解放重复劳动。
+> 下一课我们将学习 [C4 自动化脚本](./office-automation)，用 AI 帮你写脚本、配定时任务，彻底解放重复劳动。
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| `Shift+Tab` 切换 Agent 快捷键（`agent.cycle`） | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L175-L182) | 175-182 |
+| `/models` 切换模型提示 | [`packages/tui/src/component/usage.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/usage.tsx#L295-L310) | 295-310 |
+| `/editor` 命令入口 | [`packages/tui/src/mini/footer.command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/mini/footer.command.tsx#L418-L426) | 418-426 |
+| `shell` 工具实现 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L1-L40) | 1-40 |
+| `read` 工具实现 | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/read.ts#L1-L40) | 1-40 |
+| `skill` 目录扫描（`skill/` 与 `skills/`） | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill.ts#L120-L132) | 120-132 |
+| `providers` 顶层配置 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L115-L125) | 115-125 |
+
+</details>
