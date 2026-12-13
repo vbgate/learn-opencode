@@ -1,38 +1,38 @@
 ---
-title: 5.3a Skill 基础
-subtitle: 封装可复用的专业知识
-course: OpenCode 中文实战课
-stage: 第五阶段
+title: "5.3a Skill 基础"
+subtitle: "封装可复用的专业知识"
+course: "OpenCode 中文实战课"
+stage: "第五阶段"
 lesson: "5.3a"
-duration: 20 分钟
-practice: 25 分钟
-level: 进阶
-description: 学习 Skill 基础，封装可复用的专业知识，让 Agent 按需加载，提升 AI 能力。
+duration: "20 分钟"
+practice: "25 分钟"
+level: "进阶"
+description: "学习 OpenCode v2.5.1 Skill 基础：掌握渐进式披露模型、SKILL.md 格式与发现目录、skills 数组配置、permissions 权限规则，以及 Skill 与 AGENTS.md/CLAUDE.md 的分工。"
 tags:
-  - Skill
-  - 渐进式披露
+  - "Skill"
+  - "渐进式披露"
 prerequisite:
-  - 5.2 自定义 Agent
+  - "5.2 自定义 Agent"
 ---
 
 # 5.3a Skill 基础
 
-> Skill 是一套**按需加载**的专业知识包，通过 SKILL.md 定义，Agent 根据任务语义自动发现并加载。
+> Skill 是一套**按需加载**的专业知识包，通过 `SKILL.md` 定义，Agent 根据任务语义自动发现并加载。本课对齐 OpenCode `v2.5.1` 源码。
 
 ## 📝 课程笔记
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/03a-skills-basics-notes.mini.webp" alt="Skill 基础学霸笔记" data-zoom-src="/images/5-advanced/03a-skills-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/5-advanced/03a-skills-basics-notes.mini.webp" alt="Skill 基础学霸笔记" data-zoom-src="/images/5-advanced/03a-skills-basics-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 ## 学完你能做什么
 
-- 理解 Skill 的核心设计理念
-- 创建符合规范的 SKILL.md 文件
-- 配置 Skill 权限控制
-- 区分 Skill 和 CLAUDE.md 的使用场景
+- 理解 Skill 的核心设计理念（渐进式披露）
+- 创建符合 OpenCode `v2.5.1` 规范的 `SKILL.md` 文件与目录结构
+- 用 `permissions` 有序规则数组精确控制 Skill 权限
+- 区分 Skill 和 `AGENTS.md` / `CLAUDE.md` 的使用场景
 
 ---
 
@@ -40,27 +40,27 @@ prerequisite:
 
 ### 你现在的困境
 
-```
+```text
 用户：帮我查询数据仓库的收入数据
 
-Claude：我建议用这个 SQL 查询...
+AI：我建议用这个 SQL 查询...
 SELECT * FROM revenue WHERE date > '2024-01-01'
 ```
 
-Claude 给出的是通用 SQL 模式，但它不知道：
+AI 给出的是通用 SQL 模式，但它不知道：
 - 你们的表结构是什么
-- "收入"在公司里是怎么定义的
+- 「收入」在公司里是怎么定义的
 - 必须排除测试账户
 - 应该用哪个汇总表
 
-**问题根源**：Claude 每次对话都是全新开始，没有你团队的专业知识。
+**问题根源**：AI 每次新对话都是从零开始，没有你团队的专业知识。
 
 ### Skill 如何解决
 
-```
+```text
 用户：帮我查询数据仓库的收入数据
 
-Claude：[自动加载 sql-analysis Skill]
+AI：[自动调用 skill({ id: "sql-analysis" })]
 我来帮你查询收入数据。根据你们的数据规范：
 - 使用 monthly_revenue 汇总表
 - 排除测试账户 (account != 'Test')
@@ -69,7 +69,7 @@ Claude：[自动加载 sql-analysis Skill]
 SELECT ...
 ```
 
-Skill 把你的专业知识封装成 Claude 可以按需调用的资源。
+Skill 把你的专业知识封装成 Agent 可以按需调用的资源。
 
 ---
 
@@ -79,16 +79,16 @@ Skill 把你的专业知识封装成 Claude 可以按需调用的资源。
 
 Skill 不是把所有内容塞进上下文，而是**分层加载**：
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
-│ 第一层：name + description（~100 词）                    │
-│ → 始终可见，用于判断是否需要加载                         │
+│ 第一层：id + name + description（~100 词）               │
+│ → 始终在 <available_skills> 中可见，用于判断是否需要加载 │
 ├─────────────────────────────────────────────────────────┤
 │ 第二层：SKILL.md 正文                                    │
-│ → 任务匹配时加载，包含主要指令                           │
+│ → 任务匹配时通过 skill 工具加载，包含主要指令与文件清单  │
 ├─────────────────────────────────────────────────────────┤
-│ 第三层：references/ 目录中的详细文档                     │
-│ → 仅在需要具体细节时加载                                 │
+│ 第三层：references/ 等附属目录中的详细文档或脚本         │
+│ → 仅在需要具体细节时按需读取或执行                       │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -99,21 +99,20 @@ Skill 不是把所有内容塞进上下文，而是**分层加载**：
 - 模型注意力分散
 - 不相关内容干扰输出
 
-渐进式披露让 Claude 只加载当前任务需要的内容。
+渐进式披露让模型只加载当前任务真正需要的内容。
 
-### Skill vs CLAUDE.md
+### Skill vs `AGENTS.md` / `CLAUDE.md`
 
-| 特性 | CLAUDE.md | Skill |
-|------|-----------|-------|
-| **加载时机** | 始终加载到上下文 | 仅在任务匹配时加载 |
-| **适用范围** | 当前项目 | 可跨项目复用 |
-| **内容类型** | 纯 Markdown | Markdown + 代码 + 资源文件 |
-| **平台支持** | 仅 Claude Code / OpenCode | Claude.ai / Code / API |
-| **典型用途** | 项目编码规范、本地命令 | 专业领域知识、工作流程 |
+| 特性 | `AGENTS.md` / `CLAUDE.md` | Skill |
+| --- | --- | --- |
+| **加载时机** | 始终加载到上下文 | 仅在任务匹配或显式调用时加载 |
+| **适用范围** | 当前项目（或全局指令） | 可跨项目复用、支持远程 URL 分发 |
+| **内容类型** | 纯 Markdown | Markdown + 附属文档 + 脚本等资源文件 |
+| **典型用途** | 项目编码规范、本地命令、目录约定 | 专业领域知识、多步骤工作流程 |
 
 **选择原则**：
-- 项目特定的规范（代码风格、分支命名） → CLAUDE.md
-- 可复用的专业知识（数据分析流程、审计规范） → Skill
+- 项目特定的常驻规范（代码风格、分支命名、构建命令） → `AGENTS.md` / `CLAUDE.md`
+- 可复用的专业知识（数据分析流程、审计规范、发布清单） → Skill
 
 ---
 
@@ -121,18 +120,20 @@ Skill 不是把所有内容塞进上下文，而是**分层加载**：
 
 ### 基础结构
 
-```
+```text
 .opencode/
-└── skill/
+└── skills/
     └── code-review/
         └── SKILL.md      # 技能定义文件（必须大写）
 ```
 
+> OpenCode `v2.5.1` 同时支持单数 `skill/` 和复数 `skills/` 目录；如果在 Skill 根目录（`depth === 0`）直接放置 `<id>.md` 单文件，也会被识别为 Skill（以文件名作为 `id`）。
+
 ### 推荐的完整结构
 
-```
+```text
 .opencode/
-└── skill/
+└── skills/
     └── sql-analysis/
         ├── SKILL.md              # 主文件：工作流程和关键逻辑
         └── references/           # 详细文档（按需加载）
@@ -141,25 +142,58 @@ Skill 不是把所有内容塞进上下文，而是**分层加载**：
             └── examples.md       # 查询示例
 ```
 
-**原则**：SKILL.md 保持精简，详细内容放到 references/，Claude 需要时再读取。
+**原则**：`SKILL.md` 保持精简，详细内容放到 `references/`，模型需要时再读取。
 
-### OpenCode 搜索位置
+### OpenCode `v2.5.1` 搜索位置
 
 | 位置 | 作用范围 | 说明 |
-|-----|---------|------|
-| `.opencode/skill/<name>/SKILL.md` | 当前项目 | 项目专属技能 |
-| `~/.config/opencode/skill/<name>/SKILL.md` | 全局 | 所有项目可用 |
-| `.claude/skills/<name>/SKILL.md` | 当前项目 | Claude 兼容格式 |
-| `~/.claude/skills/<name>/SKILL.md` | 全局 | Claude 兼容格式 |
+| --- | --- | --- |
+| `.opencode/skills/<name>/SKILL.md`（及 `.opencode/skill/`） | 当前项目 | 项目专属技能，向上遍历到 git 根目录 |
+| `~/.config/opencode/skills/<name>/SKILL.md`（及 `skill/`） | 全局 | 所有项目可用 |
+| `$OPENCODE_CONFIG_DIR/skills/`（及 `skill/`） | 自定义目录 | 通过环境变量指定的额外配置目录 |
+| `.claude/skills/<name>/SKILL.md`、`.agents/skills/<name>/SKILL.md` | 当前项目 | Claude / Agents 兼容目录 |
+| `~/.claude/skills/<name>/SKILL.md`、`~/.agents/skills/<name>/SKILL.md` | 全局 | Claude / Agents 兼容目录 |
+| `opencode.json` 中的 `skills` 数组 | 配置指定 | 直接混合配置本地目录路径与 `http(s)://` 远程 URL |
 
-> 项目路径会从当前目录向上遍历到 git 根目录。
+> OpenCode `v2.5.1` 内置文件监听（防抖 100ms），修改或新增 `SKILL.md` 保存后会自动热重载，无需重启。
 
-### 项目 references 不是 Skill 的 `references/`
+### 在 `opencode.json` 中添加额外路径或远程 URL
 
-Skill 内的 `references/` 只是该 Skill 自己约定的资料目录。`opencode.json` 顶层的 `references` 是另一项能力：它把本地目录或 Git 仓库注册为项目上下文。
+`v2.5.1` 的顶层 `skills` 字段是一个字符串数组（`string[]`），可以同时放本地目录和远程 Skill 索引 URL：
 
 ```jsonc
 {
+  "$schema": "https://opencode.ai/config.json",
+  "skills": [
+    "~/my-skills",
+    "../shared-skills",
+    "https://your-company.com/.well-known/skills/"
+  ]
+}
+```
+
+- 本地路径支持 `~/` 展开（相对用户主目录）与相对当前项目目录的路径。
+- 以 `http://` 或 `https://` 开头的条目会自动按远程索引协议拉取并缓存到 `~/.cache/opencode/skills/`（详见 [5.3c Skill 高级模式](./03c-skills-patterns)）。
+
+### 嵌套目录支持
+
+OpenCode 支持嵌套的 Skill 目录，最大扫描深度为 6 层（`MAX_DEPTH = 6`），会自动跳过隐藏目录（`.` 开头）和 `node_modules` 等忽略目录：
+
+```text
+.opencode/
+└── skills/
+    └── audit/
+        └── security/
+            └── SKILL.md    # id 为目录名 security，name 可在 frontmatter 中覆盖
+```
+
+### 项目 `references` 不是 Skill 的 `references/`
+
+Skill 内的 `references/` 只是该 Skill 自己约定的资料目录。`opencode.json` 顶层的 `references` 是另一项能力：它把本地目录或 Git 仓库注册为项目外部上下文：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
   "references": {
     "backend": {
       "path": "../backend",
@@ -176,53 +210,15 @@ Skill 内的 `references/` 只是该 Skill 自己约定的资料目录。`openco
 ```
 
 - 本地项使用 `path`；Git 项使用 `repository`，可选 `branch`。
-- `description` 存在时，该 reference 会列入系统上下文；`hidden: true` 只把它从 TUI 的 `@` 补全中隐藏。
-- 使用复数键 `references`。单数 `reference` 在 `v1.18.22` 中仍兼容，但已经弃用。
+- `description` 存在时，该 reference 会列入系统上下文；`hidden: true` 只把它从补全列表中隐藏。
 
-Schema 见 [`reference.ts:5-21`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/core/src/config/reference.ts#L5-L21)，系统上下文注入见 [`system.ts:69-92`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/session/system.ts#L69-L92)，TUI 隐藏逻辑见 [`autocomplete.tsx:423-439`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/tui/src/component/prompt/autocomplete.tsx#L423-L439)。
+### 内置 Skill：`opencode` 与 `report`
 
-::: info 自定义配置目录
-通过 `OPENCODE_CONFIG_DIR` 环境变量可以指定额外的 Skill 搜索路径：
+`v2.5.1` 默认注册了两个内置 Skill（源码见 `packages/core/src/plugin/skill.ts`）：
+- **`opencode`**：用于解答 OpenCode 自身使用、配置、V1→V2 迁移、插件与 SDK 开发等问题。
+- **`report`**：用于收集运行环境诊断信息，并配合 GitHub CLI 提交 OpenCode Issue / Bug。
 
-```bash
-export OPENCODE_CONFIG_DIR="/path/to/custom/config"
-```
-
-OpenCode 会同时扫描以下位置：
-- 默认配置目录：`~/.config/opencode/skill/`
-- 自定义配置目录：`$OPENCODE_CONFIG_DIR/skill/`
-
-这对于团队共享 Skill 或在不同环境中使用不同的 Skill 集合非常有用。
-
-`v1.18.22` 从配置服务取得全部配置目录，再扫描其中的 `{skill,skills}/**/SKILL.md`（源码：[`skill/index.ts:205-208`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/skill/index.ts#L205-L208)）。
-:::
-
-### 嵌套目录支持
-
-OpenCode 支持嵌套的 Skill 目录：
-
-```
-.opencode/
-└── skill/
-    └── audit/
-        └── security/
-            └── SKILL.md    # 技能名由 frontmatter 中的 name 决定
-```
-
-源码证据：[`skill/index.ts:21-25`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/skill/index.ts#L21-L25)
-```typescript
-const OPENCODE_SKILL_PATTERN = "{skill,skills}/**/SKILL.md"
-```
-
-`**` 表示匹配任意深度的子目录。
-
-### 内置 `customize-opencode` Skill
-
-`v1.18.22` 默认注册 `customize-opencode`，用于修改 OpenCode 自身配置、Agent、Skill、插件、MCP 和权限。它先于磁盘 Skill 注册，因此你可以用同名本地 Skill 覆盖内置版本（源码：[`skill/index.ts:27-35`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/skill/index.ts#L27-L35)、[`skill/index.ts:276-284`](https://github.com/anomalyco/opencode/blob/v1.18.22/packages/opencode/src/skill/index.ts#L276-L284)）。
-
-::: info Scout 是历史能力，不是当前 Agent
-Scout 曾在本次同步范围内加入，但已于 `v1.16.0` 移除。不要在 `v1.18.22` 的 Agent 列表或工作流中继续依赖 Scout；需要探索代码库时，应使用当前可见的 Agent 与工具。
-:::
+你可以在本地用同名目录覆盖内置 Skill。
 
 ---
 
@@ -230,7 +226,7 @@ Scout 曾在本次同步范围内加入，但已于 `v1.16.0` 移除。不要在
 
 <AdInArticle />
 
-### 必需的 Frontmatter
+### Frontmatter 字段说明
 
 ```yaml
 ---
@@ -240,31 +236,32 @@ description: 用于分析业务数据：收入、ARR、客户分群、产品使�
 ```
 
 | 字段 | 必需 | 说明 |
-|-----|------|------|
-| `name` | 是 | 技能标识符，用于调用 |
-| `description` | 是 | 触发条件描述（**最重要！**） |
-| `license` | 否 | 许可证信息 |
-| `compatibility` | 否 | 兼容性标记 |
-| `metadata` | 否 | 自定义键值对 |
+| --- | --- | --- |
+| `name` | 否（建议填写） | 显示名称；缺省时自动回退为目录名（或单文件名） |
+| `description` | 否（**自动触发必填**） | 触发条件描述；**未填写 `description` 时不会出现在 `<available_skills>` 自动触发列表中** |
+| `disable-model-invocation` | 否 | 设为 `true` 时禁止模型自动触发（仅支持用户显式调用） |
+| `metadata` | 否 | 自定义键值对，支持 `metadata["opencode/autoinvoke"]: false` 控制自动调用 |
 
-### name 命名规范
+> Skill 的调用标识 `id` 由文件路径决定：目录形式 `<dir>/SKILL.md` 取目录名，根目录单文件 `<id>.md` 取文件名（不含 `.md`）。
 
-官方建议遵循以下规范（源码不强制验证，但建议遵循以保持兼容性）：
+### name / 目录名命名规范
 
-```
+建议统一使用小写字母、数字和单连字符（kebab-case），保持跨平台和跨工具兼容：
+
+```text
 ✓ code-review
 ✓ sql-analysis
 ✓ git-release
-✗ Code_Review    ← 不要用大写
+✗ Code_Review    ← 不要用大写和下划线
 ✗ sql--analysis  ← 不要用连续横杠
 ✗ -review        ← 不要以横杠开头
 ```
 
 正则参考：`^[a-z0-9]+(-[a-z0-9]+)*$`
 
-### description 写法（决定触发的关键）
+### description 写法（决定自动触发的关键）
 
-description 是**唯一决定 Skill 是否被触发**的因素。Claude 使用语义理解（不是关键词匹配）来判断任务是否需要某个 Skill。
+`description` 是决定模型是否自动调用该 Skill 的核心依据。模型通过语义理解（而非死板关键词匹配）来判断当前任务是否需要加载某个 Skill。
 
 **差的写法**：
 ```yaml
@@ -289,7 +286,7 @@ description: |
   不适用：[边界场景1]、[边界场景2]
 ```
 
-**description 要素**：
+**description 四要素**：
 1. **具体能力**：能做什么（提取表格、转换格式）
 2. **提供资源**：包含什么（表结构、公式、模板）
 3. **触发场景**：什么时候用（批量处理、表单填写）
@@ -349,7 +346,7 @@ description: |
 - **销售管道** → `references/sales.md`
 ```
 
-注意：SKILL.md 只包含工作流程和关键逻辑，详细的表结构放在 references/ 目录中。
+注意：`SKILL.md` 只保留工作流程和关键逻辑，详细的表结构放到 `references/` 目录中。
 
 ---
 
@@ -357,15 +354,17 @@ description: |
 
 ### 发现机制
 
-OpenCode 启动时扫描所有 Skill，将 name 和 description 汇总到 `skill` 工具的描述中：
+OpenCode 会通过 `SkillInstructions` 将当前权限允许且开启自动触发的 Skill 汇总到系统指令的 `<available_skills>` 块中：
 
 ```xml
 <available_skills>
   <skill>
+    <id>sql-analysis</id>
     <name>sql-analysis</name>
     <description>用于分析业务数据：收入、ARR、客户分群...</description>
   </skill>
   <skill>
+    <id>code-review</id>
     <name>code-review</name>
     <description>执行代码审查，检查规范、Bug、性能和安全</description>
   </skill>
@@ -374,82 +373,96 @@ OpenCode 启动时扫描所有 Skill，将 name 和 description 汇总到 `skill
 
 ### 加载机制
 
-当用户发送消息时，Claude 根据语义判断是否需要加载某个 Skill：
+当用户发送消息时，模型根据语义判断是否需要加载某个 Skill，并调用 `skill` 工具（参数为 `id`）：
 
-```
+```text
 用户消息：帮我分析上季度的收入数据
 
-Claude 判断：这是数据分析任务，与 sql-analysis Skill 匹配
+AI 判断：这是数据分析任务，与 sql-analysis Skill 匹配
 
-Claude 调用：skill({ name: "sql-analysis" })
+AI 调用：skill({ id: "sql-analysis" })
 
-结果：SKILL.md 内容加载到上下文
+结果：SKILL.md 内容及目录文件采样加载到上下文
 ```
 
 ### 加载后的输出
 
-```
-## Skill: sql-analysis
-
-**Base directory**: /path/to/.opencode/skill/sql-analysis
+```xml
+<skill_content name="sql-analysis">
+# Skill: sql-analysis
 
 [SKILL.md 的内容]
+
+Base directory for this skill: /path/to/.opencode/skills/sql-analysis
+Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+Note: file list is sampled.
+
+<skill_files>
+<file>/path/to/.opencode/skills/sql-analysis/references/finance.md</file>
+<file>/path/to/.opencode/skills/sql-analysis/references/product.md</file>
+</skill_files>
+</skill_content>
 ```
 
-`Base directory` 信息让 Claude 知道如何访问 references/ 中的相对路径文件。
+`Base directory for this skill` 和 `<skill_files>`（最多采样列出 10 个附属文件）让模型准确知道如何用 `read` 工具按需读取 `references/` 中的相对路径文件。
 
 ---
 
 ## 权限配置
 
+OpenCode `v2.5.1` 统一使用复数 **`permissions`** 有序规则数组控制 Skill 权限，求值遵循**后匹配覆盖先匹配**（宽泛规则放前，具体例外放后）。详细权限体系见 [5.5 权限管控](./05-permissions) 和 [5.2c Agent 权限与安全](./02c-agent-permissions)。
+
 ### 全局权限
 
-在 `opencode.json` 中配置：
+在 `opencode.json` 中配置顶层 `permissions`：
 
 ```jsonc
 {
-  "permission": {
-    "skill": {
-      "pr-review": "allow",        // 立即加载
-      "internal-*": "deny",        // 隐藏，拒绝访问
-      "experimental-*": "ask",     // 加载前询问用户
-      "*": "allow"                 // 其他默认允许
-    }
-  }
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "internal-*", "effect": "deny" },
+    { "action": "skill", "resource": "experimental-*", "effect": "ask" },
+    { "action": "skill", "resource": "pr-review", "effect": "allow" }
+  ]
 }
 ```
 
-| 权限值 | 行为 |
-|--------|------|
-| `allow` | Skill 立即加载 |
-| `deny` | Skill 对 Agent 隐藏，访问被拒绝 |
-| `ask` | 加载前提示用户确认 |
+| `effect` 值 | 行为 |
+| --- | --- |
+| `allow` | Skill 立即加载，不弹窗 |
+| `ask` | 加载前弹出审批提示，由用户确认 |
+| `deny` | Skill 从 `<available_skills>` 隐藏，直接拒绝加载 |
 
-> 支持通配符：`internal-*` 匹配 `internal-docs`、`internal-tools` 等。
+> `resource` 匹配 Skill 的 `id`，支持通配符 `*` 和 `?`（例如 `internal-*` 匹配 `internal-docs`、`internal-tools`）。
 
 ### 按 Agent 覆盖权限
 
-**在 Markdown Agent 中**：
+**在 Markdown Agent 中**（`.opencode/agents/<name>.md`）：
 
 ```yaml
 ---
-permission:
-  skill:
-    "documents-*": "allow"
+description: 文档处理专用 Agent
+permissions:
+  - action: skill
+    resource: "*"
+    effect: deny
+  - action: skill
+    resource: "docs-*"
+    effect: allow
 ---
 ```
 
-**在 opencode.json 中**：
+**在 `opencode.json` 中**（复数键 `agents.<name>.permissions`）：
 
 ```jsonc
 {
-  "agent": {
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
     "plan": {
-      "permission": {
-        "skill": {
-          "internal-*": "allow"
-        }
-      }
+      "permissions": [
+        { "action": "skill", "resource": "internal-*", "effect": "allow" }
+      ]
     }
   }
 }
@@ -457,30 +470,35 @@ permission:
 
 ### 禁用 Skill 工具
 
-对于不需要 Skill 的 Agent，可以完全禁用：
+对于不需要 Skill 的 Agent，直接把 `action: "skill"` 的所有资源设为 `deny` 即可：
 
 **Markdown 方式**：
+
 ```yaml
 ---
-tools:
-  skill: false
+permissions:
+  - action: skill
+    resource: "*"
+    effect: deny
 ---
 ```
 
 **JSON 方式**：
+
 ```jsonc
 {
-  "agent": {
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
     "plan": {
-      "tools": {
-        "skill": false
-      }
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" }
+      ]
     }
   }
 }
 ```
 
-禁用后，`<available_skills>` 部分将完全不出现在该 Agent 的工具描述中。
+配置后，所有 Skill 都会被 `Skill.available` 过滤掉，该 Agent 既看不到 `<available_skills>` 列表，也无法调用 `skill` 工具。
 
 ---
 
@@ -488,7 +506,7 @@ tools:
 
 ### 翻译技能
 
-```markdown title=".opencode/skill/translate/SKILL.md"
+```markdown title=".opencode/skills/translate/SKILL.md"
 ---
 name: translate
 description: 专业翻译，保留格式和术语。用于翻译技术文档、API 文档、代码注释。
@@ -505,18 +523,12 @@ description: 专业翻译，保留格式和术语。用于翻译技术文档、A
 
 ## 输出格式
 
-翻译结果用代码块包裹：
-
-```
-{译文}
-```
-
-对于不确定的翻译，用括号标注原文。
+翻译结果用代码块包裹，对于不确定的翻译用括号标注原文。
 ```
 
 ### 品牌指南技能
 
-```markdown title=".opencode/skill/brand-guidelines/SKILL.md"
+```markdown title=".opencode/skills/brand-guidelines/SKILL.md"
 ---
 name: brand-guidelines
 description: 应用公司官方品牌色和排版规范。用于创建需要公司视觉风格的文档、演示文稿、界面设计。
@@ -553,13 +565,13 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|-----|-----|
-| Skill 加载不了 | SKILL.md 大小写不对 | 必须全大写 `SKILL.md` |
-| Skill 不显示 | frontmatter 缺字段 | 必须包含 `name` 和 `description` |
-| 任务匹配但不触发 | description 太模糊 | 增加具体能力、场景、边界描述 |
-| 同名 Skill 冲突 | 多处定义同名 | 后加载的覆盖先加载的，检查日志警告 |
-| 被拒绝访问 | 权限设为 deny | 检查 permission 配置 |
-| Skill 目录不识别 | 目录名拼写问题 | `skill/` 和 `skills/` 都支持 |
+| --- | --- | --- |
+| Skill 加载不了 | `SKILL.md` 大小写不对 | 目录形式必须全大写 `SKILL.md`（根目录单文件支持 `<id>.md`） |
+| Skill 不自动触发 | 缺少 `description` 或设了 `disable-model-invocation: true` | 补充清晰的 `description`，检查是否关闭了自动触发 |
+| 任务匹配但不触发 | `description` 太模糊 | 增加具体能力、触发场景、边界描述 |
+| 同名 Skill 冲突 | 多处定义相同 `id` | 后加载的覆盖先加载的，检查各目录与 `skills` 数组顺序 |
+| 被拒绝访问 | `permissions` 中命中了 `deny` | 检查全局 `permissions` 与 `agents.<name>.permissions` 规则顺序 |
+| Skill 目录不识别 | 嵌套超过 6 层或放在隐藏目录 | 控制深度在 6 层以内，避免 `.` 开头的子目录 |
 
 ---
 
@@ -568,11 +580,11 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 你学会了：
 
 1. **Skill 的核心理念**：渐进式披露，按需加载
-2. **目录结构**：`skill/<name>/SKILL.md` + `references/`
-3. **SKILL.md 格式**：name 和 description 必填
-4. **description 写法**：具体能力 + 触发场景 + 边界限制
-5. **权限控制**：allow/ask/deny + 通配符
-6. **Skill vs CLAUDE.md**：按需加载 vs 始终加载
+2. **目录结构与发现**：`skills/<id>/SKILL.md`（也支持 `skill/` 与根目录 `<id>.md`）+ `references/`，以及 `opencode.json` 顶层 `skills` 数组
+3. **SKILL.md 格式**：`description` 决定自动触发，`disable-model-invocation` 可关闭自动调用
+4. **description 写法**：具体能力 + 提供资源 + 触发场景 + 边界限制
+5. **权限控制**：`permissions` 有序规则数组 + `agents.<name>.permissions` + 通配符
+6. **Skill vs `AGENTS.md` / `CLAUDE.md`**：按需加载 vs 始终加载
 
 ---
 
@@ -581,3 +593,25 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 > 下一课我们将深入 Skill 进阶用法：渐进式披露的三层结构、可执行脚本、创建流程、测试验证和真实案例。
 
 [继续学习：5.3b Skill 进阶](./03b-skills-advanced)
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| Skill 目录与配置加载、热重载、`.claude`/`.agents` 兼容 | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill.ts#L71-L290) | 71-290 |
+| Skill 目录扫描（`MAX_DEPTH = 6`、单文件与 `SKILL.md`） | [`packages/core/src/config/plugin/skill-scan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-scan.ts#L7-L46) | 7-46 |
+| `SKILL.md` Frontmatter 解析与 `autoinvoke` 规则 | [`packages/core/src/config/plugin/skill-file.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-file.ts#L10-L62) | 10-62 |
+| `<available_skills>` 系统指令生成与权限过滤 | [`packages/core/src/skill/instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/instructions.ts#L16-L80) | 16-80 |
+| `skill` 工具定义、入参 `id` 与权限校验 | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/skill.ts#L10-L73) | 10-73 |
+| `<skill_content>` 输出格式与附属文件采样 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill.ts#L87-L184) | 87-184 |
+| 内置 `opencode` 与 `report` Skill 注册 | [`packages/core/src/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/skill.ts#L28-L62) | 28-62 |
+| `opencode.json` 顶层 `skills` 与 `references` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L96-L107) | 96-107 |
+
+</details>
