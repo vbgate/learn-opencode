@@ -1,17 +1,20 @@
 ---
 layout: home
 title: OpenCode Tutorial
-titleTemplate: AI Coding Assistant Practical Guide
-description: OpenCode Official Tutorial. From zero to hero, learn how to use AI coding assistants to write code, fix bugs, and automate work. Supports Claude, OpenAI, DeepSeek and more.
+titleTemplate: AI Coding Assistant Practical Guide (Updated for v2.5)
+description: OpenCode Official Tutorial (updated for v2.5.1). Master OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, Copilot Auto, DeepSeek, and Ollama.
 
 hero:
   name: OpenCode
   text: Practical Guide
-  tagline: Completely Free · Learn to Use AI for Real Work from Scratch
+  tagline: Completely Free · Updated for OpenCode v2.5 · Learn AI Coding & Automation from Scratch
   actions:
     - theme: brand
       text: Get Started
       link: /en/1-start/
+    - theme: alt
+      text: v2 Upgrade Guide
+      link: /en/appendix/migration
     - theme: alt
       text: Scenarios
       link: /en/4-scenarios/
@@ -56,6 +59,39 @@ features:
     linkText: Advanced Manual
 ---
 
+## New in OpenCode v2.5
+
+<div class="learning-paths">
+  <a href="/en/appendix/migration" class="path-card">
+    <span class="path-icon">🔄</span>
+    <h3>v1 → v2 Migration Guide</h3>
+    <p class="path-duration">Essential · v2.5.1</p>
+    <p class="path-desc">Five major leaps, safe upgrade channels, plugin & MCP breaking changes, and a 3-minute checklist.</p>
+    <span class="path-cta">Read Migration Guide →</span>
+  </a>
+  <a href="/en/2-daily/07-desktop-app" class="path-card">
+    <span class="path-icon">🖥️</span>
+    <h3>Desktop & Built-in Browser</h3>
+    <p class="path-duration">2.7 · 25 mins</p>
+    <p class="path-desc">Import sign-ins & extensions, persistent synced terminals, 47 WCAG themes, and GUI plugins.</p>
+    <span class="path-cta">Explore Desktop →</span>
+  </a>
+  <a href="/en/3-workflow/04-goal-mode" class="path-card">
+    <span class="path-icon">🎯</span>
+    <h3>/goal & Background Agents</h3>
+    <p class="path-duration">3.4 · 24 mins</p>
+    <p class="path-desc">Independent Reviewer loop, concurrent background Subagents, and auto-backgrounding shells.</p>
+    <span class="path-cta">Master /goal →</span>
+  </a>
+  <a href="/en/3-workflow/05-automations" class="path-card">
+    <span class="path-icon">⏰</span>
+    <h3>/automation Workflows</h3>
+    <p class="path-duration">3.5 · 26 mins</p>
+    <p class="path-desc">Run timers, cron jobs, and MCP push-event watches with zero-token Code Mode sentinels.</p>
+    <span class="path-cta">Build Automations →</span>
+  </a>
+</div>
+
 ## Choose Your Path
 
 <div class="learning-paths">
@@ -93,7 +129,7 @@ features:
 
 <div class="stats-grid">
   <div class="stat-item">
-    <span class="stat-number">{{ (stats.wordCount / 10000).toFixed(1) }}w</span>
+    <span class="stat-number">{{ Math.round(stats.wordCount / 1000) }}k+</span>
     <span class="stat-label">Words</span>
     <span class="stat-desc">In-depth details</span>
   </div>

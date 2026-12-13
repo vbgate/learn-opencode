@@ -1,17 +1,20 @@
 ---
 layout: home
 title: OpenCode 中文教程
-titleTemplate: AI 编程助手实战指南
-description: OpenCode 中文教程官网。从零基础到进阶，手把手教你用 AI 编程助手写代码、改 Bug、自动化办公。支持智谱、DeepSeek 等国产模型。
+titleTemplate: AI 编程助手实战指南（已更新至 v2.5）
+description: OpenCode 中文教程官网（已全面更新至 v2.5.1）。从零基础到进阶，手把手教你用 OpenCode Desktop 内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
 
 hero:
   name: OpenCode
   text: 中文实战课
-  tagline: 完全免费 · 零基础学会用 AI 干实际工作
+  tagline: 完全免费 · 已全面同步至 v2.5 · 零基础学会用 AI 干实际工作
   actions:
     - theme: brand
       text: 开始学习
       link: /1-start/
+    - theme: alt
+      text: v2 升级指南
+      link: /appendix/migration
     - theme: alt
       text: 场景实战
       link: /4-scenarios/
@@ -55,6 +58,39 @@ features:
     link: /5-advanced/
     linkText: 进阶手册
 ---
+
+## OpenCode v2.5 旗舰专题
+
+<div class="learning-paths">
+  <a href="/appendix/migration" class="path-card">
+    <span class="path-icon">🔄</span>
+    <h3>v1 → v2 升级迁移指南</h3>
+    <p class="path-duration">必看 · 截至 v2.5.1</p>
+    <p class="path-desc">五大核心跃迁、通道隔离升级命令、插件/MCP 破坏性变更避坑与 3 分钟自检</p>
+    <span class="path-cta">查看迁移指南 →</span>
+  </a>
+  <a href="/2-daily/07-desktop-app" class="path-card">
+    <span class="path-icon">🖥️</span>
+    <h3>Desktop 与内置浏览器</h3>
+    <p class="path-duration">2.7 · 25 分钟</p>
+    <p class="path-desc">导入 15 款浏览器登录态与扩展、持久化同步终端、47 套主题色板与 GUI 插件</p>
+    <span class="path-cta">进入桌面实战 →</span>
+  </a>
+  <a href="/3-workflow/04-goal-mode" class="path-card">
+    <span class="path-icon">🎯</span>
+    <h3>/goal 目标驱动与并发</h3>
+    <p class="path-duration">3.4 · 24 分钟</p>
+    <p class="path-desc">独立 Reviewer 自动验收、默认后台并发 Subagents 与超时 Shell 自动转后台</p>
+    <span class="path-cta">掌握自主推进 →</span>
+  </a>
+  <a href="/3-workflow/05-automations" class="path-card">
+    <span class="path-icon">⏰</span>
+    <h3>/automation 自动化</h3>
+    <p class="path-duration">3.5 · 26 分钟</p>
+    <p class="path-desc">定时、Cron 与 MCP 推送事件触发，搭配零 Token 哨兵脚本 24 小时值守</p>
+    <span class="path-cta">搭建自动任务 →</span>
+  </a>
+</div>
 
 ## 选择你的学习路线
 

@@ -316,7 +316,7 @@ OpenCode 在发送请求前会用内置的 `Pdf.needsPassword` 检查 PDF 的 `/
 | 画中画切回全屏 | `<leader>o` | 把画中画视频重新放大回全屏查看器 |
 
 ::: tip 开启完整的 TUI 富媒体查看器（`experimental.rich_media`）
-完整的全屏媒体查看器（含视频内联播放、缩放平移、胶片缩略图条与画中画 PiP，以及在输入框直接附带视频）由特性开关 `experimental.rich_media` 控制。本地 / 开发构建默认开启，正式发布版如需体验，可在 `opencode.json` 中加上：
+完整的全屏媒体查看器（含视频内联播放、缩放平移、胶片缩略图条与画中画 PiP，以及在输入框直接附带视频）由特性开关 `experimental.rich_media` 控制。TUI 侧只读取环境变量 `OPENCODE_FLAGS` 和 TUI 配置文件 `~/.config/opencode/cli.json`（不读 `opencode.json`）。本地 / 开发构建默认开启，正式发布版如需体验，可在 `~/.config/opencode/cli.json` 中加上：
 
 ```json
 {
@@ -646,7 +646,7 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 | 加密 PDF 发送后 AI 说打不开 | 触发了发送前 `Pdf.needsPassword` 拦截 | 先移除 PDF 打开密码，再重新附带或读取 |
 | 看不到 `generate_image` 工具 | 当前未连接任何支持 `image` 类型的模型，或被权限/`experimental.image_generate: false` 关闭 | 连接带生图模型的 Provider，并检查配置与权限 |
 | 开了全局 `allow` 仍弹窗问 Artifact 发布 | `artifact_publish` 属于显式授权动作 | 手动确认一次「Allow always」，或在权限规则里显式放行 `artifact_publish` |
-| `<leader>i` 没有缩放/视频播放条 | 正式版默认未开 `experimental.rich_media` | 在 `opencode.json` 开启 `"experimental": { "rich_media": true }` |
+| `<leader>i` 没有缩放/视频播放条 | 正式版默认未开 `experimental.rich_media` | 在 `~/.config/opencode/cli.json` 开启 `"experimental": { "rich_media": true }`，或以 `OPENCODE_FLAGS=rich_media` 启动 |
 
 ---
 

@@ -544,7 +544,7 @@ Supports npm package specifiers (including `@latest`, semver ranges, and Git sou
   "experimental": {
     "artifacts": true,
     "image_generate": {
-      "model": "google/gemini-2.5-flash-image-preview"
+      "model": "google/gemini-3-pro-image"
     },
     "subagent_depth": 1,
     "location_idle_timeout": "60 minutes"
@@ -578,7 +578,7 @@ Controlled via `experimental.<flag>: true/false` or the environment variable `OP
 | `project_overlay` | Load personal project override configs from `~/.config/opencode/project/<project-id>/` |
 | `home_memory` | Enable a global cross-project workspace (`memory/`, `docs/`, `scripts/`) |
 | `sqlite_fts` | Build background full-text search indexes for sessions and expose `opencode.session.search` / `read` |
-| `rich_media` | Display and attach video inline in the TUI with fullscreen and picture-in-picture viewing |
+| `rich_media` | Display and attach video inline in the TUI with fullscreen and picture-in-picture viewing (configure in `~/.config/opencode/cli.json` or `OPENCODE_FLAGS` for TUI) |
 | `mcp_skills` | Load extended Skills provided by MCP servers (`io.modelcontextprotocol/skills`) |
 | `todo` | Enable the experimental `todowrite` tool (opt-in only) |
 

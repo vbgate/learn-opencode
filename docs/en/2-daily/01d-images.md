@@ -316,7 +316,7 @@ After pasting screenshots or reading videos in the terminal, you don't need to s
 | Restore PiP to full screen | `<leader>o` | Expands a Picture-in-Picture video back to the full-screen viewer |
 
 ::: tip Enable the Full TUI Rich Media Viewer (`experimental.rich_media`)
-The full-screen Media Viewer—complete with inline video playback, zoom & pan, filmstrip thumbnails, Picture-in-Picture (PiP), and attaching videos directly in the input box—is controlled by the `experimental.rich_media` feature flag. It is enabled by default in local/dev builds; to try it in release builds, add this to `opencode.json`:
+The full-screen Media Viewer—complete with inline video playback, zoom & pan, filmstrip thumbnails, Picture-in-Picture (PiP), and attaching videos directly in the input box—is controlled by the `experimental.rich_media` feature flag. The TUI reads this flag from `OPENCODE_FLAGS` and `~/.config/opencode/cli.json` (not `opencode.json`). It is enabled by default in local/dev builds; to try it in release builds, add this to `~/.config/opencode/cli.json`:
 
 ```json
 {
@@ -646,7 +646,7 @@ The `gpt-5.2-codex` model on Azure currently has an image-pasting issue:
 | AI says an attached PDF can't be opened | Triggered pre-send `Pdf.needsPassword` block | Remove the PDF open password, then re-attach or re-read |
 | `generate_image` tool is missing | No connected provider has an `image`-capable model, or disabled by permissions / `experimental.image_generate: false` | Connect a provider with an image model and check config/permissions |
 | Still prompted for Artifact publish under global `allow` | `artifact_publish` is an explicit-approval action | Confirm once with "Allow always", or add an explicit `artifact_publish` permission rule |
-| `<leader>i` lacks zoom / video playback bar | `experimental.rich_media` is disabled by default in release builds | Enable `"experimental": { "rich_media": true }` in `opencode.json` |
+| `<leader>i` lacks zoom / video playback bar | `experimental.rich_media` is disabled by default in release builds | Enable `"experimental": { "rich_media": true }` in `~/.config/opencode/cli.json`, or launch with `OPENCODE_FLAGS=rich_media` |
 
 ---
 

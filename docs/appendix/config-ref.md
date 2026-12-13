@@ -544,7 +544,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
   "experimental": {
     "artifacts": true,
     "image_generate": {
-      "model": "google/gemini-2.5-flash-image-preview"
+      "model": "google/gemini-3-pro-image"
     },
     "subagent_depth": 1,
     "location_idle_timeout": "60 minutes"
@@ -578,7 +578,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 | `project_overlay` | 从 `~/.config/opencode/project/<project-id>/` 加载个人项目覆盖配置 |
 | `home_memory` | 启用跨项目共享的全局 `memory/`、`docs/`、`scripts/` 工作区 |
 | `sqlite_fts` | 后台构建会话全文检索索引并开启 `opencode.session.search` / `read` |
-| `rich_media` | 在 TUI 中内联展示与附加视频，并开启全屏/画中画查看 |
+| `rich_media` | 在 TUI 中内联展示与附加视频，并开启全屏/画中画查看（TUI 侧需配在 `~/.config/opencode/cli.json` 或 `OPENCODE_FLAGS`） |
 | `mcp_skills` | 加载 MCP 服务器提供的扩展 Skill（`io.modelcontextprotocol/skills`） |
 | `todo` | 启用实验性 `todowrite` 工具（opt-in only） |
 
