@@ -1,5 +1,6 @@
 ---
 title: "Web Novel Writing (Chinese Only)"
+description: "Notice for English readers: the Chinese web novel writing tutorial covers China-specific platforms, with recommended English creative writing alternatives."
 head:
   - - meta
     - name: robots

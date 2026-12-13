@@ -1,11 +1,11 @@
 ---
-title: 模型提供商列表
-description: OpenCode 支持的 75+ 模型提供商完整列表
+title: "模型提供商列表"
+description: "OpenCode v2 支持的 75+ 模型提供商完整列表与配置参考，涵盖 OpenCode Zen/Go、国产模型、国际主流、云平台、聚合网关与本地模型"
 ---
 
 # 模型提供商列表
 
-> OpenCode 基于 AI SDK 和 Models.dev 支持 75+ 模型提供商
+> OpenCode v2 基于内置 `@opencode/ai` 适配层与 Models.dev 目录，支持 75+ 模型提供商开箱即用。
 
 ---
 
@@ -15,7 +15,7 @@ description: OpenCode 支持的 75+ 模型提供商完整列表
 
 <img src="/images/appendix/providers-notes.mini.webp"
      alt="模型提供商列表学霸笔记"
-     data-zoom-src="/images/appendix/providers-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/appendix/providers-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -23,26 +23,29 @@ description: OpenCode 支持的 75+ 模型提供商完整列表
 
 添加提供商需要两步：
 
-1. 使用 `/connect` 命令添加 API Key（存储在 `~/.local/share/opencode/auth.json`）
-2. 在 `opencode.json` 中配置提供商（可选，用于自定义选项）
+1. 使用 `/connect` 命令（或 CLI 的 `opencode auth login`）添加 API Key 或 OAuth 授权。凭证由 OpenCode 统一保存在本地 SQLite 数据库 `opencode.db`（默认位于 `~/.local/share/opencode/opencode.db` 的 `credential` 表中，不再使用旧版 v1 的 `auth.json`）
+2. 在 `opencode.json` 的顶层 `"providers"`（复数）中配置提供商（可选，用于自定义 `baseURL`、请求头、模型列表或 `variants` 推理变体）
 
 ---
 
-## OpenCode Zen（推荐新手）
+## OpenCode Zen / OpenCode Go（推荐新手）
 
-OpenCode 官方提供的测试验证模型列表，开箱即用。
+OpenCode 官方提供两档开箱即用的托管入口，免去逐个申请海外信用卡与 API Key 的麻烦：
+
+- **OpenCode Zen**：官方精选并验证过的编程模型集合，按量计费，适合快速体验多款旗舰模型
+- **OpenCode Go**：面向高频日常编码的订阅套餐，提供稳定的额度与低延迟路由
 
 ```bash
 # 1. 在 TUI 中运行
 /connect
 
-# 2. 选择 opencode，访问 opencode.ai/auth 获取 API Key
+# 2. 选择 OpenCode（Zen / Go），按提示完成浏览器授权或填入 API Key
 
-# 3. 查看可用模型
+# 3. 查看并切换可用模型
 /models
 ```
 
-**获取 API Key**：[opencode.ai/auth](https://opencode.ai/auth)
+**官方入口**：[opencode.ai/auth](https://opencode.ai/auth)
 
 ---
 
@@ -55,9 +58,9 @@ OpenCode 官方提供的测试验证模型列表，开箱即用。
 国内直连，性价比高。
 
 | 模型 | 说明 |
-|------|------|
-| `deepseek-chat` | 通用对话 |
-| `deepseek-reasoner` | 推理模型（R1） |
+| --- | --- |
+| `deepseek-chat` | 通用对话与日常编码 |
+| `deepseek-reasoner` | 深度推理模型 |
 
 **配置步骤**：
 ```bash
@@ -76,11 +79,11 @@ OpenCode 官方提供的测试验证模型列表，开箱即用。
 
 ### Moonshot AI（月之暗面）
 
-Kimi K2 模型。
+Kimi 系列模型。
 
 | 模型 | 说明 |
-|------|------|
-| `kimi-k2` | 最新模型 |
+| --- | --- |
+| `kimi-k2` / `kimi-k2.5` | Kimi 旗舰编程与推理模型 |
 
 **配置步骤**：
 ```bash
@@ -94,8 +97,8 @@ Kimi K2 模型。
 ### MiniMax
 
 | 模型 | 说明 |
-|------|------|
-| `M2.7` | 最新模型 |
+| --- | --- |
+| `MiniMax-M3.1-Flash` / `MiniMax-M4` | 新一代长上下文编程与多模态模型 |
 
 **配置步骤**：
 ```bash
@@ -111,8 +114,8 @@ Kimi K2 模型。
 提供 GLM 系列模型。
 
 | 模型 | 说明 |
-|------|------|
-| `GLM-5` | 最新模型 |
+| --- | --- |
+| `glm-5.3` / `glm-5.4` | GLM 旗舰编码与推理模型 |
 
 **配置步骤**：
 ```bash
@@ -129,10 +132,10 @@ Kimi K2 模型。
 ### Anthropic Claude
 
 | 模型 | 说明 |
-|------|------|
-| `claude-sonnet-4-20250514` | 最新平衡版（推荐） |
-| `claude-opus-4-20250514` | 最强模型 |
-| `claude-3-5-haiku-20241022` | 快速模型 |
+| --- | --- |
+| `claude-sonnet-4-6` / `claude-sonnet-5` | 平衡版（日常主力推荐） |
+| `claude-opus-4-6` / `claude-opus-5` | 旗舰最强模型 |
+| `claude-haiku-4-5` | 高速低成本模型 |
 
 **配置方式**：
 ```bash
@@ -151,11 +154,10 @@ Kimi K2 模型。
 ### OpenAI
 
 | 模型 | 说明 |
-|------|------|
-| `gpt-4o` | 旗舰多模态 |
-| `gpt-4o-mini` | 经济版 |
-| `o1` | 推理模型 |
-| `o3-mini` | 最新推理 |
+| --- | --- |
+| `gpt-5.4` / `gpt-5.5` | 旗舰多模态与编程模型 |
+| `gpt-5.4-mini` | 高性价比快速版 |
+| `o3` / `o4-mini` | 推理模型系列 |
 
 **配置方式**：
 ```bash
@@ -168,15 +170,14 @@ Kimi K2 模型。
 
 ### Google Gemini
 
-通过 Vertex AI 使用。
+支持通过 Google AI Studio（`google`）或 Vertex AI（`google-vertex`）使用。
 
 | 模型 | 说明 |
-|------|------|
-| `gemini-2.0-flash` | 最新快速版 |
-| `gemini-2.0-pro` | 专业版 |
-| `gemini-1.5-pro` | 长上下文 |
+| --- | --- |
+| `gemini-2.5-flash` | 高速多模态 |
+| `gemini-2.5-pro` | 旗舰长上下文与推理 |
 
-**配置方式**：
+**配置方式（Vertex AI）**：
 ```bash
 # 设置 Google Cloud 项目 ID（必需）
 export GOOGLE_CLOUD_PROJECT=your-project-id
@@ -194,9 +195,9 @@ export VERTEX_LOCATION=us-east5
 ### xAI Grok
 
 | 模型 | 说明 |
-|------|------|
-| `grok-2` | 最新版本 |
-| `grok-2-mini` | 经济版 |
+| --- | --- |
+| `grok-3` / `grok-4` | 旗舰模型 |
+| `grok-3-mini` | 轻量推理版 |
 
 **配置方式**：
 ```bash
@@ -212,7 +213,7 @@ export VERTEX_LOCATION=us-east5
 开源模型领导者，支持 Mistral Large、Codestral 等。
 
 | 模型 | 说明 |
-|------|------|
+| --- | --- |
 | `mistral-large-latest` | 最强能力 |
 | `mistral-small-latest` | 快速响应 |
 | `codestral-latest` | 代码优化 |
@@ -278,9 +279,9 @@ AWS_PROFILE=my-profile opencode
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "amazon-bedrock": {
-      "options": {
+      "settings": {
         "region": "us-east-1",
         "profile": "my-aws-profile"
       }
@@ -356,15 +357,15 @@ export GITLAB_INSTANCE_URL=https://gitlab.company.com
 /connect  # 搜索 OpenRouter
 ```
 
-**自定义模型**：
+**自定义模型路由**：
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "openrouter": {
       "models": {
         "moonshotai/kimi-k2": {
-          "options": {
+          "settings": {
             "provider": {
               "order": ["baseten"],
               "allow_fallbacks": false
@@ -549,11 +550,11 @@ export CLOUDFLARE_GATEWAY_ID=your-gateway-id
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "vercel": {
       "models": {
         "anthropic/claude-sonnet-4": {
-          "options": {
+          "settings": {
             "order": ["anthropic", "vertex"]
           }
         }
@@ -579,16 +580,16 @@ LLM 可观测平台，提供日志、监控和分析。
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "helicone": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "@opencode/ai/providers/openai-compatible",
       "name": "Helicone",
-      "options": {
-        "baseURL": "https://ai-gateway.helicone.ai",
-        "headers": {
-          "Helicone-Cache-Enabled": "true",
-          "Helicone-User-Id": "opencode"
-        }
+      "settings": {
+        "baseURL": "https://ai-gateway.helicone.ai"
+      },
+      "headers": {
+        "Helicone-Cache-Enabled": "true",
+        "Helicone-User-Id": "opencode"
       }
     }
   }
@@ -628,16 +629,16 @@ LLM 可观测平台，提供日志、监控和分析。
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "@opencode/ai/providers/openai-compatible",
       "name": "Ollama (local)",
-      "options": {
+      "settings": {
         "baseURL": "http://localhost:11434/v1"
       },
       "models": {
-        "llama3.1": {
-          "name": "Llama 3.1"
+        "qwen3-coder:30b": {
+          "name": "Qwen3 Coder 30B (local)"
         }
       }
     }
@@ -656,11 +657,11 @@ LLM 可观测平台，提供日志、监控和分析。
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "lmstudio": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "@opencode/ai/providers/openai-compatible",
       "name": "LM Studio (local)",
-      "options": {
+      "settings": {
         "baseURL": "http://127.0.0.1:1234/v1"
       },
       "models": {
@@ -682,11 +683,11 @@ LLM 可观测平台，提供日志、监控和分析。
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "llama.cpp": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "@opencode/ai/providers/openai-compatible",
       "name": "llama-server (local)",
-      "options": {
+      "settings": {
         "baseURL": "http://127.0.0.1:8080/v1"
       },
       "models": {
@@ -715,18 +716,22 @@ LLM 可观测平台，提供日志、监控和分析。
 
 # 2. 输入提供商 ID（如 myprovider）
 
-# 3. 输入 API Key
+# 3. 输入 API Key（存入本地 opencode.db）
 ```
 
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "myprovider": {
-      "npm": "@ai-sdk/openai-compatible",
+      "package": "@opencode/ai/providers/openai-compatible",
       "name": "My Provider",
-      "options": {
-        "baseURL": "https://api.myprovider.com/v1"
+      "settings": {
+        "baseURL": "https://api.myprovider.com/v1",
+        "timeout": 300000
+      },
+      "headers": {
+        "X-Custom-Source": "opencode"
       },
       "models": {
         "my-model": {
@@ -734,7 +739,15 @@ LLM 可观测平台，提供日志、监控和分析。
           "limit": {
             "context": 200000,
             "output": 65536
-          }
+          },
+          "variants": [
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ]
         }
       }
     }
@@ -742,28 +755,26 @@ LLM 可观测平台，提供日志、监控和分析。
 }
 ```
 
-**配置选项**：
-- `npm` - AI SDK 包名，OpenAI 兼容用 `@ai-sdk/openai-compatible`
+**核心配置字段（OpenCode v2 Schema）**：
+- `providers` - 顶层复数键，映射提供商 ID 到配置对象
+- `package` - 适配器包名，OpenAI 兼容接口使用内置 `@opencode/ai/providers/openai-compatible`（Anthropic 兼容可用 `@opencode/ai/providers/anthropic-compatible`）
 - `name` - UI 显示名称
-- `options.baseURL` - API 端点
-- `options.apiKey` - API Key（可选，不用 auth 时设置）
-- `options.headers` - 自定义请求头
-- `models` - 可用模型列表
-- `limit.context` - 最大输入 token
-- `limit.output` - 最大输出 token
+- `settings` - 提供商级选项，如 `baseURL`、`apiKey`（可选，建议优先用 `/connect` 存入 `opencode.db`）、`timeout`、`tls`、`cache`、`transport`、`encoding` 等
+- `headers` / `body` - 附加到每个请求的自定义 HTTP 头与请求体覆盖字段
+- `models` - 可用模型映射，支持 `name`、`limit.context` / `limit.output`、`cost`、`capabilities` 与 `variants`（数组形式，为同一模型定义多档推理变体）
 
 ---
 
 ## 自定义 Base URL
 
-为任何提供商设置自定义端点（如代理服务）：
+为任何内置提供商设置自定义端点（如企业代理网关）：
 
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "anthropic": {
-      "options": {
+      "settings": {
         "baseURL": "https://my-proxy.com/v1"
       }
     }
@@ -776,29 +787,46 @@ LLM 可观测平台，提供日志、监控和分析。
 ## 模型选择指南
 
 | 需求 | 推荐 | 理由 |
-|------|------|------|
-| 国内使用最简单 | DeepSeek | 国内直连，中文好 |
-| 最强推理能力 | Claude Opus 4 | 业界最强 |
-| 性价比最高 | DeepSeek | 便宜好用 |
-| 代码能力最强 | Claude Sonnet 4 | 专业编程 |
-| 长文档处理 | Gemini 1.5 Pro | 超长上下文 |
-| 完全离线 | Ollama + Llama3.1 | 本地运行 |
-| 多模型切换 | OpenRouter | 一个 Key 用所有 |
+| --- | --- | --- |
+| 新手开箱即用 | OpenCode Zen / Go | 官方托管，免去多平台办卡与 Key 管理 |
+| 国内使用最简单 | DeepSeek / Z.AI / Moonshot | 国内直连，中文与编程能力强 |
+| 综合编码能力最强 | Claude Sonnet / Opus | 复杂多文件重构与工具调用表现稳定 |
+| 长文档与多模态 | Gemini 2.5 Pro | 超长上下文与原生多模态 |
+| 完全离线 | Ollama + Qwen3 Coder | 数据完全留在本地 |
+| 多模型切换 | OpenRouter | 一个 Key 访问上百款模型 |
 
 ---
 
 ## 故障排查
 
-1. **检查认证**：运行 `opencode auth list` 查看已配置的凭证
-
+1. **检查认证**：运行 `opencode auth list` 查看已存储在 `opencode.db` 中的凭证
 2. **自定义提供商问题**：
-   - 确保 `/connect` 中的提供商 ID 与配置文件一致
-   - 使用正确的 npm 包（如 `@ai-sdk/openai-compatible`）
-   - 检查 `options.baseURL` 是否正确
+   - 确保 `/connect` 中的提供商 ID 与 `opencode.json` 中 `providers` 下的键名一致
+   - 确认使用了 v2 顶层 `"providers"`（复数）、`"package": "@opencode/ai/providers/openai-compatible"` 与 `"settings": { "baseURL": "..." }`
+   - 检查 `settings.baseURL` 是否包含 `/v1`（多数 OpenAI 兼容服务需要）
 
 ---
 
 ## 相关资源
 
-- [连接模型](../1-start/04-connect) - 配置教程
-- [配置选项参考](./config-ref) - 配置文件详解
+- [连接模型](/1-start/04-connect) - 配置教程
+- [配置选项参考](/appendix/config-ref) - 配置文件详解
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| Provider 配置 Schema（`package` / `settings` / `headers` / `models` / `variants`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L1-L132) | 1-132 |
+| Provider 运行时选项（`timeout` / `cache` / `transport` / `tls`） | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/provider.ts#L70-L116) | 70-116 |
+| 内置 `@opencode/ai/providers/*` 适配器映射 | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/aisdk-native.ts#L125-L185) | 125-185 |
+| SQLite 数据库路径解析（`opencode.db`） | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L1-L13) | 1-13 |
+| 凭证表定义（`credential`） | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L1-L25) | 1-25 |
+
+</details>

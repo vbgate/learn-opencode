@@ -367,7 +367,7 @@ opencode
 Test Agent:
 
 ```
-Press Tab to switch, check if "novelist" Agent appears
+Press Shift+Tab to switch, check if "novelist" Agent appears
 ```
 
 Test command:

@@ -1,274 +1,229 @@
 ---
-title: "5.11 Enterprise Features"
-subtitle: "Team and Enterprise Capabilities"
+title: "5.11 Enterprise Features & Governance | OpenCode Tutorial"
+subtitle: "Team and Enterprise Security Governance"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.11"
 duration: "15 minutes"
 level: "Advanced"
-description: "Learn about OpenCode Enterprise deployment options and data security features for team collaboration."
+description: "Learn OpenCode v2 enterprise security governance: top-level policies, permissions, /.well-known/opencode central config, and internal AI gateway controls."
 tags:
   - "Enterprise"
   - "Team"
+  - "Security Governance"
 prerequisite:
-  - "5.1 Configuration Guide"
+  - "5.1a Configuration Basics"
 ---
 
-# 5.11 Enterprise Features
+# 5.11 Enterprise Features and Security Governance
 
-> 💡 **TL;DR**: Understand OpenCode Enterprise deployment options and data security safeguards.
+> 💡 **TL;DR**: Master OpenCode v2's enterprise security governance, policy enforcement, and centralized configuration distribution to roll out OpenCode safely across teams and internal networks.
 
 ## 📝 Course Notes
 
 Key takeaways from this lesson:
 
 <img src="/images/5-advanced/enterprise-notes.mini.webp"
-     alt="5.11 Enterprise Features Notes"
-     data-zoom-src="/images/5-advanced/enterprise-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     alt="5.11 Enterprise Features Study Notes"
+     data-zoom-src="/images/5-advanced/enterprise-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-- Understand the differences between Enterprise and Open Source versions
-- Configure data security options during enterprise trial
-- Learn about formal deployment options
+- Distinguish between OpenCode's open-source runtime and enterprise governance capabilities
+- Use v2 top-level `policies` and `permissions` to lock down internal AI gateways and tool boundaries
+- Understand `/.well-known/opencode` centralized configuration distribution and private NPM registry setup
+- Avoid outdated v1 legacy settings (such as `"share": "disabled"`)
 
 ---
 
 ## Your Current Challenge
 
-- Using OpenCode personally and want to promote it to your team
-- Concerned about code and data security
-- Unsure what additional features the Enterprise version offers
+- OpenCode works great for you individually, and now you want to roll it out across your team or company
+- Security teams are asking: will source code be uploaded to third parties, or could developers connect to external free models on their own?
+- Older guides online still reference legacy `"share": "disabled"` and `"enterprise.url"`, leaving you unsure how v2 should actually be configured
 
 ---
 
 ## When to Use This
 
-- When you need: Ensure code and data never leave your enterprise infrastructure
-- And you need: Centralized configuration management and SSO integration
+- When you need: assurance that code and conversation data never leave your organization's trusted AI gateway or internal network
+- And you need: central policies that uniformly restrict which model providers, MCP servers, Skills, and plugins can be used
 
 ---
 
-## Enterprise vs Open Source
+## Open Source vs. Enterprise Governance
 
-| Feature | Open Source | Enterprise |
-|---------|-------------|------------|
-| Core Features | ✅ | ✅ |
-| Local Processing (no code storage) | ✅ | ✅ |
-| Central Configuration Management | ❌ | ✅ |
-| SSO Integration | ❌ | ✅ |
-| Internal AI Gateway Integration | ❌ | ✅ |
-| Priority Support | ❌ | ✅ |
+OpenCode's core is open source, runs locally by default, and does not store your source code or conversation context on official servers. In OpenCode v2, team and enterprise governance is delivered through the following capabilities:
 
-> **Source**: [enterprise.mdx](https://opencode.ai/docs/enterprise)
+| Capability | Open-Source Local Use | Team / Enterprise Governance |
+| --- | --- | --- |
+| Core coding and agent capabilities | ✅ | ✅ |
+| Local processing (no code stored on official servers) | ✅ | ✅ |
+| Top-level `policies` access control | ✅ (local config) | ✅ (organization-wide distribution, higher priority than user/project configs) |
+| `permissions` tool access control | ✅ | ✅ |
+| `/.well-known/opencode` central config & auth | Manual setup | ✅ (unified auth + 10-minute background refresh) |
+| Mandatory internal AI gateway routing | Manual setup | ✅ (enforced via `provider.use` policies) |
+| Private NPM registry (`.npmrc`) | ✅ | ✅ |
 
 ---
 
-## Start Trial
+## Data Security and Session Sharing Changes
 
 <AdInArticle />
 
-OpenCode is open source and does not store any code or context data. Teams can start trialing immediately.
+### Data Processing Boundaries
 
-### Data Processing
+**OpenCode does not store your code or context data.** All session history is kept in your local SQLite database (`opencode.db`), and model requests go directly to your configured AI provider or internal corporate AI gateway.
 
-**OpenCode does not store your code or context data.** All processing happens locally or is sent directly via API calls to your chosen AI provider.
+### Changes to Legacy `/share` Web Sharing
 
-This means you can safely use OpenCode as long as you use a trusted provider or an internal AI gateway.
+In OpenCode v2 (`v2.5.1`), **the legacy public web sharing feature has been removed**, so you no longer need to add `"share": "disabled"` to `opencode.json` just to prevent accidental leaks as in v1.
 
-### Disable Share Feature
-
-The only thing to note is the optional `/share` feature. If users enable sharing, conversation data is sent to opencode.ai hosted services.
-
-**Recommended for enterprise trials - disable this feature:**
-
-```jsonc
-// opencode.json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "share": "disabled"
-}
-```
-
-`share` configuration options:
-
-| Value | Description |
-|-------|-------------|
-| `"manual"` | Manual sharing (default) |
-| `"auto"` | Automatically share new sessions |
-| `"disabled"` | Completely disable sharing |
-
-> **Source**: config.ts:790-795
+- While `share` and `enterprise.url` remain in the schema (`packages/schema/src/config.ts`) for backwards compatibility, they are no longer core settings for enterprise security governance.
+- If your team needs to archive or transfer session records, use local export (`opencode export`) or integrate with your internal documentation or ticketing system.
 
 ### Code Ownership
 
-**You own all code generated by OpenCode.** There are no license restrictions or ownership claims.
+**You and your organization own all code generated by OpenCode.** There are no additional license restrictions or ownership claims.
 
 ---
 
-## Formal Deployment
+## Core Governance Pillar 1: Top-Level `policies` Engine
 
-After completing the trial, visit the [OpenCode website](https://opencode.ai) to discuss pricing and implementation plans.
+In OpenCode v2, the primary mechanism for enterprise security and compliance is the top-level **`policies`** key (replacing legacy `experimental.policies` and `enabled_providers` / `disabled_providers`).
 
-### Central Configuration
+`policies` is an ordered array of rules, where each rule defines an `action`, a `resource`, and an `effect` (`"allow"` or `"deny"`), evaluated in order:
 
-Enterprise version can set unified central configuration for the entire organization.
+| `action` | Governed Target (`resource` format) | Typical Enterprise Use Case |
+| --- | --- | --- |
+| `provider.use` | Provider ID (e.g., `openai`, `company-gateway`, `*`) | Block direct calls to public cloud models and allow only your internal AI gateway |
+| `tool.use` | `<tool-name>:<input-pattern>` (e.g., `shell:rm *`) | Block specific high-risk commands or tool invocations |
+| `mcp.use` | MCP server name | Allow only company-audited internal MCP servers |
+| `skill.use` | Skill ID | Prevent loading unaudited external Skills |
+| `plugin.use` | Plugin target | Block untrusted third-party plugins |
+| `websearch.use` | Web search provider ID (e.g., `opencode`, `exa`) | Disable external web search in confidential projects |
+| `integration.connect` / `integration.use` | Integration ID or `<integration>#<account>` | Control which accounts and integration sources can be connected |
+| `experimental.server.pair` | `*` | Set to `deny` to disable remote device pairing and access tunnels |
 
-Central configuration can:
-
-- Integrate with your organization's SSO provider
-- Ensure all users only access internal AI gateways
-
-### SSO Integration
-
-Through central configuration, OpenCode can integrate with your organization's SSO provider for authentication.
-
-This allows OpenCode to obtain credentials for internal AI gateways through existing identity management systems.
-
-### Internal AI Gateway
-
-Central configuration can also restrict OpenCode to only use internal AI gateways.
-
-You can disable all other AI providers to ensure all requests go through organization-approved infrastructure.
-
-### Self-Hosting
-
-> ⚠️ **This feature is on the roadmap**
-
-While disabling the share page is recommended to ensure data doesn't leave the organization, Enterprise can also help self-host the share page on your infrastructure.
-
-If needed, visit the [OpenCode website](https://opencode.ai) to contact us.
-
----
-
-## Pricing Notes
-
-Enterprise uses per-seat pricing.
-
-If you have your own LLM gateway, there are no token usage fees.
-
-For specific pricing, visit the [OpenCode website](https://opencode.ai) to get a quote tailored to your organization's needs.
-
----
-
-## Enterprise Environment Configuration
-
-### enterprise.url Configuration
-
-The only enterprise-specific configuration option:
+### Example: Allowing Only Your Internal Corporate AI Gateway
 
 ```jsonc
 // opencode.json
 {
   "$schema": "https://opencode.ai/config.json",
-  "enterprise": {
-    "url": "https://your-company.opencode.internal"
-  }
+  "providers": {
+    "company-gateway": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "name": "Company AI Gateway",
+      "settings": {
+        "baseURL": "https://ai-gateway.company.internal/v1"
+      },
+      "models": {
+        "claude-sonnet": {
+          "name": "Claude Sonnet (Internal)"
+        }
+      }
+    }
+  },
+  "policies": [
+    // Deny all model providers by default
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    // Allow only the internal corporate gateway
+    { "action": "provider.use", "resource": "company-gateway", "effect": "allow" },
+    // Disable remote device pairing and tunnels
+    { "action": "experimental.server.pair", "resource": "*", "effect": "deny" }
+  ]
 }
 ```
 
-This URL is used for enterprise features like share services.
+Combined with top-level `permissions` rules, you can further restrict agent read/write access on sensitive directories and shell execution (see [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) and [5.5 Permission Control](/en/5-advanced/05-permissions)).
 
-> **Source**: config.ts:922-926
+---
 
-### Private NPM Registry
+## Core Governance Pillar 2: `/.well-known/opencode` Central Configuration
 
-OpenCode natively supports `.npmrc` files through Bun to use private npm registries.
+Relying on every developer to hand-edit a local `opencode.json` makes organization-wide consistency hard to maintain. OpenCode v2 natively supports the **`/.well-known/opencode`** protocol so your organization can distribute settings from a central domain:
 
-If your organization uses private registries like JFrog Artifactory or Nexus, ensure developers have authenticated before running OpenCode.
+- **`auth`**: Integrates with corporate SSO or internal scripts to exchange and issue tokens automatically
+- **`config` / `remote_config`**: Centrally distributes internal AI gateways, `providers`, and organization-level `policies`
 
-**Log in to private registry:**
+This mechanism enforces clear built-in security boundaries (see `packages/core/src/config/integration.ts`):
+
+1. **Policy precedence**: Remotely distributed `policies` take higher priority than user and project local configurations, so developers cannot bypass corporate security policies locally
+2. **Privilege isolation**: Remote configuration sources **can never** load arbitrary plugins, execute local commands, or modify high-risk host settings
+
+We walk through the full server-side `/.well-known/opencode` setup, client onboarding commands, and 10-minute background refresh in the next lesson: **[5.11a Enterprise Auth Integration](/en/5-advanced/11a-enterprise-auth)**.
+
+If your team operates in a fully air-gapped or strictly isolated intranet, jump straight to **[Air-Gapped / Intranet Deployment](/en/4-scenarios/coder-intranet)**.
+
+---
+
+## Private NPM Registry
+
+OpenCode natively supports `.npmrc` files through Bun for accessing private corporate npm registries (such as JFrog Artifactory, Nexus, or Verdaccio).
+
+**Log in to your private registry:**
 
 ```bash
 npm login --registry=https://your-company.jfrog.io/api/npm/npm-virtual/
 ```
 
-This creates authentication credentials in `~/.npmrc`, which OpenCode will automatically use.
+This writes authentication credentials to `~/.npmrc`, which OpenCode automatically reuses when loading plugins or dependencies.
 
-**Manually configure `.npmrc`:**
+**Or configure `~/.npmrc` manually:**
 
-```bash
+```ini
 # ~/.npmrc
 registry=https://your-company.jfrog.io/api/npm/npm-virtual/
 //your-company.jfrog.io/api/npm/npm-virtual/:_authToken=${NPM_AUTH_TOKEN}
 ```
 
-> ⚠️ **Important**: Developers must log in to the private registry before running OpenCode.
-
----
-
-## FAQ
-
-<details>
-<summary>What is OpenCode Enterprise?</summary>
-
-OpenCode Enterprise is for organizations that want to ensure code and data never leave internal infrastructure. It achieves this through central configuration integration with SSO and internal AI gateways.
-
-</details>
-
-<details>
-<summary>How do I get started with Enterprise?</summary>
-
-Simply let your team start an internal trial. OpenCode doesn't store code or context data by default, making it easy to begin.
-
-Then visit the [OpenCode website](https://opencode.ai) to discuss pricing and implementation plans.
-
-</details>
-
-<details>
-<summary>How is Enterprise priced?</summary>
-
-We offer per-seat enterprise pricing. If you have your own LLM gateway, there are no token usage fees.
-
-For specific details, visit the [OpenCode website](https://opencode.ai) to get a customized quote for your organization's needs.
-
-</details>
-
-<details>
-<summary>Is Enterprise data secure?</summary>
-
-Yes. OpenCode does not store your code or context data. All processing happens locally or is sent directly via API calls to your AI provider.
-
-Through central configuration and SSO integration, your data stays securely within your organization's infrastructure.
-
-</details>
-
-<details>
-<summary>Can I use a private NPM registry?</summary>
-
-Yes. OpenCode natively supports `.npmrc` files through Bun. If your organization uses private registries like JFrog Artifactory or Nexus, ensure developers authenticate before running OpenCode.
-
-See the "Private NPM Registry" section above for details.
-
-</details>
+> ⚠️ **Important**: Developers must complete private registry authentication before launching OpenCode.
 
 ---
 
 ## Common Pitfalls
 
 | Issue | Cause | Solution |
-|-------|-------|----------|
-| Share feature still available during trial | Default is `"manual"` | Set `"share": "disabled"` in `opencode.json` |
-| npm package installation fails | Not logged into private registry | Run `npm login` for private registry first |
-| Can't find enterprise config options | Configuration managed by central config | Contact enterprise admin for configuration |
+| --- | --- | --- |
+| Configured `"share": "disabled"` from an old guide, only to find `/share` doesn't exist | OpenCode v2 removed legacy public web sharing | Don't rely on `share`; govern data egress with `policies` instead |
+| Developers add personal external API keys in projects to bypass the gateway | No organization-level `provider.use` policy enforced | Distribute `policies` via `/.well-known/opencode` with default `deny *` and `allow` only for your internal gateway |
+| Plugin installation fails on an internal network | Private NPM registry credentials are not configured | Run `npm login` first or configure your private registry and token in `~/.npmrc` |
 
 ---
 
 ## Lesson Summary
 
-You learned:
-
-1. Enterprise core features: central configuration, SSO, internal AI gateway
-2. **Key fact**: OpenCode does not store code or context data
-3. How to disable share feature during trial
-4. Enterprise environment configuration options
+1. OpenCode runs locally by default and does not store source code on official servers; v2 removed legacy public web sharing, so `"share": "disabled"` is no longer required
+2. Enterprise security governance centers on top-level **`policies`** (`provider.use`, `tool.use`, `mcp.use`, `skill.use`, `plugin.use`, etc.) and **`permissions`**
+3. **`/.well-known/opencode`** enables unified authentication, centralized configuration, and high-priority policy distribution
+4. Private NPM registries work out of the box via standard `~/.npmrc` configuration
 
 ---
 
 ## Next Lesson Preview
 
-> In the next lesson, we'll complete "the most common stumbling block in enterprise environments": how to integrate your company's unified authentication into OpenCode for automatic token retrieval and default configuration deployment.
+> In the next lesson, we tackle the most common stumbling block in enterprise environments: connecting your company's unified authentication and central configuration into OpenCode via `/.well-known/opencode` for automatic token retrieval and 10-minute hot-refreshed policies.
 >
-> Next: **[5.11a Enterprise Auth Integration](./11a-enterprise-auth)**.
+> Next: **[5.11a Enterprise Auth Integration](/en/5-advanced/11a-enterprise-auth)**.
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Top-level config schema (`policies` / `permissions` / `share` / `enterprise`) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L43-L70) | 43-70 |
+| `policies` action and statement definitions (`provider.use`, `tool.use`, etc.) | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/policy.ts#L1-L45) | 1-45 |
+| Remote config security boundaries and policy precedence | [`packages/core/src/config/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/integration.ts#L35-L90) | 35-90 |
+| Runtime policy evaluation plugin | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/policy.ts#L25-L95) | 25-95 |
+| `/.well-known/opencode` manifest parsing and remote config fetching | [`packages/core/src/wellknown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/wellknown.ts#L1-L90) | 1-90 |
+
+</details>

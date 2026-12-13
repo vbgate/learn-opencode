@@ -142,10 +142,7 @@ For each issue, output in the following format:
 - **Suggestion**: fix recommendation
 ```
 
-Sources (Agent Markdown field and tools syntax examples):
-- `opencode/packages/web/src/content/docs/agents.mdx:163`
-- `opencode/packages/web/src/content/docs/agents.mdx:167`
-- `opencode/packages/web/src/content/docs/agents.mdx:169`
+Reference (for Agent Markdown frontmatter and permissions/tools syntax, see [5.2a Create Your First Agent](/en/5-advanced/02a-agent-quickstart) and [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)).
 
 ### Step 2: Create Security Auditor Agent
 <AdInArticle />

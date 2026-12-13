@@ -162,9 +162,9 @@ If you need to customize the baseURL or add additional models, you can configure
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "alibaba": {
-      "options": {
+      "settings": {
         "baseURL": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
       }
     }

@@ -1,5 +1,6 @@
 ---
 title: "WeChat Official Account (Chinese Only)"
+description: "Notice for English readers: the WeChat Official Account tutorial targets Chinese platforms; see the English Blog & Newsletter Writing guide instead."
 head:
   - - meta
     - name: robots

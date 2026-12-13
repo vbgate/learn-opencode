@@ -1,13 +1,13 @@
 ---
-title: "5.3b Advanced Skills"
+title: "5.3b Advanced Skills: Design & Testing | OpenCode Tutorial"
 subtitle: "Progressive Disclosure, Script Execution, and Best Practices"
-course: "OpenCode Chinese Practical Course"
+course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.3b"
 duration: "30 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn advanced Skill features including progressive disclosure, executable scripts, and best practices to build powerful knowledge packages."
+description: "Master OpenCode v2.5.1 advanced Skills: three-layer progressive disclosure, executable scripts, a 5-step creation workflow, CLI JSON testing, and audits."
 tags:
   - "Skill"
   - "Progressive Disclosure"
@@ -19,44 +19,44 @@ prerequisite:
 
 # 5.3b Advanced Skills
 
-> This lesson covers advanced Skill usage: three-layer progressive disclosure structure, executable scripts, 5-step creation process, testing and validation, and real-world examples.
+> This lesson explores advanced Skill design: three-layer progressive disclosure, executable scripts, a 5-step authoring workflow, automated testing and validation, and real-world examples.
 
 ## 📝 Course Notes
 
-Key concepts from this lesson:
+Key takeaways from this lesson:
 
-<img src="/images/5-advanced/03b-skills-advanced-notes.mini.webp" alt="Advanced Skills Notes" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/5-advanced/03b-skills-advanced-notes.mini.webp" alt="Advanced Skills Study Notes" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
 - Design a three-layer progressive disclosure structure
 - Integrate executable scripts into Skills
-- Create high-quality Skills using the 5-step process
+- Build high-quality Skills using a 5-step authoring workflow
 - Systematically test and validate Skills
-- Learn from real-world examples to improve your own Skills
+- Draw from real-world examples to refine your own Skills
 
 ---
 
 ## Three-Layer Progressive Disclosure Structure
 
-### Why Layering is Needed
+### Why Layering Matters
 
 Imagine your Skill contains:
-- Detailed structures of 10 tables
+- Detailed schemas for 10 database tables
 - 50 common query examples
-- Various edge case handling
+- Handling instructions for dozens of edge cases
 
-If you put all of this into SKILL.md, it would cause:
+Packing all of that directly into `SKILL.md` leads to:
 - Rapid context window exhaustion
-- Model attention scattered by irrelevant content
-- Skyrocketing token costs
+- Diluted model attention across irrelevant details
+- Ballooning token costs
 
-**Solution**: Organize Skills like a manual:
+**Solution**: Structure a Skill like a well-organized technical manual:
 
 ```
-Table of Contents (always visible) → Chapters (read on demand) → Quick Reference (consult when needed)
+Table of Contents (always visible) → Chapters (read on demand) → Reference Appendix (consulted when needed)
 ```
 
 ### Three-Layer Structure Explained
@@ -64,40 +64,45 @@ Table of Contents (always visible) → Chapters (read on demand) → Quick Refer
 <AdInArticle />
 
 ```
-skill/
+.opencode/skills/
 └── sql-analysis/
     ├── SKILL.md                    # Layer 2: Main workflow
     └── references/                 # Layer 3: Detailed documentation
-        ├── finance.md              # Financial table structures
-        ├── product.md              # Product table structures
-        ├── sales.md                # Sales table structures
+        ├── finance.md              # Financial table schemas
+        ├── product.md              # Product table schemas
+        ├── sales.md                # Sales table schemas
         └── examples/
             ├── revenue-queries.md  # Revenue query examples
             └── churn-queries.md    # Churn analysis examples
 ```
 
-**Layer 1**: name + description (~100 words)
+::: tip Directory Convention & Custom Discovery Paths (OpenCode v2)
+- Use the plural directory `.opencode/skills/<name>/SKILL.md` (the legacy singular `.opencode/skill/` and `.claude/skills/` remain supported for backwards compatibility).
+- To load Skills from additional local directories or remote URLs, configure the top-level string array in `opencode.json`: `"skills": ["./team-skills", "https://example.com/.well-known/skills/"]` (v2 no longer uses the legacy `skills.paths` object).
+:::
+
+**Layer 1**: `name` + `description` (~100 words)
 - Always loaded into `<available_skills>`
-- Used to determine if this Skill should be loaded
+- Used to decide whether to load the Skill
 
-**Layer 2**: SKILL.md content
-- Loaded when task matches
-- Contains workflows, key logic, decision trees
-- Keep it concise (recommended 300-2000+ words)
+**Layer 2**: `SKILL.md` body
+- Loaded when a task matches
+- Contains workflows, core logic, and decision trees
+- Keep it concise (recommended: 300–2,000+ words)
 
-**Layer 3**: references/ directory
-- Loaded only when specific details are needed
-- Claude reads files on demand
-- Can contain extensive detailed information
+**Layer 3**: `references/` directory
+- Loaded only when granular details are required
+- Read on demand by Claude via file reads
+- Can hold extensive reference material
 
 ### Implementation Example
 
-**SKILL.md (Layer 2)**:
+**`SKILL.md` (Layer 2)**:
 
 ```markdown
 ---
 name: sql-analysis
-description: For analyzing business data: revenue, ARR, customer segmentation, product usage.
+description: Analyze business data including revenue, ARR, customer segmentation, and product usage.
 ---
 
 # SQL Analysis Skill
@@ -105,38 +110,38 @@ description: For analyzing business data: revenue, ARR, customer segmentation, p
 ## Workflow
 
 1. Clarify analysis requirements
-2. Choose the correct data source
+2. Select the right data source
 3. Apply standard filters
 4. Validate results
 
 ## Data Source Selection
 
 | Analysis Type | Recommended Table | Detailed Docs |
-|--------------|-------------------|---------------|
-| Revenue Analysis | monthly_revenue | `references/finance.md` |
-| Product Usage | daily_usage | `references/product.md` |
-| Sales Pipeline | pipeline_snapshot | `references/sales.md` |
+| --- | --- | --- |
+| Revenue analysis | monthly_revenue | `references/finance.md` |
+| Product usage | daily_usage | `references/product.md` |
+| Sales pipeline | pipeline_snapshot | `references/sales.md` |
 
 ## Required Filters
 
 All queries must:
 - Exclude test accounts: `account != 'Test'`
-- Use only complete periods
+- Use complete periods only
 
-Read corresponding files in references/ when specific table structures or query examples are needed.
+Read the corresponding files in `references/` when you need exact table schemas or query examples.
 ```
 
-**references/finance.md (Layer 3)**:
+**`references/finance.md` (Layer 3)**:
 
 ```markdown
-# Financial Tables Detailed Structure
+# Financial Table Schemas
 
 ## monthly_revenue Table
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | account_id | STRING | Account ID |
-| month | DATE | Month (first day of each month) |
+| month | DATE | Month (first day of the month) |
 | mrr | FLOAT | Monthly Recurring Revenue |
 | arr | FLOAT | Annual Recurring Revenue |
 | segment | STRING | Customer segment |
@@ -158,29 +163,29 @@ ORDER BY 2 DESC, 3 DESC
 
 ### Calculate Month-over-Month Growth
 
-... (more query examples)
+... (additional query examples)
 ```
 
-**Key Principle**: Information should only exist in either SKILL.md OR references/, not both.
+**Core Principle**: Keep each piece of information in either `SKILL.md` or `references/`, never duplicated in both.
 
 ---
 
 ## Executable Script Support
 
-### Why Scripts are Needed
+### Why Scripts Are Needed
 
-Some operations are more efficient and reliable when executed with code rather than generated with tokens:
+Some tasks are faster, cheaper, and far more reliable when executed as code instead of generated as tokens:
 
 | Task | Token Generation | Code Execution |
-|------|-----------------|----------------|
-| Sort 1000 numbers | Many tokens, error-prone | Milliseconds, 100% accurate |
-| Parse PDF form fields | Need to load PDF into context | Direct file processing |
-| Format conversion | Prone to format issues | Deterministic output |
+| --- | --- | --- |
+| Sort 1,000 numbers | High token usage, error-prone | Milliseconds, 100% accurate |
+| Parse PDF form fields | Requires loading the PDF into context | Processes the file directly |
+| Format conversion | Prone to formatting drift | Deterministic output |
 
 ### Script Directory Structure
 
 ```
-skill/
+.opencode/skills/
 └── pdf-skill/
     ├── SKILL.md
     ├── references/
@@ -191,19 +196,19 @@ skill/
         └── convert_to_images.py
 ```
 
-### Referencing Scripts in SKILL.md
+### Referencing Scripts in `SKILL.md`
 
 ```markdown
 ---
 name: pdf
-description: PDF processing toolkit: extract text and tables, create new PDFs, merge/split documents, process forms.
+description: PDF processing toolkit for extracting text and tables, creating PDFs, merging/splitting documents, and filling forms.
 ---
 
 # PDF Processing Skill
 
 ## Extract Form Fields
 
-No need to load PDF into context, run script directly:
+Run the script directly without loading the PDF into context:
 
 ```bash
 python scripts/extract_form_fields.py input.pdf
@@ -231,29 +236,29 @@ python scripts/merge_pdfs.py file1.pdf file2.pdf -o output.pdf
 python scripts/convert_to_images.py document.pdf --output-dir ./images
 ```
 
-See `references/scripts-guide.md` for detailed parameter descriptions.
+See `references/scripts-guide.md` for full CLI flags and options.
 ```
 
 ### Script Writing Principles
 
-1. **Independently Executable**: Scripts should run independently without complex environment dependencies
-2. **Clear Input/Output**: Explicit parameters and return formats
-3. **Error Handling**: Gracefully handle exceptions
-4. **Minimal Dependencies**: Only use necessary libraries
+1. **Self-contained**: Scripts should run standalone without complex environment setup
+2. **Clear I/O**: Use explicit arguments and structured output formats
+3. **Error handling**: Handle failures gracefully with clear error messages
+4. **Minimal dependencies**: Only depend on libraries you actually need
 
 **Example Script** (`scripts/extract_form_fields.py`):
 
 ```python
 #!/usr/bin/env python3
-"""Extract PDF form field information"""
+"""Extract form field metadata from a PDF document."""
 
 import sys
 import json
 
 def extract_fields(pdf_path: str) -> dict:
-    """Extract form fields from PDF"""
+    """Extract form fields from a PDF file."""
     try:
-        # Use PyPDF2 or other library
+        # Use pypdf or another PDF library
         from pypdf import PdfReader
         reader = PdfReader(pdf_path)
         fields = reader.get_fields() or {}
@@ -286,67 +291,67 @@ if __name__ == "__main__":
 
 ### Step 1: Clarify Requirements
 
-Before writing anything, answer these questions:
+Before writing anything, answer these four questions:
 
 | Question | Purpose |
-|----------|---------|
+| --- | --- |
 | What specific problem does this Skill solve? | Clarify value |
-| When should it be triggered? | Design description |
+| When should it trigger? | Design the `description` |
 | What does successful output look like? | Define acceptance criteria |
-| What are the edge cases? | Avoid omissions |
+| What edge cases exist? | Prevent blind spots |
 
-**Good Candidate Scenarios**:
-- Knowledge reusable across projects
-- Processes needed by multiple people
-- Stable patterns that don't change often
+**Good Candidates for a Skill**:
+- Knowledge reused across projects
+- Workflows needed by multiple teammates
+- Stable patterns that change infrequently
 
-**Not Suitable for Skills**:
-- One-time tasks
-- Frequently changing content
-- Project-specific conventions (use CLAUDE.md)
+**Not Suitable for a Skill**:
+- One-off tasks
+- Frequently changing details
+- Project-specific rules (use `CLAUDE.md` instead)
 
-### Step 2: Write name
+### Step 2: Write `name`
 
 ```yaml
 name: sql-analysis
 ```
 
-Naming principles:
-- Short and clear
-- Lowercase letters and numbers
-- Single hyphen separator
-- Reflect core functionality
+Naming guidelines:
+- Short and descriptive
+- Lowercase letters and digits
+- Separated by single hyphens
+- Reflects the core capability
 
-### Step 3: Write description (Most Important)
+### Step 3: Write `description` (Most Important)
 
-description determines triggering and is the most critical part.
+`description` drives automatic triggering—it is the single most important field.
 
-**Bad description**:
+**Weak `description`**:
 
 ```yaml
 description: Help process data
 ```
 
-Problem: Too vague, what counts as "process data"?
+Problem: Too vague—what qualifies as "process data"?
 
-**Good description**:
+**Strong `description`**:
 
 ```yaml
-description: Extract tables from PDFs and convert to CSV format for data analysis workflows. Use when filling PDF forms or batch processing PDF documents. Not for simple PDF viewing or basic format conversion.
+description: Extract tables from PDFs and convert them to CSV for data analysis workflows. Use when filling PDF forms or batch-processing PDF documents. Not for simple PDF viewing or basic format conversion.
 ```
 
-**description Checklist**:
+**`description` Checklist**:
 
 | Element | Example |
-|---------|---------|
-| Specific capability | "Extract tables and convert to CSV" |
+| --- | --- |
+| Specific capability | "Extract tables and convert them to CSV" |
 | Trigger scenarios | "When filling PDF forms" |
-| Target use case | "For data analysis workflows" |
-| Boundary limits | "Not for simple PDF viewing" |
+| Target workflow | "For data analysis workflows" |
+| Scope boundaries | "Not for simple PDF viewing" |
 
 ### Step 4: Write Main Instructions
 
-Structured, scannable, actionable:
+Keep instructions structured, scannable, and actionable:
 
 ```markdown
 # SQL Analysis Skill
@@ -354,9 +359,9 @@ Structured, scannable, actionable:
 ## Workflow
 
 1. **Clarify Requirements**
-   - Time range? (default current year)
+   - Time range? (default: current year)
    - Customer segment?
-   - For what decision?
+   - Decision this analysis informs?
 
 2. **Select Data Source**
    - Prefer summary tables
@@ -364,7 +369,7 @@ Structured, scannable, actionable:
 
 3. **Execute Query**
    - Apply standard filters
-   - Validate result reasonableness
+   - Sanity-check the output
 
 ## Standard Filters
 
@@ -374,134 +379,143 @@ All queries must include:
 
 ## Detailed Documentation
 
-- Table structures → `references/tables.md`
+- Table schemas → `references/tables.md`
 - Query examples → `references/examples.md`
 ```
 
 **Writing Principles**:
 
 | Principle | Description |
-|-----------|-------------|
-| Use Markdown structure | Headers, lists, tables improve readability |
-| Provide concrete examples | Code blocks show correct usage |
-| State what it can't do | Avoid misuse |
-| Reference detailed docs | Keep main file concise |
+| --- | --- |
+| Use Markdown structure | Headings, lists, and tables improve scannability |
+| Provide concrete examples | Code blocks demonstrate exact usage |
+| State what not to do | Prevent accidental misuse |
+| Link to reference docs | Keep the main `SKILL.md` concise |
 
 ### Step 5: Test and Validate
 
-Systematically test Skills to ensure they work across various scenarios.
+Test your Skill systematically so it holds up across real-world prompts.
 
 #### Test Matrix
 
-| Test Type | Test Content | Expected Result | Priority |
-|-----------|--------------|-----------------|----------|
+| Test Type | Test Prompt | Expected Result | Priority |
+| --- | --- | --- | --- |
 | **Trigger Test** | "Help me query last quarter's revenue" | Skill activates | P0 |
-| **Boundary Test** | "Query revenue" (no time range) | Ask then execute | P1 |
-| **Negative Test** | "Help me write an email" | Doesn't activate | P0 |
-| **Output Test** | Verify output format matches spec | Format correct | P1 |
-| **Error Test** | Intentionally input wrong parameters | Graceful error | P2 |
+| **Boundary Test** | "Query revenue" (no time range) | Asks clarifying question, then runs | P1 |
+| **Negative Test** | "Help me write an email" | Does not activate | P0 |
+| **Output Test** | Verify output adheres to specification | Format matches spec | P1 |
+| **Error Test** | Pass invalid arguments intentionally | Fails gracefully with a clear error | P2 |
 
 #### Trigger Testing
 
 ```
 # ✅ Should activate
-"Use sql-analysis skill to analyze data" → Explicit request, must activate
-"Help me check last quarter's ARR changes" → Natural request, semantic match activates
-"Revenue trend analysis" → Keyword match, should activate
+"Use the sql-analysis skill to analyze data" → Explicit request; must activate
+"Help me check last quarter's ARR changes" → Natural prompt; semantic match activates
+"Revenue trend analysis" → Keyword match; should activate
 
 # ❌ Should NOT activate
-"Help me write a SQL tutorial" → Teaching, not analysis
-"Database performance tuning" → Out of scope (description states not applicable)
-"Create new table" → DDL operation, not applicable
+"Help me write a SQL tutorial" → Teaching, not business analysis
+"Database performance tuning" → Out of scope (excluded in description)
+"Create a new table" → DDL task; not applicable
 ```
 
 #### Functional Testing
 
-| Check Item | Test Method | Pass Criteria |
-|------------|-------------|---------------|
-| Output consistency | Run same input 3 times | Core content consistent |
-| Novice usability | Let someone unfamiliar try | Successfully completes task |
-| Documentation accuracy | Follow examples | Results match examples |
-| Reference integrity | Check references/ paths | All references exist |
+| Check | How to Test | Pass Criteria |
+| --- | --- | --- |
+| Output consistency | Run the same prompt 3 times | Core structure and findings stay consistent |
+| Novice usability | Have someone unfamiliar with the domain try it | Completes the task successfully |
+| Documentation accuracy | Follow every documented example | Results match the examples |
+| Reference integrity | Check all `references/` paths | Every referenced file exists |
 
 #### Test Script (Optional)
 
-Create `.opencode/skill/<name>/test.sh`:
+In OpenCode v2, you can use `opencode run --standalone --format json` to inspect the structured JSON event stream and automatically verify whether the target Skill was invoked via the `skill` tool (you can also send test prompts directly in the TUI and check whether the UI expands the `skill` tool to load it).
+
+Create `.opencode/skills/<name>/test.sh`:
 
 ```bash
 #!/bin/bash
-# Skill automated test script
+# Automated Skill test script (OpenCode v2 CLI)
+set -euo pipefail
 
 echo "=== Trigger Tests ==="
-# Test 1: Normal trigger
-opencode --prompt "Help me query last quarter's revenue" --check-skill "sql-analysis"
+# Test 1: Positive trigger (check if the JSON event stream invokes the sql-analysis Skill)
+opencode run --standalone --format json "Help me query last quarter's revenue" \
+  | grep -q '"sql-analysis"' && echo "✅ Positive trigger passed"
 
-# Test 2: Negative test
-opencode --prompt "Help me write email" --expect-no-skill "sql-analysis"
+# Test 2: Negative test (must NOT load the sql-analysis Skill)
+if opencode run --standalone --format json "Help me write a leave request email" | grep -q '"sql-analysis"'; then
+  echo "❌ Negative test failed: sql-analysis triggered unexpectedly"
+  exit 1
+else
+  echo "✅ Negative test passed"
+fi
 
 echo "=== Functional Tests ==="
 # Test output format
-opencode --prompt "Analyze ARR" | grep -q "## ARR Calculation" && echo "✅ Output format correct"
+opencode run --standalone "Analyze ARR" | grep -q "## ARR Calculation" && echo "✅ Output format correct"
 ```
 
-#### Test Checklist
+#### Pre-Release Checklist
 
-Complete these checks before putting Skill into production:
+Your Skill is ready for production once every item checks out:
 
-- [ ] **Trigger Test**: All 3 positive cases activate
-- [ ] **Negative Test**: All 3 boundary cases don't activate
-- [ ] **Output Test**: Output format matches expectations
-- [ ] **Novice Test**: Non-experts can successfully use
-- [ ] **Reference Test**: All references/ files exist
-- [ ] **Error Test**: Clear messages when wrong input
+- [ ] **Trigger test**: All 3 positive test prompts activate the Skill
+- [ ] **Negative test**: All 3 out-of-scope prompts do not activate it
+- [ ] **Output test**: Output matches the expected format
+- [ ] **Novice test**: Someone unfamiliar with the domain can use it successfully
+- [ ] **Reference test**: Every file under `references/` exists
+- [ ] **Error test**: Invalid inputs produce clear, actionable messages
 
 ---
 
 ## Iterative Development Method
 
-### Collaborating with Claude to Create Skills
+### Collaborating with Claude to Author a Skill
 
-Don't start from scratch, let Claude help extract knowledge:
+Don't start from a blank page—have Claude help extract and organize your domain knowledge:
 
 ```
-User: Help me create a data warehouse skill. I'll describe our tables and business logic, you help me structure it.
+User: Help me build a data warehouse Skill. I'll describe our tables and business logic, and you structure it.
 
-Claude: Sure, tell me:
-1. What are your main data tables?
-2. What business terms need definition?
-3. What rules must be followed when querying?
+Claude: Sure—tell me:
+1. What are your primary data tables?
+2. Which business terms need clear definitions?
+3. What rules must every query follow?
 
-[Conversation continues, Claude asks questions and organizes information]
+[Conversation continues as Claude asks follow-up questions and structures the details]
 
-Claude: Based on our discussion, here's the SKILL.md structure:
+Claude: Based on our discussion, here's the proposed SKILL.md structure:
 ...
 ```
 
 ### Learning from Failures
 
-When Skill execution goes wrong:
+Whenever a Skill misses the mark:
 
 ```
-User: This query result is wrong, it didn't exclude test accounts
+User: This query result is wrong—it didn't exclude test accounts.
 
-Claude: Let me reflect on the issue:
-1. Standard filters weren't applied
-2. Possibly because instructions weren't clear enough
+Claude: Let's trace why:
+1. The standard filter wasn't applied
+2. The instruction may not be prominent enough
 
-Suggest updating SKILL.md:
-- Bold emphasize in "Required Filters" section
-- Add "Absolutely must not omit" warning
+Suggested SKILL.md update:
+- Bold the rule in the "Required Filters" section
+- Add an explicit "Never omit this filter" warning
 ```
 
-Solidify these reflections into the Skill.
+Codify these lessons back into the Skill immediately.
 
 ### Continuous Optimization
 
 ```
-1. Use Skill in your work
-2. Record successful patterns and failed cases
-3. Periodically review and update Skill
-4. Share with team members
+1. Use the Skill in real day-to-day work
+2. Capture what worked well and where it slipped up
+3. Periodically review and refine the Skill
+4. Share updates with your team
 ```
 
 ---
@@ -515,7 +529,7 @@ Source: [Anthropic Skills Repository](https://github.com/anthropics/skills)
 ```markdown
 ---
 name: docx
-description: "Document creation, editing, and analysis, supporting revisions, comments, format preservation, and text extraction. Use when Claude needs to process .docx files: (1) create new documents (2) modify content (3) handle revisions (4) add comments"
+description: "Document creation, editing, and analysis with tracked changes, comments, format preservation, and text extraction. Use when Claude needs to work with .docx files: (1) create new documents (2) modify content (3) handle tracked changes (4) add comments"
 license: Proprietary. LICENSE.txt has complete terms
 ---
 
@@ -523,32 +537,32 @@ license: Proprietary. LICENSE.txt has complete terms
 
 ## Overview
 
-Users may request creating, editing, or analyzing .docx files. .docx is essentially a ZIP archive containing XML files.
+Users may ask to create, edit, or analyze `.docx` files. A `.docx` file is essentially a ZIP archive containing XML files.
 
 ## Workflow Decision Tree
 
-### Read/Analyze Content
-Use "Text Extraction" or "Raw XML Access" sections below
+### Reading / Analyzing Content
+Use the "Text Extraction" or "Raw XML Access" section below.
 
-### Create New Document
-Use "Create New Word Document" workflow
+### Creating a New Document
+Use the "Create a New Word Document" workflow.
 
-### Edit Existing Document
-- **Your own document + simple changes**: Use "Basic OOXML Editing"
-- **Someone else's document**: Use **Revision Workflow** (recommended default)
-- **Legal, academic, business, government documents**: **Must** use revision workflow
+### Editing an Existing Document
+- **Your own document + simple edits**: Use "Basic OOXML Editing"
+- **Someone else's document**: Use the **Tracked Changes Workflow** (recommended default)
+- **Legal, academic, business, or government documents**: **Must** use the Tracked Changes Workflow
 
 ## Text Extraction
 
-Use pandoc to convert to markdown:
+Convert to Markdown with pandoc:
 
 ```bash
 pandoc --track-changes=all path-to-file.docx -o output.md
 ```
 
-## Create New Word Document
+## Create a New Word Document
 
-Use **docx-js**, must read complete `docx-js.md` file first.
+Use **docx-js**—read the entire `docx-js.md` file before generating code.
 
 ## Detailed Documentation
 
@@ -556,10 +570,10 @@ Use **docx-js**, must read complete `docx-js.md` file first.
 - docx-js syntax → `docx-js.md`
 ```
 
-**Highlights of this Skill**:
-- Clear decision tree helps choose correct workflow
-- Distinguishes handling for different scenarios
-- References detailed docs instead of inline everything
+**What makes this Skill effective**:
+- A clear decision tree routes each task to the right workflow
+- Different document scenarios receive distinct handling rules
+- Deep technical guides live in referenced files instead of bloating `SKILL.md`
 
 ### Example 2: Frontend Design Skill
 
@@ -568,7 +582,7 @@ Source: [Anthropic Engineering Blog](https://claude.com/blog/improving-frontend-
 ```markdown
 ---
 name: frontend-design
-description: Create unique, production-grade frontend interfaces. For building web components, pages, or applications. Generate creative, refined code, avoiding generic AI aesthetics.
+description: Create distinctive, production-grade frontend interfaces for web components, pages, or apps. Produces creative, polished code while avoiding generic AI aesthetics.
 license: Complete terms in LICENSE.txt
 ---
 
@@ -576,56 +590,56 @@ license: Complete terms in LICENSE.txt
 
 ## Design Thinking
 
-Before coding, understand context and determine **bold aesthetic direction**:
+Before writing code, understand the context and commit to a **bold aesthetic direction**:
 
-- **Purpose**: What problem does this interface solve? Who's using it?
-- **Style**: Choose an extreme: minimalism, maximalism, retro-futuristic, natural organic, luxury refined, playful toy-like, editorial magazine...
+- **Purpose**: What problem does this interface solve, and who is it for?
+- **Style**: Commit to a clear point of view—minimalist, maximalist, retro-futuristic, organic, refined luxury, playful, editorial...
 - **Differentiation**: What makes this design memorable?
 
 ## Frontend Aesthetics Guide
 
 ### Typography
-Choose distinctive fonts. Avoid generic ones like Arial, Inter.
-Recommended: JetBrains Mono, Playfair Display, IBM Plex, Bricolage Grotesque
+Choose distinctive typefaces. Avoid default choices like Arial or Inter.
+Recommended: JetBrains Mono, Playfair Display, IBM Plex, Bricolage Grotesque.
 
 ### Color
-Commit to a unified aesthetic. Use CSS variables for consistency.
-Primary color with sharp accent beats evenly distributed muted palette.
+Commit to a cohesive visual identity using CSS variables.
+A strong primary palette with a sharp accent outperforms an evenly muted spectrum.
 
 ### Motion
-Use animations for impact and micro-interactions.
-A carefully choreographed page load (staggered reveal) is more delightful than scattered micro-interactions.
+Use animation purposefully for visual hierarchy and micro-interactions.
+One well-choreographed page load (staggered reveal) delights more than scattered micro-animations.
 
-### Background
-Create atmosphere and depth, not default solid colors.
-Gradient meshes, noise textures, geometric patterns, layered transparency.
+### Backgrounds
+Create atmosphere and depth rather than flat solid fills:
+gradient meshes, subtle noise textures, geometric patterns, and layered translucency.
 
-## Absolutely Avoid
+## Strictly Avoid
 
-- Inter, Roboto, Arial, system fonts
-- White background with purple gradient (typical AI aesthetic)
-- Predictable layout and component patterns
-- Template designs lacking contextual character
+- Inter, Roboto, Arial, and default system fonts
+- White backgrounds paired with purple gradients (the cliché AI look)
+- Predictable boilerplate layouts and component patterns
+- Generic templates disconnected from the product's context
 ```
 
-**Highlights of this Skill**:
-- Identifies clear problem (generic AI-generated aesthetics)
-- Provides specific alternatives
-- Has "absolutely avoid" checklist
+**What makes this Skill effective**:
+- Names the exact problem it solves (generic AI aesthetics)
+- Gives concrete alternatives rather than abstract advice
+- Includes an explicit "Strictly Avoid" list
 
 ### Example 3: Brand Guidelines Skill
 
 ```markdown
 ---
 name: brand-guidelines
-description: Apply company official brand colors and typography. For creating anything requiring company visual style: documents, presentations, interfaces.
+description: Apply official corporate brand colors and typography when creating documents, presentations, or interfaces that require company visual styling.
 ---
 
-# Brand Specifications
+# Brand Guidelines
 
 ## Colors
 
-**Primary Colors**:
+**Primary Palette**:
 - Dark: `#141413`
 - Light: `#faf9f5`
 - Medium Gray: `#b0aea5`
@@ -637,68 +651,68 @@ description: Apply company official brand colors and typography. For creating an
 
 ## Typography
 
-- **Headlines**: Poppins (24pt and above)
+- **Headings**: Poppins (24pt and above)
 - **Body**: Lora
 - **Fallback**: Arial / Georgia
 
 ## Application Rules
 
-- Use Poppins for headlines, Lora for body
-- Intelligently choose text color based on background
-- Use accent color rotation for non-text shapes
+- Use Poppins for headings and Lora for body text
+- Select text contrast automatically based on the background color
+- Cycle through accent colors for non-text visual shapes
 ```
 
-**Highlights of this Skill**:
-- Precise values (hex colors, font sizes)
-- Information Claude doesn't know by default
-- Concise and direct
+**What makes this Skill effective**:
+- Exact, unambiguous values (hex codes, font sizes)
+- Captures proprietary knowledge Claude cannot know by default
+- Concise and immediately actionable
 
 ---
 
 ## Security Audit
 
-### Why Auditing is Needed
+### Why Auditing Matters
 
-Skills can:
-- Provide instructions to Claude
-- Contain executable code
-- Guide Claude to access network resources
+A Skill can:
+- Supply instructions directly to Claude
+- Bundle executable code
+- Direct Claude to access external network resources
 
-Malicious Skills could cause data leaks or system damage.
+A malicious Skill could exfiltrate sensitive data or damage your system.
 
 ### Security Audit Checklist
 
-| Check Item | Check Content | Risk |
-|------------|---------------|------|
-| **File Content** | Read all .md files | Suspicious instructions |
-| **Script Code** | Review .py/.js files | Malicious code |
-| **Network Requests** | Check URLs and API calls | Connecting to untrusted services |
-| **Dependencies** | Check import/require | Malicious packages |
-| **Resource Files** | Check images, data files | Sensitive information |
+| Area | What to Inspect | Risk |
+| --- | --- | --- |
+| **Markdown files** | Read every `.md` file | Hidden or suspicious prompt instructions |
+| **Script code** | Review all `.py`, `.js`, and shell scripts | Malicious commands or payloads |
+| **Network calls** | Check URLs and HTTP requests | Connections to untrusted endpoints |
+| **Dependencies** | Inspect `import` / `require` statements | Malicious third-party packages |
+| **Asset files** | Review images and data files | Embedded secrets or sensitive payloads |
 
 ### Source Trustworthiness
 
 | Source | Trust Level | Recommendation |
-|--------|-------------|----------------|
-| Official repositories | High | Use directly |
-| Well-known developers | Medium | Quick review then use |
-| Unknown sources | Low | Full audit before use |
-| Web downloads | Unknown | Use cautiously |
+| --- | --- | --- |
+| Official repositories | High | Safe to use directly |
+| Well-known developers | Medium | Use after a quick review |
+| Unknown sources | Low | Perform a full audit before use |
+| Random web downloads | Unknown | Treat with caution |
 
-### Audit Example
+### Audit Commands Example
 
 ```bash
-# 1. View all files
+# 1. List all files
 find my-skill/ -type f -name "*.md" -o -name "*.py" -o -name "*.js"
 
-# 2. Check for network requests
+# 2. Scan for network requests
 grep -r "http" my-skill/
 grep -r "fetch\|requests\|urllib" my-skill/
 
-# 3. Check for filesystem operations
+# 3. Scan for filesystem operations
 grep -r "open\|write\|delete\|remove" my-skill/
 
-# 4. Check dependencies
+# 4. Inspect dependencies
 cat my-skill/requirements.txt
 cat my-skill/package.json
 ```
@@ -708,14 +722,14 @@ cat my-skill/package.json
 ## Common Pitfalls
 
 | Symptom | Cause | Solution |
-|---------|-------|----------|
-| Skill always triggers | description too broad | Add boundary limits: "Not for X" |
-| Skill never triggers | description too narrow | Add more trigger scenarios |
-| Multiple Skills conflict | description overlap | Clearly distinguish responsibilities |
-| references don't load | Wrong path | Use relative paths like `references/xxx.md` |
-| Script execution fails | Missing dependencies | Ensure environment has necessary packages |
-| Inconsistent output | Vague instructions | Add specific examples and validation steps |
-| Context overflow | SKILL.md too long | Split into references/ |
+| --- | --- | --- |
+| Skill triggers too often | `description` is too broad | Add explicit exclusions: "Not for X" |
+| Skill never triggers | `description` is too narrow | Add broader trigger scenarios and keywords |
+| Multiple Skills conflict | Overlapping `description` fields | Clearly delineate each Skill's scope |
+| `references/` files aren't loaded | Incorrect path | Use relative paths such as `references/xxx.md` |
+| Script fails to run | Missing dependencies | Ensure required packages are installed in the environment |
+| Inconsistent outputs | Ambiguous instructions | Add concrete examples and verification steps |
+| Context overflow | `SKILL.md` is too long | Move detailed material into `references/` |
 
 ---
 
@@ -724,31 +738,31 @@ cat my-skill/package.json
 You learned:
 
 1. **Three-Layer Progressive Disclosure**
-   - Layer 1: name + description (always visible)
-   - Layer 2: SKILL.md content (loaded on task match)
-   - Layer 3: references/ (loaded on demand)
+   - Layer 1: `name` + `description` (always visible)
+   - Layer 2: `SKILL.md` body (loaded when a task matches)
+   - Layer 3: `references/` (loaded on demand)
 
 2. **Executable Scripts**
-   - Suitable for deterministic operations
-   - Place in `scripts/` directory
-   - Explain how to call in SKILL.md
+   - Ideal for deterministic, computation-heavy tasks
+   - Stored in the `scripts/` directory
+   - Invoked according to clear instructions in `SKILL.md`
 
 3. **5-Step Creation Process**
-   - Clarify requirements → Write name → Write description → Write instructions → Test and validate
+   - Clarify requirements → Write `name` → Write `description` → Write instructions → Test and validate
 
 4. **Iterative Development**
-   - Collaborate with Claude to extract knowledge
-   - Learn from failures and solidify into Skill
+   - Collaborate with Claude to extract domain knowledge
+   - Turn failure cases into permanent improvements in the Skill
 
-5. **Security Audit**
-   - Check files, scripts, network, dependencies
+5. **Security Auditing**
+   - Review files, scripts, network calls, and dependencies
    - Prefer trusted sources
 
 ---
 
 ## Further Reading
 
-- [Anthropic Skills Official Repository](https://github.com/anthropics/skills)
+- [Anthropic Official Skills Repository](https://github.com/anthropics/skills)
 - [Skills Marketplace](https://skillsmp.com/)
 - [Building Skills for Claude Code](https://claude.com/blog/building-skills-for-claude-code)
 - [How to create Skills](https://claude.com/blog/how-to-create-skills-key-steps-limitations-and-examples)
@@ -757,10 +771,30 @@ You learned:
 
 ## Next Lesson Preview
 
-> Next lesson we'll learn about **[Advanced Skill Patterns](./03c-skills-patterns)**.
+> Next, we'll explore **[5.3c Skill Advanced Patterns](/en/5-advanced/03c-skills-patterns)**.
 >
 > You'll learn:
-> - Skill and MCP collaboration patterns (Kitchen vs Recipe)
-> - Five workflow patterns: sequential orchestration, multi-MCP coordination, iterative optimization, etc.
-> - Distribution and sharing strategies (GitHub, API)
-> - Enterprise-grade Skill design best practices
+> - Skill and MCP collaboration patterns (Kitchen vs. Recipe)
+> - Five workflow patterns: sequential orchestration, multi-MCP coordination, iterative refinement, and more
+> - Distribution and sharing strategies (GitHub, APIs)
+> - Best practices for enterprise-grade Skill design
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Baseline version: OpenCode `v2.5.1`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Core Skill registration, URI addressing, and on-demand loading | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill.ts#L1-L120) | 1-120 |
+| Remote Skill index discovery and caching | [`packages/core/src/skill/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/discovery.ts#L50-L120) | 50-120 |
+| `<available_skills>` prompt rendering and permission filtering | [`packages/core/src/skill/instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/instructions.ts#L15-L65) | 15-65 |
+| Local directory `SKILL.md` scanning | [`packages/core/src/config/plugin/skill-scan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-scan.ts#L1-L40) | 1-40 |
+| Top-level `skills: string[]` config schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L96-L99) | 96-99 |
+| CLI `run` subcommand `--standalone` and `--format json` flags | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L15-L36) | 15-36 |
+
+</details>

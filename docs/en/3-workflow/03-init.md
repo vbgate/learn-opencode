@@ -168,7 +168,7 @@ This is an SST v3 monorepo with TypeScript. The project uses bun workspaces for 
 - Import shared modules using workspace names: `@my-app/core/example`
 ```
 
-Check if this content is correct. For complete AGENTS.md examples, refer to the official documentation: https://github.com/anomalyco/opencode/blob/dev/packages/web/src/content/docs/rules.mdx
+Check if this content is correct. To learn more about global rule priority, `CLAUDE.md` fallback, and hot-reload behavior, see [2.4 Global Rules Configuration](/en/2-daily/04-global-rules) or inspect [`packages/core/src/instructions/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/instructions/index.ts).
 
 ---
 

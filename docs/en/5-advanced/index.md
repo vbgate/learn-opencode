@@ -5,7 +5,7 @@ description: "Deep dive into OpenCode configuration, Agent system, Skills, MCP e
 
 # Phase 5: Deep Customization
 
-> 💡 **Goal**: Deeply customize OpenCode to build your personal专属 tool
+> 💡 **Goal**: Deeply customize OpenCode to build your own dedicated tool
 
 ## 🎯 Phase Objectives
 

@@ -48,7 +48,7 @@ Key concepts from this lesson:
 | Capability | Web AI | OpenCode |
 |-----|----------|----------|
 | Scene Library Management | ❌ Re-describe scenes each time | ✅ Scene template files, @reference reuse |
-| Format Automation | ❌ Format often gets messy | ✅固化script format in AGENTS.md |
+| Format Automation | ❌ Format often gets messy | ✅ Lock in script format in AGENTS.md |
 | Scene Management | ❌ Only in one file | ✅ One file per scene, independent editing |
 | Character Voice | ❌ Dialogue easily mixed up | ✅ @character-voice.md maintains distinction |
 | Version Comparison | ❌ | ✅ Git tracks every revision |

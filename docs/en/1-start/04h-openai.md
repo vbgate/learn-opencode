@@ -109,7 +109,7 @@ Back in OpenCode, you'll see:
 ✓ Login successful
 ```
 
-Now enter `/models`, and you should see all OpenAI models! If you've just enabled a new model but the list hasn't updated, run `opencode models --refresh` in your system terminal to refresh the cache, then return to `/models`.
+Now enter `/models`, and you should see all OpenAI models! If you've just enabled a new model but the list hasn't updated, run `opencode reload` in your system terminal to reload the background service, then return to `/models`.
 
 ---
 

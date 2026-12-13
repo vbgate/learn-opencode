@@ -236,18 +236,18 @@ $env:EDITOR = "code --wait"
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 更新时间：2026-03-10
+> 更新时间：2026-12-13（基于 OpenCode `v2.5.1`）
 
 | 功能 | 文件路径 | 行号 |
-|-----|---------|------|
-| 选中行检测逻辑 | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/dev/sdks/vscode/src/extension.ts#L103-L136) | 103-136 |
-| 获取当前编辑器 | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/dev/sdks/vscode/src/extension.ts#L104) | 104 |
-| 行号格式化（单行/多行） | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/dev/sdks/vscode/src/extension.ts#L119-L133) | 119-133 |
+| --- | --- | --- |
+| 选中行检测逻辑（`getActiveFile`） | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/sdks/vscode/src/extension.ts#L64-L101) | 64-101 |
+| 获取当前编辑器 | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/sdks/vscode/src/extension.ts#L65) | 65 |
+| 行号格式化（单行/多行） | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/sdks/vscode/src/extension.ts#L81-L98) | 81-98 |
 
 **关键代码片段**：
 
 ```typescript
-// sdks/vscode/src/extension.ts:119-133
+// sdks/vscode/src/extension.ts:81-98
 const selection = activeEditor.selection
 if (!selection.isEmpty) {
   // VSCode 行号是 0-based，转成 1-based

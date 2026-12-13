@@ -1,20 +1,20 @@
 ---
-title: 5.3b Skill 进阶
-subtitle: 渐进式披露、脚本执行与最佳实践
-course: OpenCode 中文实战课
-stage: 第五阶段
+title: "5.3b Skill 进阶"
+subtitle: "渐进式披露、脚本执行与最佳实践"
+course: "OpenCode 中文实战课"
+stage: "第五阶段"
 lesson: "5.3b"
-duration: 30 分钟
-practice: 40 分钟
-level: 进阶
-description: 学习渐进式披露、可执行脚本、最佳实践等高级 Skill 功能，打造强大的专业知识包。
+duration: "30 分钟"
+practice: "40 分钟"
+level: "进阶"
+description: "学习渐进式披露、可执行脚本、最佳实践等高级 Skill 功能，打造强大的专业知识包。"
 tags:
-  - Skill
-  - 渐进式披露
-  - 可执行脚本
-  - 最佳实践
+  - "Skill"
+  - "渐进式披露"
+  - "可执行脚本"
+  - "最佳实践"
 prerequisite:
-  - 5.3a Skill 基础
+  - "5.3a Skill 基础"
 ---
 
 # 5.3b Skill 进阶
@@ -25,7 +25,7 @@ prerequisite:
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/03b-skills-advanced-notes.mini.webp" alt="Skill 进阶学霸笔记" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/5-advanced/03b-skills-advanced-notes.mini.webp" alt="Skill 进阶学霸笔记" data-zoom-src="/images/5-advanced/03b-skills-advanced-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -64,7 +64,7 @@ prerequisite:
 <AdInArticle />
 
 ```
-skill/
+.opencode/skills/
 └── sql-analysis/
     ├── SKILL.md                    # 第二层：主要工作流程
     └── references/                 # 第三层：详细文档
@@ -75,6 +75,11 @@ skill/
             ├── revenue-queries.md  # 收入查询示例
             └── churn-queries.md    # 流失分析示例
 ```
+
+::: tip 目录规范与自定义发现路径（OpenCode v2）
+- 推荐使用复数目录 `.opencode/skills/<name>/SKILL.md`（同时兼容旧版单数 `.opencode/skill/` 以及 `.claude/skills/`）
+- 如需从额外本地目录或远端 URL 加载 Skill，在 `opencode.json` 顶层使用字符串数组 `"skills": ["./team-skills", "https://example.com/.well-known/skills/"]`（v2 不再使用旧版 `skills.paths` 对象）
+:::
 
 **第一层**：name + description（~100 词）
 - 始终加载到 `<available_skills>` 中
@@ -418,7 +423,7 @@ description: 从 PDF 中提取表格并转换为 CSV 格式，用于数据分析
 #### 功能测试
 
 | 检查项 | 测试方法 | 通过标准 |
-|--------|---------|---------|
+| --- | --- | --- |
 | 输出一致性 | 相同输入运行 3 次 | 核心内容一致 |
 | 新手可用性 | 让不熟悉领域的人尝试 | 能成功完成任务 |
 | 文档准确性 | 按示例操作 | 结果与示例一致 |
@@ -426,22 +431,31 @@ description: 从 PDF 中提取表格并转换为 CSV 格式，用于数据分析
 
 #### 测试脚本（可选）
 
-创建 `.opencode/skill/<name>/test.sh`：
+在 OpenCode v2 中，可以用 `opencode run --standalone --format json` 获取结构化事件流，通过检查输出中是否出现目标 Skill 的 `skill` 工具调用来自动化验证触发情况（也可以在 TUI 中直接发送测试语句，观察界面是否展开 `skill` 工具加载该 Skill）。
+
+创建 `.opencode/skills/<name>/test.sh`：
 
 ```bash
 #!/bin/bash
-# Skill 自动测试脚本
+# Skill 自动测试脚本（基于 OpenCode v2 CLI）
+set -euo pipefail
 
 echo "=== 触发测试 ==="
-# 测试 1: 正常触发
-opencode --prompt "帮我查询上季度收入" --check-skill "sql-analysis"
+# 测试 1: 正向触发（检查 JSON 事件流中是否调用了 sql-analysis Skill）
+opencode run --standalone --format json "帮我查询上季度收入" \
+  | grep -q '"sql-analysis"' && echo "✅ 正向触发通过"
 
-# 测试 2: 负向测试
-opencode --prompt "帮我写邮件" --expect-no-skill "sql-analysis"
+# 测试 2: 负向测试（不应加载 sql-analysis Skill）
+if opencode run --standalone --format json "帮我写一封请假邮件" | grep -q '"sql-analysis"'; then
+  echo "❌ 负向测试失败：误触发了 sql-analysis"
+  exit 1
+else
+  echo "✅ 负向测试通过"
+fi
 
 echo "=== 功能测试 ==="
 # 测试输出格式
-opencode --prompt "分析 ARR" | grep -q "## ARR 计算" && echo "✅ 输出格式正确"
+opencode run --standalone "分析 ARR" | grep -q "## ARR 计算" && echo "✅ 输出格式正确"
 ```
 
 #### 测试清单
@@ -708,7 +722,7 @@ cat my-skill/package.json
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|-----|-----|
+| --- | --- | --- |
 | Skill 总是触发 | description 太宽泛 | 添加边界限制："不用于 X" |
 | Skill 从不触发 | description 太具体 | 增加更多触发场景 |
 | 多个 Skill 冲突 | description 重叠 | 明确区分各自职责 |
@@ -757,10 +771,30 @@ cat my-skill/package.json
 
 ## 下一课预告
 
-> 下一课我们将学习 **[Skill 高级模式](./03c-skills-patterns)**。
+> 下一课我们将学习 **[Skill 高级模式](/5-advanced/03c-skills-patterns)**。
 >
 > 你会学到：
 > - Skill 与 MCP 协作模式（厨房 vs 菜谱）
 > - 五种工作流模式：顺序编排、多 MCP 协调、迭代优化等
 > - 分发共享策略（GitHub、API）
 > - 企业级 Skill 设计最佳实践
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| Skill 核心注册、URI 寻址与按需加载 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill.ts#L1-L120) | 1-120 |
+| 远端 Skill 索引发现与缓存 | [`packages/core/src/skill/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/discovery.ts#L50-L120) | 50-120 |
+| `<available_skills>` 提示词渲染与权限过滤 | [`packages/core/src/skill/instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/instructions.ts#L15-L65) | 15-65 |
+| 本地目录 `SKILL.md` 扫描 | [`packages/core/src/config/plugin/skill-scan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-scan.ts#L1-L40) | 1-40 |
+| 顶层 `skills: string[]` 配置 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L96-L99) | 96-99 |
+| CLI `run` 子命令 `--standalone` 与 `--format json` | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L15-L36) | 15-36 |
+
+</details>

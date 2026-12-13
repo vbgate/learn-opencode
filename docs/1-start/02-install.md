@@ -269,7 +269,7 @@ brew install --cask opencode-desktop
 推荐两个都装：写代码、快速改文件用终端版 TUI（启动快、全键盘流），需要一边预览网页一边盯长任务时切到桌面版。想把内置浏览器和持久终端用透，可以继续看 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)。
 :::
 
-终端版可在 `tui.json` 中设置 `"attention": { "notifications": true }` 开启系统通知（也可同时设置 `"sound": true` 开启提示音），默认均关闭。
+终端版可在 `~/.config/opencode/cli.json` 中设置 `"attention": { "notifications": true }` 开启系统通知（也可同时设置 `"sound": true` 开启提示音），默认均关闭。
 
 ---
 

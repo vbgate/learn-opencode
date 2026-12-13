@@ -367,7 +367,7 @@ opencode
 测试 Agent：
 
 ```
-按 Tab 切换，看看是否有 "小说家" Agent
+按 Shift+Tab 切换，看看是否有 "小说家" Agent
 ```
 
 测试命令：

@@ -163,9 +163,9 @@ source ~/.zshrc
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "alibaba-cn": {
-      "options": {
+      "settings": {
         "baseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1"
       }
     }

@@ -142,10 +142,7 @@ permission:
 - **建议**：修复建议
 ```
 
-来源（Agent Markdown 字段与 tools 写法示例）：
-- `opencode/packages/web/src/content/docs/agents.mdx:163`
-- `opencode/packages/web/src/content/docs/agents.mdx:167`
-- `opencode/packages/web/src/content/docs/agents.mdx:169`
+参考（Agent Markdown 字段与权限/工具配置详见 [5.2a 创建第一个 Agent](/5-advanced/02a-agent-quickstart) 与 [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)）。
 
 ### 第 2 步：创建 Security Auditor Agent
 <AdInArticle />

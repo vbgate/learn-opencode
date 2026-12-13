@@ -269,7 +269,7 @@ brew install --cask opencode-desktop
 We recommend installing both: use the terminal TUI for fast, keyboard-first coding and quick edits, and switch to Desktop when you want live webpage previews alongside long-running tasks. To get the most out of the built-in browser and persistent terminals, continue to [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app).
 :::
 
-In the terminal TUI, you can enable system notifications in `tui.json` by setting `"attention": { "notifications": true }` (and optionally `"sound": true` for audio alerts). Both are off by default.
+In the terminal TUI, you can enable system notifications in `~/.config/opencode/cli.json` by setting `"attention": { "notifications": true }` (and optionally `"sound": true` for audio alerts). Both are off by default.
 
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: "Xiaohongshu / RED (Chinese Only)"
+description: "Notice for English readers: the Xiaohongshu / RED tutorial targets Chinese social platforms; see the English Short-form Social Content guide instead."
 head:
   - - meta
     - name: robots
