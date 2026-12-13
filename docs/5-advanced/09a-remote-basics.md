@@ -1,335 +1,495 @@
 ---
-title: 5.9a 远程模式基础
-subtitle: 服务器启动、Web 界面与远程连接
-course: OpenCode 中文实战课
-stage: 第五阶段
+title: "5.9a 远程模式基础：服务器、后台服务与远程连接 | OpenCode 教程"
+subtitle: "服务器启动、后台服务、远程连接与安全组网"
+course: "OpenCode 中文实战课"
+stage: "第五阶段"
 lesson: "5.9a"
-duration: 20 分钟
-level: 进阶
-description: OpenCode 支持无头服务器模式，可通过 Web 界面或远程终端访问。
+duration: "25 分钟"
+level: "进阶"
+description: "学习 OpenCode v2.5.1 远程与服务器模式：用 opencode serve 同端口托管 HTTP API 与 Web 界面、opencode service 管理后台常驻服务、--server 连接远程实例、opencode pair 配对与安全组网。"
 tags:
-  - 服务器
-  - 远程
-  - Web
+  - "服务器"
+  - "远程"
+  - "Web"
+  - "安全组网"
 prerequisite:
-  - 5.1 配置全解
+  - "5.1a 配置基础"
 ---
 
 # 5.9a 远程模式基础
 
-> 💡 **一句话总结**：OpenCode 支持无头服务器模式，可通过 Web 界面或远程终端访问。
+> 💡 **一句话总结**：在 OpenCode `v2.5.1` 中，前台运行用 `opencode serve`（同端口同时提供 HTTP API 和 Web 界面），后台常驻用 `opencode service`，远程连接加 `--server <url>`，密码统一通过 `OPENCODE_PASSWORD` 管理。
 
 ## 📝 课程笔记
 
 本课核心知识点整理：
 
-<img src="/images/5-advanced/remote-basics-notes.mini.webp" alt="远程模式基础学霸笔记" data-zoom-src="/images/5-advanced/remote-basics-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+<img src="/images/5-advanced/remote-basics-notes.mini.webp" alt="远程模式基础学霸笔记" data-zoom-src="/images/5-advanced/remote-basics-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
 ## 学完你能做什么
 
-- 在服务器上运行 OpenCode 后台服务
-- 通过浏览器访问 OpenCode Web 界面
-- 从任意设备远程连接到 OpenCode
-- 配置代理和自定义证书
+- 用 `opencode serve` 启动带密码保护的服务器，并在同一个端口同时使用 HTTP API 和内置 Web 界面
+- 用 `opencode service` 管理本机后台常驻服务，修改监听地址、端口、CORS 和环境变量
+- 用 `opencode --server <url>` 和 `opencode pair` 从另一台终端、浏览器或 App 远程连接
+- 了解实验性 `opencode machine` 跨机器管理入口与开启条件
+- 用 SSH 隧道、Tailscale 或 HTTPS 反向代理搭建安全的远程访问链路，并正确配置企业代理与自签名证书
 
 ---
 
 ## 你现在的困境
 
-- 只能在本地终端用，想在服务器上运行
-- 想通过浏览器或手机访问 OpenCode
-- 想从其他设备远程连接
-- 公司网络有代理，连不上 API
+- 想把 OpenCode 跑在云主机或公司开发机上，自己在笔记本或浏览器里连上去操作
+- 看了早期 `v1` 教程，执行 `opencode web`、`opencode attach` 或 `--mdns` 却发现报错
+- 服务器跑起来后不知怎么查密码，或者跨机连接时总报认证失败、连不上
+- 公司内网必须走代理，或者使用自签名 CA 证书，后台服务经常访问不了模型接口
 
 ---
 
-## 架构原理
+## 🎒 开始前的准备
 
-当你运行 `opencode` 时，实际上启动了两个组件：
+- [ ] 已经完成 [5.1a 配置基础](/5-advanced/01a-config-basics)，本机能正常运行 `opencode`
+- [ ] 熟悉基本终端命令和环境变量设置（`export`、`ssh`）
 
-1. **服务器**：HTTP 服务，提供 OpenAPI 3.1 规范的 REST API
-2. **TUI**：终端用户界面，作为客户端与服务器通信
+---
 
-这种架构的好处：
-- 支持多客户端（TUI、Web、IDE 插件）同时连接
-- 可以编程方式与 OpenCode 交互
-- 支持远程访问
+## 架构原理：一个端口，多端共用
 
+OpenCode v2 采用「服务端 + 多客户端」架构。你平时直接敲 `opencode` 启动 TUI 时，底层也会先连接或拉起一个 OpenCode HTTP 服务器，再由 TUI 作为客户端与之通信。
+
+在 `v2.5.1` 中，OpenCode 服务器在**同一个端口**上同时提供两套能力：
+
+1. **HTTP API 与 SSE 事件流**：统一挂在 `/api/*`（OpenAPI 3.1 规范位于 `/openapi.json`，配对兑换位于 `/auth/connect/:code`）
+2. **内置 Web 界面**：非 API 路径直接托管内置前端静态资源，浏览器打开服务器地址就能进入登录页与完整界面
+
+```text
+┌────────────────────────────────────────────────────────────────┐
+│                  OpenCode Server（同一端口）                     │
+│  ┌──────────────────────────────┐  ┌────────────────────────┐  │
+│  │ HTTP API (/api/*)            │  │ 内置 Web 界面 (/*)      │  │
+│  │ OpenAPI (/openapi.json)      │  │ 登录页 + 完整前端       │  │
+│  └──────────────────────────────┘  └────────────────────────┘  │
+└────────────────────────────────────────────────────────────────┘
+          ▲               ▲               ▲               ▲
+          │               │               │               │
+     ┌────┴────┐     ┌────┴────┐     ┌────┴────┐     ┌────┴────┐
+     │   TUI   │     │ 浏览器  │     │ CLI/Run │     │ Client  │
+     │  Mini   │     │ Desktop │     │   API   │     │  HTTP   │
+     └─────────┘     └─────────┘     └─────────┘     └─────────┘
 ```
-┌──────────────────────────────────────────────────────┐
-│                  OpenCode 服务器                      │
-│  ┌────────────────────────────────────────────────┐  │
-│  │              HTTP API (OpenAPI 3.1)            │  │
-│  └────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────┘
-         ▲              ▲              ▲
-         │              │              │
-    ┌────┴────┐    ┌────┴────┐    ┌────┴────┐
-    │   TUI   │    │   Web   │    │   IDE   │
-    └─────────┘    └─────────┘    └─────────┘
-```
+
+### 三种运行方式怎么选
+
+| 方式 | 命令 | 特点 | 适用场景 |
+| --- | --- | --- | --- |
+| 日常交互 | `opencode` / `opencode mini` | 自动复用或拉起本机后台服务；加 `--standalone` 改用本次私有服务器 | 本地日常开发 |
+| 前台服务器 | `opencode serve` | 前台运行，同端口提供 HTTP API 和 Web 界面，日志直出终端 | 远程主机、Docker、systemd 托管 |
+| 后台常驻服务 | `opencode service` | 内部以 `opencode serve --service` 常驻后台，配置持久化到 `service.json` | 本机长期复用、浏览器配对、多终端共享 |
+
+### v1 → v2.5.1 远程命令迁移对照
+
+如果你之前看过 `v1` 的远程文档，下面这些旧写法在 `v2.5.1` 已经变更或移除：
+
+| v1 写法 | v2.5.1 正确写法 |
+| --- | --- |
+| `opencode web` | 已移除。改用 `opencode serve`，同一个端口自带内置 Web 界面 |
+| `opencode attach <url>` | 已移除。改用 `opencode --server <url>` 或 `opencode mini --server <url>` |
+| `opencode run --attach <url>` | 已移除。改用 `opencode run --server <url>` |
+| `opencode serve --mdns` | 已移除。不再内置 mDNS 服务发现 |
+| `opencode.json` 顶层 `server` 块 | 已移除。前台用 `opencode serve` 选项，后台用 `opencode service set` |
+| `OPENCODE_SERVER_USERNAME` | 已移除。Basic Auth 用户名固定为 `opencode` |
+| `OPENCODE_SERVER_PASSWORD` | 仍兼容生效，但优先级低于新变量 `OPENCODE_PASSWORD` |
+| `http://localhost:4096/doc` | 已移除。OpenAPI 规范改为 `GET /openapi.json` |
 
 ---
 
-## 三种运行模式
+## 启动前台服务器：`opencode serve`
 
-| 命令 | 用途 | 界面 |
-|------|------|------|
-| `opencode` | 日常使用 | TUI（自动启动本地服务器） |
-| `opencode serve` | 无头服务 | 无（纯 API 服务） |
-| `opencode web` | Web 访问 | 浏览器界面 |
-
----
-
-## 启动无头服务器
 <AdInArticle />
 
-### 基本命令
+想在远程主机或终端前台直接拉起服务，用 `opencode serve`。它不需要额外命令就能同时服务 HTTP API 和浏览器 Web 界面。
+
+### 基本命令与全部选项
 
 ```bash
-opencode serve [--port <number>] [--hostname <string>] [--cors <origin>]
+opencode serve [--hostname <host>] [--port <port>] [--cors <origin>] [--service | --stdio]
 ```
 
-### 命令行选项
+| 选项 | 说明 | 默认值 |
+| --- | --- | --- |
+| `--hostname <host>` | 监听地址 | `127.0.0.1` |
+| `--port <port>` | 监听端口（`0`–`65535`）；省略时从 `4096` 起遇到占用自动顺延 | 从 `4096` 起顺延 |
+| `--cors <origin>` | 额外允许的 CORS 来源，可重复传入多个 | 空（仅内置白名单） |
+| `--service` | 以后台服务模式运行（`opencode service start` 内部调用它） | `false` |
+| `--stdio` | stdio 模式：就绪时向 stdout 输出一行 `{"url": ...}`，stdin 关闭后退出（`--standalone` 内部使用） | `false` |
 
-| 参数 | 描述 | 默认值 |
-|------|------|--------|
-| `--port` | 监听端口 | `4096` |
-| `--hostname` | 监听主机名 | `127.0.0.1` |
-| `--mdns` | 启用 mDNS 服务发现 | `false` |
-| `--cors` | 允许的额外 CORS 来源 | `[]` |
+注意：`--service` 和 `--stdio` 互斥，同时传入会直接报错。
 
-> 来源：`opencode/packages/opencode/src/cli/network.ts:4-26`
+::: info 🤔 默认放行哪些 CORS 来源？
+即使不传 `--cors`，服务端默认已经放行 `http://localhost:*`、`http://127.0.0.1:*`、`oc://renderer*`、`tauri://localhost`、`http://tauri.localhost`、`https://tauri.localhost` 以及 `https://*.opencode.ai`。只有你自己搭建了其他域名的前端去跨域调 API 时，才需要通过 `--cors` 追加来源。
+:::
 
-### 示例
+### 启动示例与预期输出
 
 ```bash
-# 默认配置启动（端口 4096 或随机）
+# 1. 最简启动（仅本机回环可访问，端口从 4096 起顺延）
 opencode serve
 
-# 指定端口和地址，允许局域网访问
-opencode serve --port 4096 --hostname 0.0.0.0
-
-# 允许多个 CORS 来源
-opencode serve --cors http://localhost:5173 --cors https://app.example.com
-
-# 启用 mDNS 发现（自动将 hostname 设为 0.0.0.0）
-opencode serve --mdns
+# 你应该看到：
+# server listening on http://127.0.0.1:4096
+# server password <随机生成的密码>
 ```
 
-启动后会输出：
+在浏览器打开 `http://127.0.0.1:4096`，就会进入 OpenCode Web 界面登录页。用户名输入 `opencode`，密码填第二行打印的随机密码即可。
 
+如果你要固定密码、指定端口或允许局域网/反代访问：
+
+```bash
+# 2. 固定密码，监听所有网卡并指定端口
+export OPENCODE_PASSWORD="your-strong-password"
+opencode serve --hostname 0.0.0.0 --port 4096
+
+# 你应该看到（因为已设置 OPENCODE_PASSWORD，不再打印随机密码）：
+# server listening on http://0.0.0.0:4096
+
+# 3. 追加多个额外 CORS 来源
+opencode serve --port 4096 \
+  --cors https://console.example.com \
+  --cors http://localhost:5173
 ```
-opencode server listening on http://0.0.0.0:4096
-```
+
+::: warning ⚠️ 别再往 `opencode.json` 里写 `server` 块或传 `--mdns`
+在 `v2.5.1` 的配置 Schema 中，顶层已经没有 `server` 配置段，`opencode serve` 也没有 `--mdns` 选项。前台运行的监听参数通过命令行传入；后台常驻服务的监听参数通过 `opencode service set` 保存在独立的 `service.json` 里。
+:::
 
 ---
 
-## 配置文件方式
+## 鉴权与密码机制
 
-除了命令行参数，也可以通过配置文件设置服务器参数：
+在 `v2.5.1` 中，OpenCode 服务器**始终强制启用认证**，不再存在「不设密码就能免认证访问」的状态。
+
+### 账号与环境变量规则
+
+| 项目 | 规则 |
+| --- | --- |
+| 用户名 | 固定为 `opencode`（`OPENCODE_SERVER_USERNAME` 已移除，设置无效） |
+| 主密码变量 | `OPENCODE_PASSWORD`（前台 `serve` 与 `--server` 客户端优先读取） |
+| 兼容旧变量 | `OPENCODE_SERVER_PASSWORD`（仍然生效，优先级低于 `OPENCODE_PASSWORD`） |
+| 未设密码时 | 前台 `opencode serve` 每次启动随机生成 32 字节密码并打印 `server password ...`；后台 `opencode service` 首次生成后保存到 `service.json` |
+
+### 密码变更与会话吊销
+
+无论是客户端直接用密码认证，还是浏览器通过 `opencode pair` 拿到的配对 Cookie / Token，底层签名密钥都派生自服务器密码。因此，**一旦你更换服务器密码，之前所有已配对设备的会话会立刻失效**，需要重新登录或重新配对。
+
+::: danger ⚠️ Basic Auth 本身不加密流量
+HTTP Basic Auth 只是把 `opencode:<password>` 做了 Base64 编码，并不是加密。如果直接用 `http://` 在公网或不可信 Wi-Fi 中访问，密码会被明文截获。跨网访问请务必使用下文介绍的 SSH 隧道、Tailscale 或 HTTPS 反向代理。
+:::
+
+---
+
+## 管理后台常驻服务：`opencode service`
+
+平时敲 `opencode`、`opencode auth`、`opencode api` 等命令时，CLI 默认会自动连接本机的后台服务（还没跑时自动拉起；只有 `opencode run` 在后台服务未启动时会改用一次性的私有服务器，跑完不留后台进程）。
+
+管理这个后台常驻服务，统一用 `opencode service`：
+
+### 生命周期命令
+
+```bash
+opencode service status     # 运行中打印地址，未运行打印 stopped
+opencode service start      # 启动后台服务并打印地址
+opencode service restart    # 重启后台服务并打印地址
+opencode service stop       # 停止后台服务
+```
+
+### 配置读写命令
+
+```bash
+opencode service get                     # 查看全部配置（自动隐藏 password 和 remote.route）
+opencode service get password            # 单独读取当前后台服务密码
+opencode service get env HTTPS_PROXY     # 读取单个环境变量
+
+opencode service set hostname 0.0.0.0    # 允许局域网设备访问
+opencode service set port 4096           # 固定后台服务端口
+opencode service set password my-secret  # 设置固定密码
+opencode service set cors https://a.example.com,https://b.example.com
+opencode service set env HTTPS_PROXY http://proxy.corp:8080
+
+opencode service unset port              # 清除自定义端口，恢复默认
+opencode service unset env HTTPS_PROXY   # 移除单个环境变量
+```
+
+### 全部可配置键说明
+
+后台服务配置持久化在全局配置目录下的 `service.json`（可通过 `opencode debug paths config` 找到目录，权限为 `0600`），共支持 7 个键：
+
+| 键（`key`） | 取值示例 | 说明 |
+| --- | --- | --- |
+| `disabled` | `true` / `false` | 设为 `true` 时禁用后台服务，所有命令改走私有服务器；同时会停掉当前后台服务 |
+| `remote` | `true` / `false` | 开启或关闭 OpenTunnel 远程隧道访问 |
+| `hostname` | `0.0.0.0` / `127.0.0.1` | 后台服务监听地址，默认 `127.0.0.1` |
+| `port` | `1`–`65535` | 后台服务监听端口。未设置时，主通道默认在 Linux/macOS 用 `49374`（`0xc0de`），Windows 用 `28894`（`0x70de`，避开 Hyper-V/WSL 保留端口段） |
+| `password` | `<字符串>` | 后台服务密码；未设置时首次启动自动随机生成并保存 |
+| `cors` | 逗号分隔 Origin 列表 | 额外允许的 HTTP(S) CORS 源，不能带路径或末尾斜杠 |
+| `env` | `set env <KEY> <VAL>` | 注入给后台服务的环境变量（会自动过滤 `XDG_STATE_HOME` 防止注册路径错乱） |
+
+::: tip 💡 改完配置后什么时候生效？
+修改 `remote`、`hostname`、`port`、`password`、`cors`、`env` 中任意一项，或把 `disabled` 设为 `true`，`opencode service set/unset` 都会先停掉当前运行中的后台服务；之后可以手动执行 `opencode service start` 立刻拉起，或者等下次运行 `opencode` 时自动按新配置启动。
+:::
+
+---
+
+## 远程连接、配对与远程机器
+
+### 1. CLI / TUI 连接远程服务器：`--server <url>`
+
+在 `v2.5.1` 中，不再有单独的 `opencode attach` 命令，而是通过全局选项 `--server <url>` 让本地客户端直连指定服务器：
+
+```bash
+# 连接远程服务器并打开 TUI
+OPENCODE_PASSWORD="your-strong-password" opencode --server http://192.168.1.100:4096
+
+# 连接远程服务器并打开精简界面 Mini
+OPENCODE_PASSWORD="your-strong-password" opencode mini --server http://192.168.1.100:4096
+
+# 在自动化脚本里把任务发给远程服务器（复用远端已启动的 MCP 等服务）
+OPENCODE_PASSWORD="your-strong-password" opencode run --server http://192.168.1.100:4096 "检查项目构建脚本"
+
+# 查看远程服务器的会话列表或直接调 API
+OPENCODE_PASSWORD="your-strong-password" opencode session list --server http://192.168.1.100:4096
+OPENCODE_PASSWORD="your-strong-password" opencode api get /api/info --server http://192.168.1.100:4096
+```
+
+使用 `--server` 时要记住 4 条规则：
+
+1. **协议省略规则**：省略 `http://` 或 `https://` 时，回环地址（`localhost`、`127.x.x.x`、`::1`）默认补 `http://`，其他主机默认补 `https://`（防止把密码明文发往远端）。连接局域网里明文 HTTP 的 `opencode serve` 时，务必显式写上 `http://`。
+2. **与 `--standalone` 互斥**：`--standalone` 表示本次命令起一个私有的临时服务器，不能和 `--server` 同时传。
+3. **支持范围**：只有需要连服务器的命令才支持 `--server`，包括默认 TUI、`mini`、`run`、`api`、`session`、`auth`、`mcp list/auth/logout`、`plugin list/check/update`、`models`、`stats`、`reload`、`debug agents/config/heap-dump`、`machine`。像 `serve`、`service`、`pair`、`acp`、`upgrade`、`uninstall` 不接受 `--server`。
+4. **版本提示**：连上后客户端会先请求 `GET /api/info` 做健康检查；如果远端服务器与本地 CLI 版本不同，stderr 会打一条警告，但仍会继续连接。
+
+如果连接失败，可以直接对照 CLI 给出的报错定位原因：
+
+| 报错文案 | 真实原因 | 排查动作 |
+| --- | --- | --- |
+| `Server at <url> requires a password; set OPENCODE_PASSWORD` | 没设置 `OPENCODE_PASSWORD` | 在客户端导出与服务端一致的 `OPENCODE_PASSWORD` |
+| `Server at <url> rejected the password` | 密码不匹配 | 核对服务端密码（后台服务用 `opencode service get password` 查看） |
+| `Could not reach server at <url>: ...` | 服务未启动、监听地址不对或防火墙拦截 | 确认服务端已运行且 `--hostname` 不是仅限 `127.0.0.1` |
+| `Server at <url> did not provide a compatible V2 health response` | 地址或端口指错了，连上的不是 OpenCode v2 服务 | 检查端口和反代路径配置 |
+
+### 2. 让浏览器或 App 一键配对：`opencode pair`
+
+如果你不想在手机、平板或其他电脑的浏览器里手动抄一长串随机密码，可以用 `opencode pair` 生成一次性配对链接（依赖本机后台服务，若后台服务已禁用需先执行 `opencode service unset disabled`）：
+
+```bash
+# 生成本地/局域网配对链接
+opencode pair
+
+# 你应该看到：
+#   Open a link to connect. Links work once and expire in 5 minutes.
+#
+#   http://127.0.0.1:49374/auth/connect/<一次性配对码>
+```
+
+在浏览器打开这个链接后，服务端会核销配对码、下发一个长期有效的 `HttpOnly` Session Cookie（有效期最长 400 天，且只要不改服务器密码就一直有效）并自动跳转到 Web 界面。如果存在可从其他设备访问的非回环地址，终端还会额外打印二维码供 App 扫码。
+
+`opencode pair` 支持三个选项：
+
+| 选项 | 说明 |
+| --- | --- |
+| `--url <url>` | 指定配对链接里使用的外部 HTTP(S) 地址（适合前面挂了 Nginx/Caddy 反代域名时使用） |
+| `--remote` | 通过 OpenTunnel 远程隧道生成公网加密配对链接，首次开启需要交互确认 |
+| `-y, --yes` | 首次启用 `--remote` 时跳过确认提示（非交互终端必须传） |
+
+注意：`--remote` 和 `--url` 不能同时使用。另外，如果你既没传 `--remote` 也没传 `--url`，且后台服务只监听在 `127.0.0.1`，终端还会贴心地打印一条 `ssh -L` 端口转发命令，提醒你如何通过 SSH 安全打开这条链接。
+
+::: info 🔒 企业策略限制
+如果企业配置通过 `policies` 对 `experimental.server.pair` 设置了 `deny` 规则，服务器会拒绝生成配对码、拒绝远程隧道，并向外部来访或已配对设备的请求返回 `403 Forbidden`。
+:::
+
+### 3. 管理远程机器：`opencode machine`（实验性）
+
+在 `v2.5.1` 中，除了「本地终端连远程服务器」，还内置了一套实验性的 **`opencode machine`** 能力：把另一台机器上的 `opencode-worker` 连回当前 OpenCode 服务器，让 AI 工具直接跨机器操作远端文件和进程。
+
+`machine` 由服务端的 `machines` 特性开关控制，正式版默认关闭。开启方式是在全局 `opencode.json` 里打开开关并重启后台服务：
 
 ```jsonc
-// opencode.json
+// ~/.config/opencode/opencode.json
 {
-  "server": {
-    "port": 4096,           // 监听端口
-    "hostname": "0.0.0.0",  // 监听地址
-    "mdns": true,           // 启用 mDNS
-    "cors": [               // CORS 白名单
-      "http://localhost:5173",
-      "https://my-app.example.com"
-    ]
+  "experimental": {
+    "machines": true
   }
 }
 ```
 
-> 来源：`opencode/packages/opencode/src/config/config.ts:701-711`
+```bash
+# 重启后台服务使开关生效
+opencode service restart
 
-**优先级规则**：命令行参数 > 配置文件 > 默认值
+# 查看已添加的远程机器
+opencode machine list
+```
+
+`opencode machine` 只能连接后台服务或 `--server <url>`，不支持 `--standalone`。四个子命令如下：
+
+| 子命令 | 功能 | 常用选项 |
+| --- | --- | --- |
+| `opencode machine add <name>` | 注册新机器并打印一次性 join 字符串 | `--url <url>` 指定外部可达地址，`--replace` 轮换已有机器密钥 |
+| `opencode machine list` | 查看所有机器及在线状态、系统架构、连接方式 | — |
+| `opencode machine remove <name>` | 移除已注册的远程机器 | — |
+| `opencode machine update [name]` | 远程更新机器上的 `opencode-worker` | `--all` 全部在线机器，`--to <version>`，`--force` 强制重启，`--wait` 等待重连 |
 
 ---
 
-## 启动 Web 界面
+## 安全组网实践（推荐 3 种方案）
+
+生产环境**绝对不要**把 `opencode serve --hostname 0.0.0.0` 直接暴露到公网裸端口。按团队规模和网络环境，推荐下面三种安全组网方案：
+
+### 方案 1：SSH 端口转发（个人远程开发最推荐）
+
+服务端完全保持默认只监听 `127.0.0.1`，不改防火墙、不暴露公网端口：
 
 ```bash
-opencode web
+# 1. 在远程服务器上启动（默认只监听 127.0.0.1:4096）
+export OPENCODE_PASSWORD="your-strong-password"
+opencode serve --port 4096
+
+# 2. 在本地笔记本建一条 SSH 加密隧道
+ssh -N -L 4096:127.0.0.1:4096 user@your-server.example.com
+
+# 3. 本地浏览器直接打开 http://127.0.0.1:4096，或本地 TUI 直连：
+OPENCODE_PASSWORD="your-strong-password" opencode --server http://127.0.0.1:4096
 ```
 
-这会启动 HTTP 服务器并自动打开浏览器访问 Web 界面。
+所有流量全程走 SSH 加密，零公网攻击面。
 
-### 选项
+### 方案 2：Tailscale / 内网 WireGuard 组网（多设备最省心）
 
-与 `serve` 命令相同：
-
-| 参数 | 描述 |
-|------|------|
-| `--port` | 监听端口 |
-| `--hostname` | 监听主机名 |
-| `--mdns` | 启用 mDNS 发现 |
-| `--cors` | 允许的额外 CORS 来源 |
-
-### 局域网访问
-
-当 hostname 设为 `0.0.0.0` 时，会显示所有可用的访问地址：
+如果你的开发机、笔记本和手机都在同一个 Tailscale 网络里，可以让 OpenCode 只绑定在 Tailscale 分配的私网 IP 上（如 `100.64.12.34`）：
 
 ```bash
-opencode web --hostname 0.0.0.0 --port 4096
+# 方式 A：前台服务只绑定 Tailscale IP
+export OPENCODE_PASSWORD="your-strong-password"
+opencode serve --hostname 100.64.12.34 --port 4096
+
+# 方式 B：后台常驻服务绑定 Tailscale IP
+opencode service set hostname 100.64.12.34
+opencode service set port 4096
+opencode service set password "your-strong-password"
+opencode service start
 ```
 
-输出：
+这样既能跨地点随时访问（手机还能用 `opencode pair` 扫码直连），又不会暴露到公网。
 
-```
-  Local access:      http://localhost:4096
-  Network access:    http://192.168.1.100:4096
+### 方案 3：HTTPS 反向代理（团队共享或固定域名访问）
+
+需要用公司域名（如 `https://opencode.example.com`）访问时，让 OpenCode 继续只监听 `127.0.0.1:4096`，前面挂 Nginx 或 Caddy 负责 HTTPS 证书终结。
+
+以 Nginx 为例，有三个必配项不能漏：**关闭代理缓冲**（否则 SSE 事件流会被卡住）、**透传 WebSocket 升级头**（供 PTY 和 MCP 使用）、**调大读取超时**：
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name opencode.example.com;
+
+    ssl_certificate     /etc/ssl/certs/opencode.pem;
+    ssl_certificate_key /etc/ssl/private/opencode.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:4096;
+        proxy_http_version 1.1;
+
+        # 透传主机头与客户端地址
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+        # 支持 WebSocket（PTY / Client MCP / Machine Link）
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        # 关键：关闭缓冲并延长超时，保证 SSE 事件流实时推送
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
 ```
 
-> 来源：`opencode/packages/opencode/src/cli/cmd/web.ts:41-68`
+配置好反代后，如果通过域名给同事或手机发一次性配对链接，加上 `--url`：
+
+```bash
+opencode pair --url https://opencode.example.com
+```
 
 ---
 
-## 远程连接
+## 网络代理与企业自签名证书
 
-### 使用 attach 命令
-
-可以将 TUI 连接到已运行的 OpenCode 服务器：
-
-```bash
-# 终端 1：启动后端服务器
-opencode web --port 4096 --hostname 0.0.0.0
-
-# 终端 2：从另一台机器连接
-opencode attach http://192.168.1.100:4096
-```
-
-### attach 选项
-
-| 参数 | 短写 | 描述 |
-|------|------|------|
-| `--dir` | | 启动 TUI 的工作目录 |
-| `--session` | `-s` | 要继续的会话 ID |
-
-> 来源：`opencode/packages/opencode/src/cli/cmd/tui/attach.ts:4-31`
-
-### 使用 run --attach
-
-`run` 命令也支持连接到运行中的服务器，适合自动化场景：
-
-```bash
-# 终端 1：启动无头服务器
-opencode serve
-
-# 终端 2：通过 attach 运行命令（避免 MCP 冷启动）
-opencode run --attach http://localhost:4096 "解释 JavaScript 中的闭包"
-```
-
-这种方式的好处是每次运行不需要重新启动 MCP 服务器，大幅减少响应时间。
-
-> 来源：`opencode/packages/web/src/content/docs/cli.mdx:325-333`
-
----
-
-## mDNS 服务发现
-
-启用 mDNS 后，同一局域网的设备可以通过 `.local` 域名访问服务器：
-
-```bash
-opencode web --mdns
-```
-
-输出：
-
-```
-  Local access:      http://localhost:4096
-  Network access:    http://192.168.1.100:4096
-  mDNS:              opencode.local
-```
-
-**注意事项**：
-- mDNS 仅在 hostname 非回环地址时生效
-- 实际发布的 mDNS 名称格式为 `opencode-{port}`
-- 需要网络支持 mDNS（大多数家庭/办公网络支持）
-
-> 来源：`opencode/packages/opencode/src/server/server.ts:2853-2862`
-
----
-
-## 网络代理配置
+### HTTP / HTTPS / WebSocket 代理
 
 OpenCode 支持标准代理环境变量：
 
 ```bash
-# HTTPS 代理（推荐）
-export HTTPS_PROXY=https://proxy.example.com:8080
-
-# HTTP 代理
-export HTTP_PROXY=http://proxy.example.com:8080
-
-# 绕过代理的地址（必须包含本地地址）
-export NO_PROXY=localhost,127.0.0.1
+export HTTPS_PROXY="http://proxy.example.com:8080"
+export HTTP_PROXY="http://proxy.example.com:8080"
+export NO_PROXY="localhost,127.0.0.1,::1,.internal.example.com"
 ```
 
-> ⚠️ **重要**：TUI 与本地服务器通信时必须绕过代理，否则会导致连接失败。
+对于 WebSocket 出站连接，OpenCode 还会按优先级检查 `WSS_PROXY` / `WS_PROXY` → `HTTPS_PROXY` / `HTTP_PROXY` → `ALL_PROXY`，并遵循 `NO_PROXY`。
 
-### 代理认证
+`v2.5.1` 有两处容易忽略的细节：
 
-如果代理需要认证，在 URL 中包含凭据：
+1. **回环地址自动绕过代理**：CLI 启动时会自动把 `127.0.0.1,localhost,::1` 合并写入 `NO_PROXY` 和 `no_proxy`，避免本地客户端和本机服务之间的请求被代理截走。
+2. **后台服务需单独写入环境变量**：常驻后台服务不一定继承你当前终端的 `export`，尤其是在通过桌面端启动或使用 `opencode pair --remote` 时。如果公司网络要求走代理，请直接写进后台服务配置：
 
 ```bash
-export HTTPS_PROXY=http://username:password@proxy.example.com:8080
+opencode service set env HTTPS_PROXY http://proxy.example.com:8080
+opencode service set env NO_PROXY localhost,127.0.0.1,::1,.internal.example.com
+opencode service restart
 ```
 
-> ⚠️ 避免在脚本中硬编码密码，使用环境变量或安全的凭据存储。
+::: warning ⚠️ 不要在脚本里硬编码代理密码
+如果代理需要账号密码（`http://user:pass@proxy:8080`），不要提交进代码仓库；后台服务写入 `service.json` 时，文件权限默认是 `0600`（仅当前用户可读）。
+:::
 
-> 来源：`opencode/packages/web/src/content/docs/network.mdx:10-45`
+### 企业自签名 CA 证书
+
+如果公司网关或私有模型代理使用了内部 CA 签发的证书，可以配置 `NODE_EXTRA_CA_CERTS` 叠加受信任的根证书：
+
+```bash
+# 当前终端临时生效
+export NODE_EXTRA_CA_CERTS=/path/to/company-ca.pem
+
+# 同步给后台常驻服务
+opencode service set env NODE_EXTRA_CA_CERTS /path/to/company-ca.pem
+opencode service restart
+```
 
 ---
 
-## 自定义证书
+## 检查点 ✅
 
-企业环境中如果使用自签名 CA 证书，需要配置 Node.js 信任：
-
-```bash
-export NODE_EXTRA_CA_CERTS=/path/to/ca-cert.pem
-```
-
-这同时适用于代理连接和直接 API 访问。
-
-> 来源：`opencode/packages/web/src/content/docs/network.mdx:49-57`
-
----
-
-## API 文档入口
-
-服务器发布 OpenAPI 3.1 规范，可在浏览器中查看：
-
-```
-http://<hostname>:<port>/doc
-```
-
-例如：`http://localhost:4096/doc`
-
-可以用于：
-- 查看所有可用 API
-- 生成客户端代码
-- 在 Swagger 工具中探索
-
-完整 API 参考见 [5.9b API 参考](./09b-remote-api)。
+- [ ] 能用 `OPENCODE_PASSWORD=... opencode serve --port 4096` 启动服务器，并用浏览器访问 `http://127.0.0.1:4096` 登录 Web 界面
+- [ ] 能用 `opencode service status`、`opencode service get password`、`opencode service set` 管理后台服务
+- [ ] 能用 `OPENCODE_PASSWORD=... opencode --server http://127.0.0.1:4096` 让本地终端连上指定服务器
+- [ ] 知道如何用 `opencode pair` 生成 5 分钟一次性配对链接
+- [ ] 明确安全底线：跨公网一定走 SSH 隧道、Tailscale 或 HTTPS 反代
 
 ---
 
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|-----|-----|
-| 远程连不上 | 防火墙拦截 | 开放对应端口（如 4096） |
-| CORS 错误 | 未配置来源 | 添加 `--cors <your-origin>` 或配置文件 |
-| 端口冲突 | 默认端口被占用 | 使用 `--port` 指定其他端口 |
-| 本地连接失败 | 代理拦截本地请求 | 设置 `NO_PROXY=localhost,127.0.0.1` |
-| mDNS 不生效 | hostname 是回环地址 | 使用 `--hostname 0.0.0.0` |
-| HTTPS 证书错误 | 企业自签名证书 | 设置 `NODE_EXTRA_CA_CERTS` |
+| --- | --- | --- |
+| 执行 `opencode web`、`opencode attach` 或 `--mdns` 报错 | 这些是已移除的 `v1` 写法 | 改用 `opencode serve` 和 `opencode --server <url>` |
+| 设了 `OPENCODE_SERVER_USERNAME` 仍然认证失败 | `v2.5.1` 已移除该变量 | 用户名固定用 `opencode`，密码设 `OPENCODE_PASSWORD` |
+| `opencode --server 192.168.1.100:4096` 报 TLS/连接错 | 非回环地址省略协议时默认补 `https://` | 连明文 HTTP 服务时显式写 `http://192.168.1.100:4096` |
+| 改了 `opencode.json` 里的 `server` 字段不生效 | 顶层 `server` 配置块已移除 | 前台用 `opencode serve` 选项，后台用 `opencode service set` |
+| 浏览器访问反代后的界面，回复卡住不出流 | 反代开启了响应缓冲或超时太短 | Nginx 关闭 `proxy_buffering off;` 并增大 `proxy_read_timeout` |
+| 后台服务连不上外网或 `pair --remote` 超时 | 后台服务没拿到代理环境变量 | 用 `opencode service set env HTTPS_PROXY <url>` 写入并重启 |
+| 浏览器跨域调 API 报 CORS 错误 | 来源不在内置白名单里 | 启动时加 `--cors <origin>` 或执行 `opencode service set cors <origins>` |
+| 换了密码后手机/浏览器掉线 | 配对会话用服务器密码签名，改密会吊销全部旧会话 | 重新登录或运行 `opencode pair` 重新配对 |
 
 ---
 
@@ -337,23 +497,69 @@ http://<hostname>:<port>/doc
 
 你学会了：
 
-1. **serve 命令**：启动无头 HTTP 服务
-2. **web 命令**：启动带 Web 界面的服务
-3. **attach 命令**：远程连接到已运行的服务器
-4. **run --attach**：在自动化脚本中复用服务器
-5. **配置文件**：通过 `server` 块配置服务器参数
-6. **网络配置**：代理和自定义证书设置
+1. **`opencode serve`**：前台启动服务器，同端口同时提供 `/api/*` 和内置 Web 界面，端口默认从 `4096` 顺延
+2. **强制鉴权**：用户名固定 `opencode`，主变量 `OPENCODE_PASSWORD`（兼容 `OPENCODE_SERVER_PASSWORD`），未设密码时自动随机生成
+3. **`opencode service`**：管理常驻后台服务（`start`/`stop`/`restart`/`status`/`get`/`set`/`unset`），持久化配置在 `service.json`
+4. **远程连接与配对**：CLI 统一用 `--server <url>`，浏览器/App 用 `opencode pair`，跨机器工作流可开启实验性 `opencode machine`
+5. **安全组网与代理**：通过 SSH 隧道、Tailscale 或 HTTPS 反代安全暴露服务，并用 `service set env` 同步代理和自签名证书
 
 ---
 
 ## 相关资源
 
-- [5.9b API 参考](./09b-remote-api) - 完整 HTTP API 文档
-- [5.10 SDK](./10a-sdk-basics) - JavaScript/TypeScript SDK
-- [CLI 命令](../appendix/cli) - 完整命令参考
+- [5.9b HTTP API 参考](/5-advanced/09b-remote-api) - 完整 `/api/*` 端点、认证、SSE 事件流与 `opencode api`
+- [5.10c SDK V2](/5-advanced/10c-sdk-v2) - 用 `@opencode/client` 与 `@opencode/sdk` 编程接入
+- [5.24 CLI 自动化](/5-advanced/24-cli-automation) - 在脚本与 CI/CD 中自动化运行 OpenCode
+- [CLI 命令参考](/appendix/cli) - `v2.5.1` 全部命令行参数与环境变量速查
 
 ---
 
 ## 下一课预告
 
-> 下一课我们将学习完整的 HTTP API 接口，了解如何编程方式与 OpenCode 交互。
+> 下一课我们学习 **[5.9b HTTP API 参考](/5-advanced/09b-remote-api)**。
+>
+> 你会学到：
+> - 认证头与工作目录（`location[directory]` / `x-opencode-directory`）的精确传递方式
+> - 会话、消息、权限、文件、Agent/Model/Skill/MCP、SSE 事件流与插件 RPC 核心接口
+> - 用 `opencode api` 免拼鉴权头直接调试服务端接口
+
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置</strong></summary>
+
+> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| 全局 `--server`/`--standalone` 与 `service`/`machine`/`pair`/`serve` 命令定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L15-L47) | 15-47, 522-650 |
+| 命令分发表（无 `web`、`attach`） | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/index.ts#L54-L116) | 54-116 |
+| `serve` 模式分派与 `--service`/`--stdio` 互斥 | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
+| `serve` 默认地址、端口、随机密码与启动打印 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L69-L111) | 69-111, 226-228 |
+| 同端口托管内置 Web 界面与 API 路径分流 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/web-ui.ts#L7-L33) | 7-33 |
+| 端口从 4096 顺延与强制鉴权分发 | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/process.ts#L182-L254) | 182-254 |
+| 固定用户名 `opencode`、会话签名与改密吊销 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/auth.ts#L16-L65) | 16-65 |
+| `OPENCODE_PASSWORD` 与 `OPENCODE_SERVER_PASSWORD` 回退 | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/env.ts#L7-L13) | 7-13 |
+| 默认允许的 CORS 白名单与额外源校验 | [`packages/server/src/cors.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/cors.ts#L11-L26) | 11-26 |
+| 后台服务配置 Schema、默认端口与 `get`/`set`/`unset` 实现 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L16-L70) | 16-70, 253-400 |
+| `--server` 协议省略推断规则 | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
+| `--server` 连接解析、版本警告与 4 类报错文案 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66, 101-116 |
+| `pair` 配对链接、二维码、SSH 转发提示与 `--remote` 确认 | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/pair.ts#L13-L120) | 13-120 |
+| 配对码 5 分钟过期且一次性核销 | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/pairing.ts#L7-L31) | 7-31 |
+| OpenTunnel 远程隧道管理 | [`packages/cli/src/services/remote-tunnel.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/remote-tunnel.ts#L15-L66) | 15-66 |
+| 企业策略拒绝远程访问与配对 | [`packages/server/src/remote-access.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/remote-access.ts#L19-L47) | 19-47 |
+| `machine` 客户端限制（拒绝 `--standalone`）与开关提示 | [`packages/cli/src/commands/handlers/machine/common.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/machine/common.ts#L24-L37) | 24-37, 113-116 |
+| 服务端 `machines` 特性开关求值 | [`packages/server/src/handlers/machine.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/handlers/machine.ts#L89-L96) | 89-96 |
+| CLI 自动合并回环地址到 `NO_PROXY` / `no_proxy` | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/index.ts#L22-L33) | 22-33 |
+| WebSocket 代理环境变量解析与 `NODE_EXTRA_CA_CERTS` 信任说明 | [`packages/core/src/effect/websocket-constructor/options.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/effect/websocket-constructor/options.ts#L22-L33) | 22-33 |
+| `opencode.json` 顶层配置 Schema（确认已移除 `server` 块） | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L27-L126) | 27-126 |
+
+**关键常量与函数**：
+- `ServerAuth.SESSION_COOKIE_SECONDS = 400 * 24 * 60 * 60`：浏览器配对会话 Cookie 最大有效期（400 天）
+- `ServerPairing.TTL = Duration.minutes(5)`：一次性配对码有效期（5 分钟）
+- `ServiceConfig.defaultPort()`：后台服务默认端口（Linux/macOS 主通道 `0xc0de` = `49374`，Windows 主通道 `0x70de` = `28894`）
+- `inferServerURL()`：省略协议时回环补 `http://`，远程主机补 `https://`
+
+</details>
