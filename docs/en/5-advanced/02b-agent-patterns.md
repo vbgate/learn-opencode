@@ -7,7 +7,7 @@ lesson: "5.2b"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 Agent design patterns: five Workflow patterns, multi-Agent orchestration, two case studies, and experimental.subagent_depth controls."
+description: "Master OpenCode v2.6.2 Agent design patterns: five Workflow patterns, multi-Agent orchestration, two case studies, and two-level subagent nesting by default."
 tags:
   - "Agent"
   - "Design Patterns"
@@ -19,7 +19,7 @@ prerequisite:
 
 # 5.2b Agent Design Patterns
 
-> Sources: Anthropic's *Building Effective Agents* and Lilian Weng's *LLM Powered Autonomous Agents*. All configurations in this lesson are aligned with the OpenCode `v2.5.1` source code.
+> Sources: Anthropic's *Building Effective Agents* and Lilian Weng's *LLM Powered Autonomous Agents*. All configurations in this lesson are aligned with the OpenCode `v2.6.2` source code.
 
 ## 📝 Course Notes
 
@@ -32,8 +32,9 @@ Key takeaways from this lesson:
 ## What You'll Learn
 
 - Choose between a Workflow and an Agent architecture based on task characteristics
-- Implement five classic Workflow patterns using native OpenCode `v2.5.1` syntax
-- Design controllable multi-Agent collaboration pipelines (including `subagent` allowlists and `experimental.subagent_depth` nesting limits)
+- Implement five classic Workflow patterns using native OpenCode `v2.6.2` syntax
+- Design controllable multi-Agent collaboration pipelines (including `subagent` allowlists and `experimental.subagent_depth` nesting limits, two levels by default)
+- Keep an eye on subagent spend and the Prompt Cache hit rate in the TUI
 - Avoid common pitfalls such as over-engineering, infinite loops, overly permissive rules, and mixing legacy and native config syntax
 
 ---
@@ -248,7 +249,7 @@ List all findings sorted by severity.
 Highlight the top 3 issues to address first.
 ```
 
-> **About Nesting Depth**: Because `parallel-checker` has `mode: "primary"`, the main session spawning 4 subagents uses only 1 level of depth and works out of the box. If you want `parallel-checker` itself to be a `subagent` (invoked by the primary Agent and then spawning 4 child subagents), make sure to add `"experimental": { "subagent_depth": 2 }` in `opencode.json`—otherwise you will hit the default depth cap of `1`.
+> **About Nesting Depth**: If `parallel-checker` is set to `mode: "primary"`, the main session spawning 4 subagents directly uses only 1 level of depth. If you want it to be a `subagent` itself (invoked by the primary Agent, then spawning 4 child subagents of its own), that uses 2 levels. Since `v2.6.2` the default depth is `2`, so neither form needs any extra configuration; only when you need to delegate to a third level do you have to raise `experimental.subagent_depth` in `opencode.json`.
 
 ---
 
@@ -360,6 +361,30 @@ Final output: optimization summary, before/after comparison, and remaining sugge
 - Test failure: revert the current round's changes immediately, log the cause, and try a different improvement
 - Step limit reached (when hitting `steps: 15`, OpenCode disables tools and prompts for a plain-text summary): present the best verified version so far and remaining recommendations
 ```
+
+---
+
+### Delegation Addendum: `subagent`, Cross-Session Tools, and `subagent_join`
+
+**Use `subagent` for ordinary delegation.** It runs in the background inside a child session and returns results automatically through the subagent's final reply, so the primary Agent doesn't have to wait. Remember the two `v2.6.2` defaults:
+
+- **Two levels of nesting by default.** `experimental.subagent_depth` defaults to `2`, and the built-in `general` subagent can spawn subagents of its own; `explore` is a read-only agent and is still barred from spawning.
+- **Background reporting by default.** The call returns a `sessionID` immediately, and the subagent sends a `<background-result kind="subagent">` each time it goes idle. Passing the `sessionID` back lets you add instructions; a follow-up sent to a running subagent is merged into its current turn.
+
+**Cross-session tools serve a different purpose.** Since `v2.6.2`, local sessions have two Code Mode tools by default with no experimental flag required (the old `experimental.session_tools` flag is deprecated):
+
+| Tool | What It Does | When to Use It |
+| --- | --- | --- |
+| `opencode.session.create` | Creates a new independent session in an existing directory, optionally with an initial prompt | When the user explicitly asks to start a separate session |
+| `opencode.session.prompt` | Sends an instruction to another independent session, either injected immediately or queued until its current work is done | When the user explicitly asks for cross-session communication, or within an explicitly requested cross-session workflow |
+
+Their descriptions say it plainly: for everyday delegation use the built-in `subagent`, because subagent results are returned through their normal final reply, whereas the session prompting tools do not return results. Three more rules:
+
+- Both tools are registered only in local environments; they are absent inside workspace sandboxes.
+- A session that has already hit the depth limit can no longer reach other sessions through these two tools.
+- A session with restricted permissions cannot create an unrestricted one; the new session inherits the caller's permissions. Messages received by the other session are prefixed with their origin and a reminder to answer normally and not reply back unless asked.
+
+**The `subagent_join` experimental flag.** It makes the work owned by a subagent join up before it reports: it adds a `persistent` parameter to `shell`, and processes marked with it keep running after the session reports, left for whoever needs them later; at the same time the `wait` tool is no longer offered. It is off by default in releases.
 
 ---
 
@@ -569,13 +594,13 @@ PR Code Changes (Main session: depth 0)
        ↓
    @audit-coordinator (Coordinator: depth 1)
        ↓
-   ┌──────────────────────────────────────────┐
-   │  Parallel Execution (Sectioning, depth 2)│
-   │  @security-auditor                       │
-   │  @performance-auditor                    │
-   │  @quality-auditor                        │
-   │  @test-auditor                           │
-   └──────────────────────────────────────────┘
+   ┌────────────────────────────────────────────┐
+   │  Parallel execution (Sectioning, depth 2)  │
+   │  @security-auditor                         │
+   │  @performance-auditor                      │
+   │  @quality-auditor                          │
+   │  @test-auditor                             │
+   └────────────────────────────────────────────┘
        ↓
    Deduplication & Conflict Resolution
        ↓
@@ -584,10 +609,12 @@ PR Code Changes (Main session: depth 0)
    Structured Audit Report
 ```
 
-::: tip Why Is `experimental.subagent_depth: 2` Required Here?
-In OpenCode `v2.5.1`, subagent nesting depth defaults to **`1`** (main session → subagent).
+::: tip Two-Level Nesting Now Works Out of the Box
+Since `v2.6.2`, the default subagent nesting depth is **`2`** (main session → subagent → grandchild subagent), and the built-in `general` subagent is allowed to spawn subagents too.
 
-Because `audit-coordinator` is itself defined with `mode: "subagent"` and needs to spawn a second tier of specialist auditors (depth 2), you must set `"experimental": { "subagent_depth": 2 }` at the top level of `opencode.json`. If you prefer to keep the default depth of `1`, simply change `audit-coordinator` to `mode: "primary"` and switch to it directly with `Shift+Tab` in the TUI.
+In this case study, `audit-coordinator` is defined with `mode: "subagent"` and spawns the second-tier audit specialists and `report-generator`, exactly using up the default two levels—no extra configuration required. The configuration below keeps `"experimental": { "subagent_depth": 2 }` only to spell the default out; to let it delegate one level further, change the number to `3`.
+
+If you don't want multi-level nesting, change `audit-coordinator` to `mode: "primary"` and switch to it with `Shift+Tab` in the TUI to talk to it directly.
 :::
 
 ### Configuration File (`opencode.json`)
@@ -595,6 +622,7 @@ Because `audit-coordinator` is itself defined with `mode: "subagent"` and needs 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
+  // 2 is already the default and is spelled out only for illustration; change it to 3 when you need a third level
   "experimental": {
     "subagent_depth": 2
   },
@@ -699,7 +727,7 @@ Place all four specialist auditors as standalone Markdown Agents under `.opencod
 ```
 
 ::: warning Remember the `nativeKeys` Rule When Writing Markdown Specialist Templates
-All templates below use pure `v2.5.1` native frontmatter (`request.body.temperature`, the `permissions` rule array, and `shell` / `edit` / `subagent` action names). Never mix `permissions` with legacy `temperature:`, `tools:`, or `permission:` in the same `.md` file, or the legacy keys will be silently ignored (see [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart)).
+All templates below use pure `v2.6.2` native frontmatter (`request.body.temperature`, the `permissions` rule array, and `shell` / `edit` / `subagent` action names). Never mix `permissions` with legacy `temperature:`, `tools:`, or `permission:` in the same `.md` file, or the legacy keys will be silently ignored (see [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart)).
 :::
 
 #### Complete Example: `.opencode/agents/security-auditor.md`
@@ -903,17 +931,35 @@ You may run `npm test` or `npm run test` to inspect the current test suite statu
 
 ---
 
+### Watching Subagents: Spend and Prompt Cache Hit Rate in the TUI
+
+Once you have many subagents running, the two things most worth watching are how much money is being spent and whether cache hits are happening. The `v2.6.2` TUI shows them in three places:
+
+| Where | What You See |
+| --- | --- |
+| Context panel in the sidebar | `N tokens`, `X% used`, `Y% cached` (`cold start · 0% cached` on a cold start), `$Z spent`, plus a separately listed `$W subagents` |
+| Footer below the prompt | Two extra segments after context and total spend, e.g. `81% cache` and `$0.12 sub`. These two segments collapse first when the terminal is too narrow |
+| Subagents tab of the bottom panel (press `↓` to open) | One row per subagent with its spend on the right; nested grandchild subagents are indented with tree prefixes |
+
+What the two numbers mean:
+
+- **Subagent spend**: The total spend of the session tree minus the current session's own spend—that is, the combined cost of all descendant sessions.
+- **Cache hit rate**: For the most recent step, `cache.read ÷ (input + cache.read + cache.write)`. The higher the hit rate, the cheaper it is to resend history. A persistently low hit rate usually means earlier content is being rewritten on every step, such as the system prompt, tool definitions, or early messages.
+
+---
+
 ## Design Checklist
 
 Run through this checklist before putting a multi-Agent design into everyday use:
 
 - [ ] **Simplicity**: Could a single Agent or a Skill solve this cleanly?
-- [ ] **Pattern Fit**: Does the task call for Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, or Evaluator-Optimizer?
+- [ ] **Pattern Fit**: Does the task call for Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, or an Evaluator-Optimizer loop?
 - [ ] **Self-Contained Context**: Does every subagent `prompt` carry all necessary background (remembering child sessions cannot see parent history)?
-- [ ] **Evaluation Criteria**: How will you verify that the Agent finished accurately?
-- [ ] **Failure Handling**: How does the orchestrator degrade gracefully if a subagent errors out or hits its step cap?
+- [ ] **Evaluation Criteria**: How will you verify that the Agent has finished the task?
+- [ ] **Failure Handling**: How does the orchestrator degrade gracefully if a subagent errors out or times out?
 - [ ] **Least Privilege**: Are `edit`, `shell`, and `subagent` locked down using the `permissions` array?
-- [ ] **Step & Depth Guardrails**: Have you set `steps` limits, and configured `experimental.subagent_depth` for multi-tier nesting?
+- [ ] **Step & Depth Guardrails**: Have you set `steps` limits? When three or more nesting levels are needed, have you raised `experimental.subagent_depth` (default `2`)?
+- [ ] **Delegation Method**: Is ordinary delegation done with `subagent`? Are `opencode.session.create` / `prompt` used only when the user explicitly asks?
 
 ---
 
@@ -922,10 +968,12 @@ Run through this checklist before putting a multi-Agent design into everyday use
 | Pitfall | Symptom | Solution |
 | --- | --- | --- |
 | **Over-engineering** | Splitting a simple task across 4–5 subagents, inflating latency and cost | Start with a single Agent; split only when a real bottleneck appears |
-| **Vague Descriptions** | Generic `description` causes the primary Agent to skip or mis-route subagents | Spell out clear trigger scenarios and explicit negative examples |
-| **Ignoring Child Session Isolation** | Orchestrator says "review that code from earlier," leaving the subagent clueless | Instruct the orchestrator to pass exact file paths, diffs, or summaries inside `prompt` |
-| **Infinite Loops or Runaway Recursion** | Evaluator-optimizer fails to converge, or subagents recursively spawn each other | Set `steps` limits and add explicit `subagent: * -> deny` on leaf subagents |
-| **Hitting the Nesting Depth Limit** | A subagent spawning a grandchild fails with `Subagent depth limit reached (1)` | Set `experimental.subagent_depth: 2` in `opencode.json` (do not use deprecated top-level `subagent_depth`) |
+| **Vague Descriptions** | Generic `description` causes the primary Agent to misuse subagents or skip them entirely | Spell out applicable scenarios and explicit negative examples |
+| **Ignoring Child Session Isolation** | Orchestrator says only "review that code from earlier," leaving the subagent with no idea what it refers to | Instruct the orchestrator to pass file paths, diffs, or context inside `prompt` |
+| **Infinite Loops or Runaway Recursion** | Evaluator-optimizer loops fail to converge, or subagents recursively spawn each other | Set `steps` limits and add explicit `subagent: * -> deny` on leaf subagents; the default depth limit of `2` is a backstop as well |
+| **Hitting the Nesting Depth Limit** | A grandchild subagent tries to delegate further and fails with `Subagent depth limit reached (2)` | Two levels are supported by default. If you truly need three or more, raise `experimental.subagent_depth` in `opencode.json` (do not use the deprecated top-level `subagent_depth`) |
+| **Using Cross-Session Tools as Subagents** | Spinning up sessions with `opencode.session.create` / `prompt` to do work, so the results never make it back to the current conversation | Use the built-in `subagent` for ordinary delegation so results return automatically with the final reply; use cross-session tools only when the user explicitly asks |
+| **Nobody Watching Subagent Spend** | Parallel subagents keep piling up and the bill quietly climbs | Check subagent spend and the cache hit rate in the TUI sidebar Context panel and footer, and see how much each subagent spent in the Subagents tab |
 | **Overly Loose Permissions or Legacy Action Names** | An audit Agent edits files, or legacy `bash`/`task` rules fail to block commands | Write least-privilege rules with `edit`, `shell`, and `subagent`, then verify with `opencode debug agents` |
 | **Lack of Transparency** | Long run outputs a single summary with no way to verify claims | Require every subagent to cite exact file paths and line numbers for each finding |
 
@@ -936,16 +984,16 @@ Run through this checklist before putting a multi-Agent design into everyday use
 You learned:
 
 1. **Three core principles**: Keep it simple, prioritize transparency, and carefully design tool and subagent interfaces (ACI)
-2. **Five Workflow patterns**: Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—all implemented with native `v2.5.1` syntax
+2. **Five Workflow patterns**: Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—along with how to write each one under `v2.6.2`
 3. **Three Agent components**: Planning (ReAct), Memory (short-term context + compaction / long-term external retrieval), and Tool Use
-4. **Two production-ready case studies**: A multi-language documentation generator (parallel translation + orchestration) and a code audit pipeline (with `experimental.subagent_depth: 2`, read-only specialist templates, and restricted `npm test *` execution)
-5. **Quality guardrails**: Combine least-privilege permissions, `steps` limits, and `opencode debug agents` to validate multi-Agent workflows
+4. **Two production-ready case studies**: A multi-language documentation generation system (parallel translation + orchestration) and a code audit pipeline (two-level nesting by default, read-only specialist templates, and restricted `npm test *` execution)
+5. **Quality guardrails**: Combine least-privilege permissions, `steps` limits, and `opencode debug agents` to validate a multi-Agent collaboration system, and keep an eye on subagent spend and the Prompt Cache hit rate in the TUI
 
 ---
 
 ## Related Resources & Further Reading
 
-- [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart) - Native `v2.5.1` Agent fields, Markdown directories, and `nativeKeys` routing rules
+- [5.2a Agent Quick Start](/en/5-advanced/02a-agent-quickstart) - Native `v2.6.2` Agent fields, Markdown directories, and `nativeKeys` routing rules
 - [5.2c Agent Permissions & Security](/en/5-advanced/02c-agent-permissions) - `agents.<name>.permissions` assembly order, subagent inheritance, and security templates
 - [5.5 Permission Control](/en/5-advanced/05-permissions) - Global `permissions` evaluation model, Portable Shell Scanner, and managed `policies`
 - [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) (Dec 2024)
@@ -967,22 +1015,47 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
+> Baseline version: OpenCode `v2.6.2` (tag `v2.6.2`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.2:<path>`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| `ConfigAgent.Info` (`model`, `request`, `system`, `steps`, `permissions`, etc.) | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) | 9-26 |
-| Top-level plural `agents`, `permissions`, and `experimental` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L63-L71) | 63-71, 125 |
-| `subagent` parallel background execution, permission checks, `<background-result>`, and `sessionID` continuation | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/subagent.ts#L19-L170) | 19-57, 89-156, 211-235 |
-| `experimental.subagent_depth` Schema (default `1`) and session tree depth check | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L61-L63) / [`subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-depth.ts#L9-L21) | 61-63 / 9-21 |
-| Markdown Agent directory discovery, `nativeKeys` routing, and permission assembly | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L22-L195) | 22-35, 63-106, 147-195 |
-| Plain-text `{file:...}` external prompt substitution in JSON | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L43-L96) | 43-96 |
-| `steps` iteration cap triggering `MAX_STEPS_PROMPT` and `toolChoice: "none"` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L307-L326) / [`max-steps.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/max-steps.ts#L1-L16) | 307-326 / 1-16 |
-| `opencode debug agents` verification of merged config | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `ConfigAgent.Info` (`model`, `request`, `system`, `steps`, `permissions`, etc.) | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
+| Top-level plural `permissions`, `agents`, and `experimental` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L63-L71) · [`L125`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L125) | 63-71, 125 |
+| `subagent` tool definition, inputs, and description (parallel background execution, `sessionID` follow-ups) | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L19-L68) · [`L86-L222`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 19-68, 86-222 |
+| `subagent` depth check and its error message | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
+| `subagent` permission check (the resource is the target Agent ID) | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L110-L121) | 110-121 |
+| Listing the currently available subagents in the description (denied ones filtered out) | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L235-L262) | 235-262 |
+| `experimental.subagent_depth` Schema (default `2`) | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| Note that `session_tools` is deprecated | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
+| Default depth `2` and the session-tree depth check | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
+| Top-level `subagent_depth` is unsupported; it belongs under `experimental` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L46) | 46 |
+| `subagent` is offered only when the depth limit is not reached and it is not denied | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L234-L250) | 234-250 |
+| Built-in `general` may spawn subagents; `explore` may not | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
+| `opencode.session.create` / `prompt` (local environments only, registered by default) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
+| Sessions that have hit the depth limit can no longer use cross-session tools | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L74-L83) | 74-83 |
+| Origin annotation on cross-session messages | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L54-L72) | 54-72 |
+| Markdown Agent directory discovery, `nativeKeys` routing, and permission assembly | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L22-L195) | 22-195 |
+| Same file: directory names `agent` / `agents` / `mode` / `modes` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L27) | 27 |
+| Same file: `nativeKeys` and old/new frontmatter routing | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L32-L34) · [`L165-L171`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L165-L171) | 32-34, 165-171 |
+| Plain-text substitution of `{file:...}` external prompts in JSON | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/variable.ts#L43-L96) | 43-96 |
+| `steps` limit check and the final-step prompt | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L48-L49) · [`L350`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L350) · [`L364-L383`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L364-L383) | 48-49, 350, 364-383 |
+| Tool calls refused on the final step | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L60-L61) · [`L128-L130`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L128-L130) | 60-61, 128-130 |
+| `opencode debug agents` verification of the final merged config | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `subagent_join` flag description | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L25-L26) | 25-26 |
+| `subagent_join` adds the `persistent` parameter to `shell` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L583-L593) · [`packages/schema/src/shell-persistent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/shell-persistent.ts#L9-L23) | 583-593 / 9-23 |
+| The `wait` tool is no longer offered under `subagent_join` | [`packages/core/src/tool/wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/wait-guidance.ts#L3-L6) | 3-6 |
+| TUI sidebar Context panel: cache hits and subagent spend | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L55) | 10-55 |
+| TUI footer: `% cache` and `sub` spend | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L45-L54) · [`L174-L195`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L174-L195) | 45-54, 174-195 |
+| TUI Subagents tab: spend per subagent | [`packages/tui/src/routes/session/composer/subagents-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/subagents-tab.tsx#L213-L222) | 213-222 |
+| TUI Subagents tab: tree prefixes for nested subagents | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L11-L45) | 11-45 |
+| Cache hit rate calculation and cold-start detection | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L47-L77) · [`packages/util/src/session-turn.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/session-turn.ts#L80-L102) | 47-77 / 80-102 |
+| Changelog: default subagent depth of 2, cross-session tools enabled by default in local sessions | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L170) | 170 |
+| Changelog: TUI shows cache hit rate and subagent spend | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L118) | 118 |
+| Changelog: new opt-in flags including `subagent_join` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L180) | 180 |
 
 **Key Constants & Mechanisms**:
-- `name = "subagent"` (`packages/core/src/tool/plugin/subagent.ts:17`): Native v2 subagent tool and permission action name (replacing v1 `task`)
-- `experimental.subagent_depth` default `1` (`packages/core/src/session/subagent-depth.ts:14`): Main session can spawn 1 tier of subagents; nested orchestration requires raising this to `2` or higher
-- `MAX_STEPS_PROMPT` (`packages/core/src/session/runner/max-steps.ts:1-16`): Forced plain-text wrap-up prompt injected when reaching `agent.steps`
+- `name = "subagent"` (`packages/core/src/tool/plugin/subagent.ts:19`): The v2 subagent tool and permission action name (replacing v1 `task`)
+- `experimental.subagent_depth` default `2` (`packages/core/src/session/subagent-depth.ts:13`): Two levels—main session → subagent → grandchild subagent—work out of the box; deeper nesting requires raising it to `3` or higher
+- `MAX_STEPS_PROMPT` (`packages/core/src/session/runner/llm.ts:48-49`): The forced plain-text wrap-up prompt injected when the `agent.steps` limit is reached
 
 </details>

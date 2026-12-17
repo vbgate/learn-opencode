@@ -1,24 +1,24 @@
 ---
-title: 目标驱动与后台并发：/goal 与后台 Subagents
-subtitle: 让 OpenCode v2 自主推进复杂任务、并发拆活并自动验收
-course: OpenCode 中文实战课
-stage: 第三阶段
+title: "目标驱动与后台并发：/goal 与后台 Subagents"
+subtitle: "让 OpenCode v2 自主推进复杂任务、并发拆活并自动验收"
+course: "OpenCode 中文实战课"
+stage: "第三阶段"
 lesson: "3.4"
-duration: 24 分钟
-practice: 25 分钟
-level: 进阶
-description: 学会用 OpenCode v2 自主推进复杂任务：掌握 /goal 目标模式、独立 Reviewer 五态验收与 6 重安全刹车，驾驭默认后台并发 Subagents 与超时 Shell 自动转后台，并跑通重构、补测试与验收的端到端实战。
+duration: "24 分钟"
+practice: "25 分钟"
+level: "进阶"
+description: "学会用 OpenCode v2 自主推进复杂任务：掌握 /goal 目标模式、独立 Reviewer 五态验收与 6 重安全刹车，驾驭默认两层的后台并发 Subagents 与超时 Shell 自动转后台，并跑通重构、补测试与验收的端到端实战。"
 tags:
-  - goal
-  - 目标模式
-  - Subagent
-  - 后台并发
-  - Shell 超时转后台
-  - OpenCode v2
+  - "goal"
+  - "目标模式"
+  - "Subagent"
+  - "后台并发"
+  - "Shell 超时转后台"
+  - "OpenCode v2"
 prerequisite:
-  - 3.1 Plan vs Build
-  - 3.2 认识 Agent
-  - 3.3 项目初始化
+  - "3.1 Plan vs Build"
+  - "3.2 认识 Agent"
+  - "3.3 项目初始化"
 ---
 
 # 目标驱动与后台并发：`/goal` 与后台 Subagents
@@ -37,7 +37,7 @@ prerequisite:
 
 改一个跨 10 个文件的模块，你是不是经常干着「监工」的活？AI 刚改完前 3 个文件就停下来问你「要不要继续」；你让它顺手跑个全量测试，结果测试跑到 2 分钟被强行掐断；你想同时让它查调用点、写代码、补单测，它却只能排队一个一个等。
 
-**`/goal` 目标模式**、**默认后台并发 Subagents** 与 **超时 Shell 自动转后台**，是 OpenCode v2（本文基于 `v2.5.1` 源码核验）为解决「长链路复杂任务」打造的三件核心武器。只要一句话下达清晰目标，OpenCode 就能自己拆分子任务并发推进、等长耗时测试跑完、并由独立 Reviewer 对照真实终端输出反复把关，直到全部达标才收工：
+**`/goal` 目标模式**、**默认后台并发 Subagents** 与 **超时 Shell 自动转后台**，是 OpenCode v2（本文基于 `v2.6.2` 源码核验）为解决「长链路复杂任务」打造的三件核心武器。只要一句话下达清晰目标，OpenCode 就能自己拆分子任务并发推进、等长耗时测试跑完、并由独立 Reviewer 对照真实终端输出反复把关，直到全部达标才收工：
 
 ```text
 /goal 把 src/utils/ 下零散的日期格式化函数统一收敛到 src/lib/date.ts，更新全项目引用，补齐时区和非法输入单测，并确保 pnpm typecheck && pnpm test 全部通过
@@ -53,7 +53,7 @@ prerequisite:
 - 熟练使用 `/goal <objective> | pause | resume | clear` 控制目标生命周期，并在 TUI 与 Desktop 中随时查看和接管
 - 理解独立 Reviewer 的「只认实证」规则、`done / continue / blocked / paused / wait` 5 种判定状态以及 6 重防失控刹车机制
 - 合理拆分并行后台 Subagents，做到多路提速又避免多人同时改烂同一个文件
-- 摸透前台 Shell `120` 秒默认超时转后台、`timeout: 0` 真实含义、`Ctrl+B` 手动转后台，以及在 Desktop 活动胶囊实时看日志和停命令的方法
+- 摸透前台 Shell 默认 `120` 秒、最长 10 分钟的超时转后台，`timeout: 0` 真实含义，`Ctrl+B` 手动转后台，以及在 Desktop 活动胶囊实时看日志和停命令的方法
 - 清楚哪些任务绝不该开 `/goal`，并用 6 条实用技巧把 Token 消耗控在合理范围
 
 ---
@@ -76,18 +76,18 @@ prerequisite:
 
 ## 🎒 开始前的准备
 
-- [ ] 已升级到 OpenCode `v2.3.1` 或更高版本，推荐使用 `v2.5.1+`（Desktop 的 `/goal` 悬浮胶囊需 `v2.4.0+`；升级方法见 [1.5 版本更新](../1-start/05-update)）
+- [ ] 已升级到 OpenCode `v2.3.1` 或更高版本，推荐使用 `v2.6.2+`（Desktop 的 `/goal` 悬浮胶囊需 `v2.4.0+`；升级方法见 [1.5 版本更新](../1-start/05-update)）
 - [ ] 已学完 [3.1 Plan vs Build](./01-plan-build)、[3.2 认识 Agent](./02-agents) 和 [3.3 项目初始化](./03-init)
 - [ ] 手头有一个用 Git 管理的项目仓库（方便实操后审查 Diff 或一键回滚）
 
 先确认当前 OpenCode 版本：
 
 ```bash
-# 确认当前版本为 v2.5.1 或更高
+# 确认当前版本为 v2.6.2 或更高
 opencode --version
 ```
 
-**你应该看到**：输出 `2.5.1`（或更高版本）。
+**你应该看到**：输出 `2.6.2`（或更高版本）。
 
 ---
 
@@ -110,7 +110,7 @@ OpenCode v2 把底层执行引擎换成了**事件驱动 + 后台任务 + 空闲
         ▼                                                                           ▼
 ┌──────────────────────────────────────────┐   ┌──────────────────────────────────────────┐
 │ 2. 后台并发 Subagents (v2.3.0 默认开启)   │   │ 3. 超时 Shell 自动转后台 (v2.3.1 默认开启) │
-│ · 调用立即返回 sessionID，主会话不卡住    │   │ · 前台超 120s 不强杀，自动转后台继续跑    │
+│ · 调用立即返回 sessionID，主会话不卡住    │   │ · 前台默认 120s，最长 10 分钟后转后台     │
 │ · 可同时派发多个子代理并行干活            │   │ · 也可随时按 Ctrl+B 手动提前送入后台      │
 │ · 空闲后自动发 <background-result> 唤醒  │   │ · 结束后自动发 <background-result> 回传  │
 └──────────────────────────────────────────┘   └──────────────────────────────────────────┘
@@ -118,7 +118,7 @@ OpenCode v2 把底层执行引擎换成了**事件驱动 + 后台任务 + 空闲
 
 这三者之所以能严丝合缝地配合，核心在于会话引擎的一套统一唤醒机制：
 
-1. **派活不阻塞**：主 Agent 调用 `subagent` 会立刻拿到子会话 ID；运行超过 `120` 秒（或你按 `Ctrl+B`）的前台 `shell` 命令也会立刻转入后台。主 Agent 可以接着处理不依赖它的任务，没活可干时直接结束本轮。
+1. **派活不阻塞**：主 Agent 调用 `subagent` 会立刻拿到子会话 ID；前台 `shell` 命令跑过等待时限（默认 `120` 秒，最长 10 分钟），或者你按了 `Ctrl+B`，也会转入后台。主 Agent 可以接着处理不依赖它的任务，没活可干时直接结束本轮。
 2. **完事自动回传**：无论是子代理进入空闲，还是后台 Shell 执行退出，系统都会自动把结果包装成 `<background-result ...>` 消息塞进父会话收件箱，并主动唤醒父会话继续推进。
 3. **空闲才拉 Reviewer 验收**：每当主会话准备彻底停下来（进入空闲前），运行器会触发 `experimental.idle` 钩子把控制权交给 `/goal` 插件。此时 `/goal` 先扫一眼当前有没有正在跑的直接子代理/脚本/媒体任务：如果有，它直接安静退让，绝不浪费一次 Reviewer 调用；等所有结果回齐，再请 Reviewer 对照真实证据做最终裁决。
 
@@ -145,7 +145,7 @@ OpenCode v2 把底层执行引擎换成了**事件驱动 + 后台任务 + 空闲
 ### `/goal` 完整命令语法
 
 | 命令 | 作用 | 行为细节 |
-|------|------|----------|
+| --- | --- | --- |
 | `/goal <目标描述>` | 开启新目标（覆盖同会话旧目标） | 长度上限 `4,000` 字符；初始化 `rounds = 0`、`maxRounds = 50`，并发送开工指令让 Agent 立刻动手 |
 | `/goal` | 查看当前目标状态 | 不带参数时返回当前状态（`Goal active` / `Goal paused` / `Goal achieved`）、目标文本、最近一次判定原因和用法提示 |
 | `/goal pause` | 暂停当前运行中的目标 | 立刻把状态置为 `paused`（原因记为 `Paused by the user`）；**用户命令优先级最高**，哪怕 Reviewer 正在评审中也会让位于你的暂停指令 |
@@ -162,12 +162,12 @@ OpenCode v2 把底层执行引擎换成了**事件驱动 + 后台任务 + 空闲
 2. **口说无凭，只认实证**：不管助手在上一轮嘴上说得多笃定（「我已经修好了，测试应该能过」），Reviewer 被明确要求**只信对话里真实可见的工具结果、命令输出和文件内容**。拿不出实证就不算完成。
 3. **防提示词注入隔离**：用户写进 `/goal` 的目标会被转义后包在 `<untrusted_objective>...</untrusted_objective>` 标签里，Reviewer 会把对话内容和目标都当作「待检查的数据」，忽略里面任何试图诱导它直接判 `done` 的文字。
 4. **遇上下文溢出自动压缩重试**：如果会话太长导致 Reviewer 请求触发 `context-overflow`，插件会自动触发一次会话压缩（`ctx.session.compact`）再重评（同一轮最多自动压缩一次；若压缩后依然溢出则直接安全暂停）。
-5. **压缩后不破坏 Prompt 缓存**：历史消息被压缩后，原始目标可能不在当前窗口里了。`/goal` 会通过 `context` 钩子动态补一条 `<system-update>` 目标提醒，并且特意插在**紧跟压缩摘要的第 1 位**，而不是插在对话末尾，避免每一步都移动缓存断点导致每轮重复按未缓存输入计费。
+5. **压缩后不破坏 Prompt 缓存**：历史被压缩后，原始目标可能不在当前窗口里了。`/goal` 会在下一步开始前检查压缩之后的上下文，找不到目标就补一条 `<system-update>` 目标提醒。`v2.6.2` 起这条提醒是**写进历史的持久消息**，压缩后只补一次，位置从此固定。后面的每一步、每次 Reviewer 评审和再次压缩看到的前缀都一样，缓存断点不会跟着每一步往后挪，也就不会每轮都按未缓存输入重新计费。
 
 Reviewer 只能输出以下 **5 种判定状态**之一：
 
 | 判定 (`verdict`) | 触发条件 | 系统接下来的动作 | 目标最终状态 |
-|-----------------|---------|-----------------|-------------|
+| --- | --- | --- | --- |
 | **`done`** | 对话中的真实证据表明**整个目标**已全部满足（拿不准时禁止判 `done`，必须选 `continue`） | 结束循环，记录验收依据到 `reason` | `complete`（已达成） |
 | **`continue`** | 还有遗漏、报错未修或缺少验证证据，附带 `reason` 与可选 `next_step` | 推进轮数 `rounds + 1`，通过停滞检测后注入一条**对时间线隐藏的续推消息**让 Agent 按 `next_step` 接着干 | 保持 `active` |
 | **`blocked`** | 缺少只有人能提供的决策、密钥、人工操作，或目标客观上无法达成（进展慢不算阻塞） | 停止续推，把需要你介入的原因记入 `reason` | `paused`（已暂停） |
@@ -178,15 +178,26 @@ Reviewer 只能输出以下 **5 种判定状态**之一：
 续推消息以 `synthetic` 方式发送且刻意省略 `description`，不会在对话时间线里刷屏占位。你想知道 `/goal` 现在跑到哪一步、Reviewer 上次怎么点评的，看 TUI 底部状态或 Desktop 输入框上方胶囊就行。
 :::
 
+::: info 🤔 等 CI、PR 或 Slack 回复，而不是等自己的命令？
+`wait` 这个判定只认当前会话自己的后台 Shell。要等的是外部事件（GitHub PR 的检查结果、Actions 运行、Slack 线程回复、MCP 事件），就用 `console_watch.watch` 工具：事件变化时它会带着更新唤醒会话，`/goal` 的循环接着往下走。
+
+`v2.6.2` 把两条规则写进了工具描述：
+
+- **重复监听同一目标，更新而不新建。** 对同一个目标再次调用 `watch`，会更新已有的那条监听、返回它的 ID 并续期。
+- **`unattended: true` 立即生效。** 对已有的监听传 `unattended: true` 会马上应用，并且一直留在那条监听上。后面再调用时不传或传 `false`，都改不掉已有的设置。`unattended` 适合无人值守的路由型会话，它的更新不受「用户上次提问后最多唤醒 20 次」的限制，但 10 分钟内仍最多 5 次。
+
+`console_watch.*` 要同时满足三个条件才出现：连上 OpenCode Console、Console 下发的配置说工作区启用了事件监听、`console_watches` 开关打开。
+:::
+
 ### 6 重安全刹车机制：放手也不怕失控
 
 把任务交给 AI 自主循环，你最担心的肯定是「万一卡死循环烧光额度怎么办」或者「重启电脑后它自己又接着改代码怎么办」。OpenCode 在 `packages/core/src/plugin/goal.ts` 里直接写死了 6 道硬核刹车：
 
 | 刹车项 | 源码常量 / 规则 | 触发后果与保护意图 |
-|-------|----------------|-------------------|
+| --- | --- | --- |
 | **1. 目标长度上限** | `MAX_OBJECTIVE = 4_000` 字符 | 下达 `/goal` 时超长直接拒绝报错，防止巨型目标把上下文撑爆 |
 | **2. 最大续推轮数** | `MAX_ROUNDS = 50` 轮 | 单个周期最多自动续推 `50` 轮，到顶自动暂停（`Reached the limit of 50 rounds`）；确认没跑偏可用 `/goal resume` 开启新预算 |
-| **3. 连续停滞检测** | `MAX_STALLS = 3` 轮 | 每轮如果满足「Reviewer 给出的 `reason`（忽略大小写和多余空白后）与上一轮完全一致」**或**「本轮自上次开工/续推后一次工具都没调过（`usedTools()` 为 `false`）」，停滞计数加 1（有实质进展自动归零）；连续 `3` 轮原地打转立刻自动暂停（`Not making progress: ...`） |
+| **3. 连续停滞检测** | `MAX_STALLS = 3` 轮 | 每轮如果满足「Reviewer 给出的 `reason`（忽略大小写和多余空白后）与上一轮完全一致」**或**「回看历史，自上次开工/续推后既没有工具调用，也没有完成过一次压缩（`round()` 返回的 `progress` 为 `false`）」，停滞计数加 1（有实质进展自动归零）；连续 `3` 轮原地打转立刻自动暂停（`Not making progress: ...`） |
 | **4. 后台等待看门狗** | `WAIT_LIMIT = 30 分钟` | 目标处于 `active` 且空闲等待后台工作时，启动 30 分钟倒计时；如果挂死的子代理或永不退出的命令让整个会话树 30 分钟毫无动静，自动暂停。反过来，只要任何下级子代理还在正常执行步骤，系统会沿父会话链自动刷新计时器，绝不误杀认真干活的耗时子代理 |
 | **5. 进程重启自动暂停** | 每次启动生成独立 `boot` UUID | 服务关闭时目标保留 `active`，但新进程启动后扫描存储和触发空闲钩子时，只要发现 `goal.boot !== 当前进程 boot`，立刻自动暂停（`The server restarted while the goal was active`），绝不盲目自动复跑，等你确认后再 `/goal resume` |
 | **6. 异常与人工打断即停** | 监听会话执行与评审结果 | 只要你手动中断执行（按 `Esc` / 停止按钮）、会话执行报错，或者 Reviewer 连续两次返回无效 JSON、发生异常，目标都会立刻自动暂停 |
@@ -200,10 +211,12 @@ Reviewer 只能输出以下 **5 种判定状态**之一：
 Prompt 底部状态栏右侧（紧挨着后台活跃任务计数）会固定显示目标状态图标：
 
 ```text
-↓ 2 subagents · 1 shell · ◎ goal · 38.4k (19%) · $0.42        ctrl+p commands
+↓ 2 subagents · 1 shell · ◎ goal · 38.4k (19%) · $0.42 · 81% cache · $0.12 sub        ctrl+p commands
                           ▲
             鼠标点击这里打开 Goal 详情弹窗
 ```
+
+`v2.6.2` 的底栏在上下文和花费之后多了两段：`81% cache` 是最近一步的 Prompt Cache 命中率，`$0.12 sub` 是子代理的花费（会话树总花费减去本会话自身的部分）。终端太窄时，会先收起这两段，再收起上下文和花费。
 
 三种状态样式一眼分清：
 
@@ -214,7 +227,7 @@ Prompt 底部状态栏右侧（紧挨着后台活跃任务计数）会固定显�
 点击底部 `◎ goal ...` 打开 **Goal Dialog** 后，可以看到完整目标正文、状态（`Active` / `Paused` / `Met`）和最新一次 `reason`，并且支持纯键盘快捷控制：
 
 | 快捷键 | 作用 |
-|-------|------|
+| --- | --- |
 | `p` | 暂停目标（仅 `Active` 时可用） |
 | `r` | 恢复目标（仅 `Paused` 时可用） |
 | `x` | 清除目标并关闭弹窗 |
@@ -223,7 +236,7 @@ Prompt 底部状态栏右侧（紧挨着后台活跃任务计数）会固定显�
 
 #### 在 OpenCode Desktop 中查看与操作
 
-Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊（与后台活动胶囊并排浮在独立行里，不会顶动聊天记录）：
+Desktop 内置的 Goal 插件会在输入框上方的活动行里放一条专属胶囊，和后台活动胶囊并排，排在它和待办胶囊之后：
 
 ```text
 ┌───────────────────────────┐  ┌─────────────────────┐
@@ -239,7 +252,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
   - 进行中：显示 **Pause**（暂停）和红色 **Clear**（清除）
   - 已暂停：显示 **Resume**（恢复）和红色 **Clear**（清除）
   - 已达成：只显示 **Dismiss**（收起胶囊，因为目标已结束不需要「停止」）
-- **防误操作设计**：点击按钮期间会自动置灰防重复提交（15 秒命令超时保护），切走再切回会话时还能无闪烁显示缓存状态并自动刷新。
+- **防误操作设计**：点击按钮期间会自动置灰防重复提交（15 秒命令超时保护），切走再切回会话时能无闪烁显示缓存状态并自动刷新。
 
 ---
 
@@ -259,12 +272,12 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 还有两个实用的细节：
 
 - **随时追加指令（Follow-up）**：主 Agent 只要把之前拿到的 `sessionID` 传回 `subagent` 工具，就能给**已完成甚至正在运行中**的子代理补充新要求（追发给运行中的子代理会直接汇入当前这轮执行），甚至可以在追问时切换它的 Agent 类型或模型。
-- **防套娃深度限制**：默认情况下 `experimental.subagent_depth = 1`，也就是「主会话 → 子代理」允许 1 层，子代理不能再无限派孙代理。如果你的团队工作流确实需要多级委派，可以在 `opencode.json` 中调高它：
+- **防套娃深度限制**：`v2.6.2` 起 `experimental.subagent_depth` 默认是 `2`，也就是「主会话 → 子代理 → 孙代理」两层开箱即用，内置的 `general` 子代理也能再派生子代理（`explore` 是只读代理，仍然禁止派生）。孙代理不能再往下派。需要三层或更深时，在 `opencode.json` 里调高它：
 
 ```jsonc title="opencode.json"
 {
   "experimental": {
-    "subagent_depth": 2   // 允许「主会话 → 子代理 → 孙代理」两层嵌套（默认为 1）
+    "subagent_depth": 3   // 允许「主会话 → 子代理 → 孙代理 → 曾孙代理」三层嵌套（默认为 2）
   }
 }
 ```
@@ -274,9 +287,9 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 并发跑着两三个子代理时，你不用干猜它们在干嘛，随时能切进去看实时输出或单独叫停某一个：
 
 | 端 | 在哪看正在跑几个 | 怎么切进去旁观 | 怎么单独中断某一个 |
-|----|----------------|--------------|------------------|
-| **TUI** | 输入框下方状态行，例如 `↓ 2 subagents · 1 shell` | 按 `↓`（方向下键）打开底部面板的 **Subagents** 标签，用 `↑`/`↓` 选中后按 `Enter` 钻进子会话（`Ctrl+A` 可在活跃/历史子代理间切换；`←`/`→` 切换 `Subagents`/`Shell` 标签） | 在 **Subagents** 标签选中该子代理，按 `Ctrl+D` 中断它及其名下所有后台任务 |
-| **Desktop** | 输入框上方**活动胶囊**（如 `2 个子智能体`） | 点击胶囊展开列表，悬停或键盘高亮某一行可看它用的模型名称与思考档位，实时显示已耗时，点击整行直接跳转到该子会话 | 鼠标移到该行点右侧 `×` 图标，或键盘选中该行按 `Delete` / `Backspace` |
+| --- | --- | --- | --- |
+| **TUI** | 输入框下方状态行，例如 `↓ 2 subagents · 1 shell` | 按 `↓`（方向下键）打开底部面板的 **Subagents** 标签，用 `↑`/`↓` 选中后按 `Enter` 钻进子会话（`Ctrl+A` 可在活跃/历史子代理间切换；`←`/`→` 切换 `Subagents`/`Shell` 标签）。列表每行右侧显示该子代理的花费，嵌套的孙代理用树形前缀缩进 | 在 **Subagents** 标签选中该子代理，按 `Ctrl+D` 中断它及其名下所有后台任务 |
+| **Desktop** | 输入框上方**活动胶囊**（如 `2 个子智能体`） | 点击胶囊展开列表，每一行显示子代理类型、任务摘要和实时耗时，并能显示所用模型的名称与档位，点击整行直接跳转到该子会话 | 鼠标移到该行，右侧耗时处换成 **Stop** 按钮：点一次变成红色 **Stop?**，再点一次才停止。键盘选中该行按 `Delete` / `Backspace` 也是这两步，按 `Esc` 或把鼠标移走可以取消 |
 
 ### 核心功课：如何合理拆分并发子任务避免文件冲突？
 
@@ -285,7 +298,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 牢记一条黄金原则：**只读任务随便并发，写入任务必须按文件路径物理隔离（Disjoint Write Ownership）。**
 
 | 任务组合 | 能否安全并发？ | 原因与建议 |
-|---------|-------------|-----------|
+| --- | --- | --- |
 | 同时派 3 个 `@explore` 分别摸排路由、鉴权、数据库 Schema | ✅ **强烈推荐** | 纯只读搜索，零文件写入冲突，提速最明显 |
 | 子代理 A 只改 `src/auth/**`，子代理 B 只改 `src/billing/**` | ✅ **安全** | 目录完全不重叠；提示词里明确写死「只许动自己目录，不要碰公共 types 文件」 |
 | 主 Agent 改业务代码，子代理同时给已稳定的另一模块补写 `*.test.ts` | ✅ **安全** | 源文件与无关模块的测试文件互不干涉 |
@@ -315,7 +328,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 
 ### 1. 超时不强杀：自动转后台并流式落盘
 
-在 `packages/core/src/tool/plugin/shell.ts` 中，前台命令的默认等待上限是 **`DEFAULT_TIMEOUT_MS = 120,000` 毫秒（120 秒）**。当一条前台命令超过超时时间仍未结束时：
+在 `packages/core/src/tool/plugin/shell.ts` 中，前台命令的默认等待时间是 **`DEFAULT_TIMEOUT_MS = 120,000` 毫秒（120 秒）**，另有一条硬上限 **`MAX_TIMEOUT_MS = 600,000` 毫秒（10 分钟）**：`timeout` 传得再大，也会被截到 10 分钟。当一条前台命令超过等待时间仍未结束时：
 
 1. **进程照跑不停**：OpenCode 不会给进程发终止信号，而是调用 `jobs.background()` 把它转入后台作业，同时把底层进程超时清零。
 2. **立刻释放对话**：工具调用马上返回 `shellID`、`pid` 和完整输出落盘路径 `fullOutputPath`，并明确告诉模型：「命令已转入后台继续运行，**不要再启动第二份副本，也不要反复轮询输出文件**；去干别的活，或者先结束本轮，跑完我会自动通知你。」
@@ -326,9 +339,10 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 很多人会习惯性以为「传入 `timeout: 0` 就是永不超时」。在 OpenCode `v2.3.1+` 源码里，**前台命令和显式后台命令对 `timeout` 的处理完全不同**：
 
 | 调用方式 | `timeout` 传入值 | 实际行为 |
-|---------|-----------------|---------|
+| --- | --- | --- |
 | **普通前台命令**（未设 `background: true`） | 不传，或传 `0` | 统一回退到默认 **`120` 秒**；到 120 秒仍未结束时**自动转入后台**继续跑到自然退出（避免前台无限卡死会话） |
 | **普通前台命令** | 正整数（如 `30000`） | 前台等 `30` 秒；到点没完则**自动转入后台**继续跑 |
+| **普通前台命令** | 大于 `600000`（10 分钟） | 被截到 **`10` 分钟**上限；到点同样自动转入后台 |
 | **显式后台命令**（`background: true`） | 不传，或传 `0` | 立即返回，后台**无超时限制**一直运行到退出 |
 | **显式后台命令**（`background: true`） | 正整数（如 `60000`） | 立即返回，但注意：**到达 `60` 秒后该后台命令会被强制停止（stopped）**！ |
 | **自动化 `/automation` 里的 Shell** | 任意超时 | 因为没有交互会话接收后台回传，超时后会**直接终止并报错**，不转后台 |
@@ -338,7 +352,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 如果你一眼就看出刚启动的 `pnpm build` 或全量集成测试要跑 4 分钟，完全没必要干等 120 秒：
 
 - **TUI**：前台 Shell 运行满 **3 秒**（`BACKGROUND_TOOL_HINT_DELAY = 3_000`）后，界面会提示 `Press ctrl+b to move running work to the background`。只要输入框处于聚焦状态（且未弹出补全菜单），按下 **`Ctrl+B`** 即可立即转后台。
-- **Desktop**：只要有前台阻塞命令在运行，时间线底部就会立即出现可点击的 **移至背景 / Move to background** 按钮与 `Ctrl+B` 键帽提示，直接点击按钮或按 **`Ctrl+B`** 都能立刻无损移至后台。
+- **Desktop**：只要有前台阻塞命令在跑，按 **`Ctrl+B`** 就能转后台。命令运行约 1 秒后，时间线底部还会淡入一个可点击的 **Move to background** 提示和 `Ctrl+B` 键帽，直接点它效果一样。
 
 触发后，正在跑的前台命令会继续执行，系统同时向主 Agent 发送一条提示让它先忙别的，命令结束后照样自动回传结果。
 
@@ -348,7 +362,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 
 #### Desktop 活动胶囊（最直观）
 
-在输入框上方（默认靠左，可在 **Settings › General › 后台活动（Background activity）** 调整为 `左侧`、`居中`、`右侧` 或 `隐藏`）会出现实时活动胶囊：
+在输入框上方（默认靠左，可在 **Settings › General** 里 **Timeline** 分区的 **后台活动（Background activity）** 调整为 `左侧`、`居中`、`右侧` 或 `隐藏`）会出现实时活动胶囊：
 
 ```text
 ┌─────────────────────────────┐
@@ -361,7 +375,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
    - 自动剥离 ANSI 终端控制符，始终滚到最底部展示最新 **14 行**输出（`TAIL_LINES = 14`）；
    - 顶部显示命令行、已耗时和右上角 **停止（Stop）** 按钮；
    - 如果命令自己跑完了或被你点停了，右上角会原地变成 `已退出，退出代码 0`、`已停止` 或 `已超时`，点左上角 `←` 即可返回后台列表。
-3. **列表快捷强停**：不用点进去，鼠标悬停在某条 Shell 行上直接点右侧 `×` 图标，或键盘选中后按 `Delete` / `Backspace`，即可立刻终止该命令。
+3. **列表快捷强停**：不用点进去，鼠标悬停在某条 Shell 行上，右侧的耗时会换成 **Stop** 按钮。点一次它变成红色 **Stop?**，再点一次才真正终止；键盘选中该行后按 `Delete` / `Backspace` 也是同样两步。手滑了就按 `Esc`，或者把鼠标移开、等 3 秒，这个确认都会自动取消。
 
 #### TUI 底部 Shell 面板
 
@@ -382,7 +396,7 @@ Desktop 内置的 Goal GUI 插件会在输入框上方悬浮一条专属胶囊�
 在开工前，先学会最决定成败的一件事：**怎么写一条好 `/goal`**。因为 Reviewer 只认实证，目标写得含糊，AI 要么瞎忙活，要么反复被判停滞；把「改动范围 + 约束条件 + 验收命令」写清楚，往往 1～3 轮就能漂漂亮亮一次过。
 
 | ❌ 模糊的目标（容易跑偏或烧 Token） | ✓ 清晰可验收的目标（Reviewer 一眼可判） |
-|----------------------------------|--------------------------------------|
+| --- | --- |
 | `/goal 重构一下 utils 里的代码，顺便加点测试` | `/goal 把 src/utils/date.ts 和 src/utils/formatTime.ts 合并到 src/lib/date.ts 并统一导出，更新全项目引用，为时区与非法输入补齐单元测试，确保 npm run typecheck && npm test 全部通过且无新增 lint 警告` |
 | `/goal 把接口性能优化一下` | `/goal 优化 src/api/orders.ts 的 N+1 查询问题，改用批量查询，保留原有响应结构不变，补充集成测试覆盖分页与空列表场景，最后展示 pnpm test orders 通过结果` |
 
@@ -482,7 +496,7 @@ git diff --stat
 ### 5 类不该开 `/goal` 的场景
 
 | 场景 | 为什么不该用 `/goal` | 更好的做法 |
-|------|---------------------|-----------|
+| --- | --- | --- |
 | **1. 一句话能答完的小改动**（改个文案、查个配置项、解释一段报错） | 每轮结束还要多花一次独立 Reviewer 调用，纯属增加延迟和 Token 消耗 | 直接普通对话解决 |
 | **2. 需求本身还没想清楚的探索期** | 目标模棱两可时，AI 自主推进 10 轮很可能按错误假设改了一堆文件 | 先切到 **Plan 模式**（TUI 按 `Shift+Tab`，Desktop 按 `Cmd+.` / `Ctrl+.`）在对话里聊透方案（参见 [3.1 Plan vs Build](./01-plan-build)），定案后再切 Build 开 `/goal` |
 | **3. 只有主观标准的审美类任务**（如「把页面改得更大气高级」） | Reviewer 只认客观证据，没法靠终端输出判断「够不够高级」，容易连触发 3 次停滞暂停或草率判 `done` | 改成人工分步迭代，或把需求拆成客观验收项（如字号、对比度、响应断点、Lighthouse 跑分） |
@@ -514,21 +528,21 @@ git diff --stat
 - [ ] 能熟练执行 `/goal <objective>`、`/goal pause`、`/goal resume`、`/goal clear`，并在 TUI 或 Desktop 面板里查看 Reviewer 的判定原因
 - [ ] 知道 `/goal` 的 5 种判定状态（`done` / `continue` / `blocked` / `paused` / `wait`）和 6 重安全刹车（`4,000` 字、`50` 轮、`3` 次停滞、`30` 分钟等待、重启自动暂停、打断即停）
 - [ ] 知道怎么拆分并发子代理才能避免文件冲突，以及怎么在 TUI（`↓` + `Enter`/`Ctrl+D`）或 Desktop 活动胶囊中查看和终止后台子代理
-- [ ] 清楚前台 Shell 默认 `120` 秒超时和 `timeout: 0` 的区别，会用 `Ctrl+B` 手动转后台，并会在 Desktop 活动胶囊查看 14 行实时尾日志和一键停止命令
+- [ ] 清楚前台 Shell 默认 `120` 秒、最长 10 分钟的超时转后台和 `timeout: 0` 的区别，会用 `Ctrl+B` 手动转后台，并会在 Desktop 活动胶囊查看 14 行实时尾日志和停止命令
 
 ---
 
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|------|------|
+| --- | --- | --- |
 | AI 明明说「已经完成了」，`/goal` 却不判 `done` 一直让它继续 | Reviewer 只认对话里真实可见的工具输出和命令结果，口头宣称不算证据 | 在目标里写明具体验收命令，让 Agent 实打实跑一遍并把通过输出留在对话里 |
 | `/goal` 跑了 3 轮突然自动暂停，提示 `Not making progress` | 触发了 `MAX_STALLS = 3` 防空转刹车（连续 3 轮未调用任何工具，或 Reviewer 给出完全相同的缺口原因） | 点开胶囊或运行 `/goal` 看 `reason`，给一条具体的排障线索或补齐缺失权限后 `/goal resume` |
 | 电脑重启或升级 OpenCode 后，原来的 `/goal` 怎么停住了 | 安全机制：新服务端进程检测到 `boot` UUID 变化，故意自动将跨重启遗留的 `active` 目标置为 `paused`，防止无人值守盲跑 | 检查当前代码和后台任务状态确认无误后，执行 `/goal resume`（或点 Desktop 的 **Resume**）即可接着推进 |
 | 两个后台子代理并发干完活后，发现前面写的改动被覆盖了 | 两个子代理被分配修改了同一个文件（如共享的 `index.ts`、`types.ts` 或 `package.json`） | 按目录做物理写隔离，共享入口文件留给主会话统一收口；大规模并行改同批核心文件请配合 [5.25 Git Worktree](../5-advanced/25-git-worktree) |
 | 给后台 Shell 传了 `background: true` 和 `timeout: 60000`，结果 1 分钟后命令被杀掉了 | 对显式 `background: true` 的命令而言，正数 `timeout` 的语义是**到点停止进程**，而不是转后台 | 长耗时后台命令不要设 `timeout`（或传 `0`），让它跑完自然退出；或普通前台执行，等超 120 秒自动无损转后台 |
-| 派出的子代理想再派下一级子代理，结果报错 `Subagent depth limit reached (1)` | `experimental.subagent_depth` 默认为 `1`，防止子代理无限套娃 | 绝大多数场景建议由主会话扁平派发所有子代理；确需多级委派时在 `opencode.json` 设置 `"experimental": { "subagent_depth": 2 }` |
-| Desktop 输入框上方看不到后台活动胶囊 | 可能在设置里把「后台活动」关成了「隐藏」，或当前所有后台任务都已结束 | 前往 **Settings › General › 后台活动（Background activity）** 确认未设为 `隐藏`（默认在 `左侧`） |
+| 派出的子代理想再往下派一层，结果报错 `Subagent depth limit reached (2)` | `experimental.subagent_depth` 默认为 `2`，只允许「主会话 → 子代理 → 孙代理」两层，防止无限套娃 | 两层以内开箱即用，`general` 子代理也能派生子代理。确需三层或更深时，在 `opencode.json` 设置 `"experimental": { "subagent_depth": 3 }` |
+| Desktop 输入框上方看不到后台活动胶囊 | 可能在设置里把「后台活动」关成了「隐藏」，或当前所有后台任务都已结束 | 前往 **Settings › General › Timeline › 后台活动（Background activity）** 确认未设为 `隐藏`（默认在 `左侧`） |
 
 ---
 
@@ -539,7 +553,7 @@ git diff --stat
 1. **v2 自主推进铁三角**：`/goal` 靠 `experimental.idle` 钩子把控验收闭环，后台并发 Subagents 让主会话同时指挥多路专家，超时 Shell 自动转后台保证慢构建和全量测试不被强杀，三者通过 `<background-result>` 自动唤醒无缝咬合。
 2. **`/goal` 目标模式与 6 重刹车**：掌握了 4 个控制子命令、独立 Reviewer 的「只认实证」规则与 5 种判定状态，以及 `MAX_OBJECTIVE = 4,000`、`MAX_ROUNDS = 50`、`MAX_STALLS = 3`、`WAIT_LIMIT = 30` 分钟、进程重启自动暂停和异常即停 6 道护栏。
 3. **后台并发 Subagents 实战心法**：读操作放心并发，写操作按目录隔离，共享文件主会话统一收口；随时在 TUI（`↓` Picker）和 Desktop 活动胶囊里旁观或单独中断。
-4. **超时 Shell 与 `Ctrl+B`**：弄清了默认 `120` 秒转后台与 `timeout: 0` 的边界差异，学会用 `Ctrl+B` 随时提速转后台，以及在 Desktop 活动胶囊原地看最新 14 行实时尾日志并一键终止。
+4. **超时 Shell 与 `Ctrl+B`**：弄清了默认 `120` 秒、最长 10 分钟的转后台规则与 `timeout: 0` 的边界差异，学会用 `Ctrl+B` 随时提速转后台，以及在 Desktop 活动胶囊原地看最新 14 行实时尾日志并两步确认终止。
 5. **用对场景、控好成本**：避开 5 类不适合 `/goal` 的场景，用「先 Plan 后 Goal + 机检验收命令 + 盯费率及时 Pause」把自主推进的投入产出比拉满。
 
 ---
@@ -553,7 +567,7 @@ git diff --stat
 - [4.B2 重构与测试](../4-scenarios/coder-refactor) - 程序员视角的代码重构与测试补全实战案例
 - [5.20 上下文压缩](../5-advanced/20-compaction) - 弄清长会话与 `/goal` 多轮推进下的压缩与 Prompt 缓存机制
 - [5.25 Git Worktree](../5-advanced/25-git-worktree) - 需要多路并行修改同一批核心文件时的分支级物理隔离方案
-- [OpenCode v2.2 更新日志](../changelog/v2.2) / [OpenCode v2.3 更新日志](../changelog/v2.3) / [OpenCode v2.5 更新日志](../changelog/v2.5) - 回顾 `/goal`、后台并发与超时转后台的版本演进
+- [OpenCode v2.2 更新日志](../changelog/v2.2) / [OpenCode v2.3 更新日志](../changelog/v2.3) / [OpenCode v2.5 更新日志](../changelog/v2.5) / [OpenCode v2.6 更新日志](../changelog/v2.6) - 回顾 `/goal`、后台并发与超时转后台的版本演进
 
 ---
 
@@ -569,48 +583,100 @@ git diff --stat
 
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
-
-> 基准版本：OpenCode `v2.5.1`（所有链接均绑定至 `v2.5.1` tag 精确行号）
+> 基准版本：OpenCode `v2.6.2`（tag `v2.6.2`，发布于 2026-12-17）。所有链接均绑定至 `v2.6.2` tag 精确行号，可用 `git -C opencode show v2.6.2:<路径>` 逐行核对。Desktop 部分指向 `v2.6.2` 的原生桌面端（`packages/desktop/`）；旧版 Electron 桌面端的源码目录在这个标签里已经整体删除。
 
 | 功能 | 文件路径 | 行号 |
-|-----|---------|------|
-| `/goal` 核心常量（长度/轮数/停滞/等待上限）与进程 `boot` 标识 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L16-L39) | 16-39 |
-| 目标状态持久化、CAS 防覆盖 `replace()`、工具进度检查 `usedTools()` 与独立 Reviewer `judge()` | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L44-L140) | 44-140 |
-| `idle()` 空闲验收循环（重启暂停、后台等待、5 种判定、溢出自动压缩、停滞检测、隐藏续推） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L142-L224) | 142-224 |
-| 压缩后保缓存位置插入目标提醒（`context` 钩子插至索引 1） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L226-L243) | 226-243 |
-| 30 分钟等待看门狗 `watch()` / 子代理活动续期 `touch()` 与启动扫描跨重启目标 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L245-L349) | 245-349 |
-| `/goal` 命令解析（`<objective>` / `pause` / `resume` / `clear`、自动标题、引号剥离） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal.ts#L351-L501) | 351-501 |
-| `/goal` 四套内置提示词（开工 / 评审 / 续推 / 压缩提醒） | [`kickoff.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal/kickoff.txt#L1-L13) · [`judge.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal/judge.txt#L1-L20) · [`continuation.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal/continuation.txt#L1-L13) · [`reminder.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/goal/reminder.txt#L1-L9) | 全文 |
-| `Goal.State` 数据结构与 `opencode.goal` RPC 契约定义 | [`packages/schema/src/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/goal.ts#L7-L46) | 7-46 |
-| 会话空闲前触发 `experimental.idle` 钩子的运行器逻辑 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/llm.ts#L201-L214) | 201-214 |
-| TUI 底部 `GoalStatus` 与 `GoalDialog`（`p` / `r` / `x` 键盘控制） | [`packages/tui/src/feature-plugins/prompt/goal.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/prompt/goal.tsx#L16-L211) | 16-211 |
-| TUI Prompt Footer（合并显示后台任务计数、Goal 状态与 Token/费用） | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/prompt/footer.tsx#L17-L138) | 17-138 |
-| Desktop Goal 胶囊插件（`Following goal` / `Goal paused` / `Goal reached` 与浮层操作） | [`packages/gui-plugins/src/goal/renderer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/goal/renderer.tsx#L25-L285) | 25-285 |
-| Desktop Goal 客户端状态机（15s 超时、防连点、指数退避重试）与文案表 | [`machine.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/goal/machine.ts#L3-L219) · [`i18n/en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/goal/i18n/en.ts#L1-L12) | 3-219 / 1-12 |
-| `subagent` 工具默认后台派发、禁止轮询说明与 `sessionID` 追发 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/subagent.ts#L17-L195) | 17-195 |
-| `experimental.subagent_depth` 默认深度 `1` 校验与 `SubagentJob` 启动 | [`subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-depth.ts#L9-L21) · [`subagent-job.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-job.ts#L17-L45) | 9-21 / 17-45 |
-| 子代理空闲回传外发队列、父会话 `steer` 唤醒与运行中清单组装 | [`subagent-report.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/execution/subagent-report.ts#L90-L230) · [`subagent-completion.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-completion.ts#L45-L95) | 90-230 / 45-95 |
-| `<background-result>` 标签渲染与会话树未完结后台任务统计 | [`background-result.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/background-result.ts#L3-L5) · [`background.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/background.ts#L35-L84) | 3-5 / 35-84 |
-| Shell 默认 120s 超时、`timeout: 0` 回退与前台超时自动转后台、跨重启续接 `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L33-L79) · [`L155-L227`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L155-L227) · [`L312-L338`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L312-L338) · [`L488-L502`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L488-L502) · [`L680-L719`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L680-L719) | 33-719 |
-| `<background-result kind="shell">` 通知封装与退出码格式 | [`packages/core/src/shell/result.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/shell/result.ts#L54-L100) | 54-100 |
-| `Ctrl+B` 手动移至后台后端逻辑与 TUI / Desktop 快捷键绑定 | [`session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session.ts#L556-L577) · [`keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L131-L143) · [`use-session-commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/commands/use-session-commands.tsx#L578-L583) | 556-577 / 131-143 / 578-583 |
-| Desktop 后台活动胶囊、14 行实时 `ShellTail` 日志与停止按钮 | [`packages/app/src/session/composer/activity-chips.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/composer/activity-chips.tsx#L129-L579) | 129-579 |
-| TUI 底部 `SubagentsTab` 与 `ShellTab` 面板控制与日志弹窗 | [`subagents-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/composer/subagents-tab.tsx#L143-L202) · [`shell-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/composer/shell-tab.tsx#L64-L111) · [`dialog-shell-output.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/dialog-shell-output.tsx#L15-L65) | 143-202 / 64-111 / 15-65 |
+| --- | --- | --- |
+| `/goal` 核心常量（长度/轮数/停滞/等待上限）与进程 `boot` 标识 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L22-L37) | 22-37 |
+| 目标状态读写、RPC `get` 与 `changed` 事件、CAS 防覆盖 `replace()`、`settle()` | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L56-L98) | 56-98 |
+| `round()`：回看历史找本轮起点，判断有无进展、收集用户消息 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L112-L143) | 112-143 |
+| 独立 Reviewer `judge()`：只认实证、无效裁决重试一次、溢出识别 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L145-L189) | 145-189 |
+| `idle()` 空闲验收循环（重启暂停、只看本会话的后台任务、5 种判定、溢出自动压缩、停滞检测、隐藏续推） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L193-L263) | 193-263 |
+| `experimental.idle` 钩子注册与出错即暂停 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L265-L276) | 265-276 |
+| 压缩后补一条持久化的目标提醒，保持前缀稳定（`experimental.step` 钩子） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L278-L298) | 278-298 |
+| 30 分钟等待看门狗 `watch()` / 子代理活动续期 `touch()` | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L300-L338) | 300-338 |
+| 执行与步骤事件：人工打断即停、失败即停、步骤续期 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L340-L389) | 340-389 |
+| 启动时扫描跨重启遗留的目标并暂停 | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L391-L414) | 391-414 |
+| `/goal` 命令解析（`<objective>` / `pause` / `resume` / `clear`、自动标题、引号剥离） | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L416-L498) | 416-498 |
+| 辅助函数：`sameReason()`、`objectiveBlock()`、`parseVerdict()`、`unquote()` | [`packages/core/src/plugin/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal.ts#L526-L554) | 526-554 |
+| `/goal` 四套内置提示词（开工 / 评审 / 续推 / 压缩提醒） | [`kickoff.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal/kickoff.txt#L1-L13) · [`judge.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal/judge.txt#L1-L18) · [`continuation.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal/continuation.txt#L1-L13) · [`reminder.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/goal/reminder.txt#L1-L9) | 全文 |
+| `Goal.State` 数据结构与 `opencode.goal` RPC 契约定义 | [`packages/schema/src/goal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/goal.ts#L7-L46) | 7-46 |
+| 会话空闲前触发 `experimental.idle` 钩子的运行器逻辑 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L205-L218) | 205-218 |
+| `recordStep()`：`experimental.step` 钩子的输出直接写进历史，不算一次提问 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L269-L281) | 269-281 |
+| TUI 底部 `GoalStatus` 与 `GoalDialog`（`p` / `r` / `x` 键盘控制） | [`packages/tui/src/feature-plugins/prompt/goal.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/goal.tsx#L16-L211) | 16-211 |
+| TUI Prompt Footer：后台任务计数、Goal 状态、Token/费用、缓存命中率与子代理花费 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L17-L151) | 17-151 |
+| TUI Footer 排版：宽度不够时先收起缓存与子代理花费 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L174-L195) | 174-195 |
+| 缓存命中率公式 `cacheHitPercent()` | [`packages/util/src/session-turn.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/session-turn.ts#L80-L102) | 80-102 |
+| TUI 侧栏 Context 面板：缓存命中与子代理花费 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L55) | 10-55 |
+| Desktop Goal 插件：胶囊三种视图（颜色与图标） | [`packages/desktop/plugins/goal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/init.js#L13-L17) | 13-17 |
+| Desktop Goal 插件：注册输入框上方的胶囊与浮层面板（Pause / Resume / Clear / Dismiss） | [`packages/desktop/plugins/goal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/init.js#L285-L364) | 285-364 |
+| Desktop Goal 插件：清除目标命令 | [`packages/desktop/plugins/goal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/init.js#L366-L398) | 366-398 |
+| Desktop Goal 状态机：15 秒超时、重试间隔、防连点 | [`packages/desktop/plugins/goal/machine.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/machine.js#L7-L18) · [`L335-L343`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/machine.js#L335-L343) | 7-18 / 335-343 |
+| Desktop Goal 状态机：切走时保留缓存，切回时先显示再刷新 | [`packages/desktop/plugins/goal/machine.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/machine.js#L112-L131) | 112-131 |
+| Desktop Goal 文案表（`Following goal` / `Goal paused` / `Goal reached` 等）与插件清单 | [`locales/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/locales/en.json#L1-L15) · [`plugin.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/goal/plugin.toml#L1-L6) | 1-15 / 1-6 |
+| Desktop 输入框上方的胶囊行：活动胶囊、待办胶囊，然后是插件胶囊 | [`packages/desktop/apps/desktop/src/shell/view/session.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/session.rs#L536-L567) | 536-567 |
+| `subagent` 工具定义、入参与描述（含 `subagent_join` 下的说明） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
+| `subagent` 默认后台派发、深度校验、`sessionID` 追发 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 86-222 |
+| `subagent` 描述里列出当前可用的子代理 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L235-L262) | 235-262 |
+| `experimental.subagent_depth` 默认深度 `2` 校验 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
+| `subagent_depth` 配置 Schema（Defaults to 2） | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| 内置 `general` 可派生子代理，`explore` 禁止派生 | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
+| `SubagentJob` 后台作业启动（`background: true`） | [`packages/core/src/session/subagent-job.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-job.ts#L56-L90) | 56-90 |
+| 子代理空闲回传：投递到父会话收件箱并唤醒父会话 | [`packages/core/src/session/execution/subagent-report.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/execution/subagent-report.ts#L181-L248) | 181-248 |
+| `<background-result kind="subagent">` 封装与 `Background work still running` 清单 | [`packages/core/src/session/subagent-completion.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-completion.ts#L76-L108) | 76-108 |
+| `<background-result>` 标签渲染 | [`packages/core/src/session/background-result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/background-result.ts#L3-L5) | 3-5 |
+| 会话树未完结后台任务统计 `outstanding()` | [`packages/core/src/session/background.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/background.ts#L42-L93) | 42-93 |
+| `console_watch.watch`：描述更新（重复目标更新现有监听、`unattended` 立即生效） | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L297-L355) | 297-355 |
+| `console_watch` 的唤醒限额（10 分钟 5 次、每次提问后 20 次） | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L36-L44) | 36-44 |
+| Console 事件监听什么时候启用 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L359-L364) | 359-364 |
+| Shell 常量：默认 2 分钟、前台等待上限 10 分钟 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
+| Shell `timeout` 参数说明与入参 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
+| 超时取值：前台截到 10 分钟、后台到点停止、自动化不转后台 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
+| 前台超时自动转后台，进程超时清零 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
+| 跨重启续接 `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
+| 后台命令结束后的通知 `notify()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L249-L299) | 249-299 |
+| `<background-result kind="shell">` 通知封装与退出码格式 | [`packages/core/src/shell/result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/shell/result.ts#L54-L107) | 54-107 |
+| `Ctrl+B` 后端逻辑：`Session.background()` | [`packages/core/src/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session.ts#L572-L593) | 572-593 |
+| TUI 快捷键：`ctrl+b`、`↓` 选子代理、`↑` 回父会话、`ctrl+d` 中断 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L131-L143) · [`L251-L258`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L251-L258) | 131-143 / 251-258 |
+| TUI 前台命令运行 3 秒后的 `Ctrl+B` 提示 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L2262-L2302) · [`L167`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L167) | 2262-2302 / 167 |
+| Desktop 的 Move to background：`Ctrl+B`、提示延迟 1 秒 | [`packages/desktop/apps/desktop/src/shell/appearance/background.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/appearance/background.rs#L26-L37) · [`L220-L263`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/appearance/background.rs#L220-L263) | 26-37 / 220-263 |
+| Desktop Move to background 的键位 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L272) | 272 |
+| Desktop 活动胶囊标签、运行中清单状态机与停止超时 | [`packages/desktop/features/subagents/src/activity.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/activity.rs#L12-L61) | 12-61 |
+| Desktop 子代理行可显示的模型名称与档位 | [`packages/desktop/features/subagents/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/lib.rs#L43-L60) | 43-60 |
+| Desktop 后台列表的行、`Stop?` 两步确认、`Delete` / `Backspace` | [`packages/desktop/features/subagents/src/shells/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/view.rs#L28-L115) | 28-115 |
+| Desktop Stop 按钮文案与置灰 | [`packages/desktop/features/subagents/src/shells/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/view.rs#L305-L364) | 305-364 |
+| Desktop Shell 详情面板：返回、Stop、结束状态 | [`packages/desktop/features/subagents/src/shells/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/view.rs#L219-L245) · [`L383-L391`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/view.rs#L383-L391) | 219-245 / 383-391 |
+| Desktop 实时尾日志：剥离 ANSI，取最后 14 行 | [`packages/desktop/features/subagents/src/shells/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/view.rs#L449-L465) | 449-465 |
+| Desktop Shell 输出跟随：每秒读取、保留最后 64 KiB | [`packages/desktop/features/subagents/src/shells/tail.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/shells/tail.rs#L6-L15) | 6-15 |
+| Desktop 后台活动位置的设置项（General 页 Timeline 分区） | [`packages/desktop/features/settings/src/pages/timeline.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/timeline.rs#L67-L88) | 67-88 |
+| 后台活动四个取值，默认 `Left` | [`packages/desktop/features/settings/src/prefs.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/prefs.rs#L167-L170) | 167-170 |
+| Desktop 后台活动设置的英文文案 | [`official/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/official/en.json#L2224-L2242) | 2224-2242 |
+| Desktop 活动胶囊与 Shell 面板的英文文案 | [`official/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/official/en.json#L1634-L1652) | 1634-1652 |
+| TUI 底部 `SubagentsTab`：快捷键、花费与中断 | [`packages/tui/src/routes/session/composer/subagents-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/subagents-tab.tsx#L125-L222) | 125-222 |
+| TUI Subagents 列表的树形前缀（嵌套子代理缩进） | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L11-L45) | 11-45 |
+| TUI 底部 `ShellTab` 面板控制 | [`packages/tui/src/routes/session/composer/shell-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/shell-tab.tsx#L64-L111) | 64-111 |
+| TUI Shell 日志弹窗：每秒刷新，追踪尾部 64 KB | [`packages/tui/src/component/dialog-shell-output.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/dialog-shell-output.tsx#L15-L70) | 15-70 |
+| 变更记录：`watch` 描述更新、`/goal` 提醒前缀稳定 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L21-L22) | 21-22 |
+| 变更记录：前台 `shell` 等待上限 10 分钟、子代理默认深度 2 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L150-L152) · [`L170`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L170) | 150-152 / 170 |
 
 **关键常量**：
 - `MAX_OBJECTIVE = 4_000`：单条 `/goal` 目标描述的最大字符数
 - `MAX_ROUNDS = 50`：单个目标周期（或 `/goal resume` 后）的最大自动续推轮数
-- `MAX_STALLS = 3`：连续无工具调用或判定原因重复触发自动暂停的停滞阈值
+- `MAX_STALLS = 3`：连续无进展或判定原因重复，触发自动暂停的停滞阈值
 - `WAIT_LIMIT = Duration.minutes(30)`：活跃目标等待后台工作且整棵会话树无任何步骤活动时的最长等待时间（30 分钟）
-- `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`：前台 `shell` 工具默认超时时间（120 秒），超期自动转后台而非终止
+- `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`：前台 `shell` 默认等待时间（120 秒），超期自动转后台而非终止
+- `MAX_TIMEOUT_MS = 10 * 60 * 1_000`：前台 `shell` 等待时间的硬上限（10 分钟）
 - `BACKGROUND_TOOL_HINT_DELAY = 3_000`：TUI 中前台 Shell 运行满 3 秒后弹出 `Ctrl+B` 转后台提示
+- `HINT_DELAY_MS = 1000`：Desktop 中前台阻塞命令运行 1 秒后淡入 Move to background 提示
 - `TAIL_LINES = 14`：Desktop 活动胶囊内联 Shell 尾日志面板展示的最新输出行数
-- `GOAL_SNAPSHOT_TIMEOUT_MS = 15_000` / `GOAL_COMMAND_TIMEOUT_MS = 15_000`：Desktop Goal 插件拉取快照与执行按钮命令的超时时间（15 秒）
+- `ARM_MS = 3000`：Desktop 列表里第一次按 Stop 后等待第二次确认的时间
+- `machine.SNAPSHOT_TIMEOUT = 15` / `machine.COMMAND_TIMEOUT = 15`：Desktop Goal 插件拉取快照与执行按钮命令的超时时间（15 秒）
 
 **关键函数**：
 - `GoalPlugin.idle()` / `GoalPlugin.judge()`：在会话进入空闲前检查后台任务与重启状态，调用独立 Reviewer 产出五态 JSON 裁决并决定继续、等待、完成或暂停
-- `GoalPlugin.watch()` / `GoalPlugin.touch()`：维护 30 分钟等待看门狗并在任意后代子代理活跃执行步骤时重置倒计时
-- `SubagentJob.start()` / `SubagentCompletion.deliver()`：将子代理以后台作业运行并在其进入空闲时封装 `<background-result kind="subagent">` 唤醒父会话
+- `GoalPlugin.round()`：从历史里找回本轮的起点，报告本轮是否有工具调用或完成的压缩（`progress`），以及用户在本轮说过的话
+- `GoalPlugin.watch()` / `GoalPlugin.touch()`：维护 30 分钟等待看门狗，并在任意后代子代理执行步骤时重置倒计时
+- `SubagentJob.start()` / `SubagentCompletion.deliver()`：将子代理以后台作业运行，并在其进入空闲时封装 `<background-result kind="subagent">` 唤醒父会话
 - `ShellTool.reattach()` / `Session.background()`：支持服务重启后重新挂接守护进程中的后台 Shell，以及按 `Ctrl+B` 手动把阻塞中的前台工具移至后台
 - `BackgroundResult.render()`：统一生成 `<background-result ...>` 回传标签供主会话消费
 
