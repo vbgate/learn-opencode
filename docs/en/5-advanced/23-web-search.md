@@ -7,7 +7,7 @@ lesson: "5.23"
 duration: "22 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2 websearch and webfetch: 6 providers incl. Perplexity (key required), parameters, limits, permissions, Desktop browser, MCP servers."
+description: "Learn OpenCode v2.6.3 websearch and webfetch: 6 providers incl. Perplexity (key required), parameters, limits, permissions, Desktop browser, MCP servers."
 tags:
   - "Web Search"
   - "Web Fetch"
@@ -19,7 +19,7 @@ prerequisite:
 
 # Web Search & Fetch: Give AI Access to Live Information
 
-> Aligned with OpenCode `v2.6.2`: the `OPENCODE_ENABLE_EXA` and `OPENCODE_EXPERIMENTAL` switches are gone, and `websearch` is no longer restricted to specific models. It is ready out of the box—the first time you search, OpenCode asks you to pick a provider, and the tool now takes only a single `query` parameter. As of this version the built-in provider lineup has grown to 6, and the new addition, **Perplexity**, only shows up once you have connected a key.
+> Aligned with OpenCode `v2.6.3`: the `OPENCODE_ENABLE_EXA` and `OPENCODE_EXPERIMENTAL` switches are gone, and `websearch` is no longer restricted to specific models. It is ready out of the box—the first time you search, OpenCode asks you to pick a provider, and the tool now takes only a single `query` parameter. As of this version the built-in provider lineup has grown to 6, and the new addition, **Perplexity**, only shows up once you have connected a key.
 
 ## 📝 Course Notes
 
@@ -34,7 +34,7 @@ Key takeaways from this lesson:
 ## What You'll Learn
 
 ::: info 🎯 Lesson Objectives
-- Explain how `websearch` is enabled in `v2.6.2`, which providers are built in, and how to supply API keys
+- Explain how `websearch` is enabled in `v2.6.3`, which providers are built in, and how to supply API keys
 - Understand why Perplexity requires a key and how it is billed
 - Pin a specific search provider—or disable web search altogether—in configuration
 - Know the parameters and default limits for both `websearch` and `webfetch`
@@ -44,9 +44,9 @@ Key takeaways from this lesson:
 
 ---
 
-## Quick Summary: Where v1 Setup Went in v2.6.2
+## Quick Summary: Where v1 Setup Went in v2.6.3
 
-| v1 Behavior / Config | v2.6.2 Status | What to Do Now |
+| v1 Behavior / Config | v2.6.3 Status | What to Do Now |
 | --- | --- | --- |
 | `OPENCODE_ENABLE_EXA=true` | No longer read | Don't set it. All six built-in provider plugins register at startup; Perplexity is listed only once a key is connected |
 | `OPENCODE_EXPERIMENTAL=true` | No longer read | Feature flags moved to `OPENCODE_FLAGS` and `experimental.<key>`, with no search-related flags in the registry |
@@ -56,7 +56,7 @@ Key takeaways from this lesson:
 | `permission: { "websearch": "allow" }` | Still supported for compatibility | Prefer v2's `permissions` array |
 | `tools: { "websearch": false }` | Automatically migrated to a deny rule | Prefer setting `"websearch": false` directly |
 | `webfetch` 5 MB, 30 s, and 120 s limits | Kept | Unchanged |
-| `codesearch` | Not present in `v2.6.2` | Use `grep` and `glob` for code search, and connect an MCP server like Context7 for up-to-date library docs |
+| `codesearch` | Not present in `v2.6.3` | Use `grep` and `glob` for code search, and connect an MCP server like Context7 for up-to-date library docs |
 
 ---
 
@@ -84,7 +84,7 @@ Every AI model has a knowledge cutoff. **Web Search & Fetch** gives the AI a pai
 
 ## 🎒 Before You Start
 
-- [x] OpenCode `v2.6.2` installed, with `opencode --version` printing the version number
+- [x] OpenCode `v2.6.3` installed, with `opencode --version` printing the version number
 - [x] Familiar with basic OpenCode usage—if not, read [Quick Start](/en/1-start/01-intro) first
 - [ ] An API key for one of the search providers, or plan to start with keyless Exa (Perplexity always requires a key)
 - [ ] If your corporate network uses a proxy, configure it first following [Network Config](/en/1-start/03-network)
@@ -121,7 +121,7 @@ You don't need to tell the AI which tool to call. Both tool descriptions explain
 
 ## Enabling `websearch`
 
-### Search Providers in v2.6.2
+### Search Providers in v2.6.3
 
 | Provider | ID | Environment Variable | Endpoint | Results per Query |
 | --- | --- | --- | --- | --- |
@@ -260,7 +260,7 @@ The config setting takes precedence over the choice remembered from the form. If
 
 | Parameter | Description |
 | --- | --- |
-| `query` | Search keywords (required). This is the only parameter in `v2.6.2` |
+| `query` | Search keywords (required). This is the only parameter in `v2.6.3` |
 
 Each search result returned to the AI contains four fields: `url`, `title`, `published`, and `content`.
 
@@ -411,7 +411,7 @@ Key points:
 
 Try answering these questions:
 
-- [ ] When is `websearch` available in `v2.6.2`, and do you still need to set `OPENCODE_ENABLE_EXA`?
+- [ ] When is `websearch` available in `v2.6.3`, and do you still need to set `OPENCODE_ENABLE_EXA`?
 - [ ] What parameters do `websearch` and `webfetch` each accept?
 - [ ] Which three output formats does `webfetch` support?
 - [ ] How do you turn off web search?
@@ -556,100 +556,100 @@ In day-to-day use you don't need to memorize parameters—just ask normally. The
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (tag `v2.6.2`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.2:<path>`.
+> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.3:<path>`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| `websearch` tool name, `NO_RESULTS`, rate-limit and auth error messages, and the hosted-search payment-required message | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L13-L21) | 13-21 |
-| `websearch` tool description | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L23-L25) | 23-25 |
-| `websearch` parameter schema and output (`query` only) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L27-L38) | 27-38 |
-| `websearch` pinned in the Code Mode catalog under `full_codemode` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
-| `websearch` permission assertion (resource is the query string) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L60-L66) | 60-66 |
-| First-search consent form (three options) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L76-L108) | 76-108 |
-| Remembering the "disabled" and `random` choices | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L109-L114) · [`L138-L146`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L138-L146) | 109-114 / 138-146 |
-| Secondary form for choosing another provider | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L115-L134) | 115-134 |
-| Form's 1-minute timeout | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L149-L155) | 149-155 |
-| Search result formatting and `NO_RESULTS` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L158-L175) | 158-175 |
-| Error messages: hosted search 402, 429, 401 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L177-L192) | 177-192 |
-| `websearch` availability check | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L176-L179) | 176-179 |
-| `random` mode: provider selection and failover | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L145-L158) | 145-158 |
-| How the default provider is resolved | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L160-L171) | 160-171 |
-| Main query flow: a pinned provider never fails over, only `random` does | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L190-L223) | 190-223 |
-| Cooldown durations: `Retry-After`, 60 seconds, 15 minutes | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L228-L246) | 228-246 |
-| Saved selection and allowed value types | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L32-L34) | 32-34 |
-| Provider list sorted by name | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L106-L110) | 106-110 |
-| Clearing a session's remembered provider when it is moved or deleted | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L98-L105) | 98-105 |
-| WebSearch schemas (`ID`, `Provider`, `Input`, `Result`, `Response`) | [`packages/schema/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/websearch.ts#L7-L38) | 7-38 |
-| `websearch` config: `provider` accepts `random` or a provider ID | [`packages/schema/src/config/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/websearch.ts#L6-L16) | 6-16 |
-| `websearch` field on `Config.Info` | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L108-L110) | 108-110 |
-| Config writes the search selection (config takes precedence) | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/observers.ts#L121-L130) | 121-130 |
-| Whether the `websearch` tool is offered to the model | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L10-L26) | 10-26 |
-| Session tool list assembly reads `websearch.available()` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| Registration manifest for the six built-in providers | [`packages/core/src/plugin/websearch/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/index.ts#L8-L15) | 8-15 |
-| Provider registration, `requiresKey`, and the two credential methods (key, environment variable) | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/provider.ts#L11-L70) | 11-70 |
-| `isKey` check and `definePlugin` | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/provider.ts#L72-L99) | 72-99 |
-| Exa: endpoint, `EXA_API_KEY`, 8 results | [`packages/core/src/plugin/websearch/exa.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/exa.ts#L7-L32) | 7-32 |
-| Firecrawl: endpoint, `FIRECRAWL_API_KEY`, 8 results | [`packages/core/src/plugin/websearch/firecrawl.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/firecrawl.ts#L8-L57) | 8-57 |
-| Parallel: endpoint and `PARALLEL_API_KEY` | [`packages/core/src/plugin/websearch/parallel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/parallel.ts#L8-L60) | 8-60 |
-| Perplexity: endpoint, `PERPLEXITY_API_KEY`, `requiresKey: true`, `max_results: 8` | [`packages/core/src/plugin/websearch/perplexity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/perplexity.ts#L9-L55) | 9-55 |
-| Tavily: endpoint, `TAVILY_API_KEY`, keyless flag, 8 results | [`packages/core/src/plugin/websearch/tavily.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/tavily.ts#L9-L56) | 9-56 |
-| TinyFish: endpoint, `TINYFISH_API_KEY`, keyless flag | [`packages/core/src/plugin/websearch/tinyfish.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/tinyfish.ts#L9-L59) | 9-59 |
-| Search request: 256 KB response limit and text output schema | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/mcp.ts#L9-L13) | 9-13 |
-| Same file: 25-second timeout and the MCP `call` | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/mcp.ts#L80-L118) | 80-118 |
-| OpenCode Web Search provider (ID `opencode`) | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L445-L484) | 445-484 |
-| When OpenCode Web Search registers | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L526-L533) | 526-533 |
-| Claude Agent search provider (ID `claude-agent`) | [`packages/core/src/plugin/provider/claude-agent/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/claude-agent/websearch.ts#L11-L30) | 11-30 |
-| `webfetch` tool name, default timeout, max timeout, description | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L13-L20) | 13-20 |
-| `webfetch` parameter schema | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L22-L32) | 22-32 |
-| Request headers: User-Agent, Accept, Accept-Language | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L40-L58) | 40-58 |
-| Cloudflare challenge detection | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L60-L64) | 60-64 |
-| URL validation: http and https only, rejects addresses with embedded credentials | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L69-L73) | 69-73 |
-| Up to 10 redirects, checked hop by hop | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L75-L107) | 75-107 |
-| Response body limit and error message | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L109-L114) | 109-114 |
-| Content-type filtering (separate error for images) and format conversion | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
-| Permission assertion, fragment stripping, Cloudflare retry, timeout | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L139-L180) | 139-180 |
-| Site rule saved by "Always allow" for web pages | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/permission.ts#L144-L155) | 144-155 |
-| `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024` (`webfetch` response limit) | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
-| Which content types count as text | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/mime.ts#L78-L86) | 78-86 |
-| Plain-text extraction from HTML | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L194-L211) | 194-211 |
-| Media types supported by the `read` tool and the 20 MiB limit | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| Default Agent permissions (`*` allow plus `ask` for `.env`) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| `explore` subagent allows `webfetch` and `websearch` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
-| Tool snapshot: fully denied tools are not sent to the model | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L631-L643) | 631-643 |
-| Full Code Mode hides `glob`, `grep`, and `webfetch` | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L3-L18) | 3-18 |
-| Code Mode `fetch` inherits the `webfetch` rules | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/fetch.ts#L49-L67) | 49-67 |
-| v1 `tools` and `permission` migrated into `permissions` rules | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L195-L205) | 195-205 |
-| v1 `tools: { "websearch": false }` migrated to a deny rule | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L562-L573) | 562-573 |
-| `websearch.use` policy removes providers by provider ID | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/policy.ts#L74-L84) | 74-84 |
-| Environment variable credentials: discovers which variable names are set | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/integration.ts#L456-L459) | 456-459 |
-| Environment variable credentials: reads `process.env` in the server process | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/integration.ts#L819-L823) | 819-823 |
-| Flag sources: `OPENCODE_FLAGS` and `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
-| Flag registry (no search-related entries) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| TUI display strings for search | [`packages/tui/src/util/tool-display.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/tool-display.ts#L121-L130) | 121-130 |
-| TUI `WebFetch` and `WebSearch` rows | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L3720-L3745) | 3720-3745 |
-| Built-in browser: `browser` namespace and tool list | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L18-L28) | 18-28 |
-| Built-in browser: appears only once attached; deny rule takes effect | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L41-L47) | 41-47 |
-| Built-in browser: desktop implementation lives in `packages/desktop` | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L57-L60) | 57-60 |
-| `browser.*` tool registration (namespace, unified permission action `browser`) | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
-| Local MCP server schema (`environment`, `codemode`) | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
-| Remote MCP server schema (`url`, `headers`, `oauth`, `identity`) | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/mcp.ts#L57-L76) | 57-76 |
-| All MCP servers grouped under `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
-| MCP tool permission action naming | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
-| `opencode mcp add`: `--url`, `--env`, `--header`, with the command after `--` | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/mcp/add.ts#L10-L38) | 10-38 |
-| Official docs: provider table, `/connect`, Claude Agent | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L12-L45) | 12-45 |
-| Official docs: Perplexity requires a key, Perplexity Agent keys are not accepted, billing follows the connected key | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L49-L59) | 49-59 |
-| Official docs: selection, rate limits, permissions, disabling | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L61-L125) | 61-125 |
-| Official docs: Webfetch and Websearch tools | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/tools.mdx#L133-L159) | 133-159 |
-| Official docs: `browser` namespace and deny rule | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/tools.mdx#L281-L299) | 281-299 |
-| Official docs: permission actions and resources | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L105-L127) | 105-127 |
-| Official docs: default Agent policy | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L216-L273) | 216-273 |
-| Official docs: patterns saved by "Always allow" (site-level for web pages) | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L292-L296) | 292-296 |
-| Official docs: `websearch.use` policy | [`policies.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/policies.mdx#L257-L275) | 257-275 |
-| Official docs: MCP `mcp.servers` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/mcp-servers.mdx#L29-L45) | 29-45 |
-| Official docs: `environment` and `{env:NAME}` for local MCP servers | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/mcp-servers.mdx#L118-L130) | 118-130 |
-| Official docs: background service environment variables | [`network.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/network.mdx#L20-L32) | 20-32 |
-| v1 historical reference: enabling search with `OPENCODE_ENABLE_EXA` | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/v1/content/tools.mdx#L255-L286) | 255-286 |
-| Changelog: new Perplexity search provider | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L177) | 177 |
+| `websearch` tool name, `NO_RESULTS`, rate-limit and auth error messages, and the hosted-search payment-required message | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L21) | 13-21 |
+| `websearch` tool description | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L23-L25) | 23-25 |
+| `websearch` parameter schema and output (`query` only) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L27-L38) | 27-38 |
+| `websearch` pinned in the Code Mode catalog under `full_codemode` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
+| `websearch` permission assertion (resource is the query string) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L60-L66) | 60-66 |
+| First-search consent form (three options) | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L76-L108) | 76-108 |
+| Remembering the "disabled" and `random` choices | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L109-L114) · [`L138-L146`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L138-L146) | 109-114 / 138-146 |
+| Secondary form for choosing another provider | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L115-L134) | 115-134 |
+| Form's 1-minute timeout | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L149-L155) | 149-155 |
+| Search result formatting and `NO_RESULTS` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L158-L175) | 158-175 |
+| Error messages: hosted search 402, 429, 401 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L177-L192) | 177-192 |
+| `websearch` availability check | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L176-L179) | 176-179 |
+| `random` mode: provider selection and failover | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L145-L158) | 145-158 |
+| How the default provider is resolved | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L160-L171) | 160-171 |
+| Main query flow: a pinned provider never fails over, only `random` does | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L190-L223) | 190-223 |
+| Cooldown durations: `Retry-After`, 60 seconds, 15 minutes | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L228-L246) | 228-246 |
+| Saved selection and allowed value types | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L32-L34) | 32-34 |
+| Provider list sorted by name | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L106-L110) | 106-110 |
+| Clearing a session's remembered provider when it is moved or deleted | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L98-L105) | 98-105 |
+| WebSearch schemas (`ID`, `Provider`, `Input`, `Result`, `Response`) | [`packages/schema/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/websearch.ts#L7-L38) | 7-38 |
+| `websearch` config: `provider` accepts `random` or a provider ID | [`packages/schema/src/config/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/websearch.ts#L6-L16) | 6-16 |
+| `websearch` field on `Config.Info` | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L108-L110) | 108-110 |
+| Config writes the search selection (config takes precedence) | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/observers.ts#L121-L130) | 121-130 |
+| Whether the `websearch` tool is offered to the model | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L10-L26) | 10-26 |
+| Session tool list assembly reads `websearch.available()` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
+| Registration manifest for the six built-in providers | [`packages/core/src/plugin/websearch/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/index.ts#L8-L15) | 8-15 |
+| Provider registration, `requiresKey`, and the two credential methods (key, environment variable) | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/provider.ts#L11-L70) | 11-70 |
+| `isKey` check and `definePlugin` | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/provider.ts#L72-L99) | 72-99 |
+| Exa: endpoint, `EXA_API_KEY`, 8 results | [`packages/core/src/plugin/websearch/exa.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/exa.ts#L7-L32) | 7-32 |
+| Firecrawl: endpoint, `FIRECRAWL_API_KEY`, 8 results | [`packages/core/src/plugin/websearch/firecrawl.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/firecrawl.ts#L8-L57) | 8-57 |
+| Parallel: endpoint and `PARALLEL_API_KEY` | [`packages/core/src/plugin/websearch/parallel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/parallel.ts#L8-L60) | 8-60 |
+| Perplexity: endpoint, `PERPLEXITY_API_KEY`, `requiresKey: true`, `max_results: 8` | [`packages/core/src/plugin/websearch/perplexity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/perplexity.ts#L9-L55) | 9-55 |
+| Tavily: endpoint, `TAVILY_API_KEY`, keyless flag, 8 results | [`packages/core/src/plugin/websearch/tavily.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/tavily.ts#L9-L56) | 9-56 |
+| TinyFish: endpoint, `TINYFISH_API_KEY`, keyless flag | [`packages/core/src/plugin/websearch/tinyfish.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/tinyfish.ts#L9-L59) | 9-59 |
+| Search request: 256 KB response limit and text output schema | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/mcp.ts#L9-L13) | 9-13 |
+| Same file: 25-second timeout and the MCP `call` | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/mcp.ts#L80-L118) | 80-118 |
+| OpenCode Web Search provider (ID `opencode`) | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L445-L484) | 445-484 |
+| When OpenCode Web Search registers | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L526-L533) | 526-533 |
+| Claude Agent search provider (ID `claude-agent`) | [`packages/core/src/plugin/provider/claude-agent/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-agent/websearch.ts#L11-L30) | 11-30 |
+| `webfetch` tool name, default timeout, max timeout, description | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L20) | 13-20 |
+| `webfetch` parameter schema | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L22-L32) | 22-32 |
+| Request headers: User-Agent, Accept, Accept-Language | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L40-L58) | 40-58 |
+| Cloudflare challenge detection | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L60-L64) | 60-64 |
+| URL validation: http and https only, rejects addresses with embedded credentials | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L69-L73) | 69-73 |
+| Up to 10 redirects, checked hop by hop | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L75-L107) | 75-107 |
+| Response body limit and error message | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L109-L114) | 109-114 |
+| Content-type filtering (separate error for images) and format conversion | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| Permission assertion, fragment stripping, Cloudflare retry, timeout | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L139-L180) | 139-180 |
+| Site rule saved by "Always allow" for web pages | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L144-L155) | 144-155 |
+| `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024` (`webfetch` response limit) | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
+| Which content types count as text | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mime.ts#L78-L86) | 78-86 |
+| Plain-text extraction from HTML | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L194-L211) | 194-211 |
+| Media types supported by the `read` tool and the 20 MiB limit | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
+| Default Agent permissions (`*` allow plus `ask` for `.env`) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| `explore` subagent allows `webfetch` and `websearch` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
+| Tool snapshot: fully denied tools are not sent to the model | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L631-L643) | 631-643 |
+| Full Code Mode hides `glob`, `grep`, and `webfetch` | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L3-L18) | 3-18 |
+| Code Mode `fetch` inherits the `webfetch` rules | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/fetch.ts#L49-L67) | 49-67 |
+| v1 `tools` and `permission` migrated into `permissions` rules | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L195-L205) | 195-205 |
+| v1 `tools: { "websearch": false }` migrated to a deny rule | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L562-L573) | 562-573 |
+| `websearch.use` policy removes providers by provider ID | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/policy.ts#L74-L84) | 74-84 |
+| Environment variable credentials: discovers which variable names are set | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/integration.ts#L456-L459) | 456-459 |
+| Environment variable credentials: reads `process.env` in the server process | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/integration.ts#L819-L823) | 819-823 |
+| Flag sources: `OPENCODE_FLAGS` and `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
+| Flag registry (no search-related entries) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
+| TUI display strings for search | [`packages/tui/src/util/tool-display.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/tool-display.ts#L121-L130) | 121-130 |
+| TUI `WebFetch` and `WebSearch` rows | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L3720-L3745) | 3720-3745 |
+| Built-in browser: `browser` namespace and tool list | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L18-L28) | 18-28 |
+| Built-in browser: appears only once attached; deny rule takes effect | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L41-L47) | 41-47 |
+| Built-in browser: desktop implementation lives in `packages/desktop` | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L57-L60) | 57-60 |
+| `browser.*` tool registration (namespace, unified permission action `browser`) | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
+| Local MCP server schema (`environment`, `codemode`) | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
+| Remote MCP server schema (`url`, `headers`, `oauth`, `identity`) | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L57-L76) | 57-76 |
+| All MCP servers grouped under `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| MCP tool permission action naming | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
+| `opencode mcp add`: `--url`, `--env`, `--header`, with the command after `--` | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/mcp/add.ts#L10-L38) | 10-38 |
+| Official docs: provider table, `/connect`, Claude Agent | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L12-L45) | 12-45 |
+| Official docs: Perplexity requires a key, Perplexity Agent keys are not accepted, billing follows the connected key | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L49-L59) | 49-59 |
+| Official docs: selection, rate limits, permissions, disabling | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L61-L125) | 61-125 |
+| Official docs: Webfetch and Websearch tools | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/tools.mdx#L133-L159) | 133-159 |
+| Official docs: `browser` namespace and deny rule | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/tools.mdx#L281-L299) | 281-299 |
+| Official docs: permission actions and resources | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L105-L127) | 105-127 |
+| Official docs: default Agent policy | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L216-L273) | 216-273 |
+| Official docs: patterns saved by "Always allow" (site-level for web pages) | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L292-L296) | 292-296 |
+| Official docs: `websearch.use` policy | [`policies.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/policies.mdx#L257-L275) | 257-275 |
+| Official docs: MCP `mcp.servers` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/mcp-servers.mdx#L29-L45) | 29-45 |
+| Official docs: `environment` and `{env:NAME}` for local MCP servers | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/mcp-servers.mdx#L118-L130) | 118-130 |
+| Official docs: background service environment variables | [`network.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/network.mdx#L20-L32) | 20-32 |
+| v1 historical reference: enabling search with `OPENCODE_ENABLE_EXA` | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/v1/content/tools.mdx#L255-L286) | 255-286 |
+| Changelog: new Perplexity search provider | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L186) | 186 |
 
 **Key Constants**:
 - `NO_RESULTS = "No search results found. Please try a different query."`: the message returned to the AI when no results are found

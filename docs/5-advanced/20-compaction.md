@@ -31,7 +31,7 @@ prerequisite:
 > 当对话太长时，OpenCode 会自动压缩历史消息，腾出空间继续对话。
 
 ::: info 本文对应的版本
-文中的阈值、配置项和快捷键都按 OpenCode `v2.6.2` 源码核对过。v1 时代的 `compaction.prune`、`compaction.reserved` 写法和两个环境变量已经有了变化，迁移方法见下文「高级配置」。
+文中的阈值、配置项和快捷键都按 OpenCode `v2.6.3` 源码核对过。v1 时代的 `compaction.prune`、`compaction.reserved` 写法和两个环境变量已经有了变化，迁移方法见下文「高级配置」。
 :::
 
 ## 学完你能做什么
@@ -96,7 +96,7 @@ OpenCode 的压缩只有一个核心动作：**把旧对话换成一份数量小
 ```
 
 ::: warning v1 的「Prune 裁剪」已经没有了
-旧版教程里的「保留最近 40,000 tokens 工具输出」裁剪步骤，以及 `compaction.prune` 开关，在 v2.6.2 里都不存在。`prune` 写进配置会被忽略，并提示 `omitted unsupported legacy setting`。
+旧版教程里的「保留最近 40,000 tokens 工具输出」裁剪步骤，以及 `compaction.prune` 开关，在 v2.6.3 里都不存在。`prune` 写进配置会被忽略，并提示 `omitted unsupported legacy setting`。
 :::
 
 ::: details 模型支持「原生压缩」时走另一条路
@@ -179,7 +179,7 @@ window = min(limit.input, limit.context)      # 输入窗口
 | 窗口大于 432k 的 Claude 模型（所有 Provider，含 Claude Agent 订阅） | `context` = `432,000` | **`367,200`** | 内置插件 `opencode.provider.claude-context-caps` |
 | 直连 OpenAI API Key 的 GPT-6.1+ Sol / Terra | `input` = `500,000` | **`425,000`** | 内置插件 `opencode.provider.openai-context-caps` |
 | 更早的 Sol / Terra（如 GPT-6 Sol、GPT-5.6 Sol）和所有 Astra | `input` = `272,000` | **`231,200`** | 同上 |
-| 其他按量计费的 GPT 模型（如 GPT-5.4、GPT-5.5，任何 Provider） | 目录里第一个涨价阶梯点（`v2.6.2` 快照里是 `272,000`） | **`231,200`** | 同上 |
+| 其他按量计费的 GPT 模型（如 GPT-5.4、GPT-5.5，任何 Provider） | 目录里第一个涨价阶梯点（`v2.6.3` 快照里是 `272,000`） | **`231,200`** | 同上 |
 
 阈值仍然是「上限减去 15% 余量」：432,000 × 85% = 367,200，500,000 × 85% = 425,000。三点说明：
 
@@ -343,11 +343,11 @@ v2.4.6 加入了一道比压缩更轻的恢复。
 
 ### 数据来源
 
-`v2.6.2` 的模型目录默认从 `https://models.opencode.ai/experimental/v2.0/api.json`（带 `type`、`include` 查询参数）拉取（源码 `packages/core/src/models-dev.ts`），每 5 分钟检查一次，内容没变就不重新加载；安装包里还内置了一份快照 `packages/core/src/models-dev/snapshot.txt` 作为兜底。
+`v2.6.3` 的模型目录默认从 `https://models.opencode.ai/experimental/v2.0/api.json`（带 `type`、`include` 查询参数）拉取（源码 `packages/core/src/models-dev.ts`），每 5 分钟检查一次，内容没变就不重新加载；安装包里还内置了一份快照 `packages/core/src/models-dev/snapshot.txt` 作为兜底。
 
 ### 常用模型列表
 
-> 目录数值取自 `v2.6.2` 内置快照；「生效窗口」是经过 `v2.6` 默认收口之后、真正用来判断压缩的 `min(input, context)`，阈值按上面的公式算。线上目录随时会更新，以你本机为准。
+> 目录数值取自 `v2.6.3` 内置快照；「生效窗口」是经过 `v2.6` 默认收口之后、真正用来判断压缩的 `min(input, context)`，阈值按上面的公式算。线上目录随时会更新，以你本机为准。
 
 | 模型 | Provider | 目录里的 context / input | 生效窗口 | 自动压缩阈值 |
 | --- | --- | --- | --- | --- |
@@ -402,7 +402,7 @@ TUI 里 `/compact` 用你在输入框中选中的模型来写摘要，没另选�
 
 **方式 2：TUI 快捷键** `<leader>c`
 
-v2.6.2 的 Leader 键默认是 <kbd>Ctrl</kbd>+<kbd>X</kbd>，完整操作分三步：
+v2.6.3 的 Leader 键默认是 <kbd>Ctrl</kbd>+<kbd>X</kbd>，完整操作分三步：
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -459,7 +459,7 @@ Context
 
 ## 高级配置
 
-### v2.6.2 的 compaction 配置项
+### v2.6.3 的 compaction 配置项
 
 `compaction` 下面只有 4 个字段：
 
@@ -491,7 +491,7 @@ Context
 
 ### 配置文件写在哪
 
-v2.6.2 按下面的顺序加载配置，后面的覆盖前面的（同一目录里 `opencode.json` 先于 `opencode.jsonc` 加载）：
+v2.6.3 按下面的顺序加载配置，后面的覆盖前面的（同一目录里 `opencode.json` 先于 `opencode.jsonc` 加载）：
 
 | 位置 | 说明 |
 | --- | --- |
@@ -506,7 +506,7 @@ v2.6.2 按下面的顺序加载配置，后面的覆盖前面的（同一目录�
 
 ### 旧配置怎么迁移
 
-| 旧写法 | v2.6.2 的处理 |
+| 旧写法 | v2.6.3 的处理 |
 | --- | --- |
 | `compaction.reserved: 30000` | 自动当成 `buffer`；两个都写且值不同时以 `buffer` 为准，并提示冲突 |
 | `compaction.preserve_recent_tokens` | 自动当成 `keep.tokens` |
@@ -544,7 +544,7 @@ v2.6.2 按下面的顺序加载配置，后面的覆盖前面的（同一目录�
 
 ### 自定义模型上下文限制
 
-如果你想修改某个模型的 context 或 output 限制（例如，想提前触发压缩）。v2.6.2 的 provider 配置键是 `providers`，旧键 `provider` 仍然兼容：
+如果你想修改某个模型的 context 或 output 限制（例如，想提前触发压缩）。v2.6.3 的 provider 配置键是 `providers`，旧键 `provider` 仍然兼容：
 
 ```jsonc
 {
@@ -641,60 +641,60 @@ v2.6.2 按下面的顺序加载配置，后面的覆盖前面的（同一目录�
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`（所有链接均绑定至 `v2.6.2` tag 精确行号）
+> 基准版本：OpenCode `v2.6.3`（所有链接均绑定至 `v2.6.3` tag 精确行号）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 压缩配置 Schema（`auto` / `background` / `keep` / `buffer`） | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
-| 旧字段迁移（`reserved`、`preserve_recent_tokens`、`prune`） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
-| 配置写入运行时设置 | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/observers.ts#L72-L82) | 72-82 |
-| 默认设置（`auto`、`keep` 15,000、`background`） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L304-L312) | 304-312 |
-| 阈值计算 `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1359-L1367) · [`#L1381-L1382`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1381-L1382) | 1359-1367, 1381-1382 |
-| 用量估算 `estimatePrompt()` / `promptTokens` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1322-L1352) · [`#L1172-L1173`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1172-L1173) | 1322-1352, 1172-1173 |
-| 到期判断 `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L596-L605) | 596-605 |
-| 三种触发类型与压缩入口 `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L74-L79) · [`#L382-L423`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L382-L423) | 74-79, 382-423 |
-| 后台摘要 `precompute()` 与 `startSummary()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L425-L455) · [`#L486-L556`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L486-L556) | 425-455, 486-556 |
-| 换入后台摘要 `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L564-L594) | 564-594 |
-| `idle_compaction`：触发条件 `idleAnchor()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L338-L354) | 338-354 |
-| `idle_compaction`：时间窗 `idleWindow()`、`prepareIdle()` 与冷恢复 `resume()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L356-L380) · [`#L457-L484`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L457-L484) | 356-380, 457-484 |
-| `idle_compaction` 标志定义与说明 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L40-L41) | 40-41 |
-| 一轮结束时触发空闲摘要、下一条提示前换入 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L453-L460) · [`#L224-L228`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L224-L228) | 453-460, 224-228 |
-| 关键常量（`SHRINK_STEPS`、`RESERVE_SHARE`、`RESERVE_MIN`、`UNKNOWN_WINDOW`、`PRECOMPUTE_LEAD` 等） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L152-L203) | 152-203 |
-| 摘要模板与规则 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L205-L245) | 205-245 |
-| 摘要模型选择 `selectModel()`（未知窗口按 `UNKNOWN_WINDOW` 定目标） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L315-L335) | 315-335 |
-| 摘要请求 `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L627-L711) | 627-711 |
-| 原生压缩 `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L725-L765) | 725-765 |
-| 拒收后的发送与降级 `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L780-L872) | 780-872 |
-| 逐级缩短对话 `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L886-L954) | 886-954 |
-| Claude 默认上限 432,000（`opencode.provider.claude-context-caps`） | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
-| OpenAI 默认上限 500,000 / 272,000 与阶梯涨价点（`opencode.provider.openai-context-caps`） | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L81) | 14-81 |
-| 按 id 禁用内置插件（`plugins` 里的 `-id`） | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/supervisor.ts#L34-L40) · [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/internal.ts#L307-L309) | 34-40, 307-309 |
-| 媒体裁剪恢复与溢出转压缩 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L253-L280) | 253-280 |
-| 发请求前的自动压缩检查与 `MAX_MEDIA_RECOVERIES = 4` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L46-L46) · [`#L320-L349`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L320-L349) | 46, 320-349 |
-| 报错分类（`media-limit`、`payload-too-large`、Copilot 408） | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/provider-error.ts#L51-L79) · [`#L242-L289`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/provider-error.ts#L242-L289) | 51-79, 242-289 |
-| 媒体上限的学习与清空 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
-| 默认媒体预算与 `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L53-L60) · [`#L375-L409`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L375-L409) | 53-60, 375-409 |
-| checkpoint 的渲染格式 | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/to-llm-message.ts#L401-L440) | 401-440 |
-| 历史只从最新 checkpoint 读起 | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/history.ts#L240-L298) | 240-298 |
-| checkpoint 里的后台任务列表（`compaction_jobs` 开关） | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
-| checkpoint 里的子代理列表 | [`packages/core/src/session/compaction-subagents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction-subagents.ts#L1-L30) | 1-30 |
-| 隐藏的 Compaction Agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L104-L108) | 104-108 |
-| Agent 配置 Schema 与覆盖逻辑 | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/agent.ts#L11-L27) · [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-27, 74-106 |
-| 模型目录来源、5 分钟刷新与内置快照 | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L900-L903) · [`#L1066-L1066`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L1066-L1066) · [`#L1215-L1266`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L1215-L1266) | 900-903, 1066, 1215-1266 |
-| 内置模型快照 | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev/snapshot.txt) | 全文件 |
-| 模型 `limit` 覆盖（`context` / `input` / `output`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/provider.ts#L54-L58) · [`#L127-L127`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/provider.ts#L127-L127) · [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/provider.ts#L93-L98) | 54-58, 127, 93-98 |
-| 配置加载顺序 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config.ts#L362-L445) | 362-445 |
-| 托管配置来源（macOS MDM、Windows 组策略） | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/discovery.ts#L18-L21) · [`#L69-L69`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/discovery.ts#L69-L69) | 18-21, 69 |
-| TUI Context 百分比 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L45) · [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L47-L76) | 10-45, 47-76 |
-| TUI `/compact` 命令与 Leader 键 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L1394-L1417) · [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L41-L41) · [`#L132-L132`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L132-L132) | 1394-1417, 41, 132 |
-| TUI 压缩分隔行（含折叠）与排队提示 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L2566-L2647) · [`#L2683-L2694`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L2683-L2694) | 2566-2647, 2683-2694 |
-| TUI Fold compactions 实验开关 | [`packages/tui/src/component/dialog-experiments.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/dialog-experiments.tsx#L44-L48) · [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/index.tsx#L430-L434) | 44-48, 430-434 |
-| Desktop `/compact` 命令 | [`packages/desktop/apps/desktop/src/shell/commands/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/commands/mod.rs#L316-L321) | 316-321 |
+| 压缩配置 Schema（`auto` / `background` / `keep` / `buffer`） | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| 旧字段迁移（`reserved`、`preserve_recent_tokens`、`prune`） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
+| 配置写入运行时设置 | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/observers.ts#L72-L82) | 72-82 |
+| 默认设置（`auto`、`keep` 15,000、`background`） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L304-L312) | 304-312 |
+| 阈值计算 `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1359-L1367) · [`#L1381-L1382`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1381-L1382) | 1359-1367, 1381-1382 |
+| 用量估算 `estimatePrompt()` / `promptTokens` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1322-L1352) · [`#L1172-L1173`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1172-L1173) | 1322-1352, 1172-1173 |
+| 到期判断 `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L596-L605) | 596-605 |
+| 三种触发类型与压缩入口 `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L74-L79) · [`#L382-L423`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L382-L423) | 74-79, 382-423 |
+| 后台摘要 `precompute()` 与 `startSummary()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L425-L455) · [`#L486-L556`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L486-L556) | 425-455, 486-556 |
+| 换入后台摘要 `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L564-L594) | 564-594 |
+| `idle_compaction`：触发条件 `idleAnchor()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L338-L354) | 338-354 |
+| `idle_compaction`：时间窗 `idleWindow()`、`prepareIdle()` 与冷恢复 `resume()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L356-L380) · [`#L457-L484`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L457-L484) | 356-380, 457-484 |
+| `idle_compaction` 标志定义与说明 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L40-L41) | 40-41 |
+| 一轮结束时触发空闲摘要、下一条提示前换入 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L453-L460) · [`#L224-L228`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L224-L228) | 453-460, 224-228 |
+| 关键常量（`SHRINK_STEPS`、`RESERVE_SHARE`、`RESERVE_MIN`、`UNKNOWN_WINDOW`、`PRECOMPUTE_LEAD` 等） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L152-L203) | 152-203 |
+| 摘要模板与规则 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L205-L245) | 205-245 |
+| 摘要模型选择 `selectModel()`（未知窗口按 `UNKNOWN_WINDOW` 定目标） | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L315-L335) | 315-335 |
+| 摘要请求 `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L627-L711) | 627-711 |
+| 原生压缩 `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L725-L765) | 725-765 |
+| 拒收后的发送与降级 `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L780-L872) | 780-872 |
+| 逐级缩短对话 `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L886-L954) | 886-954 |
+| Claude 默认上限 432,000（`opencode.provider.claude-context-caps`） | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI 默认上限 500,000 / 272,000 与阶梯涨价点（`opencode.provider.openai-context-caps`） | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L81) | 14-81 |
+| 按 id 禁用内置插件（`plugins` 里的 `-id`） | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L34-L40) · [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L307-L309) | 34-40, 307-309 |
+| 媒体裁剪恢复与溢出转压缩 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L253-L280) | 253-280 |
+| 发请求前的自动压缩检查与 `MAX_MEDIA_RECOVERIES = 4` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L46-L46) · [`#L320-L349`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L320-L349) | 46, 320-349 |
+| 报错分类（`media-limit`、`payload-too-large`、Copilot 408） | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/provider-error.ts#L51-L79) · [`#L242-L289`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/provider-error.ts#L242-L289) | 51-79, 242-289 |
+| 媒体上限的学习与清空 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
+| 默认媒体预算与 `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L53-L60) · [`#L375-L409`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L375-L409) | 53-60, 375-409 |
+| checkpoint 的渲染格式 | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/to-llm-message.ts#L401-L440) | 401-440 |
+| 历史只从最新 checkpoint 读起 | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/history.ts#L240-L298) | 240-298 |
+| checkpoint 里的后台任务列表（`compaction_jobs` 开关） | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
+| checkpoint 里的子代理列表 | [`packages/core/src/session/compaction-subagents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction-subagents.ts#L1-L30) | 1-30 |
+| 隐藏的 Compaction Agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L104-L108) | 104-108 |
+| Agent 配置 Schema 与覆盖逻辑 | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L11-L27) · [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-27, 74-106 |
+| 模型目录来源、5 分钟刷新与内置快照 | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L900-L903) · [`#L1066-L1066`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L1066-L1066) · [`#L1215-L1266`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L1215-L1266) | 900-903, 1066, 1215-1266 |
+| 内置模型快照 | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev/snapshot.txt) | 全文件 |
+| 模型 `limit` 覆盖（`context` / `input` / `output`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L54-L58) · [`#L127-L127`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L127-L127) · [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L93-L98) | 54-58, 127, 93-98 |
+| 配置加载顺序 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L362-L445) | 362-445 |
+| 托管配置来源（macOS MDM、Windows 组策略） | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L18-L21) · [`#L69-L69`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L69-L69) | 18-21, 69 |
+| TUI Context 百分比 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L45) · [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L47-L76) | 10-45, 47-76 |
+| TUI `/compact` 命令与 Leader 键 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L1394-L1417) · [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L41) · [`#L132-L132`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L132-L132) | 1394-1417, 41, 132 |
+| TUI 压缩分隔行（含折叠）与排队提示 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L2566-L2647) · [`#L2683-L2694`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L2683-L2694) | 2566-2647, 2683-2694 |
+| TUI Fold compactions 实验开关 | [`packages/tui/src/component/dialog-experiments.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/dialog-experiments.tsx#L44-L48) · [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L430-L434) | 44-48, 430-434 |
+| Desktop `/compact` 命令 | [`packages/desktop/apps/desktop/src/shell/commands/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/commands/mod.rs#L316-L321) | 316-321 |
 
 **关键常量**：
 - `RESERVE_SHARE = 0.15`：未配置 `buffer` 时留出的窗口比例
 - `RESERVE_MIN = 16_000`：余量的保底值（窗口不小于 32,000 时生效）
-- `UNKNOWN_WINDOW = 200_000`：模型窗口未知时，摘要请求按它来定目标大小（`v2.6.2`）
+- `UNKNOWN_WINDOW = 200_000`：模型窗口未知时，摘要请求按它来定目标大小（`v2.6.3`）
 - `PRECOMPUTE_LEAD = 60_000`：距阈值多少 token 时开始写后台摘要
 - `PRECOMPUTED_TAIL_SHARE = 0.4`：摘要之后的新增内容超过预算的这个比例就作废重写
 - `PRECOMPUTE_MAX_FAILURES = 2`：自上次压缩以来累计失败几次后暂停后台摘要

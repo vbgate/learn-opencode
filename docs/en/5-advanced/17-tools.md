@@ -7,7 +7,7 @@ lesson: "5.17"
 duration: "20 minutes"
 practice: "10 minutes"
 level: "Advanced"
-description: "Learn every OpenCode v2.6.2 built-in tool: parameters, activation conditions, direct vs Code Mode tools, shell 10-min wait cap, permissions, and v1 migration."
+description: "Learn every OpenCode v2.6.3 built-in tool: parameters, activation conditions, direct vs Code Mode tools, shell 10-min wait cap, permissions, and v1 migration."
 tags:
   - "Built-in Tools"
   - "Code Mode"
@@ -21,11 +21,11 @@ prerequisite:
 
 # Built-in Tools
 
-> Aligned with OpenCode `v2.6.2`: this lesson gives a complete tour of how v2 exposes its built-in tools, their parameters and behavior, how permissions control them, and what was renamed or removed relative to v1.
+> Aligned with OpenCode `v2.6.3`: this lesson gives a complete tour of how v2 exposes its built-in tools, their parameters and behavior, how permissions control them, and what was renamed or removed relative to v1.
 
 ## Course Notes
 
-Tools are the hands and feet an LLM uses to work in your codebase and on your machine. OpenCode `v2.6.2` ships with a complete set of built-in tools for reading and writing files, running commands, searching, web access, multimodal media, and workspace management, and you can extend them further through [Custom Tools](/en/5-advanced/13-custom-tools) or [MCP Servers](/en/5-advanced/07a-mcp-basics).
+Tools are the hands and feet an LLM uses to work in your codebase and on your machine. OpenCode `v2.6.3` ships with a complete set of built-in tools for reading and writing files, running commands, searching, web access, multimodal media, and workspace management, and you can extend them further through [Custom Tools](/en/5-advanced/13-custom-tools) or [MCP Servers](/en/5-advanced/07a-mcp-basics).
 
 ::: info 🤔 How v2 Exposes Tools: Direct vs Code Mode
 Unlike v1, which loaded every tool into the model context in one go, OpenCode v2 uses two channels side by side by default:
@@ -64,7 +64,7 @@ Not every built-in tool shows up in every conversation. OpenCode assembles the t
 | Namespace / Tool | Description | Notes |
 | --- | --- | --- |
 | `opencode.session.rename` / `interrupt` | Renames or interrupts a session (interrupting also stops its background commands and subagents) | Enabled by default |
-| `opencode.session.create` / `prompt` | Creates an independent session, or sends instructions to another session | Registered only in the local environment; enabled by default as of `v2.6.2`, with no experimental flag needed (`experimental.session_tools` is deprecated). `create` is pinned in the Code Mode catalog |
+| `opencode.session.create` / `prompt` | Creates an independent session, or sends instructions to another session | Registered only in the local environment; enabled by default as of `v2.6.3`, with no experimental flag needed (`experimental.session_tools` is deprecated). `create` is pinned in the Code Mode catalog |
 | `opencode.session.move` | Moves a session to a different directory | Only available on the local host |
 | `opencode.worktree_create` / `worktree_list` / `worktree_remove` | Creates, lists, and removes Git worktrees | Only available on the local host; `worktree_remove` reuses the `edit` permission |
 | `opencode.models` | Looks up available models by type (`chat`/`image`/`video`/`decision`) | Enabled by default |
@@ -96,7 +96,7 @@ These tools are off by default in stable releases and must be enabled through th
 | `console_watch.watch` / `unwatch` / `watches` / `events` | Code Mode | `console_watches` | Watches Slack threads, GitHub PRs, Issues, commits, and Actions runs, plus MCP events, through OpenCode Console and wakes the session when something changes |
 | `cd` and `machine.list` / `copy` / `move` / `forward` / `unforward` | Code Mode | `machines` | Switches the working directory across machines, transfers files, and forwards ports (`machine.*` is registered only in the local-machine environment) |
 
-In the `v2.6.2` flag registry, the switches related to Code Mode and subagents are the ones below; `codemode_wait`, `codemode_shell_timeout`, and `subagent_join` are new in `v2.6`. They are off by default in stable releases:
+In the `v2.6.3` flag registry, the switches related to Code Mode and subagents are the ones below; `codemode_wait`, `codemode_shell_timeout`, and `subagent_join` are new in `v2.6`. They are off by default in stable releases:
 
 | Flag | Effect |
 | --- | --- |
@@ -127,7 +127,7 @@ Not every action runs completely confirmation-free. Even without any custom rule
 
 ### Global and Per-Agent Configuration (Native v2 Syntax)
 
-In `v2.6.2`, the recommended way to switch tools on and off and set fine-grained boundaries is the top-level **`permissions`** (plural) and **`agents.<name>.permissions`** rule arrays. Rules are evaluated in order, and **the last matching rule wins**:
+In `v2.6.3`, the recommended way to switch tools on and off and set fine-grained boundaries is the top-level **`permissions`** (plural) and **`agents.<name>.permissions`** rule arrays. Rules are evaluated in order, and **the last matching rule wins**:
 
 ```jsonc
 {
@@ -158,7 +158,7 @@ A few permission-action mappings that are easy to get wrong:
 - **Organization/enterprise-level hard constraints**: top-level `policies` (such as `tool.use`, `experimental.tool.auto`, and `experimental.permission.save`) can enforce policies that ordinary saved authorizations cannot bypass. See [5.5 Permission Control](/en/5-advanced/05-permissions).
 
 ::: tip Are v1's `tools` and `permission` syntax still compatible?
-Yes. If you still have v1-era config such as `"tools": { "bash": false, "write": false }` or `"permission": { ... }`, `v2.6.2` converts it into `permissions` rule arrays automatically at load time and maps the old tool names to the new action names: `bash` → `shell`, `task` → `subagent`, `write`/`patch`/`apply_patch` → `edit`, `experimental_image_generate` → `generate_image`, and `experimental_video_generate` → `generate_video`. For any new config, though, use v2-native `permissions` directly to avoid the precedence confusion that comes from mixing the two.
+Yes. If you still have v1-era config such as `"tools": { "bash": false, "write": false }` or `"permission": { ... }`, `v2.6.3` converts it into `permissions` rule arrays automatically at load time and maps the old tool names to the new action names: `bash` → `shell`, `task` → `subagent`, `write`/`patch`/`apply_patch` → `edit`, `experimental_image_generate` → `generate_image`, and `experimental_video_generate` → `generate_video`. For any new config, though, use v2-native `permissions` directly to avoid the precedence confusion that comes from mixing the two.
 :::
 
 ### Adjusting the Global Output Truncation Threshold: `tool_output`
@@ -192,7 +192,7 @@ Runs terminal commands in the project or a specified working directory and retur
 | `timeout` | number | No | Timeout in milliseconds. The foreground wait defaults to `120000` (2 minutes) and **caps at `600000` (10 minutes)**. When the time is up, a foreground command automatically moves to the background; an explicit background command that carries a `timeout` is stopped when it expires |
 | `background` | boolean | No | When set to `true`, the command runs in the background immediately and returns a `shellID`; you are notified automatically when it finishes, with no need to append `&` |
 
-**Timeout rules (`v2.6.2`)**:
+**Timeout rules (`v2.6.3`)**:
 
 | How It Is Called | `timeout` | Actual Behavior |
 | --- | --- | --- |
@@ -251,11 +251,11 @@ Modifies an existing file by finding and replacing a text fragment; the permissi
 | `newString` | string | Yes | The new text to substitute |
 | `replaceAll` | boolean | No | Whether to replace every match; defaults to `false` (in which case the match must be unique) |
 
-**v2.6.2 Matching and Write Mechanics**:
+**v2.6.3 Matching and Write Mechanics**:
 - **Three-tier matching strategy**: it first performs an exact match on the LF view; if that misses, it retries while ignoring typographic quotes, dashes, and special-space variants; if that still misses, it matches line by line ignoring the trailing whitespace on each line.
 - **Newline fidelity**: the original file's LF / CRLF newline style is preserved automatically (even in files with mixed line endings, each matched region keeps its own); only when `oldString` and `newString` differ solely by `\r` are the newline characters themselves changed, byte for byte.
-- **No mandatory `read` beforehand**: `v2.6.2` has no hard requirement to call `read` before editing; a diff preview is still generated before the write, and the `edit` and external-directory permissions are still checked.
-- **Formatting after the write**: once the write succeeds and the UTF-8 BOM has been preserved, any enabled [code formatters](/en/5-advanced/18-formatters) are triggered automatically. Note: in the `v2.6.2` source, the LSP-diagnostics hookup after an `edit` write is still a to-do comment and has not been wired up yet.
+- **No mandatory `read` beforehand**: `v2.6.3` has no hard requirement to call `read` before editing; a diff preview is still generated before the write, and the `edit` and external-directory permissions are still checked.
+- **Formatting after the write**: once the write succeeds and the UTF-8 BOM has been preserved, any enabled [code formatters](/en/5-advanced/18-formatters) are triggered automatically. Note: in the `v2.6.3` source, the LSP-diagnostics hookup after an `edit` write is still a to-do comment and has not been wired up yet.
 
 :::
 
@@ -348,8 +348,8 @@ Fetches the content of a specified HTTP/HTTPS page in read-only mode and convert
 | `format` | string | No | Return format: `markdown` (default), `text`, or `html` |
 | `timeout` | number | No | Timeout in seconds; default `30` seconds, maximum `120` seconds |
 
-**v2.6.2 Safety and Content Limits**:
-- **Text content only**: accepts textual MIME types such as `text/*`, JSON, XML, and JavaScript; images and binary files are rejected outright with an error (unlike v1, `webfetch` in `v2.6.2` no longer converts page images into base64 attachments—images fail with `Unsupported fetched image content type: ...`, and other binary files with `Unsupported fetched file content type: ...`).
+**v2.6.3 Safety and Content Limits**:
+- **Text content only**: accepts textual MIME types such as `text/*`, JSON, XML, and JavaScript; images and binary files are rejected outright with an error (unlike v1, `webfetch` in `v2.6.3` no longer converts page images into base64 attachments—images fail with `Unsupported fetched image content type: ...`, and other binary files with `Unsupported fetched file content type: ...`).
 - **Manual redirect following**: follows at most `10` hops (`MAX_REDIRECTS`), and the target URL of every hop is re-checked against the `deny` rules for `webfetch`, so a 302 cannot slip past the blocklist.
 - Response body size is capped at `5 MiB` (`MAX_RESPONSE_BYTES`); when a Cloudflare challenge is encountered, it automatically retries once with a downgraded User-Agent.
 
@@ -385,7 +385,7 @@ Spawns a dedicated Agent in an independent child session to handle research or p
 | `sessionID` | string | No | Sends a follow-up to an existing subagent (running or finished); omit it to start a new child session |
 
 - **Runs entirely in the background by default**: the call returns a `sessionID` right away, and the subagent notifies the main session automatically through `<background-result kind="subagent">` whenever it goes idle or completes a new round of work.
-- **Nesting depth limit**: controlled by `experimental.subagent_depth`, default `2` as of `v2.6.2`. That means two levels—main session → subagent → grandchild subagent—work out of the box, and the built-in `general` subagent can spawn subagents of its own; `explore` is still barred from spawning. Hitting the ceiling reports `Subagent depth limit reached (2)`. To go deeper, raise it in the config; see [3.4 Goal Mode & Background Subagents](/en/3-workflow/04-goal-mode) for details.
+- **Nesting depth limit**: controlled by `experimental.subagent_depth`, default `2` as of `v2.6.3`. That means two levels—main session → subagent → grandchild subagent—work out of the box, and the built-in `general` subagent can spawn subagents of its own; `explore` is still barred from spawning. Hitting the ceiling reports `Subagent depth limit reached (2)`. To go deeper, raise it in the config; see [3.4 Goal Mode & Background Subagents](/en/3-workflow/04-goal-mode) for details.
 
 :::
 
@@ -448,7 +448,7 @@ The `execute` description is explicit: call only the tools listed in the Code Mo
 
 Watches external events through OpenCode Console and automatically wakes the current session when something changes. It belongs to the `console_watch` namespace, along with `unwatch`, `watches`, and `events`. It appears only when three conditions hold at once: you are connected to OpenCode Console, the config delivered by Console says event watching is enabled for the workspace, and the `console_watches` flag is on.
 
-::: details Parameters and the v2.6.2 Description Update
+::: details Parameters and the v2.6.3 Description Update
 
 | Parameter | Description |
 | --- | --- |
@@ -457,7 +457,7 @@ Watches external events through OpenCode Console and automatically wakes the cur
 | `minutes` | How many minutes to watch from now, at least `1` and at most 14 days (`20160` minutes); when omitted, the default that comes with the event type is used |
 | `unattended` | For unattended router-style sessions: their updates are not subject to the "at most 20 wake-ups after the user's last question" limit, but still at most 5 per 10 minutes |
 
-`v2.6.2` spells the description out more clearly, with two rules:
+`v2.6.3` spells the description out more clearly, with two rules:
 
 - **Watching the same target again does not create a new watch.** Calling `watch` again with the same `target` (or the same `server` + `event` + `arguments`) updates the existing watch, returns its ID, and extends it, rather than creating another one.
 - **`unattended: true` takes effect immediately.** Passing `unattended: true` for an existing watch takes effect right away and stays on that watch from then on. Later calls that omit it or pass `false` do not change the existing setting.
@@ -468,7 +468,7 @@ Watches external events through OpenCode Console and automatically wakes the cur
 
 Appears automatically when a connected provider offers an image model, and lives in Code Mode by default with no flag needed. `experimental.image_generate: false` can still turn it off.
 
-::: details Parameters (v2.6.2)
+::: details Parameters (v2.6.3)
 
 | Parameter | Description |
 | --- | --- |
@@ -492,11 +492,11 @@ Each call generates one image, runs in the background, and notifies the session 
 
 ---
 
-## v1 → v2.6.2 Tool Changes and Removals
+## v1 → v2.6.3 Tool Changes and Removals
 
 If you are upgrading from OpenCode v1, this table will bring you up to speed on what changed:
 
-| v1 Tool / Config | Status in v2.6.2 | What to Use Instead |
+| v1 Tool / Config | Status in v2.6.3 | What to Use Instead |
 | --- | --- | --- |
 | `bash` | Renamed to `shell` | The required `description` parameter was dropped and `background` added; the foreground wait caps at 10 minutes; the old permission name `bash` is mapped automatically for compatibility |
 | `task` | Renamed to `subagent` | Runs in the background by default and reports back automatically; the old permission name `task` is mapped automatically for compatibility |
@@ -505,7 +505,7 @@ If you are upgrading from OpenCode v1, this table will bring you up to speed on 
 | `multiedit` | Removed | For several changes in one file, call `edit` multiple times, use `replaceAll: true`, or use `patch` |
 | `batch`, `experimental.batch_tool` | Removed | Rely on the model's native parallel tool calls, or use `Promise.all` inside Code Mode `execute` |
 | `codesearch`, `OPENCODE_ENABLE_EXA` | `codesearch` removed; the environment variable is no longer read | Use `websearch`, now a stable feature (configure providers through the top-level `websearch` field) |
-| `lsp`, `OPENCODE_EXPERIMENTAL_LSP_TOOL` | Removed; the environment variable is no longer read | `v2.6.2` has no standalone `lsp` tool for now |
+| `lsp`, `OPENCODE_EXPERIMENTAL_LSP_TOOL` | Removed; the environment variable is no longer read | `v2.6.3` has no standalone `lsp` tool for now |
 | `plan_enter`, `plan_exit`, `OPENCODE_EXPERIMENTAL_PLAN_MODE` | Removed | Simply switch to the built-in read-only `Plan` Agent |
 | `todoread`, `todowrite` | `todoread` removed; `todowrite` is now opt-in | Enable `todowrite` via `OPENCODE_FLAGS=todo` or `experimental.todo: true` |
 | Top-level `tools` boolean map | Kept, with automatic compatibility migration | New config should use the native `permissions` rule arrays |
@@ -559,79 +559,79 @@ If you want the AI to search certain build artifacts or directories that `.gitig
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (tag `v2.6.2`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.2:<path>`.
+> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.3:<path>`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Master registry of built-in tool plugins | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/internal.ts#L226-L278) | 226-278 |
-| Tool snapshot, permission filtering, and Code Mode routing | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L620-L701) | 620-701 |
-| Direct tools callable inside Code Mode (`offers`) | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L659-L679) | 659-679 |
-| `execute` availability check | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L927-L929) | 927-929 |
-| Per-model hiding and the `patch` routing policy | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
-| Default Code Mode membership and naming rules | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
-| Session tool snapshot assembly (reads the flags; offers `subagent` only while the depth ceiling has not been reached) | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| `shell` constants: 2-minute default, 10-minute foreground cap, 10 minutes and 2 hours for Code Mode | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
-| `shell` tool description (foreground timeout moves to the background) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
-| `shell` parameter schema and timeout notes | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
-| Code Mode `shell` inputs (with or without `timeout`, `persistent`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
-| `shell` output: `shellID`, `pid`, and other fields | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
-| Code Mode `shell` output omits `shellID` and `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
-| Timeout computation: foreground clamped to 10 minutes, background and Code Mode stopped at the deadline, automations never move to the background | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
-| Foreground timeout moving to the background and completion reporting | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
-| Cross-restart reattachment via `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
-| Error messages after a Code Mode or automation timeout | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
-| `shell` registration: moves into Code Mode and is pinned under `full_codemode` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
-| Portable shell permission scanner | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
-| `read` tool and pagination/media constants | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| `read` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
-| `edit` tool and the three-tier matching strategy | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L19-L35) | 19-35 |
-| `edit` view matching and line-ending fidelity implementation | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L172-L200) | 172-200 |
-| `edit` post-write LSP diagnostics are still a to-do comment | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L272-L274) | 272-274 |
-| `edit` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L288-L297) | 288-297 |
-| `write` tool definition | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/write.ts#L15-L68) | 15-68 |
-| `write` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/write.ts#L43-L52) | 43-52 |
-| `patch` tool definition | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/patch.ts#L20-L76) | 20-76 |
-| `patch` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
-| `glob` and `grep` search tools | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
-| `grep` parameters and render truncation | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
-| `webfetch` text limits and redirect validation | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
-| `webfetch` rejects images and binary content | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
-| `websearch` tool definition | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
-| `websearch` pinned in the Code Mode catalog under `full_codemode` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
-| `subagent` tool definition, inputs, and description | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
-| `subagent` depth check and error | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
-| `subagent` default background dispatch and `sessionID` follow-ups | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 86-222 |
-| `subagent_depth` default of `2` and depth check | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
-| `subagent_depth` config schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
-| `general` may spawn subagents, `explore` may not | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
-| `opencode.session.create` / `prompt` (local environment only, registered by default) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
-| Deprecation note for `session_tools` | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
-| `opencode.*` workspace and session tools | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/opencode.ts#L120-L252) | 120-252 |
-| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/session-interrupt.ts#L31-L54) | 31-54 |
-| `wait` tool: maximum wait and description | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/wait.ts#L15-L38) | 15-38 |
-| When `wait` registers | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/wait.ts#L130-L139) · [`wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/wait-guidance.ts#L3-L6) | 130-139 / 3-6 |
-| `console_watch.*`: `watch` description, `unattended` parameter | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L292-L355) | 292-355 |
-| `console_watch.*`: `unwatch`, `watches`, `events` | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L356-L431) | 356-431 |
-| When Console event watching is enabled | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L359-L364) | 359-364 |
-| `generate_image` description and parameters (16 reference images, `aspect`, `resolution`) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L59-L93) | 59-93 |
-| `generate_image` registration condition (on by default) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L264-L295) | 264-295 |
-| Schemas for `ImageAspect` and `ImageResolution` | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/generate.ts#L46-L58) | 46-58 |
-| `skill` tool definition | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/skill.ts#L10-L45) | 10-45 |
-| `question` tool definition | [`packages/core/src/tool/plugin/question.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/question.ts#L10-L61) | 10-61 |
-| `todowrite` experimental tool and the `todo` flag | [`packages/core/src/tool/plugin/todo.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/todo.ts#L10-L58) | 10-58 |
-| `browser.*` desktop browser tool registration | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
-| `tool_output` output-truncation default constants | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
-| Default Agent permissions (`.env` ask rule) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| v1 `tools` and legacy tool-name compatibility migration | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/v1/config/migrate.ts#L19-L41) | 19-41 |
-| Code Mode automatically strips TypeScript type annotations | [`packages/codemode/src/codemode/codemode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/codemode.ts#L29-L30) · [`L365-L371`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/codemode.ts#L365-L371) | 29-30 / 365-371 |
-| `execute` description, `sessionID` global, and bindings | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L178-L184) · [`L237-L267`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L237-L267) | 178-184 / 237-267 |
-| Code Mode modes (`full_codemode`, `codemode_agents`) and extensions | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
-| Tools without a Code Mode override keep their direct definition inside Code Mode | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
-| `ArrayBuffer` and TypedArray cannot be used as tool arguments | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
-| Flag registry (including `codemode_repl`, `codemode_wait`, `codemode_shell_timeout`, `subagent_join`) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| Flags that require explicit opt-in | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
-| Changelog: 10-minute foreground `shell` wait cap, `tools.shell()` omits `shellID` and `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L150-L152) | 150-152 |
-| Changelog: default subagent depth of 2, Code Mode upgrades | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L170-L171) | 170-171 |
+| Master registry of built-in tool plugins | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L226-L278) | 226-278 |
+| Tool snapshot, permission filtering, and Code Mode routing | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L620-L701) | 620-701 |
+| Direct tools callable inside Code Mode (`offers`) | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L659-L679) | 659-679 |
+| `execute` availability check | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L927-L929) | 927-929 |
+| Per-model hiding and the `patch` routing policy | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
+| Default Code Mode membership and naming rules | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
+| Session tool snapshot assembly (reads the flags; offers `subagent` only while the depth ceiling has not been reached) | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
+| `shell` constants: 2-minute default, 10-minute foreground cap, 10 minutes and 2 hours for Code Mode | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
+| `shell` tool description (foreground timeout moves to the background) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
+| `shell` parameter schema and timeout notes | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
+| Code Mode `shell` inputs (with or without `timeout`, `persistent`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
+| `shell` output: `shellID`, `pid`, and other fields | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
+| Code Mode `shell` output omits `shellID` and `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
+| Timeout computation: foreground clamped to 10 minutes, background and Code Mode stopped at the deadline, automations never move to the background | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
+| Foreground timeout moving to the background and completion reporting | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
+| Cross-restart reattachment via `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
+| Error messages after a Code Mode or automation timeout | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
+| `shell` registration: moves into Code Mode and is pinned under `full_codemode` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
+| Portable shell permission scanner | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
+| `read` tool and pagination/media constants | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
+| `read` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
+| `edit` tool and the three-tier matching strategy | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L19-L35) | 19-35 |
+| `edit` view matching and line-ending fidelity implementation | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L172-L200) | 172-200 |
+| `edit` post-write LSP diagnostics are still a to-do comment | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L272-L274) | 272-274 |
+| `edit` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L288-L297) | 288-297 |
+| `write` tool definition | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/write.ts#L15-L68) | 15-68 |
+| `write` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/write.ts#L43-L52) | 43-52 |
+| `patch` tool definition | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L20-L76) | 20-76 |
+| `patch` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
+| `glob` and `grep` search tools | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
+| `grep` parameters and render truncation | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
+| `webfetch` text limits and redirect validation | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
+| `webfetch` rejects images and binary content | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| `websearch` tool definition | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
+| `websearch` pinned in the Code Mode catalog under `full_codemode` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
+| `subagent` tool definition, inputs, and description | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
+| `subagent` depth check and error | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
+| `subagent` default background dispatch and `sessionID` follow-ups | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 86-222 |
+| `subagent_depth` default of `2` and depth check | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
+| `subagent_depth` config schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| `general` may spawn subagents, `explore` may not | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
+| `opencode.session.create` / `prompt` (local environment only, registered by default) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
+| Deprecation note for `session_tools` | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
+| `opencode.*` workspace and session tools | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L120-L252) | 120-252 |
+| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-interrupt.ts#L31-L54) | 31-54 |
+| `wait` tool: maximum wait and description | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/wait.ts#L15-L38) | 15-38 |
+| When `wait` registers | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/wait.ts#L130-L139) · [`wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/wait-guidance.ts#L3-L6) | 130-139 / 3-6 |
+| `console_watch.*`: `watch` description, `unattended` parameter | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-watches.ts#L292-L355) | 292-355 |
+| `console_watch.*`: `unwatch`, `watches`, `events` | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-watches.ts#L356-L431) | 356-431 |
+| When Console event watching is enabled | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L359-L364) | 359-364 |
+| `generate_image` description and parameters (16 reference images, `aspect`, `resolution`) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L59-L93) | 59-93 |
+| `generate_image` registration condition (on by default) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L264-L295) | 264-295 |
+| Schemas for `ImageAspect` and `ImageResolution` | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L46-L58) | 46-58 |
+| `skill` tool definition | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/skill.ts#L10-L45) | 10-45 |
+| `question` tool definition | [`packages/core/src/tool/plugin/question.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/question.ts#L10-L61) | 10-61 |
+| `todowrite` experimental tool and the `todo` flag | [`packages/core/src/tool/plugin/todo.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/todo.ts#L10-L58) | 10-58 |
+| `browser.*` desktop browser tool registration | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
+| `tool_output` output-truncation default constants | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
+| Default Agent permissions (`.env` ask rule) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| v1 `tools` and legacy tool-name compatibility migration | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/migrate.ts#L19-L41) | 19-41 |
+| Code Mode automatically strips TypeScript type annotations | [`packages/codemode/src/codemode/codemode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/codemode.ts#L29-L30) · [`L365-L371`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/codemode.ts#L365-L371) | 29-30 / 365-371 |
+| `execute` description, `sessionID` global, and bindings | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L178-L184) · [`L237-L267`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L237-L267) | 178-184 / 237-267 |
+| Code Mode modes (`full_codemode`, `codemode_agents`) and extensions | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
+| Tools without a Code Mode override keep their direct definition inside Code Mode | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
+| `ArrayBuffer` and TypedArray cannot be used as tool arguments | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
+| Flag registry (including `codemode_repl`, `codemode_wait`, `codemode_shell_timeout`, `subagent_join`) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
+| Flags that require explicit opt-in | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
+| Changelog: 10-minute foreground `shell` wait cap, `tools.shell()` omits `shellID` and `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L159-L161) | 159-161 |
+| Changelog: default subagent depth of 2, Code Mode upgrades | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L179-L180) | 179-180 |
 
 **Key Constants**:
 - `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`: the default 2-minute foreground wait for `shell`

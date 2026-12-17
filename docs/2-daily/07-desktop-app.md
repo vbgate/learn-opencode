@@ -38,7 +38,7 @@ prerequisite:
 
 写代码或做运营时，你是不是经常在 4 个窗口之间来回切：终端里问 AI、Chrome 里看已登录的后台页面、另一个终端里盯构建日志、编辑器里翻 Diff？一不小心把服务重启了，终端日志全没了；想让 AI 帮你看一眼登录后的页面，还得手动截一堆图贴进去。
 
-**OpenCode Desktop** 就是为解决这个问题准备的图形化工作台。从 `v2.6.0` 起，它不再是 Electron 套壳，而是用 Rust 从头重写的原生应用（本文基于 `v2.6.2` 源码核对）。Desktop 与终端版 TUI 共享同一套本地或远程服务，但额外自带 **Built-in Browser（内置浏览器）**、**持久化同步终端**、**独立设置窗**、**47 款内置主题**，以及实验性的 **Psychoscript GUI 插件**体系。
+**OpenCode Desktop** 就是为解决这个问题准备的图形化工作台。从 `v2.6.0` 起，它不再是 Electron 套壳，而是用 Rust 从头重写的原生应用（本文基于 `v2.6.3` 源码核对）。Desktop 与终端版 TUI 共享同一套本地或远程服务，但额外自带 **Built-in Browser（内置浏览器）**、**持久化同步终端**、**独立设置窗**、**47 款内置主题**，以及实验性的 **Psychoscript GUI 插件**体系。
 
 本课会带你从零跑通桌面端高频工作流，老手也能挖到不少能省下切换成本的机制和快捷键。
 
@@ -74,7 +74,7 @@ prerequisite:
 ## 🎒 开始前的准备
 
 - [ ] 已安装 OpenCode Desktop（还没装请看 [1.2 安装](../1-start/02-install) 的桌面版章节）。`v2.6` 起的系统要求：**macOS 13.0+、Windows 10 1803+、Linux `glibc 2.31+`**
-- [ ] 已升级到 OpenCode `v2.6.2`（老版本升级请看 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
+- [ ] 已升级到 OpenCode `v2.6.3`（老版本升级请看 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
 - [ ] 至少完成了一个模型的连接配置（参见 [1.4 连接模型](../1-start/04-connect)）
 - [ ] 熟悉基本对话与快捷键概念（参见 [2.1 界面与基础操作](./01-interface)、[2.3 常用快捷键推荐](./03-shortcuts)）
 
@@ -82,14 +82,14 @@ prerequisite:
 内置浏览器不再随安装包一起分发。只要启用了 `browser` 插件，Desktop 启动后不久会在后台下载约 **134–186 MB** 的浏览器引擎（Windows 和 macOS 在按流量计费或低电量连接下会暂停，Linux 不暂停）。不用干等：第一次按打开浏览器的快捷键时，面板会显示下载进度。完全用不到内置浏览器的话，看下文「内置浏览器的 4 道安全护栏」把它关掉。
 :::
 
-验证 CLI 与服务端版本是否为 `v2.6.2+`：
+验证 CLI 与服务端版本是否为 `v2.6.3+`：
 
 ```bash
 # 查看当前 OpenCode 版本
 opencode --version
 ```
 
-**你应该看到**：输出 `2.6.2` 或更高版本号。打开 OpenCode Desktop 后，也可以在 **Settings › About（关于）** 里确认桌面端版本。
+**你应该看到**：输出 `2.6.3` 或更高版本号。打开 OpenCode Desktop 后，也可以在 **Settings › About（关于）** 里确认桌面端版本。
 
 ---
 
@@ -129,7 +129,7 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 
 `v2.6.0` 是桌面端最大的一次改动：OpenCode Desktop 和 `opencode serve` 内嵌的 Web UI 一起告别 Electron 与 SolidJS，改成用 Rust 在 [Rune](https://github.com/anomalyco/rune) 上从零重写。渲染走原生 GPU（Metal、DX12、Vulkan）或 CPU，同一套应用还能编译成 WebAssembly 跑在浏览器里。
 
-| 维度 | `v2.5.1` 及更早 | `v2.6.2` |
+| 维度 | `v2.5.1` 及更早 | `v2.6.3` |
 | --- | --- | --- |
 | 界面技术 | Electron + SolidJS，内嵌 Chromium | Rust + Rune 原生应用，无 DOM |
 | 启动 | 拉起 Chromium | 启动不拉起任何 Chromium；内置浏览器引擎按需下载 |
@@ -192,7 +192,7 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 | **Tabs · Side** | 把打开的会话标签竖排收进左侧栏 | 超宽屏、习惯 Arc / VS Code 侧边栏工作流 |
 | **Sidebar** | 不显示标签，左侧栏是一个会话列表，分 **Pinned（置顶）** 和 **Recent（最近）** 两段 | 常开几十个会话、只想按「置顶 + 最近」找 |
 
-`v2.6.2` 还把 **Home** 视图带了回来（`v2.6.0` 曾短暂拿掉）：
+`v2.6.3` 还把 **Home** 视图带了回来（`v2.6.0` 曾短暂拿掉）：
 
 - 顶部标签布局下，Home 按钮在标题栏；侧边标签和 Sidebar 布局下，Home 在侧栏里。
 - Home 按天列出**每台服务器上所有项目的会话**，连了多台服务器时按服务器分组，点一下服务器就只看它的会话。
@@ -257,7 +257,7 @@ Settings › Browser（浏览器）
 - **Include（包含）**：勾选 **Sign-ins（登录态）** 和/或 **Browsing history（浏览历史）**。
 - **Sites（站点）**：选 **All sites（全部站点）**，或者切到 **Only sites I choose（仅选择指定站点）**，通过搜索框只导入 `github.com`、公司内网域名等几个你放心让 AI 协作的站点。
 
-**支持哪些浏览器？**（直接核对 `v2.6.2` 源码清单，共 15 款）
+**支持哪些浏览器？**（直接核对 `v2.6.3` 源码清单，共 15 款）
 
 | 操作系统 | 支持自动识别导入的浏览器 |
 | --- | --- |
@@ -296,7 +296,7 @@ Settings › Browser（浏览器）
 **为什么**  
 当你打开 OpenCode Desktop 会话时，桌面端会自动挂载到当前会话，向 AI 暴露 `@opencode/plugin-browser` 插件提供的 `browser` 命名空间工具（通过 Code Mode 调用）和内置 `browser` Skill。你不用再自己手动截图、复制 DOM 或贴 Network 报错了。
 
-**Agent 实际能用内置浏览器做什么？**（`v2.6.2` 共 44 个 `browser.*` 操作）
+**Agent 实际能用内置浏览器做什么？**（`v2.6.3` 共 44 个 `browser.*` 操作）
 
 | 能力分组 | 核心工具（`browser.*`） | 典型实战用法 |
 | --- | --- | --- |
@@ -326,7 +326,7 @@ Settings › Browser（浏览器）
 
 这是老用户最容易踩的一个变化：
 
-| 操作 | `v2.6.2` 的结果 |
+| 操作 | `v2.6.3` 的结果 |
 | --- | --- |
 | 普通点击对话里的网页链接 | 打开**系统默认浏览器** |
 | 按住 <kbd>Shift</kbd> 点击 | 在 **OpenCode 内置浏览器**打开 |
@@ -402,7 +402,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 - 按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>（或点面板的 `+` → **Terminal**）：在当前会话里再开一个新的终端标签页（比如一个跑前端、一个跑后端）。
 - 焦点在终端里时，按 <kbd>Cmd</kbd>+<kbd>W</kbd>（Windows / Linux 为 <kbd>Ctrl</kbd>+<kbd>W</kbd>）关闭当前终端标签页。
 
-**你应该看到**：面板出现一个由 Ghostty-VT 渲染的交互式终端，启动目录自动落在当前会话的项目目录或 Worktree 里。`v2.6.2` 起，从 Desktop 打开的持久终端会使用你配置的 `shell`，不再一律回退到 `$SHELL`。
+**你应该看到**：面板出现一个由 Ghostty-VT 渲染的交互式终端，启动目录自动落在当前会话的项目目录或 Worktree 里。`v2.6.3` 起，从 Desktop 打开的持久终端会使用你配置的 `shell`，不再一律回退到 `$SHELL`。
 
 **第 2 步：自定义重命名（重启也不会被覆盖）**
 
@@ -454,7 +454,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 - **5 色色板一眼看懂配色**：每款主题前有一条 5 段色带，分别是侧栏、主舞台、浮层卡片、主色和强调色。
 - **搜索 + 实时预览**：打字即可按名称过滤；鼠标悬停或用方向键选中某一项，整个窗口会实时预览新配色，满意了按 `Enter`，不满意按 `Esc` 还原。
 - **47 款内置主题**：默认主题叫 OpenCode（id `oc-2`），其余 46 款按字母排列，每款都带浅色和深色两套。
-- **自定义主题（`v2.6.2`）**：把主题 JSON 文件放进 `~/.config/opencode/themes/`（或 `$OPENCODE_CONFIG_DIR/themes/`），或者当前项目的 `.opencode/themes/`，它就会出现在主题列表里。文件里写 `name` 和 `light` / `dark` 两组颜色 token，没写的 token 沿用默认主题；同 id 时项目主题覆盖用户主题。
+- **自定义主题（`v2.6.3`）**：把主题 JSON 文件放进 `~/.config/opencode/themes/`（或 `$OPENCODE_CONFIG_DIR/themes/`），或者当前项目的 `.opencode/themes/`，它就会出现在主题列表里。文件里写 `name` 和 `light` / `dark` 两组颜色 token，没写的 token 沿用默认主题；同 id 时项目主题覆盖用户主题。
 
 三处字体也能分别设置：界面字体（默认 Inter）、代码字体（默认 OpenMono）、终端字体（默认 OpenMono）。同一页的 **Renderer** 可以选 `Automatic`、`GPU` 或 `CPU` 渲染。
 
@@ -522,7 +522,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 
 想批量清理？在**会话标签**或**右侧面板标签**上点鼠标**右键**：**Close tab（关闭标签页）**、**Close other tabs（关闭其他标签页）**、**Close tabs to the right / below（关闭右侧 / 下方标签页）**。
 
-把 Desktop 最高频的一组快捷键收成速查表（`v2.6.2` 默认值），贴在手边随时查：
+把 Desktop 最高频的一组快捷键收成速查表（`v2.6.3` 默认值），贴在手边随时查：
 
 | 类别 | 功能 | macOS | Windows / Linux |
 | --- | --- | --- | --- |
@@ -549,7 +549,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | **输入与环境** | 聚焦输入框 / 停止 | `Ctrl+L` / `Esc`（macOS 也可 `Ctrl+G`） | `Ctrl+L` / `Esc` |
 | **终端** | 切换终端 / 新建终端 | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
 
-> 💡 所有快捷键都能在 **Settings › Shortcuts（快捷键）** 里重新录制。`v2.6.2` 新增 **Record keys** 开关：打开后直接按下组合键，就能搜到它对应的命令，不用在列表里翻。
+> 💡 所有快捷键都能在 **Settings › Shortcuts（快捷键）** 里重新录制。`v2.6.3` 新增 **Record keys** 开关：打开后直接按下组合键，就能搜到它对应的命令，不用在列表里翻。
 
 ### 4.6 Hex 语音听写：按住说话，松手出字
 
@@ -615,7 +615,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 
 ## 六、桌面端插件生态：Psychoscript GUI 插件（实验性）
 
-你可能没想到：这节课讲过的**内置浏览器**、**持久化终端**、**文件查看器**、**代码 Diff 审阅**、**Context 面板**、**会话 Details**、**应用更新器**，在 `v2.6.2` 的 Desktop 源码里全是基于同一套契约写出来的 **18 个内置 Psychoscript JS 插件**。
+你可能没想到：这节课讲过的**内置浏览器**、**持久化终端**、**文件查看器**、**代码 Diff 审阅**、**Context 面板**、**会话 Details**、**应用更新器**，在 `v2.6.3` 的 Desktop 源码里全是基于同一套契约写出来的 **18 个内置 Psychoscript JS 插件**。
 
 这意味着桌面端的扩展能力不是事后打的补丁，而是整个应用的一等架构。`v2.6.0` 起，第三方插件也能用同一套契约写界面，而且**实验性**开放：
 
@@ -629,7 +629,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 
 在 **Settings › Extensions（扩展）** 里仍然可以集中管理：**MCPs** 开关与登录、**Plugins** 的 **Check for updates** 与逐个 **Update**、**Skills** 清单。
 
-`v2.6.2` 还在 **Settings › Experimental** 恢复了两个开关：**MCP Apps**（`io.modelcontextprotocol/ui` 前端支持，走 `mcp_apps` flag）和 **New navigation**（自定义侧栏会话的分组与显示；稳定版默认关闭）。想自己写插件可以延伸阅读 [5.12a 插件基础](../5-advanced/12a-plugins-basics) 和 [5.12b 插件进阶](../5-advanced/12b-plugins-advanced)。
+`v2.6.3` 还在 **Settings › Experimental** 恢复了 **MCP Apps** 开关（`io.modelcontextprotocol/ui` 前端支持，走 `mcp_apps` flag）。想自己写插件可以延伸阅读 [5.12a 插件基础](../5-advanced/12a-plugins-basics) 和 [5.12b 插件进阶](../5-advanced/12b-plugins-advanced)。
 
 ---
 
@@ -651,7 +651,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | --- | --- | --- |
 | 第一次打开内置浏览器，面板一直在下载 | `v2.6` 起浏览器引擎不随安装包分发，首次使用要下载约 134–186 MB | 等下载完成即可；流量紧张可以错开，或按上文「内置浏览器的 4 道安全护栏」禁用 `browser` 插件 |
 | 点击对话里的网页链接，跳到了系统浏览器 | `v2.6` 起默认用系统浏览器打开，旧开关已移除 | 按住 `Shift` 点击，或右键选 **Open in OpenCode's browser** |
-| 升级后找不到 Inbox 布局或旧侧栏 | `v2.6.0` 移除了旧版侧栏、Inbox 布局和旧标签分组 | 在 **Settings › Preferences** 选 Tabs 或 Sidebar；看全部会话用 Home（`v2.6.2` 回归） |
+| 升级后找不到 Inbox 布局或旧侧栏 | `v2.6.0` 移除了旧版侧栏、Inbox 布局和旧标签分组 | 在 **Settings › Preferences** 选 Tabs 或 Sidebar；看全部会话用 Home（`v2.6.3` 回归） |
 | 启动脚本里的 `OPENCODE_DISABLE_EMBEDDED_WEB_UI` 等变量不生效 | 这 6 个变量（4 个 `OPENCODE_DESKTOP_*`、`OPENCODE_DISABLE_EMBEDDED_WEB_UI`、`OPENCODE_TEST_ONBOARDING`）在 `v2.6.0` 已删除 | 关更新用 `OPENCODE_DISABLE_AUTOUPDATE`，只用远程服务器用 `OPENCODE_NO_LOCAL_SERVER` 或 `--no-local-server` |
 | 升级后内置浏览器里网站都是未登录 | Electron Cookie 迁移是惰性的：引擎第一次就绪且新 Profile 为空时才执行，系统钥匙串拒绝静默读取时不会弹窗 | 在 **Settings › Browser** 手动点一次 **Import**（列表里能看到旧版 OpenCode） |
 | macOS 导入 Safari 登录态报 `Access was denied` | macOS 系统保护了 Safari Cookie 目录 | 在「系统设置 › 隐私与安全性 › 完全磁盘访问权限」勾选 OpenCode，重启后再导 |
@@ -710,77 +710,77 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`（所有链接均绑定至 `v2.6.2` tag 精确行号）
+> 基准版本：OpenCode `v2.6.3`（所有链接均绑定至 `v2.6.3` tag 精确行号）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| Rust / Rune 重写、资源占用、安装包缩小与 `v2.5.1` 自动迁移 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L110-L110) · [`#L224-L226`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L224-L226) | 110, 224-226 |
-| 系统要求、浏览器引擎后台下载、环境变量删除、`beta` 通道退役 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L127-L133) | 127-133 |
-| `v2.6.2`：Home 回归、自定义主题、实验开关恢复、Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L9-L14) · [`#L36-L39`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L36-L39) · [`#L57`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L57-L57) | 9-14, 36-39, 57 |
-| 启动不拉 Chromium、Ghostty-VT、按需浏览器引擎、`--plugin-hot` | [`packages/desktop/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/README.md#L33-L60) | 33-60 |
-| 四层架构与内置 Psychoscript 插件 | [`packages/desktop/ARCHITECTURE.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/ARCHITECTURE.md#L5-L13) · [`#L50-L60`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/ARCHITECTURE.md#L50-L60) · [`#L81-L99`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/ARCHITECTURE.md#L81-L99) | 5-13, 50-60, 81-99 |
-| macOS 最低版本 13.0（`LSMinimumSystemVersion`） | [`packages/desktop/.cargo/config.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/.cargo/config.toml#L48-L53) | 48-53 |
-| Linux 构建目标 `glibc 2.31` | [`packages/desktop/scripts/setup-linux-zig-cc.sh`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/scripts/setup-linux-zig-cc.sh#L2-L12) · [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/releasing.md#L40-L40) | 2-12, 40 |
-| Windows 10 1803+（AF_UNIX） | [`packages/desktop/crates/browser-pane/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/Cargo.toml#L56-L58) | 56-58 |
-| `OPENCODE_DISABLE_AUTOUPDATE` | [`packages/desktop/features/updater/src/config.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/updater/src/config.rs#L102-L106) | 102-106 |
-| `--no-local-server` / `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L95-L112) | 95-112 |
-| `--read-only` 只读窗口 | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/app.rs#L492-L492) · [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L318-L318) | 492, 318 |
-| 发布通道（仅 `latest` / `dev`）、差分更新、AppImage 与 `.tar.zst` 原地更新 | [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/releasing.md#L11-L16) · [`#L32-L40`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/releasing.md#L32-L40) | 11-16, 32-40 |
-| `ocpatch-v1` 差分格式 | [`packages/desktop/crates/update-delta/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/update-delta/src/lib.rs#L1-L12) | 1-12 |
-| 浏览器引擎后台按需下载（Launch / Urgent / Update） | [`packages/desktop/crates/browser-pane/src/prefetch/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/src/prefetch/mod.rs#L1-L31) | 1-31 |
-| 浏览器引擎分发与专有编解码器（H.264 / HEVC） | [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/releasing.md#L52-L61) · [`#L78-L80`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/releasing.md#L78-L80) | 52-61, 78-80 |
-| Electron Cookie 惰性一次性迁移 | [`packages/desktop/apps/desktop/src/surfaces/browser/cookie_migration.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/browser/cookie_migration.rs#L1-L15) · [`packages/desktop/crates/browser-pane/src/cookies/electron.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/src/cookies/electron.rs#L1-L25) | 1-15, 1-25 |
-| 浏览器持久化 Profile（`browser-profile`） | [`packages/desktop/apps/browser-engine/src/profile.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/browser-engine/src/profile.rs#L1-L7) | 1-7 |
-| 内置浏览器标签页持久化与启动恢复 | [`packages/desktop/apps/desktop/src/surfaces/browser/persist.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/browser/persist.rs#L1-L7) | 1-7 |
-| 新会话起点与 Worktree 选项所在页面 | [`packages/desktop/features/settings/src/pages/general.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/general.rs#L119-L120) | 119-120 |
-| 15 款浏览器导入源清单（Windows / macOS / Linux） | [`packages/desktop/crates/browser-pane/src/cookies/sources.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L104-L156) · [`#L159-L196`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L159-L196) · [`#L198-L226`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L198-L226) | 104-156, 159-196, 198-226 |
-| `Settings › Browser` 页面结构（导入 / 扩展 / 声音 / Advanced） | [`packages/desktop/plugins/browser/settings.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/settings.js#L137-L206) · [`#L251-L292`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/settings.js#L251-L292) · [`#L323-L330`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/settings.js#L323-L330) · [`#L428-L446`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/settings.js#L428-L446) | 137-206, 251-292, 323-330, 428-446 |
-| 导入、扩展、静音与失败提示文案 | [`packages/desktop/plugins/browser/locales/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/locales/en.json#L159-L176) · [`#L267-L315`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/locales/en.json#L267-L315) | 159-176, 267-315 |
-| 打开浏览器、静音命令与面板内快捷键 | [`packages/desktop/plugins/browser/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/init.js#L1665-L1745) · [`#L1748-L1834`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/browser/init.js#L1748-L1834) | 1665-1745, 1748-1834 |
-| 链接打开策略（系统浏览器 / Shift 进内置浏览器） | [`packages/desktop/apps/desktop/src/surfaces/browser/links.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L26-L37) · [`#L93-L104`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L93-L104) · [`#L179-L181`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L179-L181) | 26-37, 93-104, 179-181 |
-| 网页链接右键菜单（Open link / Open in OpenCode's browser / Copy link） | [`packages/desktop/apps/desktop/src/surfaces/files/reply.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/files/reply.rs#L651-L673) · [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L319-L321) | 651-673, 319-321 |
-| Agent Code Mode `browser.*` 工具命名空间注册 | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/tools.ts#L199-L226) | 199-226 |
-| 44 个 `browser.*` 操作定义 | [`packages/plugin-browser/src/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/rpc.ts#L292-L680) | 292-680 |
-| 文件传输 5 MiB 上限 | [`packages/plugin-browser/src/files.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/files.ts#L42-L48) · [`#L167-L169`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/files.ts#L167-L169) | 42-48, 167-169 |
-| 内置浏览器插件 id（`opencode.browser`） | [`packages/plugin-browser/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/index.ts#L6-L13) | 6-13 |
-| Passkey 门禁（macOS / Linux 拒绝，Windows Agent 接管后拒绝） | [`packages/desktop/apps/browser-engine/src/passkeys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/browser-engine/src/passkeys.rs#L1-L13) | 1-13 |
-| 剪贴板写入门禁 | [`packages/desktop/apps/browser-engine/src/clipboard_gate.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/browser-engine/src/clipboard_gate.rs#L1-L26) | 1-26 |
-| Chromium Linux 系统沙箱探测 | [`packages/desktop/apps/browser-engine/src/linux_sandbox.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/browser-engine/src/linux_sandbox.rs#L1-L17) | 1-17 |
-| Ghostty-VT 终端表面 | [`packages/desktop/features/terminal-surface/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/lib.rs#L1-L4) · [`rename.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/rename.rs#L1-L9) | 1-4, 1-9 |
-| 切换 / 新建终端命令与快捷键、`open_terminal` MCP 工具 | [`packages/desktop/plugins/terminal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/terminal/init.js#L119-L183) | 119-183 |
-| 持久化终端创建、重命名与 `handoff` | [`packages/core/src/persistent-pty/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/persistent-pty/index.ts#L225-L246) · [`#L282-L289`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/persistent-pty/index.ts#L282-L289) · [`#L351-L356`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/persistent-pty/index.ts#L351-L356) · [`daemon.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/persistent-pty/daemon.ts#L201-L201) | 225-246, 282-289, 351-356, 201 |
-| 持久化终端事件定义（`persistent-pty.added / updated / removed`） | [`packages/schema/src/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/persistent-pty.ts#L70-L72) | 70-72 |
-| TUI 持久化终端实时同步订阅 | [`packages/tui/src/context/session-terminals.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/session-terminals.tsx#L57-L65) | 57-65 |
-| 全部快捷键总表 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L186-L340) · [`#L489-L493`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L489-L493) · [`base.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/keymap/base.rs#L150-L175) | 186-340, 489-493, 150-175 |
-| 导航设置：Tabs / Sidebar、Top / Side 与默认值 | [`packages/desktop/features/settings/src/new_navigation.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/new_navigation.rs#L10-L38) · [`packages/desktop/features/settings/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/lib.rs#L442-L447) | 10-38, 442-447 |
-| Sidebar 列表的 Pinned / Recent 分段 | [`packages/desktop/apps/desktop/src/shell/navigation/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/navigation/list.rs#L545-L571) | 545-571 |
-| Home：按天列会话、按服务器分组、Settings / Automations 入口 | [`packages/desktop/apps/desktop/src/shell/view/home.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/home.rs#L18-L45) · [`home/servers.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/home/servers.rs#L9-L23) · [`home/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/home/projects.rs#L70-L80) | 18-45, 9-23, 70-80 |
-| 标题栏与侧栏的 Home / 搜索 / Automations 按钮 | [`packages/desktop/apps/desktop/src/shell/view/titlebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L136-L137) · [`#L204-L215`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L204-L215) | 136-137, 204-215 |
-| 标签拖出成窗 | [`packages/desktop/apps/desktop/src/workspace/windows/tear.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/tear.rs#L1-L12) · [`#L232-L234`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/tear.rs#L232-L234) | 1-12, 232-234 |
-| 关闭窗口保留（最近 10 个，7 天）与恢复 | [`packages/desktop/apps/desktop/src/workspace/windows/reopen.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/reopen.rs#L1-L12) · [`#L36-L38`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/reopen.rs#L36-L38) | 1-12, 36-38 |
-| 已关闭草稿标签保留 `DRAFT_DAYS = 7` | [`packages/desktop/apps/desktop/src/shell/tabs/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/tabs/mod.rs#L325-L333) | 325-333 |
-| Recently closed 菜单（最多 10 条） | [`packages/desktop/apps/desktop/src/shell/tabs/recently_closed.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/tabs/recently_closed.rs#L1-L22) | 1-22 |
-| 撤销提示条 `SECS = 8.0` | [`packages/desktop/apps/desktop/src/session/composer/undo.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/session/composer/undo.rs#L1-L19) | 1-19 |
-| 独立设置窗：单例、默认 `980×720`、跨窗同步 | [`packages/desktop/apps/desktop/src/workspace/windows/open.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/open.rs#L495-L527) · [`placement.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/placement.rs#L425-L434) · [`settings_sync.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/windows/settings_sync.rs#L37-L52) | 495-527, 425-434, 37-52 |
-| 47 款内置主题、5 段色板、搜索与实时预览 | [`packages/desktop/crates/opencode-ui/src/themes.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/themes.rs#L1-L22) · [`apps/desktop/assets/themes.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/assets/themes.json) · [`theme_swatch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/theme_swatch.rs#L1-L23) · [`theme_picker.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/theme_picker.rs#L1-L3) | 1-22, 全文件, 1-23, 1-3 |
-| 自定义主题 JSON 的发现与加载（`themes` 目录） | [`packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs#L1-L15) · [`#L320-L385`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs#L320-L385) | 1-15, 320-385 |
-| 默认字体与渲染器选项 | [`packages/desktop/features/settings/src/types.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/types.rs#L72-L79) · [`#L270-L300`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/types.rs#L270-L300) | 72-79, 270-300 |
-| Home 会话搜索与粘贴 Session ID 直达 | [`packages/desktop/features/workspace-tools/src/home_search.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/workspace-tools/src/home_search.rs#L1-L27) | 1-27 |
-| 服务端标题搜索（每页 50 条） | [`packages/desktop/features/workspace-tools/src/remote_search.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/workspace-tools/src/remote_search.rs#L1-L22) | 1-22 |
-| `opencode://` 深链接协议 | [`packages/desktop/apps/desktop/src/workspace/system/deep_links/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/system/deep_links/mod.rs#L1-L22) · [`parse.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/system/deep_links/parse.rs#L44-L64) | 1-22, 44-64 |
-| Question 面板：800ms 防误触、按键分类与校验 | [`packages/desktop/crates/session-view/src/dock/question/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/session-view/src/dock/question/mod.rs#L26-L28) · [`#L442-L459`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/session-view/src/dock/question/mod.rs#L442-L459) · [`composer/inner.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/session-view/src/dock/question/composer/inner.rs#L345-L431) | 26-28, 442-459, 345-431 |
-| Hex 语音听写 | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/dictation/src/lib.rs#L1-L20) | 1-20 |
-| Context 面板（Map / 增长条 / Ledger / Raw / 导出） | [`packages/desktop/plugins/context/plugin.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/context/plugin.toml#L1-L7) · [`init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/context/init.js#L1-L3) | 1-7, 1-3 |
-| 引用批注 `Cmd/Ctrl+Enter` 单独发送 | [`packages/desktop/features/annotations/src/quote/editor.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/annotations/src/quote/editor.rs#L125-L134) · [`packages/desktop/apps/desktop/src/session/inbox/send.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/session/inbox/send.rs#L609-L624) | 125-134, 609-624 |
-| 关闭项目并原子关闭其全部关联标签页 | [`packages/desktop/apps/desktop/src/workspace/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/projects.rs#L383-L402) · [`packages/desktop/apps/desktop/src/shell/view/home/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/home/projects.rs#L265-L281) | 383-402, 265-281 |
-| Worktree 盘点与批量删除防呆 | [`packages/desktop/features/settings/src/pages/worktrees.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/worktrees.rs#L1-L5) · [`worktrees/delete.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/worktrees/delete.rs#L1-L6) | 1-5, 1-6 |
-| 新会话起点与 Worktree 选项 | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L501-L513) | 501-513 |
-| `Settings › Extensions` 扩展管理与插件检查更新 | [`packages/desktop/features/settings/src/pages/extensions.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/extensions.rs#L1-L5) | 1-5 |
-| 会话 Details 弹层与 `Cmd+Shift+Y` | [`packages/desktop/plugins/details/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/details/init.js#L1-L7) · [`#L293-L298`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/details/init.js#L293-L298) | 1-7, 293-298 |
-| Psychoscript 插件契约：15 个插槽、19 个贡献点 | [`packages/desktop/crates/opencode-plugin-spec/contract.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/contract.json#L134-L150) · [`#L2654-L2673`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/contract.json#L2654-L2673) · [`writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L80) | 134-150, 2654-2673, 1-80 |
-| `./gui-experimental` 入口（Psychoscript 清单或旧版 CJS 包） | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/host.ts#L30-L33) | 30-33 |
-| 实验开关：New navigation、MCP Apps | [`packages/desktop/features/settings/src/pages/experimental.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/experimental.rs#L110-L121) · [`#L136-L148`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/settings/src/pages/experimental.rs#L136-L148) · [`packages/desktop/apps/desktop/src/session/meta/flags.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/session/meta/flags.rs#L584-L584) | 110-121, 136-148, 584 |
-| 标签右键菜单（关闭其他 / 右侧 / 下方标签页） | [`packages/desktop/features/session-menu/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/session-menu/src/lib.rs#L283-L297) | 283-297 |
+| Rust / Rune 重写、资源占用、安装包缩小与 `v2.5.1` 自动迁移 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L119-L119) · [`#L233-L235`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L233-L235) | 119, 233-235 |
+| 系统要求、浏览器引擎后台下载、环境变量删除、`beta` 通道退役 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L136-L142) | 136-142 |
+| `v2.6.3`：Home 回归、自定义主题、实验开关恢复、Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L9-L14) · [`#L40-L43`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L40-L43) · [`#L57`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L65-L65) | 9-14, 40-43, 65 |
+| 启动不拉 Chromium、Ghostty-VT、按需浏览器引擎、`--plugin-hot` | [`packages/desktop/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/README.md#L33-L60) | 33-60 |
+| 四层架构与内置 Psychoscript 插件 | [`packages/desktop/ARCHITECTURE.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L5-L13) · [`#L50-L60`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L50-L60) · [`#L81-L99`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L81-L99) | 5-13, 50-60, 81-99 |
+| macOS 最低版本 13.0（`LSMinimumSystemVersion`） | [`packages/desktop/.cargo/config.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/.cargo/config.toml#L48-L53) | 48-53 |
+| Linux 构建目标 `glibc 2.31` | [`packages/desktop/scripts/setup-linux-zig-cc.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/scripts/setup-linux-zig-cc.sh#L2-L12) · [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L40-L40) | 2-12, 40 |
+| Windows 10 1803+（AF_UNIX） | [`packages/desktop/crates/browser-pane/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/Cargo.toml#L56-L58) | 56-58 |
+| `OPENCODE_DISABLE_AUTOUPDATE` | [`packages/desktop/features/updater/src/config.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/updater/src/config.rs#L102-L106) | 102-106 |
+| `--no-local-server` / `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L95-L112) | 95-112 |
+| `--read-only` 只读窗口 | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/app.rs#L492-L492) · [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L318-L318) | 492, 318 |
+| 发布通道（仅 `latest` / `dev`）、差分更新、AppImage 与 `.tar.zst` 原地更新 | [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L11-L16) · [`#L32-L40`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L32-L40) | 11-16, 32-40 |
+| `ocpatch-v1` 差分格式 | [`packages/desktop/crates/update-delta/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/update-delta/src/lib.rs#L1-L12) | 1-12 |
+| 浏览器引擎后台按需下载（Launch / Urgent / Update） | [`packages/desktop/crates/browser-pane/src/prefetch/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/src/prefetch/mod.rs#L1-L31) | 1-31 |
+| 浏览器引擎分发与专有编解码器（H.264 / HEVC） | [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L52-L61) · [`#L78-L80`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L78-L80) | 52-61, 78-80 |
+| Electron Cookie 惰性一次性迁移 | [`packages/desktop/apps/desktop/src/surfaces/browser/cookie_migration.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/cookie_migration.rs#L1-L15) · [`packages/desktop/crates/browser-pane/src/cookies/electron.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/src/cookies/electron.rs#L1-L25) | 1-15, 1-25 |
+| 浏览器持久化 Profile（`browser-profile`） | [`packages/desktop/apps/browser-engine/src/profile.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/browser-engine/src/profile.rs#L1-L7) | 1-7 |
+| 内置浏览器标签页持久化与启动恢复 | [`packages/desktop/apps/desktop/src/surfaces/browser/persist.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/persist.rs#L1-L7) | 1-7 |
+| 新会话起点与 Worktree 选项所在页面 | [`packages/desktop/features/settings/src/pages/general.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/general.rs#L119-L120) | 119-120 |
+| 15 款浏览器导入源清单（Windows / macOS / Linux） | [`packages/desktop/crates/browser-pane/src/cookies/sources.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L104-L156) · [`#L159-L196`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L159-L196) · [`#L198-L226`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/browser-pane/src/cookies/sources.rs#L198-L226) | 104-156, 159-196, 198-226 |
+| `Settings › Browser` 页面结构（导入 / 扩展 / 声音 / Advanced） | [`packages/desktop/plugins/browser/settings.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/settings.js#L137-L206) · [`#L251-L292`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/settings.js#L251-L292) · [`#L323-L330`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/settings.js#L323-L330) · [`#L428-L446`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/settings.js#L428-L446) | 137-206, 251-292, 323-330, 428-446 |
+| 导入、扩展、静音与失败提示文案 | [`packages/desktop/plugins/browser/locales/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/locales/en.json#L159-L176) · [`#L267-L315`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/locales/en.json#L267-L315) | 159-176, 267-315 |
+| 打开浏览器、静音命令与面板内快捷键 | [`packages/desktop/plugins/browser/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1665-L1745) · [`#L1748-L1834`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1748-L1834) | 1665-1745, 1748-1834 |
+| 链接打开策略（系统浏览器 / Shift 进内置浏览器） | [`packages/desktop/apps/desktop/src/surfaces/browser/links.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L26-L37) · [`#L93-L104`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L93-L104) · [`#L179-L181`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/links.rs#L179-L181) | 26-37, 93-104, 179-181 |
+| 网页链接右键菜单（Open link / Open in OpenCode's browser / Copy link） | [`packages/desktop/apps/desktop/src/surfaces/files/reply.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/files/reply.rs#L651-L673) · [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L319-L321) | 651-673, 319-321 |
+| Agent Code Mode `browser.*` 工具命名空间注册 | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/tools.ts#L199-L226) | 199-226 |
+| 44 个 `browser.*` 操作定义 | [`packages/plugin-browser/src/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/rpc.ts#L292-L680) | 292-680 |
+| 文件传输 5 MiB 上限 | [`packages/plugin-browser/src/files.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/files.ts#L42-L48) · [`#L167-L169`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/files.ts#L167-L169) | 42-48, 167-169 |
+| 内置浏览器插件 id（`opencode.browser`） | [`packages/plugin-browser/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/index.ts#L6-L13) | 6-13 |
+| Passkey 门禁（macOS / Linux 拒绝，Windows Agent 接管后拒绝） | [`packages/desktop/apps/browser-engine/src/passkeys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/browser-engine/src/passkeys.rs#L1-L13) | 1-13 |
+| 剪贴板写入门禁 | [`packages/desktop/apps/browser-engine/src/clipboard_gate.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/browser-engine/src/clipboard_gate.rs#L1-L26) | 1-26 |
+| Chromium Linux 系统沙箱探测 | [`packages/desktop/apps/browser-engine/src/linux_sandbox.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/browser-engine/src/linux_sandbox.rs#L1-L17) | 1-17 |
+| Ghostty-VT 终端表面 | [`packages/desktop/features/terminal-surface/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/lib.rs#L1-L4) · [`rename.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/rename.rs#L1-L9) | 1-4, 1-9 |
+| 切换 / 新建终端命令与快捷键、`open_terminal` MCP 工具 | [`packages/desktop/plugins/terminal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/terminal/init.js#L119-L183) | 119-183 |
+| 持久化终端创建、重命名与 `handoff` | [`packages/core/src/persistent-pty/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/persistent-pty/index.ts#L225-L246) · [`#L282-L289`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/persistent-pty/index.ts#L282-L289) · [`#L351-L356`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/persistent-pty/index.ts#L351-L356) · [`daemon.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/persistent-pty/daemon.ts#L201-L201) | 225-246, 282-289, 351-356, 201 |
+| 持久化终端事件定义（`persistent-pty.added / updated / removed`） | [`packages/schema/src/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/persistent-pty.ts#L70-L72) | 70-72 |
+| TUI 持久化终端实时同步订阅 | [`packages/tui/src/context/session-terminals.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/session-terminals.tsx#L57-L65) | 57-65 |
+| 全部快捷键总表 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L185-L337) · [`#L486-L490`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L486-L490) · [`base.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/base.rs#L150-L175) | 185-337, 486-490, 150-175 |
+| 导航设置：Tabs / Sidebar、Top / Side 与默认值 | [`packages/desktop/features/settings/src/new_navigation.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/new_navigation.rs#L16-L28) · [`packages/desktop/features/settings/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/lib.rs#L434-L439) | 16-28, 434-439 |
+| Sidebar 列表的 Pinned / Recent 分段 | [`packages/desktop/apps/desktop/src/shell/navigation/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/navigation/list.rs#L443-L465) | 443-465 |
+| Home：按天列会话、按服务器分组、Settings / Automations 入口 | [`packages/desktop/apps/desktop/src/shell/view/home.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/home.rs#L18-L45) · [`home/servers.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/home/servers.rs#L9-L23) · [`home/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/home/projects.rs#L70-L80) | 18-45, 9-23, 70-80 |
+| 标题栏与侧栏的 Home / 搜索 / Automations 按钮 | [`packages/desktop/apps/desktop/src/shell/view/titlebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L136-L137) · [`#L200-L211`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L200-L211) | 136-137, 200-211 |
+| 标签拖出成窗 | [`packages/desktop/apps/desktop/src/workspace/windows/tear.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/tear.rs#L1-L12) · [`#L232-L234`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/tear.rs#L232-L234) | 1-12, 232-234 |
+| 关闭窗口保留（最近 10 个，7 天）与恢复 | [`packages/desktop/apps/desktop/src/workspace/windows/reopen.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/reopen.rs#L1-L12) · [`#L36-L38`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/reopen.rs#L36-L38) | 1-12, 36-38 |
+| 已关闭草稿标签保留 `DRAFT_DAYS = 7` | [`packages/desktop/apps/desktop/src/shell/tabs/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/tabs/mod.rs#L325-L333) | 325-333 |
+| Recently closed 菜单（最多 10 条） | [`packages/desktop/apps/desktop/src/shell/tabs/recently_closed.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/tabs/recently_closed.rs#L1-L21) | 1-21 |
+| 撤销提示条 `SECS = 8.0` | [`packages/desktop/apps/desktop/src/session/composer/undo.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/session/composer/undo.rs#L1-L19) | 1-19 |
+| 独立设置窗：单例、默认 `980×720`、跨窗同步 | [`packages/desktop/apps/desktop/src/workspace/windows/open.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/open.rs#L495-L527) · [`placement.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/placement.rs#L425-L434) · [`settings_sync.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/windows/settings_sync.rs#L37-L52) | 495-527, 425-434, 37-52 |
+| 47 款内置主题、5 段色板、搜索与实时预览 | [`packages/desktop/crates/opencode-ui/src/themes.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/themes.rs#L1-L22) · [`apps/desktop/assets/themes.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/assets/themes.json) · [`theme_swatch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/theme_swatch.rs#L1-L23) · [`theme_picker.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/theme_picker.rs#L1-L3) | 1-22, 全文件, 1-23, 1-3 |
+| 自定义主题 JSON 的发现与加载（`themes` 目录） | [`packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs#L1-L15) · [`#L320-L385`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/appearance/custom_themes.rs#L320-L385) | 1-15, 320-385 |
+| 默认字体与渲染器选项 | [`packages/desktop/features/settings/src/types.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/types.rs#L72-L79) · [`#L270-L300`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/types.rs#L270-L300) | 72-79, 270-300 |
+| Home 会话搜索与粘贴 Session ID 直达 | [`packages/desktop/features/workspace-tools/src/home_search.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/workspace-tools/src/home_search.rs#L1-L27) | 1-27 |
+| 服务端标题搜索（每页 50 条） | [`packages/desktop/features/workspace-tools/src/remote_search.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/workspace-tools/src/remote_search.rs#L1-L22) | 1-22 |
+| `opencode://` 深链接协议 | [`packages/desktop/apps/desktop/src/workspace/system/deep_links/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/system/deep_links/mod.rs#L1-L22) · [`parse.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/system/deep_links/parse.rs#L44-L64) | 1-22, 44-64 |
+| Question 面板：800ms 防误触、按键分类与校验 | [`packages/desktop/crates/session-view/src/dock/question/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/session-view/src/dock/question/mod.rs#L24-L26) · [`#L440-L462`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/session-view/src/dock/question/mod.rs#L440-L462) · [`composer/inner.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/session-view/src/dock/question/composer/inner.rs#L345-L431) | 24-26, 440-462, 345-431 |
+| Hex 语音听写 | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L20) | 1-20 |
+| Context 面板（Map / 增长条 / Ledger / Raw / 导出） | [`packages/desktop/plugins/context/plugin.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/context/plugin.toml#L1-L7) · [`init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/context/init.js#L1-L3) | 1-7, 1-3 |
+| 引用批注 `Cmd/Ctrl+Enter` 单独发送 | [`packages/desktop/features/annotations/src/quote/editor.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/annotations/src/quote/editor.rs#L125-L134) · [`packages/desktop/apps/desktop/src/session/inbox/send.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/session/inbox/send.rs#L609-L624) | 125-134, 609-624 |
+| 关闭项目并原子关闭其全部关联标签页 | [`packages/desktop/apps/desktop/src/workspace/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/projects.rs#L383-L402) · [`packages/desktop/apps/desktop/src/shell/view/home/projects.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/home/projects.rs#L265-L281) | 383-402, 265-281 |
+| Worktree 盘点与批量删除防呆 | [`packages/desktop/features/settings/src/pages/worktrees.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/worktrees.rs#L1-L5) · [`worktrees/delete.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/worktrees/delete.rs#L1-L6) | 1-5, 1-6 |
+| 新会话起点与 Worktree 选项 | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L500-L512) | 500-512 |
+| `Settings › Extensions` 扩展管理与插件检查更新 | [`packages/desktop/features/settings/src/pages/extensions.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/extensions.rs#L1-L5) | 1-5 |
+| 会话 Details 弹层与 `Cmd+Shift+Y` | [`packages/desktop/plugins/details/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/details/init.js#L1-L7) · [`#L293-L298`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/details/init.js#L293-L298) | 1-7, 293-298 |
+| Psychoscript 插件契约：15 个插槽、19 个贡献点 | [`packages/desktop/crates/opencode-plugin-spec/contract.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/contract.json#L134-L150) · [`#L2654-L2673`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/contract.json#L2654-L2673) · [`writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L80) | 134-150, 2654-2673, 1-80 |
+| `./gui-experimental` 入口（Psychoscript 清单或旧版 CJS 包） | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/host.ts#L30-L33) | 30-33 |
+| 实验开关：MCP Apps | [`packages/desktop/features/settings/src/pages/experimental.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/experimental.rs#L119-L133) · [`packages/desktop/apps/desktop/src/session/meta/flags.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/session/meta/flags.rs#L584-L584) | 119-133, 584 |
+| 标签右键菜单（关闭其他 / 右侧 / 下方标签页） | [`packages/desktop/features/session-menu/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/session-menu/src/lib.rs#L283-L297) | 283-297 |
 
 **关键常量**：
 - `KEEP = 10`：可恢复的已关闭窗口数量上限

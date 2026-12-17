@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.1b"
 duration: "24 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.5.1 进阶配置：多层合并优先级与数组、对象、标量的合并策略，写对 agents、providers、mcp.servers（pool、timeout、oauth）与 plugins，分清 experimental 与 cli.json 开关，附 v1 失效字段对照表。"
+description: "掌握 OpenCode v2.6.3 进阶配置：多层合并优先级与数组、对象、标量的合并策略，写对 agents、providers（discovery、realtime、上下文上限）、mcp.servers 与 plugins，弄清受管配置与 Console 工作区配置，分清 experimental 与 cli.json 开关，附 v1 失效字段对照表。"
 tags:
   - "配置"
   - "JSON"
@@ -17,7 +17,7 @@ prerequisite:
 
 # 5.1b 配置进阶
 
-> 掌握 OpenCode 的进阶配置，打造完全定制化的开发环境。本课对齐 OpenCode `v2.5.1` 源码，默认你已经看过 [5.1a 配置基础](./01a-config-basics)。
+> 掌握 OpenCode 的进阶配置，打造完全定制化的开发环境。本课对齐 OpenCode `v2.6.3` 源码，默认你已经看过 [5.1a 配置基础](./01a-config-basics)。
 
 ## 📝 课程笔记
 
@@ -42,7 +42,7 @@ prerequisite:
 - 全局和项目都写了同一项配置，结果和想的不一样
 - 想给 MCP 服务器配超时、OAuth，或者让多个目录共用一条连接
 - 想限制只能加载公司审批过的插件
-- 想知道 v1 配置里哪些字段在 `v2.5.1` 已经不生效
+- 想知道 v1 配置里哪些字段在 `v2.6.3` 已经不生效
 
 ---
 
@@ -159,7 +159,7 @@ v2 的快捷键命令 ID 统一用点分隔命名，写在 `cli.json` 的 `keybi
 | --- | --- | --- |
 | `leader` | `ctrl+x` | Leader 前缀键 |
 | `app.exit` | `ctrl+c,ctrl+d,<leader>q` | 退出应用 |
-| `command.palette.show` | `ctrl+p` | 命令面板 |
+| `command.palette.show` | `ctrl+p,ctrl+shift+p,super+k` | 命令面板 |
 | `session.new` | `<leader>n` | 新建会话 |
 | `session.list` | `<leader>l` | 会话列表 |
 | `session.interrupt` | `escape` | 中断当前操作 |
@@ -180,7 +180,7 @@ v2 的快捷键命令 ID 统一用点分隔命名，写在 `cli.json` 的 `keybi
 
 ### 旧 `tui.json` 的迁移
 
-`tui.json` / `tui.jsonc` 是 v1 的文件名。`v2.5.1` 不再把它们当配置读取，只在迁移时读一次全局目录下的 `tui.json`，不要再作为主推写法：
+`tui.json` / `tui.jsonc` 是 v1 的文件名。`v2.6.3` 不再把它们当配置读取，只在迁移时读一次全局目录下的 `tui.json`，不要再作为主推写法：
 
 - `cli.json` 还不存在时：首次启动读取旧 `~/.config/opencode/tui.json` 和状态目录里的 `kv.json`，把主题、旧下划线快捷键、`scroll_speed`、`diff_style`、`attention`、思考与分组偏好迁过来，生成 `cli.json`。
 - `cli.json` 已存在时：启动会就地规范化，把旧的 `terminal.copy_on_select` 迁成 `terminal.copy`，并把残留的旧下划线快捷键名重命名为 v2 点分隔名。
@@ -202,7 +202,7 @@ v2 的快捷键命令 ID 统一用点分隔命名，写在 `cli.json` 的 `keybi
 | `permissions` | 各层规则数组按加载顺序**拼接**。匹配时后匹配的覆盖先匹配的，所以项目规则排在全局规则后面 |
 | `policies` | 方向相反。越早加载的层越优先，受管策略 > 集成下发 > 全局 > 项目 |
 | `agents.<id>` | 按字段覆盖。`permissions` 是追加在全局规则之后；`disabled: true` 直接移除该 Agent |
-| `providers.<id>` | 按字段覆盖。`settings`、`body` 深度合并，`headers` 按键合并且不区分大小写 |
+| `providers.<id>` | 按字段覆盖。`settings`、`body` 深度合并，`headers` 按键合并且不区分大小写；`discovery` 整体取最后一份写了它的文档 |
 | `mcp.servers.<name>` | **整体替换**。高层写了同名服务器，低层那份定义全部作废 |
 | `mcp.timeout` | 按 `startup`、`catalog`、`execution` 逐项覆盖 |
 | `formatter` | 布尔值重置前面所有层，对象按名称合并（见下文） |
@@ -271,6 +271,33 @@ v2 的快捷键命令 ID 统一用点分隔命名，写在 `cli.json` 的 `keybi
 | `mcp.servers.docs.codemode` | 回到默认 `true` | 整个服务器定义被项目替换，全局写的 `false` 没了 |
 
 想确认实际结果，用 `opencode debug config` 看各层原文，见 [5.22 调试与诊断工具](/5-advanced/22-debugging)。
+
+### 受管配置与企业下发
+
+除了上面这些本地文件，`v2.6.3` 还有三类由管理员或组织下发的配置：
+
+| 来源 | 位置 | 何时加载 |
+| --- | --- | --- |
+| 受管配置目录 | macOS `/Library/Application Support/opencode`、Linux `/etc/opencode`、Windows `<系统盘>\ProgramData\opencode` | 目录存在时 |
+| macOS MDM 偏好 | `/Library/Managed Preferences/[<用户>/]ai.opencode.managed.plist`，先找用户级再找机器级 | 仅 macOS |
+| Windows Group Policy | 注册表 `HKLM\SOFTWARE\Policies\opencode` 的 `Config` 字符串值（一段 JSON），按 64 位视图读取 | 仅 Windows |
+
+三条规则：
+
+1. **设置层面它们最高**：三者的普通设置排在 `OPENCODE_CONFIG_CONTENT` 之后加载，覆盖所有本地配置。三者之间，Group Policy 高于 MDM 偏好，MDM 偏好高于受管配置目录。
+2. **策略层面同样最高**：三者携带的 `policies` 会被拆出来最先加载，按「早加载者胜」的规则优先于一切本地策略，项目文件绕不过去。
+3. **指定自定义 system 目录会跳过后两项**：`Config.Options.system` 是编程选项（不是命令行参数），设为目录路径时只读那个目录，不再读 MDM 偏好和 Group Policy；设为 `false` 则三者都不读。
+
+Windows Group Policy 是 `v2.6.3` 新增的：Bun 构建通过 `advapi32.dll` 的 `RegGetValueW` 直接读注册表；Node 构建退回调用 `reg.exe`，非 ASCII 字符可能读不准。HKLM 只有管理员能写。
+
+### Console 工作区配置
+
+登录 OpenCode Console 并连上工作区后，OpenCode 会从 `GET /api/v2/config` 拉取工作区配置，作为一份独立的「集成文档」参与合并：
+
+- **能带什么**：只有白名单里的键，包括 `providers`、`model`、`default_agent`、`agents`、`mcp`、`compaction`、`tool_output`、`media`、`warming`、`policies`、`websearch`。会在这台机器上执行程序或放宽权限的键（`plugins`、`commands`、`shell`、`permissions` 等）进不来。
+- **会被清理什么**：Provider 设置里的 `apiKey`、`authToken`、`accessToken` 和 `env` 被去掉，统一用 Console 连接自带的凭证；默认模型只能选这份文档自己定义的 Provider；Agent 规则里的 `allow` 被丢弃；MCP 只保留远程服务器。
+- **优先级**：它的设置排在全局配置之前，用户和项目配置都能覆盖；它的 `policies` 紧跟受管策略之后，只有受管策略能压过它。被 `integration.use` 策略拒绝时，文档里的策略照样保留。
+- **刷新**：同一工作区的项目共用一份缓存，默认 5 分钟后刷新；凭证切换、断开或 404 会整份替换。
 
 ---
 
@@ -356,7 +383,7 @@ v2 的快捷键命令 ID 统一用点分隔命名，写在 `cli.json` 的 `keybi
 
 ### 服务器设置不写在配置里
 
-v1 的顶层 `server`（`port`、`hostname`、`mdns`、`cors` 等）在 `v2.5.1` 规范化时被跳过。现在有两种写法：
+v1 的顶层 `server`（`port`、`hostname`、`mdns`、`cors` 等）在 `v2.6.3` 规范化时被跳过。现在有两种写法：
 
 ```bash
 # 前台服务器：用命令行参数
@@ -387,7 +414,7 @@ opencode service set port 4096
 | `tool_output` | object | 工具长输出截断阈值：`max_lines`、`max_bytes` | `2000` 行 / `51200` 字节（50 KiB） |
 | `worktree.directory` | string | 创建本地 Git Worktree 的父目录（相对路径基于主仓库根目录解析） | - |
 | `skills` | string[] | 额外发现 Skill 的本地路径或 URL 列表 | `[]` |
-| `identities` | object | 企业身份认证源（OIDC 登录或命令行取 Token），需开启 `experimental.identities` | - |
+| `identities` | object | 企业身份认证源（OIDC 登录或命令行取 Token），供 Provider 与远程 MCP 通过 `identity` 引用；`v2.6.3` 起默认可用，不需要开关 | - |
 
 ---
 
@@ -437,10 +464,84 @@ opencode service set port 4096
 | `settings` | object | Provider 运行参数（`apiKey`、`baseURL`、`timeout` 等），其余未知键会透传给底层 Provider 适配器 |
 | `headers` | Record\<string, string\> | 附加到所有请求的自定义 HTTP 请求头 |
 | `body` | Record\<string, Json\> | 合并到请求 JSON Body 中的额外字段 |
-| `identity` | string | 引用顶层 `identities` 中的身份 ID，将其 Token 作为 `Authorization: Bearer` 发送（需开启 `experimental.identities`） |
-| `models` | Record\<string, ModelConfig\> | 按模型 ID 覆盖或新增模型配置（支持 `modelID`、`type`、`family`、`name`、`releaseDate`、`package`、`compatibility`、`settings`、`headers`、`body`、`capabilities`、`variants`、`cost`、`limit`、`disabled`） |
+| `identity` | string | 引用顶层 `identities` 中的身份 ID，将其 Token 作为 `Authorization: Bearer` 发送（`v2.6.3` 起默认可用，不需要开关） |
+| `discovery` | `{ format, path? }` | 从网关的模型列表动态发现模型，见下文「网关模型发现」 |
+| `models` | Record\<string, ModelConfig\> | 按模型 ID 覆盖或新增模型配置（支持 `modelID`、`type`、`family`、`name`、`releaseDate`、`package`、`compatibility`、`realtime`、`settings`、`headers`、`body`、`capabilities`、`variants`、`cost`、`limit`、`disabled`） |
 
 模型级别单独指定端点，写 `models.<模型ID>.settings.baseURL`。配置了 Provider 级 `baseURL` 时，它会替换模型目录里每个模型的端点；模型级 `settings` 后应用，仍然优先。
+
+#### 网关模型发现 `discovery`
+
+自定义 Provider 不必逐个列模型，用 `discovery` 让 OpenCode 去读网关自己的模型列表：
+
+```jsonc
+{
+  "providers": {
+    "company": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://gateway.example.com/v1" },
+      "identity": "acme",
+      "discovery": { "format": "openai" }
+    }
+  }
+}
+```
+
+| `format` | 读取内容 | 不写 `path` 时的默认位置 |
+| --- | --- | --- |
+| `openai` | 模型 ID（跟随 `has_more`、`last_id` 翻页） | baseURL 的路径加 `/models` |
+| `openrouter` | 除模型 ID 外，还有上下文与输出上限、输入模态、工具与推理支持、价格 | baseURL 的路径加 `/models` |
+| `litellm` | LiteLLM 的模型信息；Key 读不了模型信息时退回普通列表 | baseURL 的路径去掉末尾的 `/v1`，再加 `/v1/model/info` |
+
+`path` 是模型列表在 baseURL **主机**上的路径，不是拼在 baseURL 后面，也不能指向别的主机。以 `"baseURL": "https://gw.example.com/openai/v1"` 为例：
+
+| `discovery` | 实际请求 |
+| --- | --- |
+| `{ "format": "openai" }` | `https://gw.example.com/openai/v1/models` |
+| `{ "format": "litellm" }` | `https://gw.example.com/openai/v1/model/info` |
+| `{ "format": "openai", "path": "/models" }` | `https://gw.example.com/models` |
+
+要点：
+
+- 发现请求的认证方式和聊天一样：先用 `identity` 的 Token，其次 `/connect` 里保存的 Key、`env` 变量或 `settings.apiKey`，并带上 Provider 的 `headers`。
+- 网关没报告的信息，按模型 ID（带或不带 `provider/` 前缀）到 models.dev 上补；价格不补，因为网关可能另有计价。
+- 你在 `models` 里写的条目优先于发现到的值。
+- 列表每 10 分钟刷新一次，配置、Key 或登录状态变化时也会刷新；网关宕机时沿用上次的列表。
+
+内置的 `litellm`、`kong`、`portkey`、`bifrost` Provider 自己发现模型，会忽略 `discovery`。其中 `litellm` 和 `kong` 默认可用，`portkey` 和 `bifrost` 仍需开启同名实验开关。
+
+#### 实时模型 `realtime`
+
+`models.<id>.realtime` 声明一个实时（语音）模型怎么连接：`protocol`（如 `openai-realtime`、`gemini-live`）、可选的 `transports`（`webrtc`、`websocket`）和 `auth`（`ephemeral`、`none`、`direct`）。没有 `realtime` 的模型不会出现在语音模型列表里。
+
+#### 模型上下文上限与内置上限插件
+
+模型的可用窗口取 `limit.input` 和 `limit.context` 中较小的那个，只写其中一个就用那一个。配置里的 `limit` 按字段覆盖，`context`、`input`、`output` 各自独立。
+
+`v2.6.3` 内置两个插件，会给部分模型套默认上限：
+
+| 插件 ID | 作用范围 | 上限 |
+| --- | --- | --- |
+| `opencode.provider.claude-context-caps` | `family` 以 `claude` 开头的模型，来自任何 Provider | 窗口超过 432,000 时，把 `limit.context` 压到 432,000 |
+| `opencode.provider.openai-context-caps` | 用 ChatGPT 或旧版 Codex 登录的 OpenAI 模型：Astra 和 GPT-6.1 之前的模型 | 输入上限 272,000 |
+| 同上 | GPT-6.1 及更新的模型（直接用 API Key 的 Sol、Terra 也算） | 输入上限 500,000 |
+| 同上 | 其他 Provider 上的 GPT 模型 | 取目录里第一次涨价对应的上下文长度 |
+
+两个插件都只处理窗口**超过**上限的模型，窗口本来就小的模型原样保留。
+
+::: tip 要整体退出上限，就禁用对应插件
+在 `plugins` 里用 `-` 前缀关掉内置插件，其余插件不受影响：
+
+```jsonc
+{
+  "plugins": ["-opencode.provider.openai-context-caps"]
+}
+```
+
+Claude 的上限同理，写 `"-opencode.provider.claude-context-caps"`。这两个 ID 不在受保护名单里，可以被移除；`opencode.provider.opencode`（Console 连接）和 `opencode.config.policy`（策略执行）不可以。
+:::
+
+按源码的注册顺序，你在 `models.<id>.limit` 里显式写的值排在上述上限插件之后应用（源码注释写明「显式模型覆盖保持在靠后的注册位置」）。所以给单个模型放宽窗口时直接写 `limit`，并把 `input` 和 `context` 一起写：只调大 `context`，窗口仍停在原来的 `input` 上。
 
 ::: warning 已移除的 v1 Provider 字段
 v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时安全跳过）。禁用单个模型请改用 `models.<id>.disabled: true`；管控整家 Provider 访问请改用顶层 `policies` 的 `provider.use` 规则。
@@ -450,7 +551,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 
 #### 工具权限 `permissions`
 
-`v2.5.1` 的键名是 `permissions`（复数），值是有序规则数组，每条规则三个必填字段：`action`、`resource`、`effect`。
+`v2.6.3` 的键名是 `permissions`（复数），值是有序规则数组，每条规则三个必填字段：`action`、`resource`、`effect`。
 
 ```jsonc
 {
@@ -587,7 +688,7 @@ v2 的键名是 `commands`（复数），在配置文件里定义斜杠命令：
 
 ### Formatter 配置
 
-`v2.5.1` 里格式化器默认关闭，要显式开启：
+`v2.6.3` 里格式化器默认关闭，要显式开启：
 
 ```json
 { "formatter": true }
@@ -673,7 +774,7 @@ v2 把服务器统一放在 `mcp.servers` 下：
 
 不写 `timeout` 时，`startup` 与 `catalog` 默认各 `30000` 毫秒，`execution` 默认 12 小时。单台服务器写的 `timeout` 会覆盖全局 `mcp.timeout` 的同名阶段。
 
-远程服务器的 `oauth` 用 snake_case 键名，`v2.5.1` 的原生写法如下（v1 的 `clientId` 这类驼峰写法只在旧的扁平 `mcp.<name>` 结构里会被转换）：
+远程服务器的 `oauth` 用 snake_case 键名，`v2.6.3` 的原生写法如下（v1 的 `clientId` 这类驼峰写法只在旧的扁平 `mcp.<name>` 结构里会被转换）：
 
 ```jsonc
 {
@@ -727,6 +828,7 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
 
 - 本地插件的相对路径（`./`、`../`）基于配置文件所在目录解析；绝对路径必须是目录，写成单个文件会被跳过。
 - 各配置目录下的 `plugin/`、`plugins/` 子目录（如 `.opencode/plugin/`）里的 `.ts`、`.js` 文件和子目录会被自动发现，不需要写进配置。
+- 嵌套在主仓库目录里的 Git worktree，会把主仓库的 `.opencode` 也当作上层配置目录。自动发现的插件如果在两边路径相同，以当前 worktree 里的为准，主仓库那份被丢掉（`v2.6.3` 新增）。显式写进 `plugins` 的条目不受这条规则影响。
 - 纯 TUI 插件写在 `cli.json` 的 `plugins` 里，`opencode plugin add` 会自动分流。
 
 外部插件的加载受 `policies` 里 `plugin.use` 的严格校验，规则见上面「访问策略 `policies`」一节。
@@ -735,7 +837,7 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
 
 ### LSP 配置
 
-`lsp` 键在 `v2.5.1` 仍被 Schema 接受并保留（`false` 或按名称配置 `disabled`、`command`、`extensions`、`env`、`initialization`），但 v2 不再运行任何语言服务器，运行时没有代码读取它。`v2` 里也没有 `lsp` 工具和 LSP 诊断。
+`lsp` 键在 `v2.6.3` 仍被 Schema 接受并保留（`false` 或按名称配置 `disabled`、`command`、`extensions`、`env`、`initialization`），但 v2 不再运行任何语言服务器，运行时没有代码读取它。`v2` 里也没有 `lsp` 工具和 LSP 诊断。
 
 现状与替代方案（typecheck、lint、LSP MCP Server）见 [5.19 LSP 代码智能](/5-advanced/19-lsp)。
 
@@ -752,7 +854,7 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
     "image_generate": {
       "model": "google/gemini-3-pro-image"
     },
-    "subagent_depth": 1,
+    "subagent_depth": 3,
     "location_idle_timeout": "60 minutes"
   }
 }
@@ -764,16 +866,19 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
 | --- | --- | --- | --- |
 | `artifacts` | boolean | 开启实验性交互式静态产物发布能力（提供 `artifact_create` / `artifact_read` / `artifact_update` / `artifact_delete` 等工具） | 正式版关闭 |
 | `image_generate` | boolean 或 `{ model? }` | 配置原生生图工具 `generate_image`。当已连接 Provider 包含生图模型时自动提供；可传 `{ "model": "providerID/modelID" }` 指定默认生图模型，或设 `false` 关闭 | 自动（有生图模型时启用） |
-| `video_generate` | boolean 或 `{ model? }` | 配置原生视频生成工具 `generate_video`，用法与 `image_generate` 一致 | 自动（有视频模型时启用） |
-| `subagent_depth` | 非负整数 | 子代理最大嵌套调用深度（替代已移除的顶层 `subagent_depth`） | `1` |
+| `video_generate` | boolean 或 `{ model?, duration? }` | 配置原生视频生成工具 `generate_video`，用法与 `image_generate` 一致。`duration` 是默认视频时长（秒，正整数），只跟着同一处的 `model` 生效：Agent 没传时长且用的正是这个模型时才套用。宽高比与分辨率不是配置项，而是工具入参 | 自动（有视频模型时启用） |
+| `subagent_depth` | 非负整数 | 子代理最大嵌套调用深度（替代已移除的顶层 `subagent_depth`）。默认两层：主会话 → 子代理 → 孙代理 | `2` |
 | `location_idle_timeout` | 时长字符串或 `false` | 目录无会话活动多久后卸载对应服务；`false` 表示永不卸载 | `"60 minutes"` |
 | `part_rows` | boolean | 将每个助手 part 独立写入 `session_part` 表行，而不是每次事件整条消息重写 | `true` |
 | `machine_relays` | string[] 或 `false` | 远程 Machine 连接使用的自定义 Iroh Relay URL 列表；`false` 或 `[]` 禁用中继（仅直连 UDP），需重启服务生效 | 公共中继 |
 | `all_flags` | boolean | 启用除 `optInOnly` 之外的所有特性标志（等同 `OPENCODE_FLAGS=all`）；单项配置优先于 `all_flags` | 未设置（设为 `false` 不会关闭任何开关） |
+| `session_tools` | boolean | 已废弃，没有任何代码读取：跨会话工具 `opencode.session.create` / `opencode.session.prompt` 在本地会话始终可用 | - |
+
+`mcp_skills`、`identities`、`litellm` 三个开关已从注册表移除，对应功能默认可用。`identities`（连同 `providers.<id>.identity`）、`litellm` 和 `kong` 都不需要再开实验开关；`mcp_skills` 也不再需要。完整的 29 个开关清单见[实验性功能汇总](/appendix/experimental-features)。
 
 ### 特性开关的优先级
 
-注册表里的开关（`artifacts`、`mcp_apps`、`project_overlay`、`identities` 等）既可以写 `experimental.<开关名>`，也可以用环境变量 `OPENCODE_FLAGS=flag1,-flag2`：
+注册表里的开关（`artifacts`、`mcp_apps`、`project_overlay`、`session_asset` 等，共 29 个）既可以写 `experimental.<开关名>`，也可以用环境变量 `OPENCODE_FLAGS=flag1,-flag2`：
 
 | 优先级 | 来源 | 说明 |
 | --- | --- | --- |
@@ -784,7 +889,7 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
 
 三条例外：
 
-- **opt-in 开关**：`todo`、`env_secrets`、`model_speeds` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名。
+- **opt-in 开关**：`todo`、`codemode_wait`、`env_secrets`、`model_speeds`、`idle_compaction` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名。
 - **仅本地构建**：`opencode_api` 在正式版里无论怎么设都是关闭的。
 - **TUI 界面类开关**：`rich_media` 由 TUI 自己读取，只看 `OPENCODE_FLAGS` 和 `cli.json` 的 `experimental`，不看 `opencode.json`。
 
@@ -813,13 +918,13 @@ Hook 功能通过**插件系统**实现，不是 `experimental` 配置。详见 
 
 ---
 
-## v1 → v2.5.1 常见失效字段对照表
+## v1 → v2.6.3 常见失效字段对照表
 
 OpenCode v2 内置了配置规范化器，老配置不用推倒重写。同一文件里新旧键同时出现且取值冲突时，**v2 原生键优先**，并在服务日志中记录一条 `conflict` 级别的诊断。
 
 ### 自动兼容的键名
 
-| v1 写法 | `v2.5.1` 处理 | 推荐写法 |
+| v1 写法 | `v2.6.3` 处理 | 推荐写法 |
 | --- | --- | --- |
 | `provider`（单数）+ `options` | 自动拆成 `settings`、`headers`、`body`；`setCacheKey` 迁至 `compatibility.supportsPromptCacheKey` | `providers.<id>.settings` |
 | `provider.<id>.models.<m>.provider.api` | 自动迁移 | `providers.<id>.models.<m>.settings.baseURL` |
@@ -841,9 +946,9 @@ OpenCode v2 内置了配置规范化器，老配置不用推倒重写。同一�
 
 残留以下字段**不会阻塞 OpenCode 启动**，但要清楚它们的真实状态：
 
-| 旧字段 | `v2.5.1` 中的实际状态 | 替代方案 |
+| 旧字段 | `v2.6.3` 中的实际状态 | 替代方案 |
 | --- | --- | --- |
-| `share` / `autoshare` | **Schema 仍接受但运行时已失效**：会话分享服务已于 `v1.19.1` 下线，`v2.5.1` 仅为兼容旧文件保留解析，服务端没有任何读取逻辑 | 分享功能已停用；如需导出记录，请用 `opencode session export` |
+| `share` / `autoshare` | **Schema 仍接受但运行时已失效**：会话分享服务已于 `v1.19.1` 下线，`v2.6.3` 仅为兼容旧文件保留解析，服务端没有任何读取逻辑 | 分享功能已停用；如需导出记录，请用 `opencode session export` |
 | `enterprise`（`enterprise.url`） | **Schema 仍接受但运行时已失效**：原用于企业分享服务地址，v2 运行时已无消费方 | GitHub Enterprise 接入改在 `/connect` 选 GitHub Copilot 的 Enterprise 选项完成 |
 | `logLevel`（顶层） | 规范化跳过（`unsupported`） | 改用环境变量 `OPENCODE_LOG_LEVEL=DEBUG\|INFO\|WARN\|ERROR` |
 | `server`（顶层） | 规范化跳过（`unsupported`） | 改用 `opencode serve --port ... --hostname ...` 或 `opencode service set` 管理后台服务 |
@@ -855,6 +960,8 @@ OpenCode v2 内置了配置规范化器，老配置不用推倒重写。同一�
 | `experimental.automations`、`experimental.schedules` | 已移除并打印 `removed` 警告 | 改用顶层 `automations`（默认已开启） |
 | `experimental.batch_tool`、`openTelemetry`、`disable_paste_summary`、`continue_loop_on_deny`、`primary_tools` | 规范化跳过（`unsupported`） | 粘贴摘要改在 `cli.json` 中用 `prompt.paste: "full"` 控制，其余已移除 |
 | `experimental.portable_shell_scanner`、`experimental.codemode_vm` | 已废弃（解析但忽略） | Shell 安全扫描器与 Code Mode VM 现已始终内置启用 |
+| `experimental.session_tools` | 已废弃（解析但忽略），没有任何读取方 | 不用写：`opencode.session.create` / `opencode.session.prompt` 在本地会话始终可用 |
+| `experimental.mcp_skills`、`experimental.identities`、`experimental.litellm` | 已移出注册表，再写会被忽略 | 不用写：MCP Skills、企业身份、LiteLLM 默认可用 |
 | `experimental.policies` | 已废弃 | 顶层 `policies`，旧值自动合并进去 |
 | `provider.<id>.whitelist` / `blacklist` / `id` | 规范化跳过（`unsupported`） | 改用 `providers.<id>.models.<model>.disabled` 或 `policies` |
 | `provider.<id>.models.<m>.release_date` / `attachment` / `reasoning` / `temperature` / `experimental` | 规范化跳过（`unsupported`） | 改用 v2 模型 Schema 字段 `releaseDate`、`capabilities`、`request`/`body` |
@@ -1024,9 +1131,10 @@ OpenCode v2 内置了配置规范化器，老配置不用推倒重写。同一�
 
 1. `cli.json` 的定位：只有全局一份，`theme` 是对象，快捷键用点分隔命令 ID，`tui.json` 只作迁移来源
 2. 多层合并：标量整体覆盖，`permissions` 拼接且后匹配优先，`policies` 反向优先，`agents` 按字段覆盖，`providers` 深度合并，`mcp.servers` 整体替换
-3. 功能配置：`providers`、`permissions` 与 `policies`、`agents`、`commands`、`formatter`、`mcp.servers`（`pool`、`codemode`、`timeout`、`oauth`）、`plugins` 与 `plugin.use`
+3. 功能配置：`providers`（含 `discovery` 网关模型发现、`realtime`、上下文上限插件）、`permissions` 与 `policies`、`agents`、`commands`、`formatter`、`mcp.servers`（`pool`、`codemode`、`timeout`、`oauth`）、`plugins` 与 `plugin.use`
 4. `experimental` 开关的优先级，以及 `rich_media` 这类 TUI 开关要写 `cli.json` 或用 `OPENCODE_FLAGS`
-5. v1 到 `v2.5.1` 的键名对照和失效字段清单
+5. v1 到 `v2.6.3` 的键名对照和失效字段清单
+6. 受管配置与企业下发：受管目录、macOS MDM、Windows Group Policy 三者的优先级，以及 Console 工作区配置能带什么、排在哪一层
 
 ---
 
@@ -1060,82 +1168,117 @@ OpenCode v2 内置了配置规范化器，老配置不用推倒重写。同一�
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `cli.json` Schema 地址与旧 `tabs.enabled` 兼容 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L18) | 4-18 |
-| `cli.json` 路径、`OPENCODE_CLI_CONFIG_CONTENT`、深度合并 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L66) | 26-66 |
-| 深度合并实现 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L118-L138) | 118-138 |
-| TUI 界面偏好 Schema（`theme`、`session`、`attention`、`diffs`、`experimental`） | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L70-L263) | 70-263 |
-| TUI 默认值解析 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L347) | 295-347 |
-| 点分隔快捷键定义与禁用值 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L28-L313) | 28-313 |
-| `cli.json` 就地规范化（`copy_on_select`、旧键名重命名） | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L98) | 37-98 |
-| 旧 `tui.json`、`kv.json` 迁移到 `cli.json` | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L100-L116) | 100-116 |
-| 迁移的字段映射 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L160-L258) | 160-258 |
-| 整体覆盖：`Config.latest` | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L33-L36) | 33-36 |
-| 各层加载顺序 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L400-L423) | 400-423 |
-| `permissions` 拼接、`default_agent` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L63-L72) | 63-72 |
-| `agents.<id>` 按字段覆盖、`disabled`、`permissions` 追加 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L74-L106) | 74-106 |
-| 权限匹配：后匹配覆盖、默认 `ask` | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission/policy.ts#L104-L135) | 104-135 |
-| `policies` 反向优先（早加载者胜） | [`packages/core/src/managed-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/managed-policy.ts#L10-L43) | 10-43 |
-| `compaction`、`watcher.ignore`、`websearch` 等的合并方式 | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/observers.ts#L62-L135) | 62-135 |
-| `providers` 按字段覆盖与深度合并 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L195-L221) | 195-221 |
-| 模型级覆盖 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L224-L290) | 224-290 |
-| `mergeOverlay` 与 `mergeHeaders` | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/aisdk-native.ts#L28-L66) | 28-66 |
-| Provider Schema | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L75-L126) | 75-126 |
-| `mcp.servers` 整体替换、`mcp.timeout` 逐项覆盖 | [`packages/core/src/config/plugin/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/mcp.ts#L39-L56) | 39-56 |
-| MCP 服务器字段（`pool`、`codemode`、`timeout`、`oauth`、`protocol`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L7-L76) | 7-76 |
-| 连接池默认值（远程 `true`、本地 `false`） | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L913) | 904-913 |
-| MCP 超时默认值 | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/client.ts#L78-L82) | 78-82 |
-| `oauth: false` 跳过自动检测 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L596) | 596 |
-| `formatter` 布尔重置与对象合并 | [`packages/core/src/config/plugin/formatter.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/formatter.ts#L29-L76) | 29-76 |
-| Formatter Schema | [`packages/schema/src/config/formatter.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/formatter.ts#L6-L13) | 6-13 |
-| 插件解析（字符串、对象、`-包名`） | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/source.ts#L117-L124) | 117-124 |
-| 插件路径解析、自动发现与显式配置的先后 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/source.ts#L138-L163) | 138-163 |
-| 自动发现的插件目录名 | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
-| Plugin Schema | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
-| 策略 `action` 列表与声明格式 | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/policy.ts#L24-L43) | 24-43 |
-| `plugin.use` 严格来源校验 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/module.ts#L47-L75) | 47-75 |
-| Agent Schema | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) | 9-26 |
-| Command Schema | [`packages/schema/src/config/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/command.ts#L7-L14) | 7-14 |
-| 命令按名称覆盖 | [`packages/core/src/config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/command.ts#L51-L57) | 51-57 |
-| Reference Schema | [`packages/schema/src/config/reference.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/reference.ts#L6-L22) | 6-22 |
-| `instructions` 合并去重、相对路径解析 | [`packages/core/src/config/plugin/instruction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/instruction.ts#L105-L172) | 105-172 |
-| Compaction Schema | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
-| Compaction 运行时默认值 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L276-L284) | 276-284 |
-| 实验性功能 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L10-L79) | 10-79 |
-| 特性开关注册表、`optInOnly`、`localOnly` | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L10-L59) | 10-59 |
-| 开关优先级解析 | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/flag/resolve.ts#L33-L66) | 33-66 |
-| TUI 侧读取 `rich_media` | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/flag.ts#L11-L29) | 11-29 |
-| LSP Schema | [`packages/schema/src/config/lsp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/lsp.ts#L6-L19) | 6-19 |
-| `formatter` / `lsp` 的规范化解析（布尔或按名称的对象） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L539-L560) | 539-560 |
-| 被跳过的旧顶层与 `experimental` 字段 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L46-L56) | 46-56 |
-| v1 键名自动转换总入口 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L58-L255) | 58-255 |
-| `compaction.prune` 等跳过与缓冲迁移 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
-| `enabled_providers` 等转 `policies` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
-| `experimental.automations` 等已移除项 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L496-L527) | 496-527 |
-| v1 Agent / Command / MCP / Provider 迁移函数 | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L19-L194) | 19-194 |
-| `update` 策略读取 | [`packages/cli/src/services/updater.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/updater.ts#L127-L206) | 127-206 |
-| `serve` 的地址、端口、CORS | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L69-L97) | 69-97 |
-| 后台服务可配置的键 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L16-L29) | 16-29 |
-| `share` 仍在 Schema 中 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L43-L52) | 43-52 |
-| 会话分享已移除 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L127-L129) | 127-129 |
-| 主配置顶层 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L27-L126) | 27-126 |
-| `tool_output` 默认阈值 | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
-| `opencode debug config` 输出与脱敏 | [`packages/cli/src/commands/handlers/debug/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) | 10-18 |
+| `cli.json` Schema 地址与旧 `tabs.enabled` 兼容 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L18) | 4-18 |
+| `cli.json` 路径、`OPENCODE_CLI_CONFIG_CONTENT`、读取与合并 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L70) | 26-70 |
+| 深度合并实现 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L121-L143) | 121-143 |
+| TUI 界面偏好 Schema（`theme`、`session`、`attention`、`diffs`、`experimental`） | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L70-L263) | 70-263 |
+| TUI 默认值解析 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L347) | 295-347 |
+| 点分隔快捷键定义与禁用值 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L28-L313) | 28-313 |
+| 命令面板的默认按键 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L57) | 57 |
+| `cli.json` 就地规范化（`copy_on_select`、旧键名重命名） | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L37-L98) | 37-98 |
+| 旧 `tui.json`、`kv.json` 迁移到 `cli.json` | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L100-L116) | 100-116 |
+| 迁移的字段映射 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L160-L258) | 160-258 |
+| 整体覆盖：`Config.latest` | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L34-L37) | 34-37 |
+| 托管设置最后加载，MDM 与 Group Policy 高于 system 目录 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L362-L388) | 362-388 |
+| 最终条目顺序与 `project_overlay` | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L423-L446) | 423-446 |
+| 集成文档（Console 配置）紧跟托管策略加载 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L389-L431) | 389-431 |
+| `integration.use` 只能由托管策略拒绝，被拒的文档保留策略 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L262-L277) | 262-277 |
+| `.well-known/opencode` 远程配置，刷新失败保留上次结果 | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L208-L245) | 208-245 |
+| 受管目录、MDM plist 路径、Group Policy 注册表键 | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L30-L69) | 30-69 |
+| 自定义 system 目录会跳过 MDM 与 Group Policy | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L155-L165) | 155-165 |
+| 读取 Group Policy 的 `Config` 值：Bun 用 `RegGetValueW`，64 位视图 | [`packages/core/src/config/host.bun.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/host.bun.ts#L26-L56) | 26-56 |
+| Node 构建退回 `reg.exe` | [`packages/core/src/config/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/host.ts#L15-L40) | 15-40 |
+| Windows 注册表读取的测试（仅 Windows CI 运行） | [`packages/core/test/config/config.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/config/config.test.ts#L486-L511) | 486-511 |
+| 集成文档只接受白名单里的键 | [`packages/core/src/config/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/integration.ts#L66-L98) | 66-98 |
+| 集成文档的清理：去凭证、去 `allow`、只留远程 MCP | [`packages/core/src/config/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/integration.ts#L131-L213) | 131-213 |
+| Console 拉取 `GET /api/v2/config` 并交给 Config | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L331-L358) / [`661-693`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L661-L693) | 331-358 / 661-693 |
+| Console 配置按工作区共享缓存，默认 5 分钟刷新 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L38) / [`247-313`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L247-L313) | 38, 247-313 |
+| `permissions` 拼接、`default_agent` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L63-L72) | 63-72 |
+| `agents.<id>` 按字段覆盖、`disabled`、`permissions` 追加 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L74-L106) | 74-106 |
+| 权限匹配：后匹配覆盖、默认 `ask` | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L104-L135) | 104-135 |
+| `policies` 反向优先（早加载者胜） | [`packages/core/src/managed-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/managed-policy.ts#L10-L43) | 10-43 |
+| `compaction`、`watcher.ignore`、`websearch` 等的合并方式 | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/observers.ts#L69-L142) | 69-142 |
+| `providers` 按字段覆盖与深度合并 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L192-L219) | 192-219 |
+| Provider 级模型种子与 `limit` 合并 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L60-L103) | 60-103 |
+| 模型级覆盖靠后注册，含 `realtime` 与 `limit` 按字段合并 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L105-L154) / [`221-256`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L221-L256) | 105-154 / 221-256 |
+| `mergeOverlay` 与 `mergeHeaders` | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/aisdk-native.ts#L28-L66) | 28-66 |
+| `Discovery` Schema 与三种 `format` | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L75-L89) | 75-89 |
+| 模型 `limit` 与 `realtime` 字段 | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L54-L58) / [`101`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L101) | 54-58 / 101 |
+| Provider Schema（`identity`、`discovery`、`models`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L130-L145) | 130-145 |
+| `Realtime` 结构：`protocol`、`transports`、`auth` | [`packages/schema/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/model.ts#L121-L133) | 121-133 |
+| 模型发现：`path` 相对 baseURL 主机，默认路径 | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L395-L403) | 395-403 |
+| 模型发现插件与三种 `format` 的解析 | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L150-L151) / [`406-459`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L406-L459) | 150-151 / 406-459 |
+| 模型发现每 10 分钟刷新 | [`packages/core/src/shared-cache.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/shared-cache.ts#L9) | 9 |
+| Claude 上下文上限插件：432,000 | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI 上下文上限插件：272,000 / 500,000 | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L51) / [`74-81`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L74-L81) | 14-51 / 74-81 |
+| 上限只作用于窗口超过阈值的模型（测试） | [`packages/core/test/plugin/provider-openai-context-caps.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/plugin/provider-openai-context-caps.test.ts#L149-L184) | 149-184 |
+| 窗口取 `limit.input` 与 `limit.context` 中较小的 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1381-L1382) | 1381-1382 |
+| 上限插件在 `pre` 组，配置插件在 `post` 组 | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L226-L305) / [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider.ts#L41-L79) | 226-305 / 41-79 |
+| 插件按列表顺序逐个激活 | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin.ts#L104-L199) | 104-199 |
+| `-插件ID` 移除内置插件，受保护 ID 除外 | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L34-L40) / [`internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L309) | 34-40 / 309 |
+| `mcp.servers` 整体替换、`mcp.timeout` 逐项覆盖 | [`packages/core/src/config/plugin/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/mcp.ts#L39-L56) | 39-56 |
+| MCP 服务器字段（`pool`、`codemode`、`timeout`、`oauth`、`protocol`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L7-L76) | 7-76 |
+| 连接池默认值（远程 `true`、本地 `false`） | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/index.ts#L913-L916) | 913-916 |
+| MCP 超时默认值 | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/client.ts#L79-L81) | 79-81 |
+| `oauth: false` 跳过自动检测 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/index.ts#L601) | 601 |
+| `formatter` 布尔重置与对象合并 | [`packages/core/src/config/plugin/formatter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/formatter.ts#L29-L76) | 29-76 |
+| Formatter Schema | [`packages/schema/src/config/formatter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/formatter.ts#L6-L13) | 6-13 |
+| 插件解析（字符串、对象、`-包名`） | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L118-L125) | 118-125 |
+| 插件路径解析、自动发现与显式配置的先后 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L132-L166) | 132-166 |
+| 嵌套 worktree 里，当前 worktree 的自动发现插件优先 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L201-L249) | 201-249 |
+| 自动发现的插件目录名 | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
+| Plugin Schema | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
+| 策略 `action` 列表与声明格式 | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/policy.ts#L24-L43) | 24-43 |
+| `plugin.use` 严格来源校验 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L47-L75) | 47-75 |
+| Agent Schema | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
+| Command Schema | [`packages/schema/src/config/command.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/command.ts#L7-L14) | 7-14 |
+| 命令按名称覆盖 | [`packages/core/src/config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/command.ts#L51-L57) | 51-57 |
+| Reference Schema | [`packages/schema/src/config/reference.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/reference.ts#L6-L22) | 6-22 |
+| `instructions` 合并去重、相对路径解析 | [`packages/core/src/config/plugin/instruction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/instruction.ts#L105-L176) | 105-176 |
+| Compaction Schema | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| Compaction 预留常量与运行时默认值 | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L156-L164) / [`304-312`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L304-L312) | 156-164 / 304-312 |
+| 实验性功能 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L10-L86) | 10-86 |
+| 特性开关注册表、`ui`、`optInOnly`、`localOnly` | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L78) | 10-78 |
+| 开关优先级解析 | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L33-L66) | 33-66 |
+| TUI 侧读取 `rich_media` | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/flag.ts#L11-L29) | 11-29 |
+| LSP Schema | [`packages/schema/src/config/lsp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/lsp.ts#L6-L19) | 6-19 |
+| `formatter` / `lsp` 的规范化解析（布尔或按名称的对象） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L544-L560) | 544-560 |
+| 被跳过的旧顶层与 `experimental` 字段 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L46-L53) | 46-53 |
+| `experimental` 只解析 Schema 认识的键，其余忽略 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L496-L527) | 496-527 |
+| v1 键名自动转换总入口 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L58-L255) | 58-255 |
+| `compaction.prune` 等跳过与缓冲迁移 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
+| `enabled_providers` 等转 `policies` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
+| `experimental.automations` 等已移除项 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L509-L516) | 509-516 |
+| v1 Agent / Command / MCP / Provider 迁移函数 | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/migrate.ts#L29-L195) | 29-195 |
+| `update` 策略读取与默认值 `"notify"` | [`packages/cli/src/services/updater.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/updater.ts#L127-L142) / [`198-206`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/updater.ts#L198-L206) | 127-142 / 198-206 |
+| `serve` 的地址、端口、CORS | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L102-L123) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L634-L645) | 102-123 / 634-645 |
+| 后台服务可配置的键 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-config.ts#L16-L29) | 16-29 |
+| `share` 仍在 Schema 中 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L43-L52) | 43-52 |
+| 会话分享已移除 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L127-L129) | 127-129 |
+| 主配置顶层 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L27-L126) | 27-126 |
+| `tool_output` 默认阈值 | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
+| `opencode debug config` 输出与脱敏 | [`packages/cli/src/commands/handlers/debug/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) | 10-18 |
 
 **关键常量与默认值**：
 - `unsupportedTopLevel = ["logLevel", "server", "subagent_depth", "layout"]`（`core/src/config/normalize.ts`）：规范化阶段跳过的旧顶层字段
 - `unsupportedExperimental`（`core/src/config/normalize.ts`）：`disable_paste_summary`、`batch_tool`、`openTelemetry`、`primary_tools`、`continue_loop_on_deny`
+- `registryKey = "HKLM\\SOFTWARE\\Policies\\opencode"`（`core/src/config/discovery.ts`）：Windows Group Policy 的注册表键，`Config` 字符串值是一段 JSON
 - 连接池默认值的运行时判定（`core/src/mcp/index.ts`）：`config.type === "remote" ? config.pool !== false : config.pool === true && environment.local === true`，即远程默认共享，本地需显式开启且要求宿主本地环境
-- `DEFAULT_STARTUP_TIMEOUT = 30_000`、`DEFAULT_CATALOG_TIMEOUT = 30_000`、`DEFAULT_EXECUTION_TIMEOUT = 12 * 60 * 60 * 1000`（`core/src/mcp/client.ts`）
+- `DEFAULT_STARTUP_TIMEOUT = 30_000`、`DEFAULT_CATALOG_TIMEOUT = 30_000`、`DEFAULT_EXECUTION_TIMEOUT = 12 * 60 * 60 * 1_000`（`core/src/mcp/client.ts`）
+- `context = 432_000`（`core/src/plugin/provider/claude-context-caps.ts`）；`legacyInput = 272_000`、`currentInput = 500_000`（`core/src/plugin/provider/openai-context-caps.ts`）
 - `LeaderDefault = "ctrl+x"`（`tui/src/config/keybind.ts`）
 
 **关键函数**：
 - `Config.latest(entries, key)`：整体覆盖的实现，取最后一份定义了该键的文档
 - `ManagedPolicy.statements(entries)`：把文档倒序展开成策略列表，早加载的策略优先
+- `ConfigHost.registryConfig()`：读取 Windows Group Policy 的 `Config` 值，未部署时返回 `undefined`
+- `ConfigIntegration.make()`：把远程配置整理成只含白名单键的集成文档
 - `FlagResolve.resolve()`：按 `OPENCODE_FLAGS` → `experimental.<key>` → `all_flags` → 构建默认值的顺序解析开关
 - `ConfigNormalize.normalize(input)`：把 v1 键名转换成 v2 结构，并产出诊断信息
+- `SessionCompaction.inputWindow(limit)`：`limit.input` 与 `limit.context` 取较小者作为模型窗口
 
 </details>

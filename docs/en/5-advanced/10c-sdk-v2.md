@@ -7,7 +7,7 @@ lesson: "5.10c"
 duration: "35 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2's SDK, client, and the reworked @opencode/ai: AIError.*, layerFetch, await using, image and decisions APIs, plus migration tips."
+description: "Learn OpenCode v2.6.3's SDK, client, and the reworked @opencode/ai: AIError.*, layerFetch, await using, image and decisions APIs, plus migration tips."
 tags:
   - "SDK"
   - "Client"
@@ -26,7 +26,7 @@ prerequisite:
 ::: warning ⚠️ Version Boundary (Important)
 Earlier `v1.x` releases shipped two coexisting entry points (`@opencode-ai/sdk` and `@opencode-ai/sdk/v2`) and split endpoints across two layers (`client.session` and `client.v2.session`). OpenCode v2 completely redesigned the package architecture, npm scope (now `@opencode/*`), and HTTP contract.
 
-This lesson is pinned strictly to OpenCode **`v2.6.2`** source code:
+This lesson is pinned strictly to OpenCode **`v2.6.3`** source code:
 - Since **`v2.2.0`**, the root entry point of `@opencode/ai` is a Promise API, the Effect API lives at `@opencode/ai/effect`, and both `@opencode/ai/promise` and the wildcard subpath export (`./*`) have been removed.
 - **`v2.6` shipped a batch of breaking changes to `@opencode/ai`** (relative to the previous published release, `2.5.1`): error classes were consolidated under `AIError.*`, Effect Layers were renamed (`AI.fetchLayer` → `AI.layerFetch`, etc.), and `ai.object`, the `./internal` export, and `openaiCompatibleResponses` were removed. If you are upgrading from `2.5.1`, read the "v2.6 Breaking Changes at a Glance" section below first.
 - `@opencode/client` is now a public package rather than an internal private package; `v2.6` added endpoints for speech synthesis, transcription, automation updates, session media assets, and more.
@@ -43,7 +43,7 @@ This lesson is pinned strictly to OpenCode **`v2.6.2`** source code:
 - Master the correct import paths for `@opencode/ai` (Promise root entry) and `@opencode/ai/effect` (Effect subpath entry)
 - Write code against the new `v2.6` contract: narrow errors with `AIError.*`, provide Layers with `AI.layerFetch`, and release clients automatically with `await using`
 - Call the experimental image generation (`image`) and decisions generation (`decisions`) APIs
-- Smoothly migrate legacy `@opencode-ai/sdk/v2` and `2.5.1` `@opencode/ai` code to `v2.6.2`
+- Smoothly migrate legacy `@opencode-ai/sdk/v2` and `2.5.1` `@opencode/ai` code to `v2.6.3`
 
 ---
 
@@ -77,18 +77,18 @@ OpenCode's core runtime is written in Effect, but the vast majority of external 
 
 ## 1. `@opencode/ai`: Entry Redesign, v2.6 Breaking Changes, and Direct Multimodal Calls
 
-### Entry Points and Export Manifest (v2.6.2)
+### Entry Points and Export Manifest (v2.6.3)
 
 In `v2.1.x` and earlier, `@opencode/ai` exported the Effect API from its root, placed the Promise API at `@opencode/ai/promise`, and exposed a broad `./*` wildcard export in `package.json`. Since **`v2.2.0`**, the export contract has been tightened to an explicit allowlist:
 
-| Change | Legacy (v2.1.x & Earlier) | v2.6.2 Correct Usage |
+| Change | Legacy (v2.1.x & Earlier) | v2.6.3 Correct Usage |
 | --- | --- | --- |
 | Promise API | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"` |
 | Effect API | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"` |
 | Internal / arbitrary subpaths | `@opencode/ai/xxx` (relied on the `./*` wildcard) | ❌ Removed; use only subpaths explicitly exported in `package.json` |
 | Provider imports | Mixed internal paths | `import { openai } from "@opencode/ai/providers"` or `@opencode/ai/providers/<name>` |
 
-At `v2.6.2`, `packages/ai/package.json` explicitly exports these core subpaths:
+At `v2.6.3`, `packages/ai/package.json` explicitly exports these core subpaths:
 
 - `.`: Promise-first API (`ai`, `AI.make`, `tool`, `Api`, `Provider`, `AIError`, `Message`, `Media`, `WebSocket`, etc.)
 - `./effect`: Effect-native API (isomorphic `ai`, `AI` Layers, `tool`, `ToolRuntime`, `WebSocket.layer`, etc.)
@@ -105,7 +105,7 @@ At `v2.6.2`, `packages/ai/package.json` explicitly exports these core subpaths:
 
 `packages/ai/CHANGELOG.md` marks every breaking adjustment relative to `2.5.1` as **Breaking**. These are the ones most likely to trip you up during an upgrade:
 
-| Migration Area | 2.5.1 Usage | v2.6.2 Usage |
+| Migration Area | 2.5.1 Usage | v2.6.3 Usage |
 | --- | --- | --- |
 | Error classes | Standalone top-level classes such as `RateLimitError`, `TransportError`, and `AnswerCutOffError` | All consolidated as static members of `AIError`: `new AIError({ reason: new AIError.RateLimit({ message }) })`, then narrow on `error.reason._tag` |
 | Error tags | `ContentPolicy` / `ProviderInternal` / `UnknownProvider` / `Transport` / `InvalidProviderOutput` / `UnsupportedOperation` / `AnswerCutOff` | Now `ContentFilter` / `Provider` / `Network` / `InvalidOutput` / `Unsupported` / `Incomplete` (`ProviderInternal` and `UnknownProvider` merged into `Provider`, distinguished by `problem: "internal" \| "incomplete-stream" \| "unknown"`); `ProviderConfiguration`, `ContextOverflow`, `PayloadTooLarge`, `MediaLimit`, and `InvalidReasoning` became standalone reasons |
@@ -307,7 +307,7 @@ const program = Effect.gen(function* () {
 await Effect.runPromise(program.pipe(Effect.provide(AI.layerFetch)))
 ```
 
-| Purpose | v2.6.2 Usage | Notes |
+| Purpose | v2.6.3 Usage | Notes |
 | --- | --- | --- |
 | Default `fetch`-based Layer | `Effect.provide(AI.layerFetch)` | The built-in `fetch` HTTP layer; middleware and connection pools can be layered on top |
 | Add global middleware | `AI.layerMiddleware(fn, base?)` | When `base` is omitted, it layers on top of `layerFetch` by default |
@@ -402,7 +402,7 @@ export class OpenCodeDO {
 
 ## 3. `@opencode/client`: The Public Remote HTTP Client
 
-Unlike earlier releases, `@opencode/client` is a **public package** in `v2.6.2`, code-generated directly from OpenCode's authoritative Effect `HttpApi` contract (`@opencode/protocol`). Every endpoint lives under `/api/*`, **eliminating the legacy two-layer split between `client.session` and `client.v2.session`**.
+Unlike earlier releases, `@opencode/client` is a **public package** in `v2.6.3`, code-generated directly from OpenCode's authoritative Effect `HttpApi` contract (`@opencode/protocol`). Every endpoint lives under `/api/*`, **eliminating the legacy two-layer split between `client.session` and `client.v2.session`**.
 
 ### Export Paths at a Glance
 
@@ -457,7 +457,7 @@ The client returned by `OpenCode.make(...)` covers all standard HTTP groups on O
 | Other core domains | `server`, `location`, `agent`, `model`, `provider`, `integration`, `mcp`, `credential`, `project`, `form`, `file`, `command`, `skill`, `rpc`, `pty`, `shell`, `reference`, `vcs`, `websearch`, `config`, `debug` | The corresponding server configuration and workspace capabilities |
 
 ::: warning ⚠️ Watch Out for Deprecated Top-Level Aliases
-In the `v2.6.2` generated client, top-level `client.generate.*`, `client.voice.*`, `client.session.wait`, and `client.session.instructions` exist only as `@deprecated` compatibility aliases and are explicitly marked in source for removal in the next minor release. Always call them via `client.experimental.*` in new code (for example, `client.experimental.session.wait` and `client.experimental.generate.image`).
+In the `v2.6.3` generated client, top-level `client.generate.*`, `client.voice.*`, `client.session.wait`, and `client.session.instructions` exist only as `@deprecated` compatibility aliases and are explicitly marked in source for removal in the next minor release. Always call them via `client.experimental.*` in new code (for example, `client.experimental.session.wait` and `client.experimental.generate.image`).
 :::
 
 ### New Endpoints in v2.6 at a Glance
@@ -488,9 +488,9 @@ await local.session.generate({
 })
 ```
 
-### Permission Approvals and Forms (v2.6.2 Field Alignment)
+### Permission Approvals and Forms (v2.6.3 Field Alignment)
 
-Legacy `v1` code used `response` or `reply` as the permission reply field. In `v2.6.2`, this is standardized on **`decision`**, and both `sessionID` and `requestID` are required:
+Legacy `v1` code used `response` or `reply` as the permission reply field. In `v2.6.3`, this is standardized on **`decision`**, and both `sessionID` and `requestID` are required:
 
 ```typescript
 // List all pending permission requests for a working directory
@@ -520,7 +520,7 @@ The generated client exports an `is*Error` guard for every declared error, such 
 
 ## 4. Experimental Generation APIs: Images and Decisions
 
-OpenCode `v2.6.2` exposes stateless generation capabilities on both the **Server/Client side** (`client.experimental.generate.*`) and the **direct model side** (`@opencode/ai`)—creating no session, adding nothing to conversation history, and running no tool loop:
+OpenCode `v2.6.3` exposes stateless generation capabilities on both the **Server/Client side** (`client.experimental.generate.*`) and the **direct model side** (`@opencode/ai`)—creating no session, adding nothing to conversation history, and running no tool loop:
 
 - **Via `client.experimental.generate.*` (or `opencode.experimental.generate.*`)**: Reuses the provider credentials, model catalog, and enterprise policies already configured on OpenCode Server.
 - **Via `@opencode/ai`**: Your application manages its own API keys and calls provider endpoints directly without an OpenCode Server.
@@ -710,11 +710,11 @@ await runTask("/path/to/my-project", "Analyze the project layout and summarize c
 
 ---
 
-## Legacy → v2.6.2 Migration Reference
+## Legacy → v2.6.3 Migration Reference
 
-If you are upgrading legacy `@opencode-ai/sdk/v2` or `v2.1.x` `@opencode/ai` integrations to `v2.6.2`, double-check these key changes:
+If you are upgrading legacy `@opencode-ai/sdk/v2` or `v2.1.x` `@opencode/ai` integrations to `v2.6.3`, double-check these key changes:
 
-| Migration Area | Legacy Usage | v2.6.2 Correct Usage |
+| Migration Area | Legacy Usage | v2.6.3 Correct Usage |
 | --- | --- | --- |
 | Remote client package | `import { createOpencodeClient } from "@opencode-ai/sdk/v2"` | `import { OpenCode } from "@opencode/client"` + `OpenCode.make({ baseUrl })` |
 | In-process embedded host | Subprocess-spawning `createOpencodeClient()` | `import { OpenCode } from "@opencode/sdk"` + `await OpenCode.create()` |
@@ -778,65 +778,65 @@ You learned:
 <details>
 <summary><strong>Click to expand source locations</strong></summary>
 
-> Target version: OpenCode `v2.6.2`
+> Target version: OpenCode `v2.6.3`
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| `@opencode/ai` breaking changes overview (Changed / Removed) | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/CHANGELOG.md#L33-L54) | 33-54 |
-| `@opencode/ai` explicit exports manifest (no more `./internal`) | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/package.json#L21-L166) | 21-166 |
-| Promise client `make`, `dispose`, and `Symbol.asyncDispose` | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/index.ts#L206-L492) | 206-492 |
-| `AI.make`, `layerFetch` wiring, and root exports (`Api` / `Provider` / `AIError`) | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/index.ts#L494-L574) | 494-574 |
-| `@opencode/ai/effect` entry (isomorphic `ai`, `Provider`, `ToolRuntime`) | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/effect.ts#L11-L48) | 11-48 |
-| Effect Layers: `layerFetch` / `layerMiddleware` / `withMiddleware` | [`packages/ai/src/ai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/ai.ts#L79-L106) | 79-106 |
-| The `AIError` class and its 17 `AIError.*` static members | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L277-L372) | 277-372 |
-| Individual reason definitions (`Provider.problem`, `Network`, `Incomplete`, etc.) | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L47-L275) | 47-275 |
-| `isRetryable` / `isContextOverflow` helper functions | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L374-L379) | 374-379 |
-| The Promise entry's `AIError` type (Effect-free) | [`packages/ai/src/promise-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-error.ts#L33-L78) | 33-78 |
-| `LanguageModel` is a type-only export | [`packages/ai/src/public.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/public.ts#L76-L100) | 76-100 |
-| `Api.make` (Promise entry, `async *stream`) | [`packages/ai/src/promise-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-api.ts#L46-L60) | 46-60 |
-| The 11 reusable wire APIs | [`packages/ai/src/apis.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/apis.ts#L31-L43) | 31-43 |
-| The 38 provider functions (no `Provider`, no `openaiCompatibleResponses`) | [`packages/ai/src/providers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers.ts#L1-L38) | 1-38 |
-| OpenAI `videoRead()` hosted tool | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers/openai.ts#L54-L65) | 54-65 |
-| The `openai()` provider function and its `Settings` / `model` exports | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers/openai.ts#L77-L127) | 77-127 |
-| Semantics of the tool `async: true` option | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/tools.ts#L55-L60) | 55-60 |
-| Async tool enablement conditions and result folding | [`packages/ai/src/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/async-tools.ts#L17-L36) | 17-36 |
-| `ToolRuntime.dispatch` forwards `context.signal` to Promise tools | [`packages/ai/src/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/tool-runtime.ts#L69-L85) | 69-85 |
-| `ToolResultValue.make` (strings default to text) | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/tools.ts#L30-L37) | 30-37 |
-| `defaultToolResultValue`: strings become text, everything else JSON | [`packages/ai/src/utils/tool-result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/utils/tool-result.ts#L3-L5) | 3-5 |
-| The two argument forms of `TextPart.make` | [`packages/ai/src/schema/messages.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/messages.ts#L60-L89) | 60-89 |
-| The Promise connection pool `WebSocket.pool` | [`packages/ai/src/promise-websocket.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-websocket.ts#L8-L12) | 8-12 |
-| Pool `Settings` (`rotateAfter` / `closeIdleAfter` / `fallback` / hooks) | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/route/transport/websocket-pool.ts#L54-L80) | 54-80 |
-| Pool defaults (55-minute rotation, 30-minute idle) | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/route/transport/websocket-pool.ts#L96-L100) | 96-100 |
-| `Duration.Input` time parameters on the Effect entry | [`packages/ai/src/generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/generation.ts#L62-L72) | 62-72 |
-| `TestLLM.layer` (formerly `testLayer`) | [`packages/ai/src/testing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/testing.ts#L138-L142) | 138-142 |
-| Official example: error narrowing and `Incomplete` | [`packages/ai/examples/errors/reasons.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/errors/reasons.ts#L6-L27) | 6-27 |
-| Official example: pooled WebSocket | [`packages/ai/examples/websocket/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/websocket/pool.ts#L5-L29) | 5-29 |
-| Official example: custom API with `Api.make` | [`packages/ai/examples/providers/custom-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/providers/custom-api.ts#L5-L41) | 5-41 |
-| Official example: async tools and `running` results | [`packages/ai/examples/tools/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/tools/async-tools.ts#L7-L40) | 7-40 |
-| `@opencode/sdk` exports and public package config | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/package.json#L18-L25) | 18-25 |
-| `@opencode/sdk` root exports | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/index.ts#L1-L6) | 1-6 |
-| `OpenCode.create`, `InstanceOptions`, and `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
-| `@opencode/sdk/effect` entry and `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/effect/opencode.ts#L14-L62) | 14-62 |
-| `@opencode/sdk/workerd` Durable Object entry | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/workerd.ts#L16-L84) | 16-84 |
-| `@opencode/client` public exports config | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/package.json#L18-L28) | 18-28 |
-| `@opencode/client` Promise root exports (including `is*Error` guards) | [`packages/client/src/promise/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/index.ts#L3-L29) | 3-29 |
-| `OpenCode.make` (shared event stream and RPC) | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
-| `@opencode/client/effect` entry and Schema re-exports | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
-| `discover` / `ensure` / `stop` in `@opencode/client/service` | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/service.ts#L18-L173) | 18-173 |
-| Shutdown deadline constants `shutdownDeadline` / `shutdownLogFlush` | [`packages/client/src/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/service.ts#L37-L41) | 37-41 |
-| `stopPollAttempts` computed from the 11.5-second shutdown deadline | [`packages/client/src/service-timing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/service-timing.ts#L14-L28) | 14-28 |
-| `plugin.gui` endpoint (`GET /api/plugin/gui`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L637-L688) | 637-688 |
-| `session.generate` (optional `files` / `skills`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1009-L1020) | 1009-1020 |
-| `experimental.session.asset` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1233-L1253) | 1233-1253 |
-| `experimental.generate.*` (text/image/speech/transcription/video/decisions) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1308-L1426) | 1308-1426 |
-| `experimental.automation.update` (`PATCH`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1894-L1912) | 1894-1912 |
-| `experimental.location.scratch` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L2401-L2413) | 2401-2413 |
-| `permission.*` (including `reply` using `decision`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L2815-L2921) | 2815-2921 |
-| Deprecated top-level compatibility aliases (`generate` / `session.wait`, etc.) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L3417-L3510) | 3417-3510 |
-| `SessionGenerateInput` (`files` / `skills` fields) | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L4292-L4312) | 4292-4312 |
-| `PluginGuiBundle` and `PluginFeatures.gui` | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L48-L57) | 48-57 |
-| `isSessionNotFoundError` type guard | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
-| Speech synthesis and transcription input types | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L4768-L4788) | 4768-4788 |
+| `@opencode/ai` breaking changes overview (Changed / Removed) | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/CHANGELOG.md#L33-L54) | 33-54 |
+| `@opencode/ai` explicit exports manifest (no more `./internal`) | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/package.json#L21-L166) | 21-166 |
+| Promise client `make`, `dispose`, and `Symbol.asyncDispose` | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/index.ts#L206-L492) | 206-492 |
+| `AI.make`, `layerFetch` wiring, and root exports (`Api` / `Provider` / `AIError`) | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/index.ts#L494-L574) | 494-574 |
+| `@opencode/ai/effect` entry (isomorphic `ai`, `Provider`, `ToolRuntime`) | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/effect.ts#L11-L48) | 11-48 |
+| Effect Layers: `layerFetch` / `layerMiddleware` / `withMiddleware` | [`packages/ai/src/ai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/ai.ts#L79-L106) | 79-106 |
+| The `AIError` class and its 17 `AIError.*` static members | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L277-L372) | 277-372 |
+| Individual reason definitions (`Provider.problem`, `Network`, `Incomplete`, etc.) | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L47-L275) | 47-275 |
+| `isRetryable` / `isContextOverflow` helper functions | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L374-L379) | 374-379 |
+| The Promise entry's `AIError` type (Effect-free) | [`packages/ai/src/promise-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-error.ts#L33-L78) | 33-78 |
+| `LanguageModel` is a type-only export | [`packages/ai/src/public.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/public.ts#L76-L100) | 76-100 |
+| `Api.make` (Promise entry, `async *stream`) | [`packages/ai/src/promise-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-api.ts#L46-L60) | 46-60 |
+| The 11 reusable wire APIs | [`packages/ai/src/apis.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/apis.ts#L31-L43) | 31-43 |
+| The 38 provider functions (no `Provider`, no `openaiCompatibleResponses`) | [`packages/ai/src/providers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers.ts#L1-L38) | 1-38 |
+| OpenAI `videoRead()` hosted tool | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/openai.ts#L54-L65) | 54-65 |
+| The `openai()` provider function and its `Settings` / `model` exports | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/openai.ts#L77-L127) | 77-127 |
+| Semantics of the tool `async: true` option | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/tools.ts#L55-L60) | 55-60 |
+| Async tool enablement conditions and result folding | [`packages/ai/src/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/async-tools.ts#L17-L36) | 17-36 |
+| `ToolRuntime.dispatch` forwards `context.signal` to Promise tools | [`packages/ai/src/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/tool-runtime.ts#L69-L85) | 69-85 |
+| `ToolResultValue.make` (strings default to text) | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/tools.ts#L30-L37) | 30-37 |
+| `defaultToolResultValue`: strings become text, everything else JSON | [`packages/ai/src/utils/tool-result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/utils/tool-result.ts#L3-L5) | 3-5 |
+| The two argument forms of `TextPart.make` | [`packages/ai/src/schema/messages.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/messages.ts#L60-L89) | 60-89 |
+| The Promise connection pool `WebSocket.pool` | [`packages/ai/src/promise-websocket.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-websocket.ts#L8-L12) | 8-12 |
+| Pool `Settings` (`rotateAfter` / `closeIdleAfter` / `fallback` / hooks) | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/route/transport/websocket-pool.ts#L54-L80) | 54-80 |
+| Pool defaults (55-minute rotation, 30-minute idle) | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/route/transport/websocket-pool.ts#L96-L100) | 96-100 |
+| `Duration.Input` time parameters on the Effect entry | [`packages/ai/src/generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/generation.ts#L62-L72) | 62-72 |
+| `TestLLM.layer` (formerly `testLayer`) | [`packages/ai/src/testing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/testing.ts#L138-L142) | 138-142 |
+| Official example: error narrowing and `Incomplete` | [`packages/ai/examples/errors/reasons.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/errors/reasons.ts#L6-L27) | 6-27 |
+| Official example: pooled WebSocket | [`packages/ai/examples/websocket/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/websocket/pool.ts#L5-L29) | 5-29 |
+| Official example: custom API with `Api.make` | [`packages/ai/examples/providers/custom-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/providers/custom-api.ts#L5-L41) | 5-41 |
+| Official example: async tools and `running` results | [`packages/ai/examples/tools/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/tools/async-tools.ts#L7-L40) | 7-40 |
+| `@opencode/sdk` exports and public package config | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/package.json#L18-L25) | 18-25 |
+| `@opencode/sdk` root exports | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/index.ts#L1-L6) | 1-6 |
+| `OpenCode.create`, `InstanceOptions`, and `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
+| `@opencode/sdk/effect` entry and `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/effect/opencode.ts#L14-L62) | 14-62 |
+| `@opencode/sdk/workerd` Durable Object entry | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/workerd.ts#L16-L84) | 16-84 |
+| `@opencode/client` public exports config | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/package.json#L18-L28) | 18-28 |
+| `@opencode/client` Promise root exports (including `is*Error` guards) | [`packages/client/src/promise/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/index.ts#L3-L29) | 3-29 |
+| `OpenCode.make` (shared event stream and RPC) | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
+| `@opencode/client/effect` entry and Schema re-exports | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
+| `discover` / `ensure` / `stop` in `@opencode/client/service` | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/service.ts#L18-L173) | 18-173 |
+| Shutdown deadline constants `shutdownDeadline` / `shutdownLogFlush` | [`packages/client/src/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service.ts#L37-L41) | 37-41 |
+| `stopPollAttempts` computed from the 11.5-second shutdown deadline | [`packages/client/src/service-timing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service-timing.ts#L14-L28) | 14-28 |
+| `plugin.gui` endpoint (`GET /api/plugin/gui`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L637-L688) | 637-688 |
+| `session.generate` (optional `files` / `skills`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1009-L1020) | 1009-1020 |
+| `experimental.session.asset` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1233-L1253) | 1233-1253 |
+| `experimental.generate.*` (text/image/speech/transcription/video/decisions) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1308-L1426) | 1308-1426 |
+| `experimental.automation.update` (`PATCH`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1894-L1912) | 1894-1912 |
+| `experimental.location.scratch` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L2401-L2413) | 2401-2413 |
+| `permission.*` (including `reply` using `decision`) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L2815-L2921) | 2815-2921 |
+| Deprecated top-level compatibility aliases (`generate` / `session.wait`, etc.) | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L3417-L3510) | 3417-3510 |
+| `SessionGenerateInput` (`files` / `skills` fields) | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L4292-L4312) | 4292-4312 |
+| `PluginGuiBundle` and `PluginFeatures.gui` | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L48-L57) | 48-57 |
+| `isSessionNotFoundError` type guard | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
+| Speech synthesis and transcription input types | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L4768-L4788) | 4768-4788 |
 
 **Key Exports**:
 - `OpenCode.create()` (`@opencode/sdk`): Creates an in-process embedded host exposed via `sessions` / `events` / `plugin`, supporting `await using`

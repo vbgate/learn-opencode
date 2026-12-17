@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.9a"
 duration: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.2 远程与服务器模式：用 opencode serve 同端口托管 HTTP API 与 Rust WebAssembly Web 界面，opencode service 管理后台常驻服务，--server 连接远程实例，opencode pair 无 Cookie 配对，以及浏览器版本要求、反向代理缓存规则与安全组网。"
+description: "学习 OpenCode v2.6.3 远程与服务器模式：用 opencode serve 同端口托管 HTTP API 与 Rust WebAssembly Web 界面，opencode service 管理后台常驻服务，--server 连接远程实例，opencode pair 无 Cookie 配对，以及浏览器版本要求、反向代理缓存规则与安全组网。"
 tags:
   - "服务器"
   - "远程"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9a 远程模式基础
 
-> 💡 **一句话总结**：在 OpenCode `v2.6.2` 中，前台运行用 `opencode serve`（同端口同时提供 HTTP API 和内置 Web 界面），后台常驻用 `opencode service`，远程连接加 `--server <url>`，密码统一通过 `OPENCODE_PASSWORD` 管理。`v2.6.0` 起 Web 界面换成 Rust/WebAssembly 引擎，浏览器配对不再依赖 Cookie。
+> 💡 **一句话总结**：在 OpenCode `v2.6.3` 中，前台运行用 `opencode serve`（同端口同时提供 HTTP API 和内置 Web 界面），后台常驻用 `opencode service`，远程连接加 `--server <url>`，密码统一通过 `OPENCODE_PASSWORD` 管理。`v2.6.0` 起 Web 界面换成 Rust/WebAssembly 引擎，浏览器配对不再依赖 Cookie。
 
 ## 📝 课程笔记
 
@@ -63,7 +63,7 @@ prerequisite:
 
 OpenCode v2 采用「服务端 + 多客户端」架构。你平时直接敲 `opencode` 启动 TUI 时，底层也会先连接或拉起一个 OpenCode HTTP 服务器，再由 TUI 作为客户端与之通信。
 
-从 `v2.5.1` 到 `v2.6.2`，OpenCode 服务器一直在**同一个端口**上同时提供两套能力：
+从 `v2.5.1` 到 `v2.6.3`，OpenCode 服务器一直在**同一个端口**上同时提供两套能力：
 
 1. **HTTP API 与 SSE 事件流**：统一挂在 `/api/*`（OpenAPI 3.1 规范位于 `/openapi.json`，配对兑换位于 `/auth/connect/:code`）
 2. **内置 Web 界面**：非 API 路径直接托管内置前端静态资源，浏览器打开服务器地址就能进入登录页与完整界面
@@ -107,11 +107,11 @@ OpenCode v2 采用「服务端 + 多客户端」架构。你平时直接敲 `ope
 | 前台服务器 | `opencode serve` | 前台运行，同端口提供 HTTP API 和 Web 界面，日志直出终端 | 远程主机、Docker、systemd 托管 |
 | 后台常驻服务 | `opencode service` | 内部以 `opencode serve --service` 常驻后台，配置持久化到 `service.json` | 本机长期复用、浏览器配对、多终端共享 |
 
-### 旧写法 → v2.6.2 正确写法
+### 旧写法 → v2.6.3 正确写法
 
-如果你之前看过 `v1` 的远程文档，或者是从 `v2.5.x` 升级上来，下面这些旧写法在 `v2.6.2` 已经变更或移除：
+如果你之前看过 `v1` 的远程文档，或者是从 `v2.5.x` 升级上来，下面这些旧写法在 `v2.6.3` 已经变更或移除：
 
-| 旧写法 | v2.6.2 正确写法 |
+| 旧写法 | v2.6.3 正确写法 |
 | --- | --- |
 | `opencode web` | 已移除。改用 `opencode serve`，同一个端口自带内置 Web 界面 |
 | `opencode attach <url>` | 已移除。改用 `opencode --server <url>` 或 `opencode mini --server <url>` |
@@ -181,14 +181,14 @@ opencode serve --port 4096 \
 ```
 
 ::: warning ⚠️ 别再往 `opencode.json` 里写 `server` 块或传 `--mdns`
-在 `v2.6.2` 的配置 Schema 中，顶层已经没有 `server` 配置段，`opencode serve` 也没有 `--mdns` 选项。前台运行的监听参数通过命令行传入；后台常驻服务的监听参数通过 `opencode service set` 保存在独立的 `service.json` 里。
+在 `v2.6.3` 的配置 Schema 中，顶层已经没有 `server` 配置段，`opencode serve` 也没有 `--mdns` 选项。前台运行的监听参数通过命令行传入；后台常驻服务的监听参数通过 `opencode service set` 保存在独立的 `service.json` 里。
 :::
 
 ---
 
 ## 鉴权与密码机制
 
-在 `v2.6.2` 中，OpenCode 服务器**始终强制启用认证**，不再存在「不设密码就能免认证访问」的状态。
+在 `v2.6.3` 中，OpenCode 服务器**始终强制启用认证**，不再存在「不设密码就能免认证访问」的状态。
 
 ### 账号与环境变量规则
 
@@ -215,7 +215,7 @@ HTTP Basic Auth 只是把 `opencode:<password>` 做了 Base64 编码，并不是
 1. **服务端不再签发、也不再接受 `opencode_session` Cookie**。请求是否合法只看 `Authorization: Basic` 或 `?auth_token=` 这两类显式凭据，并且严格校验用户名必须等于 `opencode`。
 2. **浏览器访问 `GET /auth/connect/:code`**（带 `Accept: text/html`）只会拿到一个 `302`，跳到 `/#pair=<配对码>`。这一步既不消耗配对码，也不写 Cookie，响应头带 `Cache-Control: no-store`。
 3. **Web 界面自己完成兑换**：页面加载后从地址栏取走 `#pair=`（并把它从地址栏抹掉），再用 `Accept: application/json` 请求同一个 `GET /auth/connect/:code`，拿到 `{ "token": "..." }` 后显式保存在浏览器的本地存储里。
-4. **之后的每个 API 请求**都带 `Authorization: Basic base64(opencode:<token>)`，同时携带同源 Cookie（`credentials: 'same-origin'`），这样挂在带 forward-auth Cookie 或 HTTP Basic 的反向代理后面也能正常工作（`v2.6.2` 修复）。
+4. **之后的每个 API 请求**都带 `Authorization: Basic base64(opencode:<token>)`，同时携带同源 Cookie（`credentials: 'same-origin'`），这样挂在带 forward-auth Cookie 或 HTTP Basic 的反向代理后面也能正常工作（`v2.6.3` 修复）。
 
 所以从 `v2.5.x` 升级到 `v2.6.x` 后，**之前配对过的浏览器都需要重新配对一次**：重新运行 `opencode pair`，或者直接在 Web 界面的登录页输入服务器密码。
 
@@ -290,7 +290,7 @@ opencode service unset env HTTPS_PROXY   # 移除单个环境变量
 
 ### 1. CLI / TUI 连接远程服务器：`--server <url>`
 
-在 `v2.6.2` 中，不再有单独的 `opencode attach` 命令，而是通过全局选项 `--server <url>` 让本地客户端直连指定服务器：
+在 `v2.6.3` 中，不再有单独的 `opencode attach` 命令，而是通过全局选项 `--server <url>` 让本地客户端直连指定服务器：
 
 ```bash
 # 连接远程服务器并打开 TUI
@@ -360,7 +360,7 @@ opencode pair
 
 ### 3. 管理远程机器：`opencode machine`（实验性）
 
-在 `v2.6.2` 中，除了「本地终端连远程服务器」，还内置了一套实验性的 **`opencode machine`** 能力：把另一台机器上的 `opencode-worker` 连回当前 OpenCode 服务器，让 AI 工具直接跨机器操作远端文件和进程。
+在 `v2.6.3` 中，除了「本地终端连远程服务器」，还内置了一套实验性的 **`opencode machine`** 能力：把另一台机器上的 `opencode-worker` 连回当前 OpenCode 服务器，让 AI 工具直接跨机器操作远端文件和进程。
 
 `machine` 由服务端的 `machines` 特性开关控制，正式版默认关闭。开启方式是在全局 `opencode.json` 里打开开关并重启后台服务：
 
@@ -494,8 +494,8 @@ server {
 
 如果强加了 `immutable`，浏览器在服务端升级后仍会一直使用旧版 `app.js`，表现为白屏或新旧文件混用。另外，`v2.6` 起空闲的持久终端 WebSocket 每 20 秒会发一帧保活消息，Nginx 默认 60 秒的读超时不会再把安静的终端踢下线；SSE 事件流则一直有每 15 秒一次的心跳。
 
-::: tip 💡 反代前面还有一层认证？请升级到 v2.6.2
-如果你的反向代理用 forward-auth Cookie 或 HTTP Basic 做前置认证，`v2.6.0` / `v2.6.1` 的 Web 界面发请求时不会带同源凭据，会一直认证失败。`v2.6.2` 已修复（Web 界面的请求统一带 `credentials: 'same-origin'`），把服务端升到 `v2.6.2` 后刷新页面即可。
+::: tip 💡 反代前面还有一层认证？请升级到 v2.6.3
+如果你的反向代理用 forward-auth Cookie 或 HTTP Basic 做前置认证，`v2.6.0` / `v2.6.1` 的 Web 界面发请求时不会带同源凭据，会一直认证失败。`v2.6.3` 已修复（Web 界面的请求统一带 `credentials: 'same-origin'`），把服务端升到 `v2.6.3` 后刷新页面即可。
 :::
 
 配置好反代后，如果通过域名给同事或手机发一次性配对链接，加上 `--url`：
@@ -520,7 +520,7 @@ export NO_PROXY="localhost,127.0.0.1,::1,.internal.example.com"
 
 对于 WebSocket 出站连接，OpenCode 还会按优先级检查 `WSS_PROXY` / `WS_PROXY` → `HTTPS_PROXY` / `HTTP_PROXY` → `ALL_PROXY`，并遵循 `NO_PROXY`。
 
-`v2.6.2` 有两处容易忽略的细节：
+`v2.6.3` 有两处容易忽略的细节：
 
 1. **回环地址自动绕过代理**：CLI 启动时会自动把 `127.0.0.1,localhost,::1` 合并写入 `NO_PROXY` 和 `no_proxy`，避免本地客户端和本机服务之间的请求被代理截走。
 2. **后台服务需单独写入环境变量**：常驻后台服务不一定继承你当前终端的 `export`，尤其是在通过桌面端启动或使用 `opencode pair --remote` 时。如果公司网络要求走代理，请直接写进后台服务配置：
@@ -576,7 +576,7 @@ opencode service restart
 | 自己写的脚本带着旧 Cookie 调 API 返回 `401` | 服务端只认 `Authorization: Basic` 或 `?auth_token=`，且用户名必须是 `opencode` | 改用 `-u "opencode:<密码或配对Token>"` |
 | 脚本请求配对链接却被 `302` 到 `/#pair=...`，拿不到 Token | 请求的 `Accept` 头里带了 `text/html`，被当成浏览器 | 改用 `-H "Accept: application/json"` 再请求 |
 | Web 界面升级后白屏，或新旧界面混杂 | 反代给 `app.js` / `app_bg.wasm` 强加了 `immutable` 缓存，或删掉了 `ETag` | 去掉强制缓存规则，保留服务端的 `Cache-Control: no-cache` 与 `ETag` |
-| 挂在带 forward-auth 的反代后，Web 界面一直认证失败 | `v2.6.0` / `v2.6.1` 的 Web 界面请求不带同源凭据 | 升级到 `v2.6.2`（请求带 `credentials: 'same-origin'`） |
+| 挂在带 forward-auth 的反代后，Web 界面一直认证失败 | `v2.6.0` / `v2.6.1` 的 Web 界面请求不带同源凭据 | 升级到 `v2.6.3`（请求带 `credentials: 'same-origin'`） |
 | 停在 `v2.6.0` 时 Web 界面版本显示 `0.0.1` / `dev`、「添加项目」失效 | `v2.6.0` 的已知回归 | 升级到 `v2.6.1` 及以上 |
 | Nix flake 安装的 CLI 打开 Web 界面是 404 | Nix flake 的 `opencode` 包暂时以 `--skip-web-ui` 构建，只保留 API | 改用 npm、Homebrew、AUR 或安装脚本的标准构建 |
 | 换了密码后手机/浏览器掉线 | 配对 Token 用服务器密码签名，改密会吊销全部旧会话 | 重新登录或运行 `opencode pair` 重新配对 |
@@ -625,48 +625,48 @@ opencode service restart
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`（commit `e99d001db3041c0940c0271d6cb520826f7c2ebb`）
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 全局 `--server`/`--standalone` 与 `service`/`machine`/`pair`/`serve` 命令定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L15-L47) | 15-47, 522-650 |
-| 命令分派表（无 `web`、`attach`）与回环地址并入 `NO_PROXY` | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/index.ts#L54-L116) | 54-116, 22-33 |
-| `serve` 模式分派与 `--service`/`--stdio` 互斥 | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
-| `serve` 默认地址、端口、随机密码与启动打印 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/server-process.ts#L69-L111) | 69-111, 227-229 |
-| 同端口托管内置 Web 界面、API 路径分流与静态资源清单 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/web-ui.ts#L7-L126) | 7-126 |
-| Web 资源的 `Cache-Control: no-cache` + `ETag` 与 `304` 协商 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/web-ui.ts#L64-L84) | 64-84 |
-| 内嵌 Web 资源归档、`OPENCODE_WEB_DIR` 与 `--skip-web-ui` 空归档 | [`packages/cli/src/app-assets.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/app-assets.ts#L12-L34) | 12-34 |
-| 端口从 4096 顺延与强制鉴权分发 | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/process.ts#L180-L252) | 180-252 |
-| 固定用户名 `opencode`、严格校验用户名、会话签发与校验 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/auth.ts#L20-L65) | 20-23, 44-65 |
-| 无 Cookie 鉴权：只解析 `auth_token` 与 `Authorization: Basic`，非浏览器才下发挑战头 | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/middleware/authorization.ts#L56-L147) | 56-83, 96-147 |
-| `GET /auth/connect/:code`：浏览器 `302` 到 `/#pair=<code>`，API 客户端返回 `{ token }` | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/server.ts#L38-L58) | 38-58 |
-| Web 界面从地址栏取走 `pair` / `token` / `password` 并抹除 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L96-L133) | 96-133；[`80`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L80-L80) |
-| Web 界面用 `Accept: application/json` 兑换配对码 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L558-L593) | 558-593 |
-| Web 界面显式保存 Token 与 JSPI 检测 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L424-L465) | 424-465；[`187`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L187-L187)；[`1370-1374`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L1370-L1374)；[`1414-1438`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L1414-L1438) |
-| 浏览器版本不足的提示文案 | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L627-L627) | 627 |
-| Rune Web 的 `wasm32` 入口与 `jspi` 特性 | [`packages/desktop/apps/web/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/Cargo.toml#L22-L38) | 22-38 |
-| 移动端终端触控栏（`Esc` / `Tab` / `Ctrl` / 方向键） | [`packages/desktop/features/terminal-surface/src/touch_keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/touch_keys.rs#L1-L42) | 1-42；[`narrow.rs:85-88`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/narrow.rs#L85-L88) |
-| Web 端内联 PDF 预览为空实现 | [`packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs#L108-L120) | 108-120 |
-| Web 请求默认携带同源凭据（`v2.6.2` 修复） | [`packages/desktop/crates/ureq-web/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/ureq-web/src/lib.rs#L640-L652) | 1-7, 640-652 |
-| `OPENCODE_PASSWORD` 与 `OPENCODE_SERVER_PASSWORD` 回退 | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/env.ts#L7-L13) | 7-13 |
-| 默认允许的 CORS 白名单与额外源校验 | [`packages/server/src/cors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/cors.ts#L11-L26) | 11-26 |
-| 后台服务配置 Schema、默认端口与 `get`/`set`/`unset` 实现 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-config.ts#L16-L77) | 16-77, 266-413 |
-| `--server` 协议省略推断规则 | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
-| `--server` 连接解析、版本警告与 4 类报错文案 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66, 101-116 |
-| TUI 按远程 `--server` 地址隔离存储键 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-config.ts#L56-L67) | 56-67；[`default.ts:119-124`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/default.ts#L119-L124) |
-| 标签页与终端选择按服务器分文件保存 | [`packages/tui/src/context/storage.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/storage.tsx#L50-L61) | 50-61；[`session-tabs.tsx:75-82`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/session-tabs.tsx#L75-L82)；[`session-terminals.tsx:27-31`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/session-terminals.tsx#L27-L31) |
-| `pair` 配对链接、二维码、SSH 转发提示与 `--remote` 确认 | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/pair.ts#L13-L120) | 13-120, 122-156 |
-| 配对码 5 分钟过期且一次性核销 | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/pairing.ts#L7-L31) | 7-31 |
-| OpenTunnel 远程隧道管理 | [`packages/cli/src/services/remote-tunnel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/remote-tunnel.ts#L15-L66) | 15-66 |
-| 企业策略拒绝远程访问与配对 | [`packages/server/src/remote-access.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/remote-access.ts#L19-L47) | 19-47 |
-| Desktop `--server` / `OPENCODE_SERVER_URL`、`--no-local-server` 与 `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L29-L117) | 29-47, 79-117 |
-| Desktop `--read-only` 关闭发送与写操作 | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/app.rs#L492-L494) | 492-494 |
-| `machine` 客户端限制（拒绝 `--standalone`）与开关提示 | [`packages/cli/src/commands/handlers/machine/common.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/machine/common.ts#L24-L37) | 24-37, 113-116 |
-| 服务端 `machines` 特性开关求值 | [`packages/server/src/handlers/machine.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/machine.ts#L89-L96) | 89-96 |
-| 持久终端 WebSocket 每 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/pty-socket.ts#L7-L27) |
-| WebSocket 代理环境变量解析 | [`packages/core/src/effect/websocket-constructor/options.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/effect/websocket-constructor/options.ts#L22-L33) | 22-33 |
-| `opencode.json` 顶层配置 Schema（确认已移除 `server` 块） | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L27-L126) | 27-126 |
-| 官方变更说明：浏览器要求、无 Cookie 配对、反代缓存、Web 预览限制与 Nix 包 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L137-L144) | 137-144, 45, 83-87 |
+| 全局 `--server`/`--standalone` 与 `service`/`machine`/`pair`/`serve` 命令定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L15-L47) | 15-47, 522-650 |
+| 命令分派表（无 `web`、`attach`）与回环地址并入 `NO_PROXY` | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/index.ts#L54-L116) | 54-116, 22-33 |
+| `serve` 模式分派与 `--service`/`--stdio` 互斥 | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
+| `serve` 默认地址、端口、随机密码与启动打印 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L69-L111) | 69-111, 227-229 |
+| 同端口托管内置 Web 界面、API 路径分流与静态资源清单 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/web-ui.ts#L7-L126) | 7-126 |
+| Web 资源的 `Cache-Control: no-cache` + `ETag` 与 `304` 协商 | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/web-ui.ts#L64-L84) | 64-84 |
+| 内嵌 Web 资源归档、`OPENCODE_WEB_DIR` 与 `--skip-web-ui` 空归档 | [`packages/cli/src/app-assets.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/app-assets.ts#L12-L34) | 12-34 |
+| 端口从 4096 顺延与强制鉴权分发 | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/process.ts#L180-L252) | 180-252 |
+| 固定用户名 `opencode`、严格校验用户名、会话签发与校验 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/auth.ts#L20-L65) | 20-23, 44-65 |
+| 无 Cookie 鉴权：只解析 `auth_token` 与 `Authorization: Basic`，非浏览器才下发挑战头 | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/authorization.ts#L56-L147) | 56-83, 96-147 |
+| `GET /auth/connect/:code`：浏览器 `302` 到 `/#pair=<code>`，API 客户端返回 `{ token }` | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/server.ts#L38-L58) | 38-58 |
+| Web 界面从地址栏取走 `pair` / `token` / `password` 并抹除 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L96-L133) | 96-133；[`80`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L80-L80) |
+| Web 界面用 `Accept: application/json` 兑换配对码 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L558-L593) | 558-593 |
+| Web 界面显式保存 Token 与 JSPI 检测 | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L424-L465) | 424-465；[`187`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L187-L187)；[`1370-1374`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L1370-L1374)；[`1414-1438`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L1414-L1438) |
+| 浏览器版本不足的提示文案 | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L626-L626) | 626 |
+| Rune Web 的 `wasm32` 入口与 `jspi` 特性 | [`packages/desktop/apps/web/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/Cargo.toml#L22-L38) | 22-38 |
+| 移动端终端触控栏（`Esc` / `Tab` / `Ctrl` / 方向键） | [`packages/desktop/features/terminal-surface/src/touch_keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/touch_keys.rs#L1-L42) | 1-42；[`narrow.rs:85-88`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/narrow.rs#L85-L88) |
+| Web 端内联 PDF 预览为空实现 | [`packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs#L108-L120) | 108-120 |
+| Web 请求默认携带同源凭据（`v2.6.3` 修复） | [`packages/desktop/crates/ureq-web/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/ureq-web/src/lib.rs#L640-L652) | 1-7, 640-652 |
+| `OPENCODE_PASSWORD` 与 `OPENCODE_SERVER_PASSWORD` 回退 | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/env.ts#L7-L13) | 7-13 |
+| 默认允许的 CORS 白名单与额外源校验 | [`packages/server/src/cors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/cors.ts#L11-L26) | 11-26 |
+| 后台服务配置 Schema、默认端口与 `get`/`set`/`unset` 实现 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-config.ts#L16-L77) | 16-77, 266-413 |
+| `--server` 协议省略推断规则 | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
+| `--server` 连接解析、版本警告与 4 类报错文案 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66, 101-116 |
+| TUI 按远程 `--server` 地址隔离存储键 | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-config.ts#L56-L67) | 56-67；[`default.ts:119-124`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/default.ts#L119-L124) |
+| 标签页与终端选择按服务器分文件保存 | [`packages/tui/src/context/storage.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/storage.tsx#L50-L61) | 50-61；[`session-tabs.tsx:75-82`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/session-tabs.tsx#L75-L82)；[`session-terminals.tsx:27-31`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/session-terminals.tsx#L27-L31) |
+| `pair` 配对链接、二维码、SSH 转发提示与 `--remote` 确认 | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/pair.ts#L13-L120) | 13-120, 122-156 |
+| 配对码 5 分钟过期且一次性核销 | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/pairing.ts#L7-L31) | 7-31 |
+| OpenTunnel 远程隧道管理 | [`packages/cli/src/services/remote-tunnel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/remote-tunnel.ts#L15-L66) | 15-66 |
+| 企业策略拒绝远程访问与配对 | [`packages/server/src/remote-access.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/remote-access.ts#L19-L47) | 19-47 |
+| Desktop `--server` / `OPENCODE_SERVER_URL`、`--no-local-server` 与 `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L29-L117) | 29-47, 79-117 |
+| Desktop `--read-only` 关闭发送与写操作 | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/app.rs#L492-L494) | 492-494 |
+| `machine` 客户端限制（拒绝 `--standalone`）与开关提示 | [`packages/cli/src/commands/handlers/machine/common.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/machine/common.ts#L24-L37) | 24-37, 113-116 |
+| 服务端 `machines` 特性开关求值 | [`packages/server/src/handlers/machine.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/machine.ts#L89-L96) | 89-96 |
+| 持久终端 WebSocket 每 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/pty-socket.ts#L7-L27) |
+| WebSocket 代理环境变量解析 | [`packages/core/src/effect/websocket-constructor/options.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/effect/websocket-constructor/options.ts#L22-L33) | 22-33 |
+| `opencode.json` 顶层配置 Schema（确认已移除 `server` 块） | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L27-L126) | 27-126 |
+| 官方变更说明：浏览器要求、无 Cookie 配对、反代缓存、Web 预览限制与 Nix 包 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L146-L153) | 146-153, 45, 83-87 |
 
 **关键常量与函数**：
 - `ServerAuth.SESSION_COOKIE_SECONDS = 400 * 24 * 60 * 60`：配对会话 Token 时间戳所用的 400 天常量（名字沿用 Cookie 时代；Token 只要不改服务器密码就一直有效）

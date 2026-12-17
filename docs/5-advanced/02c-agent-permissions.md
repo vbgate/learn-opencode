@@ -7,7 +7,7 @@ lesson: "5.2c"
 duration: "25 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.5.1 Agent 级权限与安全隔离：配置 agents.<name>.permissions 规则数组与 Markdown frontmatter，理解内置 Plan/Explore/General 权限边界、subagent 继承与 experimental.subagent_depth，附只读审查、受限部署与团队安全模板。"
+description: "掌握 OpenCode v2.6.3 Agent 级权限与安全隔离：配置 agents.<name>.permissions 规则数组与 Markdown frontmatter，理解内置 Plan/Explore/General 权限边界、subagent 继承与 experimental.subagent_depth（默认 2），弄清跨会话工具的门控，附只读审查、受限部署与团队安全模板。"
 tags:
   - "Agent"
   - "权限"
@@ -20,7 +20,7 @@ prerequisite:
 
 # 5.2c Agent 权限与安全
 
-> 精确控制每个 Agent 可以调用哪些工具、修改哪些文件、派生哪些子代理。本课对齐 OpenCode `v2.5.1` 源码。
+> 精确控制每个 Agent 可以调用哪些工具、修改哪些文件、派生哪些子代理。本课对齐 OpenCode `v2.6.3` 源码。
 
 ## 📝 课程笔记
 
@@ -37,13 +37,14 @@ prerequisite:
 - 掌握内置 `build`、`plan`、`general`、`explore` 的真实权限边界（含 `plan` 只允许写 `~/.opencode/plan/*` 的机制）
 - 配置 `edit`、`shell`、`skill`、`subagent`、`question`、`execute` 等 Agent 级精细权限
 - 吃透 `subagent` 权限继承逻辑与 `experimental.subagent_depth` 嵌套深度限制
-- 直接复用 `v2.5.1` 标准的只读审查 Agent、受限部署 Agent 与团队安全编排模板
+- 直接复用 `v2.6.3` 标准的只读审查 Agent、受限部署 Agent 与团队安全编排模板
+- 分清哪些会话工具受权限规则约束，哪些只按运行环境注册（跨会话工具）
 
 ---
 
 ## Agent 权限装配顺序与层级
 
-在 OpenCode `v2.5.1` 中，每个 Agent 的最终权限是一个有序规则数组（`Permission.Ruleset`），由多条来源依次**追加拼接**而成；求值时遵循**后匹配覆盖先匹配**（`PermissionPolicy.matchLast`），同一条调用涉及多个资源时按 `deny > ask > allow` 聚合：
+在 OpenCode `v2.6.3` 中，每个 Agent 的最终权限是一个有序规则数组（`Permission.Ruleset`），由多条来源依次**追加拼接**而成；求值时遵循**后匹配覆盖先匹配**（`PermissionPolicy.matchLast`），同一条调用涉及多个资源时按 `deny > ask > allow` 聚合：
 
 ```text
 1. 默认基线 Agent.Info.default
@@ -61,6 +62,10 @@ prerequisite:
        ↓ 最高优先级强约束
 7. 托管策略 policies（tool.use / experimental.tool.auto / experimental.permission.save）
 ```
+
+::: info 无人值守时怎么结算 `ask`
+`v2.6.3` 多了一层无人值守规则（`Permission.Unattended`）。定时任务的检查、没人应答的自动化运行会注入一组专门结算 `ask` 的规则：它们不允许的请求直接拒绝，配置里的 `deny` 仍然最先生效。例如自动化检查要启动子代理时，一旦落到 `ask` 就按拒绝处理。
+:::
 
 ::: warning 留意顶层 `permissions` 与内置 Agent 的覆盖顺序
 `ConfigAgentPlugin` 在加载配置时，会先把所有文档的**顶层 `permissions`** 统一追加到已存在的每个 Agent（包括 `build`、`plan`、`explore`、`general`）的规则末尾，然后再应用各 `agents.<name>.permissions`。
@@ -110,7 +115,7 @@ v2 原生使用复数键 **`agents.<name>.permissions`**，值是 `{ action, res
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | 主 Agent、子代理或两者皆可 |
 | `model` | string \| object | 专属模型，支持 `"provider/model#variant"` 或 `{ providerID, model, variant }` |
 | `system` | string | System Prompt 指令（替代 v1 `prompt`） |
-| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（替代 v1 `temperature` / `top_p` / `options`；`v2.5.1` 仅保留 Schema 暂未随请求发送，实际透传请配在模型/变体 `body`，详见 [5.2d Agent 高级技巧](/5-advanced/02d-agent-advanced)） |
+| `request` | `{ headers?, body? }` | 附加请求头与请求体参数（替代 v1 `temperature` / `top_p` / `options`；`v2.6.3` 仅保留 Schema 暂未随请求发送，实际透传请配在模型/变体 `body`，详见 [5.2d Agent 高级技巧](/5-advanced/02d-agent-advanced)） |
 | `steps` | 正整数 | 最大自动迭代步数（替代 v1 `maxSteps`） |
 | `color` | `#RRGGBB` | 6 位十六进制颜色；不合法旧主题色名会被忽略，不会导致整个 Agent 失效 |
 | `hidden` | boolean | 是否从 `@` 补全与 `subagent` 工具列表中隐藏 |
@@ -193,7 +198,7 @@ permissions:
 
 <AdInArticle />
 
-OpenCode `v2.5.1` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 Agent），各自权限均由源码插件定义：
+OpenCode `v2.6.3` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 Agent），各自权限均由源码插件定义：
 
 | 能力 / 动作 | `build`（primary） | `plan`（primary） | `general`（subagent） | `explore`（subagent） |
 | --- | --- | --- | --- | --- |
@@ -202,12 +207,28 @@ OpenCode `v2.5.1` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 A
 | `shell`（终端命令） | ✅ `allow` | ✅ `allow`（提示词约束只读） | ✅ `allow` | ✅ `allow`（提示词约束只读） |
 | `glob` / `grep` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
 | `webfetch` / `websearch` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
-| `subagent`（派生子代理） | ✅ `allow` | ✅ `allow` | ❌ `deny` | ❌ `deny` |
+| `subagent`（派生子代理） | ✅ `allow` | ✅ `allow` | ✅ `allow`（`v2.6.0` 起不再默认拒绝，仍受深度限制） | ❌ `deny` |
 | `question`（向用户提问） | ✅ `allow` | ✅ `allow` | ❌ `deny` | ❌ `deny` |
-| `skill` / `execute` / MCP | ✅ `allow` | ✅ `allow` | ✅ `allow` | ❌ `deny`（起点 `*: deny`） |
+| `skill` / `execute` / MCP | ✅ `allow` | ✅ `allow` | ✅ `allow` | ❌ `deny`（起点 `*: deny`；开启 `full_codemode` 后 `execute` 放行） |
 | `external_directory` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
 
 > 📝 **三个隐藏内置 Agent**：`title` 与 `summary` 均配置了 `{ action: "*", resource: "*", effect: "deny" }`（纯文本生成，不调用任何工具）；`compaction` 沿用默认规则（不含额外 `question` 规则）。
+
+::: warning `general` 现在可以派生子代理，官方文档还没跟上
+`v2.5.1` 的 `general` 同时拒绝 `question` 和 `subagent`。从 `v2.6.0` 起，源码里 `general` 只剩 `question: deny` 这一条附加规则，`subagent` 回到默认的允许。`v2.6.3` tag 自带的官方文档 `permissions.mdx` 和 `agents.mdx` 仍写着「General 不能再启动子代理」，那是滞后于源码的描述，以源码为准。
+
+需要保留旧的限制时，自己补一条规则：
+
+```jsonc
+{
+  "agents": {
+    "general": {
+      "permissions": [{ "action": "subagent", "resource": "*", "effect": "deny" }]
+    }
+  }
+}
+```
+:::
 
 ### 深入看 `plan` Agent 的权限保护
 
@@ -225,7 +246,7 @@ OpenCode `v2.5.1` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 A
 它还有三个容易和 v1 混淆的变化：
 
 1. **只放行 `~/.opencode/plan/`**：计划文件只允许写在用户主目录的 `~/.opencode/plan/*` 下；对项目内任何源码调用 `edit`、`write`、`patch` 都会被拒绝，并通过 `execute.after` Hook 返回清晰提示 `Cannot use <tool> to modify files outside the Plan directory`。
-2. **`plan_enter` 与 `plan_exit` 已移除**：`v2.5.1` 不再提供这两个工具。进入 `Plan` 模式或切回 `Build`，直接按 `Shift+Tab`（`agent.cycle`）或 `<leader>a`（`agent.list`）手动切换。
+2. **`plan_enter` 与 `plan_exit` 已移除**：`v2.6.3` 不再提供这两个工具。进入 `Plan` 模式或切回 `Build`，直接按 `Shift+Tab`（`agent.cycle`）或 `<leader>a`（`agent.list`）手动切换。
 3. **`plan` 默认未在权限层禁用 `shell`**：虽然 `plan` 的提示词要求它不要改代码，但权限层默认仍继承 `shell: allow`。如果你需要**硬性禁止 `plan` 通过 Shell 改文件**，建议在 `opencode.json` 给 `agents.plan.permissions` 加一层只读 Shell 白名单：
 
 ```jsonc
@@ -337,7 +358,7 @@ v2 的子代理工具及权限动作名是 **`subagent`**（原 v1 `task`），`
 
 ### 2. `subagent` 工具参数与后台执行机制
 
-在 `v2.5.1` 中，子代理**默认始终在后台运行**，不再需要旧版 `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS` 环境变量或 `background` 参数。调用立即返回 `sessionID`，子代理进入空闲时通过 `<background-result kind="subagent">` 自动把结果回传给父会话。
+在 `v2.6.3` 中，子代理**默认始终在后台运行**，不再需要旧版 `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS` 环境变量或 `background` 参数。调用立即返回 `sessionID`，子代理进入空闲时通过 `<background-result kind="subagent">` 自动把结果回传给父会话。
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -349,21 +370,21 @@ v2 的子代理工具及权限动作名是 **`subagent`**（原 v1 `task`），`
 
 ### 3. 子代理权限继承的真实逻辑
 
-相比 v1 的专用过滤文件，`v2.5.1` 的子代理权限模型非常清晰，记住下面三条即可：
+相比 v1 的专用过滤文件，`v2.6.3` 的子代理权限模型非常清晰，记住下面三条即可：
 
 1. **基础能力看子代理自身**：子会话执行工具时，读取的是**目标子代理自己的 `agent.permissions`**（默认规则 + 内置规则 + 全局 `permissions` + 该子代理专属 `agents.<id>.permissions`），**不会自动复制父 Agent 的 `agent.permissions`**。
 2. **会话级规则沿会话树继承**：`Session.create` 创建子会话时执行 `permissions: input.permissions ?? parent?.permissions`，因此附着在父会话上的**会话级 `session.permissions`**（例如通过 API/SDK 或客户端附加的会话级约束）会自动继承给所有后代子会话。
-3. **自定义子代理不会自动追加 `subagent: deny`**：内置 `general` 与 `explore` 之所以不能继续调子代理，是因为 `AgentPlugin` 在它们的定义里显式写了 `{ action: "subagent", resource: "*", effect: "deny" }`。自定义 `subagent` 默认没有这条规则（但仍受下面的嵌套深度限制）。
+3. **自定义子代理不会自动追加 `subagent: deny`**：内置 `explore` 不能继续调子代理，是因为 `AgentPlugin` 在它的定义里显式写了 `{ action: "subagent", resource: "*", effect: "deny" }`。内置 `general` 在 `v2.6.3` 里没有这条规则，可以派生子代理。自定义 `subagent` 默认也没有这条规则（但仍受下面的嵌套深度限制）。
 
 ### 4. 嵌套深度控制：`experimental.subagent_depth`
 
-子代理能套娃几层，由 **`experimental.subagent_depth`** 控制（非负整数，默认 **`1`**）：
+子代理能套娃几层，由 **`experimental.subagent_depth`** 控制（非负整数）。`v2.6.3` 的默认值是 **`2`**，两层嵌套开箱即用：
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "experimental": {
-    "subagent_depth": 2
+    "subagent_depth": 3
   }
 }
 ```
@@ -371,18 +392,46 @@ v2 的子代理工具及权限动作名是 **`subagent`**（原 v1 `task`），`
 | 取值 | 效果 |
 | --- | --- |
 | `0` | 连主会话也禁止派生任何子代理 |
-| `1`（默认） | 主会话可派生 1 层子代理；子代理无法再派生孙代理 |
-| `2` | 允许「主会话 → 子代理 → 孙代理」两层嵌套 |
+| `1` | 主会话可派生 1 层子代理；子代理无法再派生孙代理（`v2.5.1` 的默认值） |
+| `2`（默认） | 允许「主会话 → 子代理 → 孙代理」两层嵌套；孙代理不能再往下派生 |
+| `3` | 再多一层，依此类推 |
 
-两点必踩坑提醒：
-- **不要再写顶层 `subagent_depth`**：v1 的顶层 `subagent_depth` 在 `v2.5.1` 规范化时会被直接跳过（`unsupported`），必须写在 `experimental.subagent_depth` 下。
-- **深度放开后还要看 `subagent` 权限**：如果你把 `experimental.subagent_depth` 调成 `2`，想让内置 `general` 子代理去调用 `explore`，还必须在 `agents.general.permissions` 中显式放行 `{ "action": "subagent", "resource": "explore", "effect": "allow" }`，以覆盖 `general` 内置的 `subagent: deny`。
+三点必踩坑提醒：
+
+- **不要再写顶层 `subagent_depth`**：v1 的顶层 `subagent_depth` 在 `v2.6.3` 规范化时会被直接跳过（`unsupported`），必须写在 `experimental.subagent_depth` 下。
+- **到上限直接报错**：`subagent` 工具返回 `Subagent depth limit reached (2). Increase "experimental.subagent_depth" to allow nested subagents.`，不会悄悄降级。
+- **深度和权限是两道闸**：内置 `general` 默认能派生子代理，但派到第二层就到了默认深度；`explore` 在权限层就被拒绝。要让 `explore` 也能派生，得在 `agents.explore.permissions` 里显式放行；想收紧 `general`，补一条 `{ "action": "subagent", "resource": "*", "effect": "deny" }`。
+
+### 5. 跨会话工具：只按环境注册，不走权限规则
+
+`v2.6.3` 有两个工具能让一个会话去操作另一个独立会话：
+
+| 工具 | 作用 |
+| --- | --- |
+| `opencode.session.create` | 在一个已存在的目录里新建独立会话，可以带第一条提示词 |
+| `opencode.session.prompt` | 给另一个独立会话发指令，可以立即插入，也可以排队等它当前的工作做完 |
+
+关于它们的门控，源码里写得很清楚：
+
+- **不受实验开关控制**：`experimental.session_tools` 已废弃，没有任何代码读取它。
+- **只在本地环境注册**：非本地环境（workspace 沙箱等）看不到这两个工具。
+- **没有权限断言**：这两个工具的执行逻辑里没有 `permission.assert`，用点号名 `opencode.session.create` 写的规则匹配不到任何权限检查，既不会弹询问，也不会在运行时拦截。
+- **受深度限制**：调用方会话到了 `subagent_depth` 上限就报 `Subagent depth limit reached (2), so this session can't reach other sessions.`。
+- **自带的安全约束**：新建会话必须落在已存在的目录；指定的 Agent 必须能独立运行（隐藏 Agent 和 `subagent` 模式的 Agent 不行）；带限制的会话新建出来的会话带着同样的 `session.permissions`。
+
+所以要限制它们，靠的是调小 `experimental.subagent_depth`，或者不在本地环境里跑，而不是写权限规则。
+
+::: details 想用规则把它们藏起来行不行？
+工具在注册表里的 ID 把点号换成了下划线（`opencode_session_create`），生成工具清单时会按这个 ID 过滤被整体 `deny` 的工具；而规则匹配不做点号与下划线的互换。这条路径只作为源码线索提供，没有在运行时实测过，推荐还是用 `subagent_depth` 或运行环境来限制。
+:::
+
+同命名空间里的其他工具各有门控：`opencode.session.search` / `opencode.session.read` 受 `sqlite_fts` 开关控制；`opencode.session.rename` 和 `opencode.session.interrupt` 同样不做权限断言；`opencode.session.move` 搬到项目之外（且不是本项目的 worktree）时需要 `external_directory` 授权。
 
 ---
 
-## 实战模板：`v2.5.1` 最小权限配置
+## 实战模板：`v2.6.3` 最小权限配置
 
-下面三套模板全部采用 `v2.5.1` 原生语法，可直接复制到项目的 `.opencode/opencode.jsonc` 或 `.opencode/agents/` 中按需微调。
+下面三套模板全部采用 `v2.6.3` 原生语法，可直接复制到项目的 `.opencode/opencode.jsonc` 或 `.opencode/agents/` 中按需微调。
 
 ### 模板 1：只读代码审查 Agent（`code-reviewer`）
 
@@ -467,6 +516,7 @@ v2 的子代理工具及权限动作名是 **`subagent`**（原 v1 `task`），`
 {
   "$schema": "https://opencode.ai/config.json",
   "experimental": {
+    // 默认 2；团队模板收紧为只允许 1 层
     "subagent_depth": 1
   },
   // 顶层只放收紧型公共护栏，避免覆盖 plan/explore 的只读限制
@@ -556,8 +606,11 @@ opencode debug config
 | `agents.<name>.permissions` 里的 `bash` / `task` 规则无效 | 原生 `permissions` 数组不改写旧工具名 | 改成 `shell` 与 `subagent` |
 | Markdown Agent 同时写了 `permissions` 和 `tools` / `temperature`，后者没生效 | 只要出现 `permissions`、`request`、`system`、`disabled` 之一，整份文件按 v2 解析并忽略旧键 | 统一改用 v2 字段（`permissions`、`request.body`、`disabled`） |
 | 写完 `{ action: "*", resource: "*", effect: "deny" }` 再加 `read: * -> allow`，结果 `.env` 不弹窗直接被读了 | 后面的 `read: * -> allow` 盖掉了默认规则里的 `*.env: ask` | 在 `read: * -> allow` 后面重新补上 `*.env` / `*.env.*` 规则 |
-| 顶层写了 `"subagent_depth": 2` 还是报深度超限 | 顶层 `subagent_depth` 在 v2 被跳过 | 移到 `"experimental": { "subagent_depth": 2 }` |
-| 开了 `experimental.subagent_depth: 2`，`general` 子代理还是调不了其他子代理 | `general` 内置规则带 `subagent: deny` | 在 `agents.general.permissions` 里显式放行允许的子代理 |
+| 顶层写了 `"subagent_depth": 2` 还是报深度超限 | 顶层 `subagent_depth` 在 v2 被跳过 | 移到 `experimental` 下（默认已是 2，确认是不是写错了位置） |
+| `general` 派生的子代理不能再往下派生 | 默认深度是 2，孙代理已到上限 | 调大 `experimental.subagent_depth` |
+| 给 `explore` 放开了深度却还是派生失败 | `explore` 内置规则带 `subagent: deny` | 在 `agents.explore.permissions` 里显式放行允许的子代理 |
+| 按「`general` 不能派生子代理」设计编排 | 官方 `permissions.mdx` 滞后于源码，`v2.6.0` 起 `general` 已允许 | 需要旧限制就在 `agents.general.permissions` 里补 `subagent: deny` |
+| 给 `opencode.session.create` 写了 `deny` 规则没反应 | 跨会话工具不做权限断言，只按环境注册并受深度限制 | 调小 `experimental.subagent_depth`，或不在本地环境运行 |
 | 限制了 `subagent` 权限，但用户在对话框里 `@某代理` 仍能调用 | `subagent` 权限只约束 Agent 自动调用工具 | 需要彻底禁用某个 Agent 时，在 `agents.<name>` 中设 `"disabled": true` |
 | 以为自定义子代理会自动继承父 Agent 的 `edit: deny` | 子会话只继承父会话级 `session.permissions`，基础权限看子代理自身定义 | 给自定义子代理单独写全最小权限，或使用 `policies` 施加全局硬约束 |
 
@@ -575,9 +628,10 @@ opencode debug config
 
 1. **Agent 权限装配顺序**：`Agent.Info.default` → 内置 Agent 规则 → 全局与项目顶层 `permissions` → `agents.<name>.permissions` → `session.permissions`，外加项目级 `PermissionSaved`（`fallback`）与最高优先级 `policies`
 2. **双形态配置**：`opencode.json` 用复数 `agents.<name>.permissions` 规则数组；Markdown Agent 推荐纯 v2 frontmatter，切勿在同一 `.md` 文件混写 `permissions` 与旧键 `tools`/`temperature`
-3. **内置 Agent 真实边界**：`plan` 仅允许编辑 `~/.opencode/plan/*`（且已移除 `plan_enter`/`plan_exit`）；`general` 禁用 `question`/`subagent`；`explore` 以 `*: deny` 起步仅放行探索类工具
-4. **子代理隔离与深度**：`subagent` 工具默认全程后台运行，子会话使用自身 `agent.permissions` 并继承父 `session.permissions`，嵌套深度由 `experimental.subagent_depth`（默认 `1`）控制
-5. **落地模板与调试**：直接套用只读审查、受限部署和团队分权模板，并用 `opencode debug agents` 验证最终规则顺序
+3. **内置 Agent 真实边界**：`plan` 仅允许编辑 `~/.opencode/plan/*`（且已移除 `plan_enter`/`plan_exit`）；`general` 只禁用 `question`，`v2.6.0` 起可派生子代理；`explore` 以 `*: deny` 起步仅放行探索类工具，并显式拒绝 `subagent`
+4. **子代理隔离与深度**：`subagent` 工具默认全程后台运行，子会话使用自身 `agent.permissions` 并继承父 `session.permissions`，嵌套深度由 `experimental.subagent_depth`（默认 `2`）控制
+5. **跨会话工具**：`opencode.session.create` / `opencode.session.prompt` 不受开关和权限规则约束，只在本地环境注册并受深度限制
+6. **落地模板与调试**：直接套用只读审查、受限部署和团队分权模板，并用 `opencode debug agents` 验证最终规则顺序
 
 ---
 
@@ -592,26 +646,51 @@ opencode debug config
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `ConfigAgent.Info` Schema（含 `permissions`、`request`、`system`、`disabled`） | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) | 9-26 |
-| `Agent.Info.default` 默认权限基线（`*: allow` 与 `.env` 规则） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| 内置 Agent 定义（`build`、`general`、`explore`、`compaction`、`title`、`summary`） | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/agent.ts#L52-L119) | 52-119 |
-| 内置 `plan` Agent 权限（仅允许编辑 `~/.opencode/plan/*`）与错误改写 Hook | [`packages/core/src/plugin/plan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/plan.ts#L22-L50) | 22-50 |
-| 全局 `permissions` 与 `agents.<id>.permissions` 装配顺序、`~`/`$HOME` 展开 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L63-L132) | 63-132 |
-| Markdown Agent 发现目录、v2 `nativeKeys` 判定与 v1 兼容回退 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L22-L34) | 22-34, 147-195 |
-| Markdown frontmatter 容错与 `variant` 拼接 | [`packages/core/src/config/markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/markdown.ts#L4-L30) | 4-30 |
-| v1 Agent Schema（`permission`、`tools`、`temperature`、`maxSteps`）与迁移函数 | [`packages/core/src/v1/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/agent.ts#L12-L69) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L19-L63) | 12-69 / 19-63 |
-| `subagent` 工具参数、权限校验、子会话创建与 `Available subagents:` 过滤 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/subagent.ts#L30-L44) | 30-44, 89-156, 211-235 |
-| 子会话继承父会话 `session.permissions` | [`packages/core/src/session.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session.ts#L333-L337) | 333-337 |
-| 运行时合并 `agent.permissions` 与 `session.permissions` | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L229-L234) | 229-234 |
-| `experimental.subagent_depth` Schema 与嵌套深度校验 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L61-L63) / [`subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/subagent-depth.ts#L9-L21) | 61-63 / 9-21 |
-| 顶层 `subagent_depth` 已废弃并跳过 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L46) | 46 |
-| `skill` 权限过滤与 MCP 版本化授权 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill.ts#L87-L88) / [`instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/instructions.ts#L61-L68) | 87-88, 330-335 / 61-68 |
-| `edit`/`write`/`patch`/`worktree_remove` 共享 `edit` 权限与 `execute` 回退 | [`packages/core/src/file-write.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/file-write.ts#L68-L80) / [`tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L621-L642) | 68-80 / 621-642, 912-913 |
-| `opencode debug agents` 命令实现 | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `ConfigAgent.Info` Schema（含 `permissions`、`request`、`system`、`disabled`） | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
+| `Agent.Info.default` 默认权限基线（`*: allow` 与 `.env` 规则） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| 内置 Agent 定义（`build`、`general`、`explore`、`compaction`、`title`、`summary`） | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L53-L125) | 53-125 |
+| `build`：默认主 Agent，放行 `question` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L63-L68) | 63-68 |
+| `general`：只拒绝 `question`，没有 `subagent: deny` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L70-L76) | 70-76 |
+| `explore`：`*: deny` 起步，显式拒绝 `subagent`，`full_codemode` 下放行 `execute` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
+| 内置 `plan` Agent 权限（仅允许编辑 `~/.opencode/plan/*`）与错误改写 Hook | [`packages/core/src/plugin/plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/plan.ts#L22-L50) | 22-50 |
+| 全局 `permissions` 与 `agents.<id>.permissions` 装配顺序 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L63-L107) | 63-107 |
+| 权限规则里 `~` / `$HOME` 的展开 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L111-L132) | 111-132 |
+| Markdown Agent 发现目录、v2 `nativeKeys` 判定与 v1 兼容回退 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L22-L34) / [`147-195`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L147-L195) | 22-34 / 147-195 |
+| Markdown frontmatter 容错与 `variant` 拼接 | [`packages/core/src/config/markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/markdown.ts#L4-L30) | 4-30 |
+| v1 Agent Schema（`permission`、`tools`、`temperature`、`maxSteps`）与迁移函数 | [`packages/core/src/v1/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/agent.ts#L12-L69) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/migrate.ts#L29-L63) | 12-69 / 29-63 |
+| `subagent` 工具参数与后台执行说明 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L36-L68) | 36-68 |
+| `subagent` 权限校验与 `primary` 模式拒绝 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L110-L121) | 110-121 |
+| `subagent` 工具的深度上限报错 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
+| 子会话创建与 `Available subagents:` 过滤 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L160-L180) / [`235-262`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L235-L262) | 160-180 / 235-262 |
+| 子会话继承父会话 `session.permissions` | [`packages/core/src/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session.ts#L348-L351) | 348-351 |
+| 运行时合并 `agent.permissions` 与 `session.permissions` | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L235-L240) | 235-240 |
+| 权限求值：配置的 `deny` 最先生效，已保存授权只结算 `ask` | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L254-L263) | 254-263 |
+| 后匹配覆盖与 `deny > ask > allow` 聚合 | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L104-L148) | 104-148 |
+| 无人值守规则 `Permission.Unattended` | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L68-L74) / [`273-299`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L273-L299) | 68-74 / 273-299 |
+| 自动化检查启动子代理时按无人值守规则处理 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L374-L389) | 374-389 |
+| `experimental.subagent_depth` Schema（默认 `2`） | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| `SubagentDepth.reached()`：沿 `parentID` 回溯会话树 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/subagent-depth.ts#L8-L22) | 8-22 |
+| 顶层 `subagent_depth` 已废弃并跳过 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L46) | 46 |
+| `session_tools` 已废弃 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
+| 跨会话工具只在本地环境注册 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L86-L96) | 86-96 |
+| 跨会话工具的深度检查与报错 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L74-L83) | 74-83 |
+| `opencode.session.create` 的约束：目录、Agent、权限继承 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L99-L121) | 99-121 |
+| `opencode.session.prompt` 的定义 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L130-L149) | 130-149 |
+| 跨会话工具按深度拒绝的测试（默认 `2`） | [`packages/core/test/tool-cross-session.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/tool-cross-session.test.ts#L121-L142) | 121-142 |
+| 工具注册 ID 把命名空间的点号换成下划线 | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L408) | 403-408 |
+| 规则匹配不做点号与下划线互换 | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L64-L67) | 64-67 |
+| `opencode.session.rename`、`opencode.session.move`（项目外需 `external_directory` 授权） | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L126-L187) | 126-187 |
+| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-interrupt.ts#L33-L52) | 33-52 |
+| `opencode.session.search` / `read` 受 `sqlite_fts` 控制 | [`packages/core/src/tool/plugin/session-search.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-search.ts#L56-L88) | 56-88 |
+| `skill` 权限过滤与 MCP 版本化授权 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L87-L88) / [`330-335`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L330-L335) / [`instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill/instructions.ts#L61-L68) | 87-88, 330-335 / 61-68 |
+| `edit`/`write`/`patch`/`worktree_remove` 共享 `edit` 权限 | [`packages/core/src/file-write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/file-write.ts#L68-L80) / [`opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L217-L246) | 68-80 / 217-246 |
+| 被 `deny` 的工具从清单隐藏，`execute` 被拒时回退直连工具 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L620-L646) / [`809-816`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L809-L816) | 620-646 / 809-816 |
+| `opencode debug agents` 命令实现 | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| 官方文档仍写 `general` 不能派生子代理（滞后于源码） | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L235) / [`agents.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/agents.mdx#L147) | 235 / 147 |
 
 **关键常量**：
 - `nativeKeys = ["permissions", "request", "system", "disabled"]`（`core/src/config/plugin/agent.ts`）：触发 Markdown Agent 走 v2 原生解析的识别键
@@ -619,7 +698,8 @@ opencode debug config
 
 **关键函数**：
 - `ConfigAgentPlugin` 中的 `decode()`：判定 Markdown Agent 走 v2 原生解析还是 v1 兼容迁移
-- `SubagentDepth.reached()`：沿 `parentID` 向上回溯会话树，校验是否触达 `experimental.subagent_depth` 上限（默认 `1`）
+- `SubagentDepth.reached()`：沿 `parentID` 向上回溯会话树，校验是否触达 `experimental.subagent_depth` 上限（默认 `2`）
 - `Skill.available()`：按当前有效权限策略过滤掉被 `deny` 的 Skill
+- `Permission.evaluateInput()`：先看配置规则，`deny` 直接生效；`ask` 再由托管策略、已保存授权和无人值守规则依次结算
 
 </details>

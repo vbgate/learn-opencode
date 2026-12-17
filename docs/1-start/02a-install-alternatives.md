@@ -18,7 +18,7 @@ prerequisite:
 
 # 备用安装方式
 
-> 官方脚本 `curl -fsSL https://opencode.ai/v2/install | bash` 不适合你？这里整理了 OpenCode v2（基于 `v2.5.1`）的所有备用安装渠道与脚本高级用法。
+> 官方脚本 `curl -fsSL https://opencode.ai/v2/install | bash` 不适合你？这里整理了 OpenCode v2（基于 `v2.6.3`）的所有备用安装渠道与脚本高级用法。
 
 ::: warning 注意区分 OpenCode v1 与 v2 的包名
 OpenCode v2 的发布名称和旧版 v1 不同，安装时请认准 v2 名称：
@@ -89,18 +89,22 @@ vp install -g @opencode/cli@latest
 `@opencode/cli` 是跨平台包装包，靠 `postinstall` 把对应平台（如 `darwin-arm64`、`linux-x64`、`windows-x64`）的原生二进制链接到全局命令。如果不放行安装脚本，运行 `opencode` 时会提示 `postinstall script was not run`。Vite+（`vp`）无需额外参数。旧版 v1 的 npm 包名为 `opencode-ai`，切勿装错。
 :::
 
+::: warning CPU 不够新会装不上
+`v2.6.3` 起，`postinstall` 和官方脚本一样会先检查 CPU：x86-64 机器要支持 `SSE4.2` 和 `POPCNT`（Intel Nehalem / AMD Bulldozer 及以上），Intel Mac 还要有 `AVX`，否则直接报 `This CPU is not supported` 并终止安装。没有 `AVX2` 的机器不受影响，`postinstall` 会自动换成 `baseline` 构建。详见 [1.2 安装](./02-install)。
+:::
+
 ### Arch Linux
 
 ```bash
 # Arch 官方仓库稳定版（装完请用 opencode --version 确认是 2.x）
 sudo pacman -S opencode
 
-# AUR 官方维护包（由 OpenCode v2.5.1 官方发布流程自动同步）
+# AUR 官方维护包（由 OpenCode v2.6.3 官方发布流程自动同步）
 paru -S opencode-beta
 ```
 
 ::: info AUR 包名说明
-OpenCode v2.5.1 官方发布工作流维护的 AUR 包名为 **`opencode-beta`**（从 npm 拉取官方 Linux 预编译包，同时安装 `/usr/bin/opencode` 与 `opencode2` 垫片）。如果你之前用过社区维护的 `opencode-bin`，它并非 v2.5.1 官方发布脚本同步，更新节奏可能滞后。
+OpenCode v2.6.3 官方发布工作流维护的 AUR 包名为 **`opencode-beta`**（从 npm 拉取官方 Linux 预编译包，x64 用的是 `baseline` 构建，同时安装 `/usr/bin/opencode` 与 `opencode2` 垫片）。如果你之前用过社区维护的 `opencode-bin`，它并非 v2.6.3 官方发布脚本同步，更新节奏可能滞后。
 :::
 
 ### mise / Nix（跨平台）
@@ -112,9 +116,18 @@ mise use -g opencode
 # 如果本地 mise 版本较旧，可直接指定 npm 后端安装 v2
 mise use -g npm:@opencode/cli@latest
 
-# Nix（仓库根目录自带官方维护的 flake.nix）
+# Nix：命令行版（仓库根目录 flake.nix 的默认包）
 nix run github:anomalyco/opencode
+
+# Nix：原生桌面端（Rust 实现，内置一份 CLI）
+nix run github:anomalyco/opencode#desktop
 ```
+
+::: info Nix 包在 v2.6.3 的三个要点
+- **CLI 是纯命令行构建**：`nix/opencode.nix` 构建时加了 `--skip-web-ui`，不带内置 Web UI；装完同样有 `opencode2` 兼容命令和 shell 补全。
+- **桌面端换了推导**：`nix/desktop.nix` 改为用 `rustPlatform.buildRustPackage` 直接构建原生 Rust 桌面端 `opencode-desktop`，并把 CLI 作为 sidecar 一起装进去；旧的 `nix/electron.nix` 已删除。flake 输出里 `desktop` 和 `opencode-desktop` 指向同一个包。
+- **支持平台与应用内更新**：flake 只覆盖 `x86_64-linux`、`aarch64-linux`、`aarch64-darwin`；用 Nix 装的桌面端不会启用应用内更新，跟随 Nix 一起升级。
+:::
 
 ---
 
@@ -123,7 +136,7 @@ nix run github:anomalyco/opencode
 <AdInArticle />
 
 ::: info Windows 安装渠道说明
-按照 OpenCode v2.5.1 官方说明，OpenCode v2 **暂不直接维护 Windows 社区包管理器**（官方 WinGet 清单 `Anomaly.OpenCode` 也处于等待审核、暂未自动提交状态）。Windows 用户最稳妥的是用 **`npm` / `pnpm` / `bun`** 安装 `@opencode/cli@latest`，或在 **Git Bash** 里运行官方一键脚本。
+按照 OpenCode v2.6.3 官方说明，OpenCode v2 **暂不直接维护 Windows 社区包管理器**（官方 WinGet 清单 `Anomaly.OpenCode` 也处于等待审核、暂未自动提交状态）。Windows 用户最稳妥的是用 **`npm` / `pnpm` / `bun`** 安装 `@opencode/cli@latest`，或在 **Git Bash** 里运行官方一键脚本。
 :::
 
 ### npm / pnpm / bun（Windows 推荐）
@@ -200,7 +213,7 @@ mise use -g npm:@opencode/cli@latest
 
 ## Docker（尝鲜或服务端部署）
 
-OpenCode v2 每个版本都会向 `ghcr.io/anomalyco/opencode` 推送多架构 Alpine 镜像（支持 `linux/amd64` 和 `linux/arm64`），**必须显式指定版本号标签**（如 `:2.5.1`；v2.5.1 发布脚本只推送版本标签，不推送无版本号的 `:latest`）。
+OpenCode v2 每个版本都会向 `ghcr.io/anomalyco/opencode` 推送多架构 Alpine 镜像（支持 `linux/amd64` 和 `linux/arm64`），**必须显式指定版本号标签**（如 `:2.6.3`；v2.6.3 发布脚本只推送版本标签，不推送无版本号的 `:latest`）。
 
 ### 交互式终端尝鲜
 
@@ -209,7 +222,7 @@ OpenCode v2 每个版本都会向 `ghcr.io/anomalyco/opencode` 推送多架构 A
 ```bash
 docker run -it --rm \
   -v "$PWD":/workspace -w /workspace \
-  ghcr.io/anomalyco/opencode:2.5.1
+  ghcr.io/anomalyco/opencode:2.6.3
 ```
 
 ### 容器化运行服务端（持久化数据）
@@ -223,7 +236,7 @@ docker run -d --name opencode -p 4096:4096 \
   -v opencode-data:/root/.local/share/opencode \
   -v opencode-config:/root/.config/opencode \
   -v "$PWD":/workspace -w /workspace \
-  ghcr.io/anomalyco/opencode:2.5.1 serve --hostname 0.0.0.0 --port 4096
+  ghcr.io/anomalyco/opencode:2.6.3 serve --hostname 0.0.0.0 --port 4096
 ```
 
 ::: warning 容器使用注意事项
@@ -236,11 +249,18 @@ docker run -d --name opencode -p 4096:4096 \
 
 ## 手动下载二进制包
 
-如果你处于受限网络环境，或者想离线部署，可以直接从 [GitHub Releases](https://github.com/anomalyco/opencode/releases) 下载对应平台的压缩包（页面附带 `SHA256SUMS` 校验文件）：
+如果你处于受限网络环境，或者想离线部署，可以直接从 [GitHub Releases](https://github.com/anomalyco/opencode/releases) 下载对应平台的压缩包（页面附带 `SHA256SUMS` 校验文件）。v2.6.3 官方列出的文件如下：
 
-- **macOS**：`opencode-darwin-arm64.zip`（Apple Silicon）、`opencode-darwin-x64.zip` / `baseline`（Intel）
-- **Windows**：`opencode-windows-x64.zip`、`opencode-windows-arm64.zip`（老 CPU 选 `baseline`）
-- **Linux**：`opencode-linux-x64.tar.gz`、`opencode-linux-arm64.tar.gz`（Alpine 等 musl 环境选 `-musl` 后缀，不支持 AVX2 的老 CPU 选 `-baseline`）
+| 平台 | 标准构建 | `baseline` 构建 |
+| --- | --- | --- |
+| macOS | `opencode-darwin-arm64.zip`、`opencode-darwin-x64.zip` | `opencode-darwin-x64-baseline.zip` |
+| Windows | `opencode-windows-arm64.zip`、`opencode-windows-x64.zip` | `opencode-windows-x64-baseline.zip` |
+| Linux（glibc） | `opencode-linux-arm64.tar.gz`、`opencode-linux-x64.tar.gz` | `opencode-linux-x64-baseline.tar.gz` |
+| Linux（musl，如 Alpine） | `opencode-linux-arm64-musl.tar.gz`、`opencode-linux-x64-musl.tar.gz` | `opencode-linux-x64-baseline-musl.tar.gz` |
+
+- `baseline` 构建给「x64 但不支持 `AVX2`」的 CPU 用
+- 手动下载没有 CPU 检查。x86-64 机器先确认满足 [1.2 安装](./02-install) 里说的 `SSE4.2` + `POPCNT`（Intel Mac 还要 `AVX`），否则启动会报 `Illegal instruction`
+- 拿不准选哪个时，用官方脚本或 npm 安装更省心，它们会自动判断
 
 解压后把 `opencode`（Windows 为 `opencode.exe`）放到任意 PATH 目录，或配合下面脚本的 `--binary` 参数完成安装。
 
@@ -255,14 +275,22 @@ docker run -d --name opencode -p 4096:4096 \
 curl -fsSL https://opencode.ai/v2/install | bash -s -- --help
 
 # 安装指定版本（支持 -v 或 --version，版本号可带或不带前缀 v）
-curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.5.1
+curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.3
 
-# 不修改 Shell 配置文件（不自动写入 ~/.zshrc、~/.bashrc 等）
+# 不修改 Shell 配置文件（不自动写入 ~/.zshrc、.bashrc 等）
 curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
 
 # 从本地已下载的二进制文件安装（支持 -b 或 --binary）
 ./install --binary /path/to/opencode
 ```
+
+**下载之前，脚本自己会做这三项判断**：
+
+| 检查 | 结果 |
+| --- | --- |
+| CPU 指令集 | Linux x86-64 缺 `SSE4.2` 或 `POPCNT`、Intel Mac 缺 `AVX` 时，直接报 `This CPU is not supported` 并退出 |
+| 是否支持 `AVX2` | 不支持时自动改用 `baseline` 包 |
+| 是否 musl 环境 | Alpine 等 musl 系统自动改用 `-musl` 包 |
 
 **实用环境变量**：
 
@@ -271,7 +299,7 @@ curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
 NPM_CONFIG_REGISTRY=https://registry.npmmirror.com curl -fsSL https://opencode.ai/v2/install | bash
 
 # 通过 VERSION 环境变量指定版本（与 --version 等价）
-VERSION=2.5.1 curl -fsSL https://opencode.ai/v2/install | bash
+VERSION=2.6.3 curl -fsSL https://opencode.ai/v2/install | bash
 ```
 
 如果系统临时目录 `/tmp` 空间不足导致下载报错，还可以在执行前设置 `TMPDIR=/path/to/temp` 改用其他临时目录。
@@ -335,9 +363,8 @@ C:\ProgramData\chocolatey\bin\opencode.exe --version
 # 官方脚本安装
 ~/.opencode/bin/opencode --version
 
-# 或者展开写
-/Users/<用户名>/.opencode/bin/opencode --version    # macOS
-/home/<用户名>/.opencode/bin/opencode --version     # Linux
+# 不认 ~ 的场景写绝对路径（$HOME 就是你的用户目录）
+"$HOME/.opencode/bin/opencode" --version
 ```
 
 ::: tip 建议
@@ -357,20 +384,36 @@ C:\ProgramData\chocolatey\bin\opencode.exe --version
 ## 附录：源码参考
 
 <details>
-<summary><strong>点击展开查看源码位置（基于 OpenCode v2.5.1）</strong></summary>
+<summary><strong>点击展开查看源码位置（基于 OpenCode v2.6.3）</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| v2 一键安装脚本参数（`--version`、`--binary`、`--no-modify-path`）与 `NPM_CONFIG_REGISTRY` 解析 | [`install`](https://github.com/anomalyco/opencode/blob/v2.5.1/install#L12-L71) | 12-71 |
-| 一键脚本 npm registry 下载逻辑、本地 `--binary` 安装与 `opencode2` 垫片 | [`install`](https://github.com/anomalyco/opencode/blob/v2.5.1/install#L195-L426) | 195-426 |
-| CLI npm 包名 `@opencode/cli` 与入口定义 | [`packages/cli/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/package.json#L1-L22) | 1-22 |
-| `@opencode/cli` 打包与 `postinstall` 脚本提示 | [`packages/cli/script/pack.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/script/pack.ts#L60-L92) | 60-92 |
-| Homebrew Tap `anomalyco/tap/opencode-v2` 渲染模板 | [`.github/release/render-homebrew.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/render-homebrew.sh#L1-L47) | 1-47 |
-| AUR `opencode-beta` PKGBUILD 渲染脚本 | [`.github/release/render-aur.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/render-aur.sh#L1-L47) | 1-47 |
-| Docker 多架构构建文件与版本标签推送脚本 | [`packages/cli/Dockerfile`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/Dockerfile#L1-L16) / [`.github/release/publish-docker.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/publish-docker.sh#L1-L10) | 1-16 / 1-10 |
-| WinGet 清单渲染说明（暂未自动提交） | [`.github/release/render-winget.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/render-winget.sh#L1-L45) | 1-45 |
-| 官方安装命令与 mise / Docker / 独立二进制说明 | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/README.md#L46-L84) / [`services/site/src/docs/content/index.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/index.mdx#L9-L68) | 46-84 / 9-68 |
+| v2 一键安装脚本参数（`--version`、`--binary`、`--no-modify-path`） | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L12-L68) | 12-68 |
+| 架构 / musl / `baseline` 判定与 CPU 最低指令集检查 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L81-L183) | 81-183 |
+| `NPM_CONFIG_REGISTRY` 解析、版本查询与平台包下载 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L198-L258) | 198-258 |
+| 本地 `--binary` 安装、`opencode2` 垫片与 Shell 配置写入 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L373-L539) | 373-539 |
+| CLI npm 包名 `@opencode/cli` 与入口定义 | [`packages/cli/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/package.json#L1-L13) | 1-13 |
+| `@opencode/cli` 打包、`postinstall` 占位提示与 `opencode2` 入口 | [`packages/cli/script/pack.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/script/pack.ts#L89-L121) | 89-121 |
+| `postinstall` 的平台包选择与 CPU 检查 | [`packages/cli/script/postinstall.mjs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/script/postinstall.mjs#L85-L108) / [`172-198`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/script/postinstall.mjs#L172-L198) | 85-108, 172-198 |
+| Nix CLI 推导（`--skip-web-ui` 构建、`opencode2`、补全） | [`nix/opencode.nix`](https://github.com/anomalyco/opencode/blob/v2.6.3/nix/opencode.nix#L55-L114) | 55-114 |
+| Nix 原生桌面端推导（`rustPlatform.buildRustPackage`、内置 CLI sidecar） | [`nix/desktop.nix`](https://github.com/anomalyco/opencode/blob/v2.6.3/nix/desktop.nix#L352-L366) / [`462-477`](https://github.com/anomalyco/opencode/blob/v2.6.3/nix/desktop.nix#L462-L477) / [`522-533`](https://github.com/anomalyco/opencode/blob/v2.6.3/nix/desktop.nix#L522-L533) | 352-366, 462-477, 522-533 |
+| flake 输出：`default` / `opencode` / `desktop` / `opencode-desktop` 与支持平台 | [`flake.nix`](https://github.com/anomalyco/opencode/blob/v2.6.3/flake.nix#L11-L15) / [`54-76`](https://github.com/anomalyco/opencode/blob/v2.6.3/flake.nix#L54-L76) | 11-15, 54-76 |
+| Homebrew Tap `anomalyco/tap/opencode-v2` 渲染模板 | [`.github/release/render-homebrew.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/release/render-homebrew.sh#L1-L47) | 1-47 |
+| AUR `opencode-beta` PKGBUILD 渲染脚本（x64 取 `baseline` 包） | [`.github/release/render-aur.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/release/render-aur.sh#L1-L47) | 1-47 |
+| Docker 多架构镜像（Alpine、`ENTRYPOINT`、`opencode2`）与只推送版本标签 | [`packages/cli/Dockerfile`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/Dockerfile#L1-L16) / [`packages/cli/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/package.json#L22-L22) / [`.github/release/publish-docker.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/release/publish-docker.sh#L1-L10) | 1-16 / 22 / 1-10 |
+| WinGet 清单渲染说明（暂停自动提交） | [`.github/release/render-winget.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/release/render-winget.sh#L1-L46) | 1-46 |
+| `serve` 的 `--hostname` / `--port` 参数与 `opencode debug paths` | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L150-L188) / [`634-650`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L634-L650) | 150-188, 634-650 |
+| 官方安装命令（含 mise、Nix、AUR） | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/README.md#L46-L60) | 46-60 |
+| mise 版本要求、Windows 包管理器说明、独立二进制下载表、Docker 版本标签、系统要求 | [`services/site/src/docs/content/index.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/index.mdx#L9-L78) | 9-78 |
+
+**关键常量**：
+- `DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org"`：没设 `NPM_CONFIG_REGISTRY` 时用的 npm 源
+- `name=opencode-beta`：AUR 官方维护包名（`.github/release/render-aur.sh`）
+
+**关键函数**：
+- `resolve_npm_registry()`：校验 `NPM_CONFIG_REGISTRY`，非法值回退官方源
+- `missingCpuFeatures()`：npm 包 `postinstall` 里的 CPU 检查，返回缺失的指令集说明
 
 </details>

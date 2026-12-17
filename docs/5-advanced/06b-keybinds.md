@@ -7,7 +7,7 @@ lesson: "5.6b"
 duration: "15 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.5.1 快捷键定制：在 cli.json 用点号键名自定义 250+ TUI 键绑定、理解 v1 下划线迁移、熟练使用 Shift+Tab 切 Agent、Leader+T 终端切换、Media Viewer 与防冲突配置。"
+description: "掌握 OpenCode v2.6.3 快捷键定制：在 cli.json 用点号键名自定义 253 个 TUI 键绑定、理解 v1 下划线迁移、熟练使用 Shift+Tab 切 Agent、Leader+T 终端切换、Super+Alt+[ ] 跳转用户消息、Media Viewer 与防冲突配置。"
 tags:
   - "快捷键"
   - "效率"
@@ -19,7 +19,7 @@ prerequisite:
 
 # 5.6b 快捷键
 
-> 253 个可配置 TUI 键绑定全面升级点号命名，配合 `which-key` 实时提示面板与桌面端可视化录制，打造顺手又不打架的肌肉记忆（已对齐 OpenCode `v2.5.1`）。
+> 253 个可配置 TUI 键绑定全面升级点号命名，配合 `which-key` 实时提示面板与桌面端可视化录制，打造顺手又不打架的肌肉记忆（已对齐 OpenCode `v2.6.3`）。
 
 ## 📝 课程笔记
 
@@ -33,7 +33,7 @@ prerequisite:
 
 - 掌握 Leader 键两步操作法、超时控制与 `Ctrl+Alt+K` 实时快捷键提示面板（which-key）
 - 在 `~/.config/opencode/cli.json` 中用 v2 点号键名自由修改、多键绑定或禁用任意 TUI 快捷键，并理解旧版 `tui.json` 下划线键名的自动迁移规则
-- 熟练运用 v2.5.1 高频核心按键：`Shift+Tab` 切换 Agent、`<leader>t` 切换持久化终端面板、Media Viewer 媒体快捷键与 Diff Viewer 导航
+- 熟练运用 v2.6.3 高频核心按键：`Shift+Tab` 切换 Agent、`<leader>t` 切换持久化终端面板、`Super+Alt+[` / `]` 在用户消息间跳转、Media Viewer 媒体快捷键与 Diff Viewer 导航
 - 写出避开终端 / tmux / 文本输入冲突的实战键位方案，并衔接 OpenCode Desktop 的可视化快捷键设置与 [快捷键速查表](/appendix/keybinds)
 
 ---
@@ -74,7 +74,7 @@ Leader 键类似 Vim 的 `<Leader>`，它本身不直接触发功能，而是一
 
 ## 快捷键配置（`cli.json`）与 v1 迁移
 
-在 OpenCode `v2.5.1` 中，TUI 快捷键统一配置在 **`~/.config/opencode/cli.json`** 的 `keybinds` 字段下，键名采用**点号分隔**规范（如 `session.fork`、`terminal.toggle`、`agent.cycle`），支持 JSONC 注释与尾逗号：
+在 OpenCode `v2.6.3` 中，TUI 快捷键统一配置在 **`~/.config/opencode/cli.json`** 的 `keybinds` 字段下，键名采用**点号分隔**规范（如 `session.fork`、`terminal.toggle`、`agent.cycle`），支持 JSONC 注释与尾逗号：
 
 ```jsonc
 // ~/.config/opencode/cli.json
@@ -130,11 +130,11 @@ Leader 键类似 Vim 的 `<Leader>`，它本身不直接触发功能，而是一
 
 **最常见 v1 → v2 键名变化对照**：
 
-| v1 旧下划线键名 | v2.5.1 点号键名 | 默认值变化提醒 |
+| v1 旧下划线键名 | v2.6.3 点号键名 | 默认值变化提醒 |
 | --- | --- | --- |
 | `agent_cycle` | `agent.cycle` | 默认键从 `tab` 改为 **`shift+tab`** |
 | `theme_list` | `theme.switch` | 默认键从 `<leader>t` 改为 **`none`**（`<leader>t` 改作 `terminal.toggle`） |
-| `command_list` | `command.palette.show` | 仍为 `ctrl+p` |
+| `command_list` | `command.palette.show` | 默认键从 `ctrl+p` 扩展为 **`ctrl+p,ctrl+shift+p,super+k`**（v2.6.3） |
 | `editor_open` | `prompt.editor` | 仍为 `<leader>e` |
 | `sidebar_toggle` | `session.sidebar.toggle` | 仍为 `<leader>b` |
 | `status_view` | `opencode.status` | 仍为 `<leader>s` |
@@ -147,7 +147,7 @@ Leader 键类似 Vim 的 `<Leader>`，它本身不直接触发功能，而是一
 
 ---
 
-## v2.5.1 必须掌握的 3 组高频按键变化
+## v2.6.3 必须掌握的 3 组高频按键变化
 
 ### 1. `Shift+Tab` 切换模式 / Agent（`agent.cycle`）
 
@@ -199,7 +199,7 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 
 ## 常用可配置快捷键参考（`cli.json`）
 
-以下键名与默认值均核对自 OpenCode `v2.5.1` 源码 `packages/tui/src/config/keybind.ts`（如需包含 Desktop 与 IDE 的打印版全量清单，请查看 [快捷键速查表](/appendix/keybinds)）。
+以下键名与默认值均核对自 OpenCode `v2.6.3` 源码 `packages/tui/src/config/keybind.ts`（如需包含 Desktop 与 IDE 的打印版全量清单，请查看 [快捷键速查表](/appendix/keybinds)）。
 
 ### 应用与全局控制
 
@@ -208,7 +208,7 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 | `leader` | `ctrl+x` | Leader 前缀键 |
 | `app.exit` | `ctrl+c,ctrl+d,<leader>q` | 退出应用 |
 | `app.clear` | `ctrl+l` | 清屏（Mini 模式） |
-| `command.palette.show` | `ctrl+p` | 打开命令面板 |
+| `command.palette.show` | `ctrl+p,ctrl+shift+p,super+k` | 打开命令面板（v2.6.3 新增 `ctrl+shift+p` 与 `super+k`） |
 | `opencode.settings` | `none` | 打开内置设置弹窗（也可用 `/settings`） |
 | `diff.open` | `none` | 打开 Diff Viewer（默认用 `/diff` 或命令面板） |
 | `which-key.toggle` | `ctrl+alt+k` | 开关 which-key 快捷键提示面板 |
@@ -262,7 +262,7 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 | `session.tab.close` / `session.tab.reopen` | `<leader>w` / `ctrl+shift+t` | 关闭当前标签 / 恢复最近关闭标签 |
 | `session.tab.select.1` ～ `10` | `<leader>1,ctrl+1` ～ `<leader>0,ctrl+0` | 直达第 1 ～ 10 个会话标签 |
 
-> 注：`session.share` 与 `session.unshare` 已在 `v2.5.1` 中废弃（会话分享功能已移除，键名仅保留配置兼容，默认 `none`）。
+> 注：`session.share` 与 `session.unshare` 已在 `v2.6.3` 中废弃（会话分享功能已移除，键名仅保留配置兼容，默认 `none`）。
 
 ### 消息操作与滚动
 
@@ -277,13 +277,13 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 | `session.first` / `session.last` | `ctrl+g,home,alt+home,kphome` / `ctrl+alt+g,end,kpend` | 跳到第一条 / 最后一条消息 |
 | `session.messages_last_user` | `alt+end` | 跳到最后一条用户消息 |
 | `session.message.next` / `session.message.previous` | `none` / `none` | 下一条 / 上一条消息 |
-| `session.message.user.next` / `session.message.user.previous` | `none` / `none` | 下一条 / 上一条用户消息 |
+| `session.message.user.next` / `session.message.user.previous` | `super+alt+]` / `super+alt+[` | 下一条 / 上一条用户消息（v2.6.3 起默认启用） |
 
 这里的 `session.undo` / `session.redo` 是会话级回退与恢复：撤销会回到选定消息，并借助快照回滚其后的关联文件改动；重做会恢复刚才撤掉的状态。如果在服务端主配置 `opencode.json` 中把 `"snapshots": false`（兼容旧字段 `"snapshot": false`）关闭，消息仍可回退，但不会撤销或恢复磁盘文件改动。它们不同于输入框内的文字编辑撤销 `input.undo` / `input.redo`。
 
 ### Diff Viewer
 
-通过 `/diff`、命令面板或为 `diff.open` 绑定的快捷键进入。在 `v2.5.1` 中，键盘导航始终控制 diff 内容区，左侧文件树由鼠标点击操作：
+通过 `/diff`、命令面板或为 `diff.open` 绑定的快捷键进入。在 `v2.6.3` 中，键盘导航始终控制 diff 内容区，左侧文件树由鼠标点击操作：
 
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -302,7 +302,7 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 | `diff.mark_reviewed` | `m` | 标记或取消标记当前文件为已审阅 |
 | `diff.help` | `?,shift+?,shift+/` | 显示完整 Diff 快捷键帮助 |
 
-> 注：旧版文件树键盘项（`diff.toggle`、`diff.expand`、`diff.expand_all`、`diff.collapse`、`diff.switch_focus`）已在 `v2.5.1` 废弃，默认值均为 `none`。
+> 注：旧版文件树键盘项（`diff.toggle`、`diff.expand`、`diff.expand_all`、`diff.collapse`、`diff.switch_focus`）已在 `v2.6.3` 废弃，默认值均为 `none`。
 
 ### 模型、Agent 与扩展
 
@@ -385,7 +385,7 @@ tmux 默认前缀是 `Ctrl+B`，会直接截走 OpenCode 的 `session.background
 
 ### 方案 2：找回主题快捷键 + 补齐常用无默认键
 
-v2.5.1 中 `<leader>t` 用来切终端面板，而 `theme.switch`、`diff.open`、`session.fork`、`prompt.skills` 默认都是 `"none"`。如果你高频使用它们，可以把它们都挂到不冲突的键位上：
+v2.6.3 中 `<leader>t` 用来切终端面板，而 `theme.switch`、`diff.open`、`session.fork`、`prompt.skills` 默认都是 `"none"`。如果你高频使用它们，可以把它们都挂到不冲突的键位上：
 
 ```jsonc
 // ~/.config/opencode/cli.json
@@ -466,20 +466,24 @@ v2.5.1 中 `<leader>t` 用来切终端面板，而 `theme.switch`、`diff.open`�
 
 ## 衔接 OpenCode Desktop 快捷键
 
-如果你同时使用图形桌面端 **OpenCode Desktop**，它的快捷键**不通过 `cli.json` 配置**，而是采用平台原生修饰键（macOS 用 `Cmd`，Windows / Linux 用 `Ctrl`），并且支持在 **Settings › Shortcuts（快捷键）** 中按分组搜索和**可视化重新录制**所有绑定（支持多键和弦）。
+从 `v2.6.3` 的源码看，图形桌面端 **OpenCode Desktop** 已经是原生 Rust 实现（代码在 `packages/desktop/`，不再有旧的 Electron / SolidJS 界面层）。它的快捷键**不通过 `cli.json` 配置**，而是采用平台原生修饰键（macOS 用 `Cmd`，Windows / Linux 用 `Ctrl`），并且支持在 **Settings › Shortcuts（快捷键）** 中按分组搜索和**可视化重新录制**所有绑定（最多可录 4 个键的和弦；按 `Esc` 停止录制，单独按 `Backspace` / `Delete` 解绑，与已有命令前缀冲突时会弹 toast 提示）。
 
 **TUI vs Desktop 核心高频操作速查对照**：
 
 | 高频操作 | TUI 默认键（`cli.json`） | Desktop 默认键（macOS / Win & Linux） |
 | --- | --- | --- |
 | 切换主 Agent | `Shift+Tab` | `Cmd+.` / `Ctrl+.`（反向加 `Shift`） |
-| 命令面板 | `Ctrl+P` | `Cmd+K` 或 `Cmd+Shift+P` / `Ctrl+K` 或 `Ctrl+Shift+P` |
+| 命令面板 | `Ctrl+P` / `Ctrl+Shift+P` / `Super+K` | `Cmd+K` 或 `Cmd+Shift+P` / `Ctrl+K` 或 `Ctrl+Shift+P` |
 | 切换集成终端 | `Leader` → `t` | `` Ctrl+` `` / `` Ctrl+` `` |
 | 打开设置 / 独立设置窗 | `/settings` | `Cmd+,`（独立窗 `Cmd+Shift+,`） / `Ctrl+,`（`Ctrl+Shift+,`） |
 | 阻塞工具转入后台 | `Ctrl+B` | `Ctrl+B` / `Ctrl+B` |
-| 停止生成 | `Esc` | `Esc`（或 `Ctrl+G`） |
+| 停止生成 | `Esc` | `Esc`（或 `Ctrl+G`） / `Esc` |
+| 在用户消息间前后跳转 | `Super+Alt+[` / `Super+Alt+]` | `Cmd+Alt+[` / `Cmd+Alt+]` / `Ctrl+Alt+[` / `Ctrl+Alt+]` |
+| 恢复最近关闭的标签 | `Ctrl+Shift+T` | `Cmd+Shift+T` / `Ctrl+Shift+T` |
 
-Desktop 内置浏览器、标签页分层关闭（`Cmd/Ctrl+W` vs `Cmd+Opt+W` / `Ctrl+Alt+W`）与 VS Code / Cursor 扩展快捷键的完整清单，请直接查看打印版 [快捷键速查表](/appendix/keybinds) 与 [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app)。
+Desktop 还有几个 TUI 没有对应的专属键：`Cmd+B`（Windows / Linux 为 `Alt+Home`）切换 Home 视图、`Ctrl+H`（仅 Windows / Linux，macOS 上未绑定以避开系统隐藏快捷键 `Cmd+H`）搜索最近关闭的标签、`Cmd+Shift+M` / `Ctrl+Shift+M` 调起 Hex 语音听写（`prompt.dictate`；需本机装有 Hex，否则该快捷键被忽略）。
+
+Desktop 内置浏览器、标签页分层关闭（`Cmd/Ctrl+W` vs `Cmd+Opt+W` / `Ctrl+Alt+W`）、Home 视图与 VS Code / Cursor 扩展快捷键的完整清单，请直接查看打印版 [快捷键速查表](/appendix/keybinds) 与 [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app)。
 
 ---
 
@@ -488,12 +492,13 @@ Desktop 内置浏览器、标签页分层关闭（`Cmd/Ctrl+W` vs `Cmd+Opt+W` / 
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | 按 `Tab` 不再切换 Agent | v2 起 `agent.cycle` 的默认键是 `Shift+Tab`，`Tab` 留给自动补全 | 改按 `Shift+Tab`，或在 `cli.json` 里自行调整 |
-| 按 `Ctrl+X` → `T` 弹出终端而不是主题列表 | v2.5.1 中 `<leader>t` 已改为 `terminal.toggle` | 切主题用 `/themes`，或给 `theme.switch` 单独绑定其他键 |
+| 按 `Ctrl+X` → `T` 弹出终端而不是主题列表 | v2.6.3 中 `<leader>t` 已改为 `terminal.toggle` | 切主题用 `/themes`，或给 `theme.switch` 单独绑定其他键 |
 | 改了 `tui.json` 或项目 `.opencode/tui.json` 没生效 | v2 统一从用户级 `~/.config/opencode/cli.json` 读取 | 把配置写入 `~/.config/opencode/cli.json` |
 | 启动报错 `Unrecognized keybind` | 键名拼错，或用了不存在的字段 | 对照 `cli.json` 点号键名表修正（注意是 `keybinds` 复数） |
 | 用 `null` 禁用快捷键不生效 | Schema 不接受 `null` | 改用 `"none"` 或 `false` |
 | `Shift+Enter` 直接发送不换行 | 终端未发送扩展键序列 | 按上文配置 Windows Terminal，或直接用 `Ctrl+J` |
 | 某些快捷键完全没反应 | 被系统、终端或 tmux 劫持 | 换用 `<leader>` 组合或参考「方案 1」避开 tmux 前缀 |
+| `Super+Alt+[` / `]` 没反应 | `super` 键被桌面环境或窗口管理器占用 | 在 `cli.json` 给 `session.message.user.previous` / `next` 改绑别的组合 |
 
 ---
 
@@ -517,8 +522,8 @@ u 撤销 r 重做 i 看图不用愁
 1. 使用 Leader 键三步法、`leader.timeout` 与 `Ctrl+Alt+K` which-key 提示面板
 2. 在 `~/.config/opencode/cli.json` 中使用 v2 点号键名自定义快捷键，并用 `"none"` / `false` 禁用或用逗号 / 数组绑定多键
 3. 理解旧版 `tui.json` 自动迁移与旧下划线键名原地重命名机制
-4. 掌握 `Shift+Tab` 切 Agent、`<leader>t` 持久化终端面板、Media Viewer 内置按键与 Diff Viewer 导航
-5. 遵循防冲突原则定制适合 tmux / 个人习惯的键位方案，并衔接 Desktop 可视化快捷键设置
+4. 掌握 `Shift+Tab` 切 Agent、`<leader>t` 持久化终端面板、`Super+Alt+[` / `]` 跳转用户消息、Media Viewer 内置按键与 Diff Viewer 导航
+5. 遵循防冲突原则定制适合 tmux / 个人习惯的键位方案，并衔接原生 Rust 桌面端的可视化快捷键设置
 
 ---
 
@@ -536,24 +541,29 @@ u 撤销 r 重做 i 看图不用愁
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 253 个 TUI 默认快捷键、点号键名 Schema 与 `BindingValueSchema` | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L8-L34) / [`#L41-L313`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 8-34, 41-313 |
-| 旧版下划线键名到 v2 点号键名映射 `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
-| `cli.json` 路径加载、环境变量覆盖与迁移入口 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L81) | 26-81 |
-| `cli.json` JSON Schema URL 定义 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
-| `tui.json` / `kv.json` 自动迁移与旧键名原地重命名 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
-| `cursor`、`leader.timeout` 配置、`terminal.suspend` 回退与热重载 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L61-L131) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L347) / [`#L375-L401`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L375-L401) | 61-131, 295-347, 375-401 |
-| Leader 超时注册、别名展开（`enter`/`esc`/`pgup`/`pgdown`）与误按拦截 | [`packages/tui/src/context/keymap.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/context/keymap.tsx#L80-L110) | 80-110 |
-| `<leader>t` 持久化终端面板切换与关闭命令注册 | [`packages/tui/src/component/session-frame.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/session-frame.tsx#L200-L277) | 200-277 |
-| TUI Media Viewer 内置快捷键定义与绑定 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L32-L66) / [`#L247-L301`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L247-L301) | 32-66, 247-301 |
-| TUI Diff Viewer 快捷键注册 | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L590-L774) | 590-774 |
-| 会话分叉（`session.fork`）、撤销（`session.undo`）与重做（`session.redo`） | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/index.tsx#L1270-L1354) | 1270-1354 |
-| 会话级回退与文件补丁恢复实现 | [`packages/core/src/session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts#L22-L76) | 22-76 |
-| 主配置 `snapshots` 字段定义与旧字段 `snapshot` 兼容归一 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L72-L74) / [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L71-L89) | 72-74, 71-89 |
-| Desktop Settings › Shortcuts 可视化快捷键录制页 | [`packages/app/src/settings/keybinds/keybinds.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/settings/keybinds/keybinds.tsx#L37-L80) | 37-80 |
+| 253 个 TUI 默认快捷键、点号键名 Schema 与 `BindingValueSchema` | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L8-L34) / [`#L41-L313`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 8-34, 41-313 |
+| 旧版下划线键名到 v2 点号键名映射 `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
+| `cli.json` 路径加载、环境变量覆盖与迁移入口 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L86) | 26-86 |
+| `cli.json` JSON Schema URL 定义 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
+| `tui.json` / `kv.json` 自动迁移与旧键名原地重命名 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
+| `cursor`、`leader.timeout` 配置、`terminal.suspend` 回退与热重载 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L61-L131) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L347) / [`#L375-L401`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L375-L401) | 61-131, 295-347, 375-401 |
+| `/settings` 面板的 Leader timeout 项（步进 250，范围 250 ～ 10000） | [`packages/tui/src/component/dialog-config.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/dialog-config.tsx#L315-L325) | 315-325 |
+| Leader 超时注册、别名展开（`enter`/`esc`/`pgup`/`pgdown`）与误按拦截 | [`packages/tui/src/context/keymap.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/keymap.tsx#L80-L110) | 80-110 |
+| `<leader>t` 持久化终端面板切换与关闭命令注册 | [`packages/tui/src/component/session-frame.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/session-frame.tsx#L187-L278) | 187-278 |
+| TUI Media Viewer 内置快捷键定义与绑定 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`#L247-L302`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L247-L302) | 33-67, 247-302 |
+| TUI Diff Viewer 快捷键注册 | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L589-L774) | 589-774 |
+| 会话分叉（`session.fork`）、撤销（`session.undo`）与重做（`session.redo`） | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L1377-L1462) | 1377-1462 |
+| 会话级回退与文件补丁恢复实现（`stage` / `clear` / `commit`） | [`packages/core/src/session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/revert.ts#L23-L97) | 23-97 |
+| 主配置 `snapshots` 字段定义与旧字段 `snapshot` 兼容归一 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L72-L74) / [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L71-L89) | 72-74, 71-89 |
+| Desktop 全部默认键位表（`Bind` 枚举与 `TABLE`，`mod` 在 macOS 为 ⌘） | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L46-L134) / [`#L180-L339`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L180-L339) | 46-134, 180-339 |
+| Desktop 终端 / 浏览器插件默认键（`TERMINAL_TOGGLE` / `TERMINAL_NEW`） | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L480-L490) | 480-490 |
+| Desktop 窗口级快捷键调度表（`shortcuts::TABLE` 与 `Phase`） | [`packages/desktop/apps/desktop/src/shell/input/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/input/shortcuts.rs#L19-L185) | 19-185 |
+| Desktop Settings › Shortcuts 可视化录制状态机（`Capture`） | [`packages/desktop/features/settings/src/pages/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L1-L8) / [`#L71-L264`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L71-L264) | 1-8, 71-264 |
+| Hex 语音听写（`prompt.dictate` 默认 ⇧⌘M）行为说明 | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L20) / [`packages/desktop/apps/desktop/src/session/composer/dictation.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/session/composer/dictation.rs#L95-L113) | 1-20, 95-113 |
 
 **关键常量与接口**：
 - `LeaderDefault = "ctrl+x"`：TUI 默认 Leader 键
@@ -561,5 +571,8 @@ u 撤销 r 重做 i 看图不用愁
 - `TuiKeybind.Definitions`：253 个点号命名 TUI 可配置键绑定全集
 - `TuiKeybind.CommandMap`：旧版下划线键名到 v2 点号键名的自动迁移映射表
 - `ConfigMigration.run()`：执行 `tui.json` / `kv.json` 迁移与 `cli.json` 内旧键名原地重命名
+- `keymap::TABLE`（Rust）：Desktop 全部命令的默认键位，按 `Bind` 枚举顺序排列；`mod` 在 macOS 为 ⌘、其他平台为 Ctrl
+- `TERMINAL_TOGGLE` / `TERMINAL_NEW`（Rust `PluginBind`）：Desktop 终端插件的 `terminal.toggle`（默认 `` Ctrl+` ``）与 `terminal.new`（默认 `Ctrl+Alt+t`）
+- `LEADER_KEY_ID = "terminal.leaderKey"`：Desktop 集成终端的 Leader 键在 Settings › Shortcuts 中的保留 id
 
 </details>

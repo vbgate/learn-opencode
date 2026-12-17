@@ -7,7 +7,7 @@ lesson: "5.17"
 duration: "20 分钟"
 practice: "10 分钟"
 level: "进阶"
-description: "了解 OpenCode v2.6.2 全部内置工具、参数与触发条件。涵盖直连核心工具、Code Mode 工具集与 execute 新能力、shell 的 10 分钟等待上限、按模型路由规则、permissions 权限配置，以及 v1 工具迁移对照。"
+description: "了解 OpenCode v2.6.3 全部内置工具、参数与触发条件。涵盖直连核心工具、Code Mode 工具集与 execute 新能力、shell 的 10 分钟等待上限、按模型路由规则、permissions 权限配置，以及 v1 工具迁移对照。"
 tags:
   - "内置工具"
   - "Code Mode"
@@ -21,11 +21,11 @@ prerequisite:
 
 # 内置工具
 
-> 对齐 OpenCode `v2.6.2`：本课全面梳理 v2 内置工具的暴露机制、参数与行为细节、权限管控方式，以及相对 v1 的更名与移除清单。
+> 对齐 OpenCode `v2.6.3`：本课全面梳理 v2 内置工具的暴露机制、参数与行为细节、权限管控方式，以及相对 v1 的更名与移除清单。
 
 ## 课程笔记
 
-工具是 LLM 在你的代码库和本机环境中干活的手脚。OpenCode `v2.6.2` 内置了一整套文件读写、命令执行、搜索、联网、多模态与工作区管理工具，你也可以通过 [自定义工具](/5-advanced/13-custom-tools) 或 [MCP 服务器](/5-advanced/07a-mcp-basics) 继续扩展。
+工具是 LLM 在你的代码库和本机环境中干活的手脚。OpenCode `v2.6.3` 内置了一整套文件读写、命令执行、搜索、联网、多模态与工作区管理工具，你也可以通过 [自定义工具](/5-advanced/13-custom-tools) 或 [MCP 服务器](/5-advanced/07a-mcp-basics) 继续扩展。
 
 ::: info 🤔 v2 的两套工具暴露方式：直连 vs Code Mode
 和 v1 把所有工具一次性塞进模型上下文不同，OpenCode v2 默认同时使用两条通道：
@@ -64,7 +64,7 @@ prerequisite:
 | 命名空间 / 工具 | 说明 | 备注 |
 | --- | --- | --- |
 | `opencode.session.rename` / `interrupt` | 重命名或中断会话（中断会连带停掉它的后台命令和子代理） | 默认启用 |
-| `opencode.session.create` / `prompt` | 新建独立会话，或给另一个会话发指令 | 仅本地环境注册；`v2.6.2` 起默认启用，不需要实验开关（`experimental.session_tools` 已废弃）。`create` 固定在 Code Mode 目录 |
+| `opencode.session.create` / `prompt` | 新建独立会话，或给另一个会话发指令 | 仅本地环境注册；`v2.6.3` 起默认启用，不需要实验开关（`experimental.session_tools` 已废弃）。`create` 固定在 Code Mode 目录 |
 | `opencode.session.move` | 将会话切换到另一个目录 | 仅本地主机环境可用 |
 | `opencode.worktree_create` / `worktree_list` / `worktree_remove` | 创建、列举、删除 Git Worktree | 仅本地主机环境可用；`worktree_remove` 复用 `edit` 权限 |
 | `opencode.models` | 按类型（`chat`/`image`/`video`/`decision`）检索可用模型 | 默认启用 |
@@ -96,7 +96,7 @@ prerequisite:
 | `console_watch.watch` / `unwatch` / `watches` / `events` | Code Mode | `console_watches` | 通过 OpenCode Console 监听 Slack 线程、GitHub PR、Issue、提交和 Actions，以及 MCP 事件，变化时唤醒会话 |
 | `cd` 与 `machine.list` / `copy` / `move` / `forward` / `unforward` | Code Mode | `machines` | 跨机器切换路径、传文件与端口转发（`machine.*` 仅本机环境注册） |
 
-`v2.6.2` 的 Flag 注册表里，和 Code Mode、子代理相关的开关有下面几个，其中 `codemode_wait`、`codemode_shell_timeout`、`subagent_join` 是 `v2.6` 新增的。它们在正式版默认关闭：
+`v2.6.3` 的 Flag 注册表里，和 Code Mode、子代理相关的开关有下面几个，其中 `codemode_wait`、`codemode_shell_timeout`、`subagent_join` 是 `v2.6` 新增的。它们在正式版默认关闭：
 
 | 开关 | 作用 |
 | --- | --- |
@@ -127,7 +127,7 @@ prerequisite:
 
 ### 全局与按 Agent 配置（v2 原生写法）
 
-在 `v2.6.2` 中，推荐使用顶层 **`permissions`**（复数）和 **`agents.<name>.permissions`** 规则数组控制工具开关与细粒度边界。规则按顺序求值，**最后一条匹配的规则生效**：
+在 `v2.6.3` 中，推荐使用顶层 **`permissions`**（复数）和 **`agents.<name>.permissions`** 规则数组控制工具开关与细粒度边界。规则按顺序求值，**最后一条匹配的规则生效**：
 
 ```jsonc
 {
@@ -158,7 +158,7 @@ prerequisite:
 - **组织/企业级强约束**：顶层 `policies`（如 `tool.use`、`experimental.tool.auto`、`experimental.permission.save`）可施加不可被普通保存授权绕过的硬策略，详见 [5.5 权限管控](/5-advanced/05-permissions)。
 
 ::: tip v1 的 `tools` 与 `permission` 写法仍兼容吗？
-兼容。如果你手里还有 v1 时代的 `"tools": { "bash": false, "write": false }` 或 `"permission": { ... }` 配置，`v2.6.2` 加载时会自动转换为 `permissions` 规则数组，并把旧工具名映射为新动作名：`bash` → `shell`、`task` → `subagent`、`write`/`patch`/`apply_patch` → `edit`、`experimental_image_generate` → `generate_image`、`experimental_video_generate` → `generate_video`。但新写配置建议直接使用 v2 原生 `permissions`，避免混用造成优先级困惑。
+兼容。如果你手里还有 v1 时代的 `"tools": { "bash": false, "write": false }` 或 `"permission": { ... }` 配置，`v2.6.3` 加载时会自动转换为 `permissions` 规则数组，并把旧工具名映射为新动作名：`bash` → `shell`、`task` → `subagent`、`write`/`patch`/`apply_patch` → `edit`、`experimental_image_generate` → `generate_image`、`experimental_video_generate` → `generate_video`。但新写配置建议直接使用 v2 原生 `permissions`，避免混用造成优先级困惑。
 :::
 
 ### 调整全局输出截断阈值：`tool_output`
@@ -192,7 +192,7 @@ prerequisite:
 | `timeout` | number | 否 | 超时毫秒数。前台等待默认 `120000`（2 分钟），**最长 `600000`（10 分钟）**。到点后前台命令自动转入后台；显式后台命令带 `timeout` 时，到点会被停止 |
 | `background` | boolean | 否 | 设为 `true` 时立即后台运行并返回 `shellID`，结束后自动通知，无需加 `&` |
 
-**超时规则（`v2.6.2`）**：
+**超时规则（`v2.6.3`）**：
 
 | 调用方式 | `timeout` | 实际行为 |
 | --- | --- | --- |
@@ -251,11 +251,11 @@ prerequisite:
 | `newString` | string | 是 | 替换后的新文本 |
 | `replaceAll` | boolean | 否 | 是否替换全部匹配，默认 `false`（此时必须唯一匹配） |
 
-**v2.6.2 匹配与写入机制**：
+**v2.6.3 匹配与写入机制**：
 - **三层匹配策略**：先在 LF 视图下做精确匹配；未命中时忽略排版引号、破折号与特殊空格变体再试；仍未命中则忽略每行尾空白逐行匹配。
 - **换行符保真**：自动保留原文件的 LF / CRLF 换行风格（即使是混合换行符的文件也按匹配区域对齐保留）；只有当 `oldString` 与 `newString` 仅差 `\r` 时，才按精确字节修改换行符本身。
-- **不强制前置 `read`**：`v2.6.2` 里没有「编辑前必须先调用 `read`」的硬性限制；写入前仍会生成 diff 预览并校验 `edit` 与外部目录权限。
-- **写入后格式化**：写入成功并保留 UTF-8 BOM 后，会自动触发已启用的 [代码格式化器](/5-advanced/18-formatters)。提示：`v2.6.2` 源码中 `edit` 写入后的 LSP 诊断联动仍是一句待办注释，尚未接入。
+- **不强制前置 `read`**：`v2.6.3` 里没有「编辑前必须先调用 `read`」的硬性限制；写入前仍会生成 diff 预览并校验 `edit` 与外部目录权限。
+- **写入后格式化**：写入成功并保留 UTF-8 BOM 后，会自动触发已启用的 [代码格式化器](/5-advanced/18-formatters)。提示：`v2.6.3` 源码中 `edit` 写入后的 LSP 诊断联动仍是一句待办注释，尚未接入。
 
 :::
 
@@ -348,8 +348,8 @@ prerequisite:
 | `format` | string | 否 | 返回格式：`markdown`（默认）、`text`、`html` |
 | `timeout` | number | 否 | 超时秒数，默认 `30` 秒，上限 `120` 秒 |
 
-**v2.6.2 安全与内容限制**：
-- **仅支持文本内容**：接受 `text/*`、JSON、XML、JavaScript 等文本 MIME 类型；遇到图片或二进制文件会直接报错拒绝（与 v1 不同，`v2.6.2` 的 `webfetch` 不再将网页图片转为 base64 附件，图片会报 `Unsupported fetched image content type: ...`，其余二进制报 `Unsupported fetched file content type: ...`）。
+**v2.6.3 安全与内容限制**：
+- **仅支持文本内容**：接受 `text/*`、JSON、XML、JavaScript 等文本 MIME 类型；遇到图片或二进制文件会直接报错拒绝（与 v1 不同，`v2.6.3` 的 `webfetch` 不再将网页图片转为 base64 附件，图片会报 `Unsupported fetched image content type: ...`，其余二进制报 `Unsupported fetched file content type: ...`）。
 - **手动跟踪重定向**：最多跟踪 `10` 次跳转（`MAX_REDIRECTS`），且每一跳目标 URL 都会重新校验 `webfetch` 的 `deny` 规则，防止被 302 绕过黑名单。
 - 响应体大小上限 `5 MiB`（`MAX_RESPONSE_BYTES`）；遇到 Cloudflare 挑战时会自动降级 User-Agent 重试一次。
 
@@ -385,7 +385,7 @@ prerequisite:
 | `sessionID` | string | 否 | 向已有子代理（运行中或已结束）追加指令；省略则新建子会话 |
 
 - **默认全程后台运行**：调用后立刻返回 `sessionID`，子代理进入空闲或完成新一轮工作时通过 `<background-result kind="subagent">` 自动通知主会话。
-- **嵌套深度限制**：由 `experimental.subagent_depth` 控制，`v2.6.2` 起默认 `2`。也就是「主会话 → 子代理 → 孙代理」两层开箱即用，内置的 `general` 子代理也能再派生子代理；`explore` 仍然禁止派生。触顶时提示 `Subagent depth limit reached (2)`。要更深就在配置里调高，详见 [3.4 目标驱动与后台并发](/3-workflow/04-goal-mode)。
+- **嵌套深度限制**：由 `experimental.subagent_depth` 控制，`v2.6.3` 起默认 `2`。也就是「主会话 → 子代理 → 孙代理」两层开箱即用，内置的 `general` 子代理也能再派生子代理；`explore` 仍然禁止派生。触顶时提示 `Subagent depth limit reached (2)`。要更深就在配置里调高，详见 [3.4 目标驱动与后台并发](/3-workflow/04-goal-mode)。
 
 :::
 
@@ -448,7 +448,7 @@ return results
 
 通过 OpenCode Console 监听外部事件，变化时自动唤醒当前会话。它属于 `console_watch` 命名空间，同组的还有 `unwatch`、`watches`、`events`。要同时满足三个条件才出现：连上了 OpenCode Console、Console 下发的配置说工作区启用了事件监听、`console_watches` 开关打开。
 
-::: details 参数与 v2.6.2 的描述更新
+::: details 参数与 v2.6.3 的描述更新
 
 | 参数 | 说明 |
 | --- | --- |
@@ -457,7 +457,7 @@ return results
 | `minutes` | 从现在起监听多少分钟，最少 `1`，最多 14 天（`20160` 分钟）；不传用事件类型自带的默认值 |
 | `unattended` | 给无人值守的路由型会话用：它的更新不受「用户上次提问后最多唤醒 20 次」的限制，但 10 分钟内仍最多 5 次 |
 
-`v2.6.2` 把描述写得更清楚了，两条规则：
+`v2.6.3` 把描述写得更清楚了，两条规则：
 
 - **重复监听同一目标，不会新建。** 对同一个 `target`（或同样的 `server` + `event` + `arguments`）再次调用 `watch`，会更新已有的那条监听、返回它的 ID 并续期，而不是再建一条。
 - **`unattended: true` 立即生效。** 对已有的监听传 `unattended: true` 会马上应用，并一直留在那条监听上。之后再调用时不传或传 `false`，都不会改掉已有的设置。
@@ -468,7 +468,7 @@ return results
 
 已连接的 Provider 里有图像模型时自动出现，默认就在 Code Mode 里，不用开关。`experimental.image_generate: false` 仍然可以把它关掉。
 
-::: details 参数（v2.6.2）
+::: details 参数（v2.6.3）
 
 | 参数 | 说明 |
 | --- | --- |
@@ -492,11 +492,11 @@ return results
 
 ---
 
-## v1 → v2.6.2 工具变更与移除对照
+## v1 → v2.6.3 工具变更与移除对照
 
 如果你从 OpenCode v1 升级过来，下面这张对照表能帮你快速对齐变化：
 
-| v1 工具 / 配置 | v2.6.2 状态 | 替代方案 |
+| v1 工具 / 配置 | v2.6.3 状态 | 替代方案 |
 | --- | --- | --- |
 | `bash` | 更名为 `shell` | 参数去掉必填 `description`，新增 `background`；前台等待最长 10 分钟；旧权限名 `bash` 自动兼容映射 |
 | `task` | 更名为 `subagent` | 默认后台运行并自动回传；旧权限名 `task` 自动兼容映射 |
@@ -505,7 +505,7 @@ return results
 | `multiedit` | 已移除 | 同一文件改多处时多次调用 `edit`、`replaceAll: true` 或使用 `patch` |
 | `batch`、`experimental.batch_tool` | 已移除 | 依靠模型原生并行工具调用，或在 Code Mode `execute` 里用 `Promise.all` |
 | `codesearch`、`OPENCODE_ENABLE_EXA` | `codesearch` 已移除，环境变量不再读取 | 使用已转正的 `websearch`（顶层 `websearch` 字段配置提供商） |
-| `lsp`、`OPENCODE_EXPERIMENTAL_LSP_TOOL` | 已移除，环境变量不再读取 | `v2.6.2` 暂无独立 `lsp` 工具 |
+| `lsp`、`OPENCODE_EXPERIMENTAL_LSP_TOOL` | 已移除，环境变量不再读取 | `v2.6.3` 暂无独立 `lsp` 工具 |
 | `plan_enter`、`plan_exit`、`OPENCODE_EXPERIMENTAL_PLAN_MODE` | 已移除 | 直接切换内置只读 `Plan` Agent 即可 |
 | `todoread`、`todowrite` | `todoread` 已移除；`todowrite` 改为 opt-in | 需通过 `OPENCODE_FLAGS=todo` 或 `experimental.todo: true` 开启 `todowrite` |
 | 顶层 `tools` 布尔表 | 保留自动兼容迁移 | 新配置推荐使用原生 `permissions` 规则数组 |
@@ -558,79 +558,79 @@ return results
 
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
-> 基准版本：OpenCode `v2.6.2`（tag `v2.6.2`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.2:<路径>` 逐行核对。
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 内置工具插件总注册表 | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/internal.ts#L226-L278) | 226-278 |
-| 工具快照、权限过滤与 Code Mode 路由 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L620-L701) | 620-701 |
-| Code Mode 里可以调用的直连工具（`offers`） | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L659-L679) | 659-679 |
-| `execute` 可用性判断 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L927-L929) | 927-929 |
-| 按模型隐藏与 `patch` 路由策略 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
-| 默认 Code Mode 归属与命名规则 | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
-| 会话组装工具快照（读取开关，深度未触顶才提供 `subagent`） | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| `shell` 常量：默认 2 分钟、前台上限 10 分钟、Code Mode 10 分钟与 2 小时 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
-| `shell` 工具描述（前台超时转后台） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
-| `shell` 参数 Schema 与超时说明 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
-| Code Mode 的 `shell` 入参（有无 `timeout`、`persistent`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
-| `shell` 输出：`shellID`、`pid` 等字段 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
-| Code Mode 的 `shell` 输出省略 `shellID` 与 `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
-| 超时计算：前台截到 10 分钟，后台与 Code Mode 到点停止，自动化不转后台 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
-| 前台超时转后台与完成回传 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
-| 跨重启续接 `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
-| Code Mode 或自动化超时后的报错文案 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
-| `shell` 注册：`full_codemode` 时迁入 Code Mode 并固定 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
-| Portable shell 权限扫描器 | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
-| `read` 工具与分页/媒体常量 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| `read` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
-| `edit` 工具与三层匹配策略 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L19-L35) | 19-35 |
-| `edit` 视图匹配与行尾保真实现 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L172-L200) | 172-200 |
-| `edit` 写入后 LSP 诊断仍是待办注释 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L272-L274) | 272-274 |
-| `edit` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/edit.ts#L288-L297) | 288-297 |
-| `write` 工具定义 | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/write.ts#L15-L68) | 15-68 |
-| `write` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/write.ts#L43-L52) | 43-52 |
-| `patch` 工具定义 | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/patch.ts#L20-L76) | 20-76 |
-| `patch` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
-| `glob` 与 `grep` 搜索工具 | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
-| `grep` 参数与渲染截断 | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
-| `webfetch` 文本限制与重定向校验 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
-| `webfetch` 拒绝图片和二进制内容 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
-| `websearch` 工具定义 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
-| `websearch` 在 `full_codemode` 下固定在 Code Mode 目录 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
-| `subagent` 工具定义、入参与描述 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
-| `subagent` 深度校验与报错 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
-| `subagent` 默认后台派发、`sessionID` 追发 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 86-222 |
-| `subagent_depth` 默认值 `2` 与深度校验 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
-| `subagent_depth` 配置 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
-| `general` 允许派生子代理，`explore` 禁止 | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
-| `opencode.session.create` / `prompt`（仅本地环境，默认注册） | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
-| `session_tools` 已废弃的说明 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
-| `opencode.*` 工作区与会话工具 | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/opencode.ts#L120-L252) | 120-252 |
-| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/session-interrupt.ts#L31-L54) | 31-54 |
-| `wait` 工具：最长等待与描述 | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/wait.ts#L15-L38) | 15-38 |
-| `wait` 什么时候注册 | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/wait.ts#L130-L139) · [`wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/wait-guidance.ts#L3-L6) | 130-139 / 3-6 |
-| `console_watch.*`：`watch` 描述、`unattended` 参数 | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L292-L355) | 292-355 |
-| `console_watch.*`：`unwatch`、`watches`、`events` | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-watches.ts#L356-L431) | 356-431 |
-| Console 事件监听什么时候启用 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L359-L364) | 359-364 |
-| `generate_image` 描述与参数（16 张参考图、`aspect`、`resolution`） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L59-L93) | 59-93 |
-| `generate_image` 注册条件（默认开启） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L264-L295) | 264-295 |
-| `ImageAspect` 与 `ImageResolution` 的 Schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/generate.ts#L46-L58) | 46-58 |
-| `skill` 工具定义 | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/skill.ts#L10-L45) | 10-45 |
-| `question` 工具定义 | [`packages/core/src/tool/plugin/question.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/question.ts#L10-L61) | 10-61 |
-| `todowrite` 实验工具与 `todo` 开关 | [`packages/core/src/tool/plugin/todo.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/todo.ts#L10-L58) | 10-58 |
-| `browser.*` 桌面浏览器工具注册 | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
-| `tool_output` 输出截断默认常量 | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
-| 默认 Agent 权限（`.env` 询问规则） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| v1 `tools` 与旧工具名兼容迁移 | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/v1/config/migrate.ts#L19-L41) | 19-41 |
-| Code Mode 自动擦除 TypeScript 类型注解 | [`packages/codemode/src/codemode/codemode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/codemode.ts#L29-L30) · [`L365-L371`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/codemode.ts#L365-L371) | 29-30 / 365-371 |
-| `execute` 描述、`sessionID` 全局与绑定 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L178-L184) · [`L237-L267`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L237-L267) | 178-184 / 237-267 |
-| Code Mode 的模式（`full_codemode`、`codemode_agents`）与扩展 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
-| Code Mode 里没有 Code Mode 覆盖的工具沿用直连定义 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
-| `ArrayBuffer` 与 TypedArray 不能作为工具参数 | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
-| Flag 注册表（含 `codemode_repl`、`codemode_wait`、`codemode_shell_timeout`、`subagent_join`） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| 必须显式 opt-in 的 Flag | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
-| 变更记录：前台 `shell` 等待上限 10 分钟、`tools.shell()` 省略 `shellID` 与 `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L150-L152) | 150-152 |
-| 变更记录：子代理默认深度 2、Code Mode 升级 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L170-L171) | 170-171 |
+| 内置工具插件总注册表 | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L226-L278) | 226-278 |
+| 工具快照、权限过滤与 Code Mode 路由 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L620-L701) | 620-701 |
+| Code Mode 里可以调用的直连工具（`offers`） | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L659-L679) | 659-679 |
+| `execute` 可用性判断 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L927-L929) | 927-929 |
+| 按模型隐藏与 `patch` 路由策略 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
+| 默认 Code Mode 归属与命名规则 | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
+| 会话组装工具快照（读取开关，深度未触顶才提供 `subagent`） | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
+| `shell` 常量：默认 2 分钟、前台上限 10 分钟、Code Mode 10 分钟与 2 小时 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
+| `shell` 工具描述（前台超时转后台） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
+| `shell` 参数 Schema 与超时说明 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
+| Code Mode 的 `shell` 入参（有无 `timeout`、`persistent`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
+| `shell` 输出：`shellID`、`pid` 等字段 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
+| Code Mode 的 `shell` 输出省略 `shellID` 与 `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
+| 超时计算：前台截到 10 分钟，后台与 Code Mode 到点停止，自动化不转后台 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
+| 前台超时转后台与完成回传 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
+| 跨重启续接 `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
+| Code Mode 或自动化超时后的报错文案 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
+| `shell` 注册：`full_codemode` 时迁入 Code Mode 并固定 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
+| Portable shell 权限扫描器 | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
+| `read` 工具与分页/媒体常量 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
+| `read` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
+| `edit` 工具与三层匹配策略 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L19-L35) | 19-35 |
+| `edit` 视图匹配与行尾保真实现 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L172-L200) | 172-200 |
+| `edit` 写入后 LSP 诊断仍是待办注释 | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L272-L274) | 272-274 |
+| `edit` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/edit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/edit.ts#L288-L297) | 288-297 |
+| `write` 工具定义 | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/write.ts#L15-L68) | 15-68 |
+| `write` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/write.ts#L43-L52) | 43-52 |
+| `patch` 工具定义 | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L20-L76) | 20-76 |
+| `patch` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
+| `glob` 与 `grep` 搜索工具 | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
+| `grep` 参数与渲染截断 | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
+| `webfetch` 文本限制与重定向校验 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
+| `webfetch` 拒绝图片和二进制内容 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| `websearch` 工具定义 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
+| `websearch` 在 `full_codemode` 下固定在 Code Mode 目录 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
+| `subagent` 工具定义、入参与描述 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
+| `subagent` 深度校验与报错 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
+| `subagent` 默认后台派发、`sessionID` 追发 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 86-222 |
+| `subagent_depth` 默认值 `2` 与深度校验 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
+| `subagent_depth` 配置 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| `general` 允许派生子代理，`explore` 禁止 | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
+| `opencode.session.create` / `prompt`（仅本地环境，默认注册） | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
+| `session_tools` 已废弃的说明 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
+| `opencode.*` 工作区与会话工具 | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L120-L252) | 120-252 |
+| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-interrupt.ts#L31-L54) | 31-54 |
+| `wait` 工具：最长等待与描述 | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/wait.ts#L15-L38) | 15-38 |
+| `wait` 什么时候注册 | [`packages/core/src/tool/plugin/wait.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/wait.ts#L130-L139) · [`wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/wait-guidance.ts#L3-L6) | 130-139 / 3-6 |
+| `console_watch.*`：`watch` 描述、`unattended` 参数 | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-watches.ts#L292-L355) | 292-355 |
+| `console_watch.*`：`unwatch`、`watches`、`events` | [`packages/core/src/plugin/provider/opencode-watches.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-watches.ts#L356-L431) | 356-431 |
+| Console 事件监听什么时候启用 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L359-L364) | 359-364 |
+| `generate_image` 描述与参数（16 张参考图、`aspect`、`resolution`） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L59-L93) | 59-93 |
+| `generate_image` 注册条件（默认开启） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L264-L295) | 264-295 |
+| `ImageAspect` 与 `ImageResolution` 的 Schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L46-L58) | 46-58 |
+| `skill` 工具定义 | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/skill.ts#L10-L45) | 10-45 |
+| `question` 工具定义 | [`packages/core/src/tool/plugin/question.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/question.ts#L10-L61) | 10-61 |
+| `todowrite` 实验工具与 `todo` 开关 | [`packages/core/src/tool/plugin/todo.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/todo.ts#L10-L58) | 10-58 |
+| `browser.*` 桌面浏览器工具注册 | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
+| `tool_output` 输出截断默认常量 | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
+| 默认 Agent 权限（`.env` 询问规则） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| v1 `tools` 与旧工具名兼容迁移 | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/migrate.ts#L19-L41) | 19-41 |
+| Code Mode 自动擦除 TypeScript 类型注解 | [`packages/codemode/src/codemode/codemode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/codemode.ts#L29-L30) · [`L365-L371`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/codemode.ts#L365-L371) | 29-30 / 365-371 |
+| `execute` 描述、`sessionID` 全局与绑定 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L178-L184) · [`L237-L267`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L237-L267) | 178-184 / 237-267 |
+| Code Mode 的模式（`full_codemode`、`codemode_agents`）与扩展 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
+| Code Mode 里没有 Code Mode 覆盖的工具沿用直连定义 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
+| `ArrayBuffer` 与 TypedArray 不能作为工具参数 | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
+| Flag 注册表（含 `codemode_repl`、`codemode_wait`、`codemode_shell_timeout`、`subagent_join`） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
+| 必须显式 opt-in 的 Flag | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
+| 变更记录：前台 `shell` 等待上限 10 分钟、`tools.shell()` 省略 `shellID` 与 `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L159-L161) | 159-161 |
+| 变更记录：子代理默认深度 2、Code Mode 升级 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L179-L180) | 179-180 |
 
 **关键常量**：
 - `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`：`shell` 前台默认等待 2 分钟

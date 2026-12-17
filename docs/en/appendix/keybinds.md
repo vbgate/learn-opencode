@@ -1,11 +1,11 @@
 ---
 title: "Keyboard Shortcuts Reference: TUI, Desktop & IDE | OpenCode"
-description: "Complete OpenCode v2.5.1 shortcuts reference for TUI, Desktop app, and IDE extensions, covering cli.json dot-notation keybinds and legacy tui.json migration."
+description: "Complete OpenCode v2.6.3 shortcuts reference for TUI, Rust Desktop app, and IDE extensions, covering cli.json dot-notation keybinds and tui.json migration."
 ---
 
 # Keyboard Shortcuts Reference
 
-> Print this page and stick it next to your monitor—build muscle memory in three days (aligned with OpenCode `v2.5.1`)
+> Print this page and stick it next to your monitor—build muscle memory in three days (aligned with OpenCode `v2.6.3`)
 
 ---
 
@@ -15,7 +15,7 @@ Key takeaways from this reference:
 
 <img src="/images/appendix/keybinds-notes.mini.webp"
      alt="Keyboard Shortcuts Reference Notes"
-     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -37,18 +37,20 @@ OpenCode TUI uses a **Leader Key** to avoid conflicts with terminal shortcuts.
 | --- | --- | --- |
 | `Enter` | Send message | Send the current input |
 | `Shift+Enter` / `Ctrl+J` | New line | Insert a newline in the input box (also supports `Ctrl+Enter` and `Alt+Enter`) |
-| `Shift+Tab` | Switch Agent | Cycle through primary agents (v2 default; `Tab` is now dedicated to autocomplete) |
+| `Shift+Tab` | Switch Agent | Cycle through primary Agents (v2 default; the old `Tab` is now used only for autocomplete) |
 | `Tab` | Autocomplete | Accept the autocomplete suggestion in the input box |
-| `Escape` | Interrupt | Stop the current AI response |
-| `Ctrl+B` | Move to background | Send a blocking shell command, sub-Agent, or script tool to the background |
-| `Ctrl+C` | Clear input / Exit | Clear the input box if non-empty; exit OpenCode if empty |
-| `Ctrl+D` | Exit / Delete char | Close OpenCode if the input box is empty; delete character at cursor if non-empty |
-| `Ctrl+P` | Command palette | Open the command list |
+| `Escape` | Interrupt | Stop the current AI response (press twice within 5 seconds while the AI is generating) |
+| `Ctrl+B` | Move to background | Send a blocking tool such as a Shell command, sub-Agent, or script to run in the background |
+| `Ctrl+C` | Clear input / Exit | Clear the input box if it has content; exit OpenCode if it is empty |
+| `Ctrl+D` | Exit / Delete char | Close OpenCode if the input box is empty; delete the character at the cursor if it has content |
+| `Ctrl+P` / `Ctrl+Shift+P` / `Super+K` | Command palette | Open the command list; the three keys are equivalent since v2.6.3 (`Super` is `Cmd` on macOS and `Win` on Linux / Windows) |
 | `Ctrl+O` | Recent sessions & projects | Open the recent sessions and projects switcher |
 | `Ctrl+Alt+K` | Shortcut hints panel | Toggle the which-key shortcut cheatsheet panel |
 
-::: tip Note: v2 Default Keybind Change
-OpenCode v2 changed the default keybind for switching Agents (`agent.cycle`) from `Tab` to **`Shift+Tab`** to avoid conflicting with input autocomplete. Reverse cycling (`agent.cycle.reverse`) is unbound by default (`none`), and can be configured in `cli.json` if needed.
+::: tip Note: v2 Default Keybind Changes
+OpenCode v2 changed the default keybind for switching Agents (`agent.cycle`) from the old `Tab` to **`Shift+Tab`** to avoid conflicting with input autocomplete. Reverse cycling (`agent.cycle.reverse`) is unbound by default (`none`) and can be assigned in `cli.json` if needed.
+
+v2.6.3 also adds `Ctrl+Shift+P` and `Super+K` as two new default keys for the command palette (`command.palette.show`), and enables `Super+Alt+[` / `Super+Alt+]` to jump back and forward between user messages.
 :::
 
 ### Leader Key Operations
@@ -92,7 +94,7 @@ OpenCode v2 changed the default keybind for switching Agents (`agent.cycle`) fro
 
 ### Diff Viewer
 
-Enter `/diff` or open the diff viewer from the command palette. `diff.open` is unbound by default, though you can configure a custom binding. In v2.5.1, keyboard navigation always controls the diff content pane, while the file tree is operated with the mouse.
+Enter `/diff` or open the diff viewer from the command palette; `diff.open` has no key bound by default, but you can configure one yourself. In v2.6.3, keyboard navigation always controls the diff content area while the file tree is operated with the mouse.
 
 | Shortcut | Action |
 | --- | --- |
@@ -113,22 +115,22 @@ Enter `/diff` or open the diff viewer from the command palette. `diff.open` is u
 
 ### Media Viewer
 
-After pressing `Leader` → `i` to open an image or video in a session, the viewer provides the following built-in shortcuts (not configurable via `cli.json` `keybinds`):
+After you press `Leader` → `i` to open an image or video in the session, the viewer ships with the following built-in shortcuts (not part of the `keybinds` settings in `cli.json`):
 
 | Shortcut | Action | Description |
 | --- | --- | --- |
-| `←` / `→` | Previous / next media | Also supports `[` / `]` and `Page Up` / `Page Down` |
-| `Shift+←` / `Shift+→` | Seek ±5s or pan horizontally | Seek backward / forward 5 seconds in video; pan left / right on zoomed images |
-| `↑` / `↓` | Adjust volume or pan vertically | Increase / decrease video volume (10%); pan up / down on zoomed images (also supports `Shift+↑` / `Shift+↓`) |
-| `Space` | Play / Pause | Control video playback |
-| `,` / `.` | Frame step | Previous / next frame (auto-pauses playback) |
-| `0` – `9` | Percentage seek | Jump to 0%–90% of video progress |
-| `m` / `l` | Mute / Loop | Toggle mute and loop playback |
-| `p` | Picture-in-Picture (PiP) | Minimize the playing video into a floating PiP window |
-| `+` (or `=`) / `-` | Zoom in / out | Scale the current view |
-| `f` / `r` | Fit view / Reset zoom | Cycle between fit, fill, and actual pixel size / reset zoom |
-| `i` / `c` / `?` | Info / Copy path / Help | View resolution and codec details / copy file path / open keybind help |
-| `Esc` / `q` / `Ctrl+C` | Close | Close the info or help overlay first, then press again to exit the viewer |
+| `←` / `→` | Previous / next media item | Also supports `[` / `]` and `Page Up` / `Page Down` |
+| `Shift+←` / `Shift+→` | Rewind / fast-forward 5 seconds, or pan left / right | Seeks ±5 seconds during video playback; pans the view left / right when an image is zoomed in |
+| `↑` / `↓` | Adjust volume or pan up / down | Changes video volume by 10%; pans the view up / down when an image is zoomed in (also supports `Shift+↑` / `Shift+↓`) |
+| `Space` | Play / pause | Controls video playback |
+| `,` / `.` | Frame step | Previous / next frame (auto-pauses) |
+| `0` – `9` | Percentage seek | Jumps to 0%–90% of the video's progress |
+| `m` / `l` | Mute / loop | Toggles mute and loop playback |
+| `p` | Picture-in-Picture (PiP) | Shrinks the playing video into a floating PiP window |
+| `+` (or `=`) / `-` | Zoom in / zoom out | Zooms the current view |
+| `f` / `r` | Fit view / reset zoom | Cycles fit, fill, and actual-pixel sizing / resets in one go |
+| `i` / `c` / `?` | Info / copy path / help | Shows resolution and codec info / copies the file path / opens the shortcut help |
+| `Esc` / `q` / `Ctrl+C` | Close | Closes the info or help overlay first; press again to exit the viewer |
 
 ### Child Session Navigation
 
@@ -151,6 +153,7 @@ After pressing `Leader` → `i` to open an image or video in a session, the view
 | `Ctrl+G` / `Home` / `Alt+Home` | Jump to top |
 | `Ctrl+Alt+G` / `End` | Jump to bottom |
 | `Alt+End` | Jump to the last user message |
+| `Super+Alt+[` / `Super+Alt+]` | Jump to the previous / next user message (new default keys in v2.6.3) |
 
 ### Input Area Operations
 
@@ -196,7 +199,7 @@ When the TUI displays a permission prompt bar, use the following keys to respond
 
 <AdInArticle />
 
-OpenCode Desktop uses platform-standard modifier keys (`Cmd` on macOS, `Ctrl` on Windows / Linux) and lets you visually re-record any shortcut in **Settings › Shortcuts**. For a deep dive into the built-in browser, persistent terminal, and standalone settings window, see [2.7 OpenCode Desktop App in Practice](/en/2-daily/07-desktop-app).
+Going by the `v2.6.3` source, OpenCode Desktop is now a native Rust application (code lives in `packages/desktop/`). It uses platform-standard modifiers (`Cmd` on macOS, `Ctrl` on Windows / Linux) and lets you search by category and visually re-record every shortcut under **Settings › Shortcuts** (chords of up to 4 keys; `Esc` stops recording, pressing `Backspace` / `Delete` on its own unbinds, and Reset to defaults restores everything in one click). To dive deeper into the Home view, built-in browser, persistent terminal, and standalone Settings window, continue with [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app).
 
 ### Global Workbench, Agent & Search
 
@@ -204,42 +207,55 @@ OpenCode Desktop uses platform-standard modifier keys (`Cmd` on macOS, `Ctrl` on
 | --- | --- | --- | --- |
 | **Agent / Model** | Switch Agent (Plan / Build, etc.) | `Cmd+.` (reverse `Cmd+Shift+.`) | `Ctrl+.` (reverse `Ctrl+Shift+.`) |
 | **Agent / Model** | Select model / cycle variant | `Cmd+'` / `Cmd+Shift+D` | `Ctrl+'` / `Ctrl+Shift+D` |
-| **Agent / Model** | Switch model preset 1–9 | `Alt+1` – `Alt+9` | `Alt+1` – `Alt+9` |
+| **Agent / Model** | Toggle MCP panel | `Cmd+;` | `Ctrl+;` |
 | **Global Panels** | Command palette (Search everything) | `Cmd+K` or `Cmd+Shift+P` | `Ctrl+K` or `Ctrl+Shift+P` |
-| **Global Panels** | Open Settings / standalone Settings window | `Cmd+,` / `Cmd+Shift+,` | `Ctrl+,` / `Ctrl+Shift+,` |
-| **Global Panels** | Global session title search | `Cmd+Shift+F` | `Ctrl+Shift+F` |
-| **Global Panels** | Toggle left sidebar / right panel | `Cmd+Shift+B` / `Cmd+Shift+R` | `Ctrl+Shift+B` / `Ctrl+Shift+R` |
+| **Global Panels** | Global session search | `Cmd+Shift+F` | `Ctrl+Shift+F` |
+| **Global Panels** | Open Settings / pop out standalone Settings window | `Cmd+,` / `Cmd+Shift+,` | `Ctrl+,` / `Ctrl+Shift+,` |
+| **Global Panels** | Toggle Home view | `Cmd+B` | `Alt+Home` |
+| **Global Panels** | Toggle left sidebar / right Review panel | `Cmd+Shift+B` / `Cmd+Opt+B` or `Cmd+Shift+R` | `Ctrl+Shift+B` / `Ctrl+Shift+R` |
+| **Global Panels** | Toggle bottom panel | `Cmd+J` | `Ctrl+J` |
 | **Global Panels** | Toggle integrated terminal / new terminal | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
+| **Global Panels** | Zoom in / zoom out / reset zoom | `Cmd+=` / `Cmd+-` / `Cmd+0` | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` |
 | **Search & Jump** | Quick-open project file / jump to message history | `Cmd+P` / `Cmd+Opt+G` | `Ctrl+P` / `Ctrl+Alt+G` |
+| **Search & Jump** | Previous / next message | `Cmd+Opt+[` / `Cmd+Opt+]` | `Ctrl+Alt+[` / `Ctrl+Alt+]` |
 | **New Session** | Select Worktree / select base branch | `Cmd+Opt+O` / `Cmd+Opt+B` | `Ctrl+Alt+O` / `Ctrl+Alt+B` |
+| **New Session** | Cycle session location | `Cmd+Opt+L` | `Ctrl+Alt+L` |
 | **New Session** | Search and switch project | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | **Input & Run** | Focus input / toggle Shell mode / upload attachment | `Ctrl+L` / `Cmd+Shift+X` / `Cmd+U` | `Ctrl+L` / `Ctrl+Shift+X` / `Ctrl+U` |
-| **Input & Run** | Stop generation or dismiss dialog / background blocking tool | `Esc` (or `Ctrl+G`) / `Ctrl+B` | `Esc` (or `Ctrl+G`) / `Ctrl+B` |
+| **Input & Run** | Add selected lines from the open file to the input | `Cmd+Shift+L` | `Ctrl+Shift+L` |
+| **Input & Run** | Hex voice dictation | `Cmd+Shift+M` | `Ctrl+Shift+M` |
+| **Input & Run** | Stop generation / send blocking tool to background | `Esc` (or `Ctrl+G`) / `Ctrl+B` | `Esc` / `Ctrl+B` |
+| **Input & Run** | Auto-accept permissions for the current project | `Cmd+Shift+A` | `Ctrl+Shift+A` |
 
 ### Session & Sidebar Tabs
 
 | Action | macOS | Windows / Linux |
 | --- | --- | --- |
 | New session tab | `Cmd+T` or `Cmd+N` | `Ctrl+T` or `Ctrl+N` |
-| Layered close tab (closes right-panel tab first if open) | `Cmd+W` | `Ctrl+W` |
-| Close entire session tab directly | `Cmd+Opt+W` | `Ctrl+Alt+W` |
-| Reopen most recently closed tab | `Cmd+Shift+T` | `Ctrl+Shift+T` |
-| Switch to previous / next tab | `Cmd+Opt+←` / `→` or `Ctrl+Shift+Tab` / `Ctrl+Tab` | `Ctrl+Alt+←` / `→` or `Ctrl+Shift+Tab` / `Ctrl+Tab` |
+| Layered tab close (closes the sidebar tab first when the right panel is open) | `Cmd+W` | `Ctrl+W` |
+| Close the entire session tab directly | `Cmd+Opt+W` | `Ctrl+Alt+W` |
+| Reopen the most recently closed tab | `Cmd+Shift+T` | `Ctrl+Shift+T` |
+| Search recently closed tabs | Unbound (avoids the system `Cmd+H`) | `Ctrl+H` |
+| Switch to previous / next tab | `Cmd+Opt+←` / `→`, `Cmd+Shift+[` / `]`, or `Ctrl+Shift+Tab` / `Ctrl+Tab` | `Ctrl+Shift+Tab` / `Ctrl+Tab` or `Ctrl+Alt+←` / `→` |
+| Previous / next session | `Alt+↑` / `Alt+↓` | `Alt+↑` / `Alt+↓` |
+| Previous / next unread session | `Shift+Alt+↑` / `Shift+Alt+↓` | `Shift+Alt+↑` / `Shift+Alt+↓` |
+| Jump to the next pending item (skips unread lines; stops only at approvals / questions) | `Alt+J` | `Alt+J` |
 | Jump to tab 1–9 | `Cmd+1` – `Cmd+9` | `Ctrl+1` – `Ctrl+9` |
 | Navigate history back / forward | `Cmd+[` / `Cmd+]` | `Ctrl+[` / `Ctrl+]` |
+| Rename session / archive session | `Ctrl+R` / `Cmd+Shift+S` | `Ctrl+R` / `Ctrl+Shift+S` |
 
 ### Built-in Browser
 
-When the built-in browser panel is open or focused, shortcuts match standard web browsers:
+When the built-in browser panel is open or has focus, shortcuts stay consistent with mainstream browsers:
 
 | Action | macOS | Windows / Linux |
 | --- | --- | --- |
 | Open built-in browser | `Ctrl+Cmd+B` | `Ctrl+Alt+B` |
 | New / close browser tab | `Cmd+T` / `Cmd+W` | `Ctrl+T` / `Ctrl+W` |
 | Focus address bar | `Cmd+L` | `Ctrl+L` |
-| Reload page / hard reload (ignore cache) | `Cmd+R` (or `F5`) / `Cmd+Opt+R` | `Ctrl+R` (or `F5`) / `Ctrl+F5` |
+| Reload page / hard reload (input already typed on the page is not preserved) | `Cmd+R` (or `F5`) / `Cmd+Opt+R` | `Ctrl+R` (or `F5`) / `Ctrl+F5` |
 | Find in page / next / previous | `Cmd+F` / `Cmd+G` / `Cmd+Shift+G` | `Ctrl+F` / `Ctrl+G` (`F3`) / `Ctrl+Shift+G` (`Shift+F3`) |
-| Pick page element and annotate into chat | `Cmd+Shift+C` | `Ctrl+Shift+C` |
+| Pick a page element and annotate it into the conversation | `Cmd+Shift+C` | `Ctrl+Shift+C` |
 
 ---
 
@@ -257,7 +273,7 @@ When the built-in browser panel is open or focused, shortcuts match standard web
 
 ## Customizing TUI Shortcuts
 
-In OpenCode v2.5.1, TUI shortcuts are configured under the `keybinds` field in **`~/.config/opencode/cli.json`** using **dot-notation** key names (such as `agent.cycle` and `session.new`). JSONC comments and trailing commas are supported:
+In OpenCode v2.6.3, all TUI shortcuts are configured under the `keybinds` field in **`~/.config/opencode/cli.json`**, using **dot-separated** key names (such as `agent.cycle` and `session.new`). JSONC comments and trailing commas are supported:
 
 ```json
 {
@@ -274,7 +290,7 @@ In OpenCode v2.5.1, TUI shortcuts are configured under the `keybinds` field in *
 
 ### Disabling Shortcuts
 
-Set a binding to `"none"` or `false` to disable it:
+Set a binding to `"none"` or `false` to disable that shortcut:
 
 ```json
 {
@@ -298,22 +314,22 @@ Separate multiple keys with commas, or use an array of strings:
 
 ### Config Location, Overrides & Automatic `tui.json` Migration
 
-- **Default location**: `~/.config/opencode/cli.json` (follows the XDG config directory; also supports injecting JSON overrides via the `OPENCODE_CLI_CONFIG_CONTENT` environment variable).
-- **Automatic legacy `tui.json` migration**: If `cli.json` does not exist yet, launching OpenCode CLI/TUI automatically reads the legacy `tui.json` in the same directory (along with `kv.json` in the state directory), migrating legacy underscore key names (e.g., `agent_cycle` → `agent.cycle`, `session_new` → `session.new`, `command_list` → `command.palette.show`) together with theme, cursor, scroll, and diff settings into `cli.json`.
-- **In-place legacy key compatibility**: Even if you have already written legacy underscore key names in `cli.json`, OpenCode automatically renames them in place to v2 dot-notation keys on startup (if both old and new keys coexist, the new dot-notation key is preserved and the legacy key is removed).
+- **Default location**: `~/.config/opencode/cli.json` (follows the XDG config directory; also supports injecting JSON content via the `OPENCODE_CLI_CONFIG_CONTENT` environment variable to override and merge).
+- **Automatic legacy `tui.json` migration**: If `cli.json` does not exist yet, launching OpenCode CLI/TUI automatically reads the legacy `tui.json` in the same directory (along with `kv.json` in the state directory) and migrates the legacy underscore key names (e.g., `agent_cycle` → `agent.cycle`, `session_new` → `session.new`, `command_list` → `command.palette.show`) together with theme, cursor, scroll, and Diff settings into a generated `cli.json`.
+- **In-place legacy key compatibility**: Even if you have already written legacy underscore key names in `cli.json`, they are automatically renamed in place to v2 dot-notation keys on startup (if old and new keys coexist, the new dot-notation key is kept and the old one is cleaned up).
 
 ### Cursor Appearance & Leader Timeout
 
 `cursor` and `leader` are configured alongside `keybinds`:
 
 - `cursor.style` supports `block` (default), `underline`, `line`, and `default`; `cursor.blinking` defaults to `true`. Setting `style` to `default` preserves the terminal's native cursor settings and ignores `blinking`.
-- `leader.timeout` defaults to `2000` (in milliseconds), controlling how long OpenCode waits for the second key after pressing the Leader key.
+- `leader.timeout` defaults to `2000` (in milliseconds) and controls how long OpenCode waits for the next key after you press the Leader key.
 
 ---
 
 ## Common Configurable TUI Keybinds (`cli.json`)
 
-All key names and defaults below are verified against OpenCode `v2.5.1` source `packages/tui/src/config/keybind.ts`.
+All key names and defaults below are verified against the OpenCode `v2.6.3` source `packages/tui/src/config/keybind.ts`.
 
 ### Basic & Global
 
@@ -322,7 +338,7 @@ All key names and defaults below are verified against OpenCode `v2.5.1` source `
 | `leader` | `ctrl+x` | Leader key |
 | `app.exit` | `ctrl+c,ctrl+d,<leader>q` | Exit application |
 | `app.clear` | `ctrl+l` | Clear screen (Mini mode) |
-| `command.palette.show` | `ctrl+p` | Open command palette |
+| `command.palette.show` | `ctrl+p,ctrl+shift+p,super+k` | Open command palette (v2.6.3 adds `ctrl+shift+p` and `super+k`) |
 | `diff.open` | `none` | Open diff viewer |
 | `which-key.toggle` | `ctrl+alt+k` | Toggle which-key shortcut panel |
 
@@ -359,7 +375,7 @@ All key names and defaults below are verified against OpenCode `v2.5.1` source `
 | `session.tab.reopen` | `ctrl+shift+t` | Reopen most recently closed session tab |
 | `session.tab.select.1` – `10` | `<leader>1,ctrl+1` – `<leader>0,ctrl+0` | Switch to session tab 1–10 |
 
-> Note: `session.share` and `session.unshare` are deprecated in v2.5.1 (session sharing has been removed; the key names remain only for config compatibility and default to `none`).
+> Note: `session.share` and `session.unshare` are deprecated in v2.6.3 (session sharing has been removed; the key names remain only for config compatibility and default to `none`).
 
 ### Model, Agent & Extensions
 
@@ -401,7 +417,7 @@ All key names and defaults below are verified against OpenCode `v2.5.1` source `
 | `diff.mark_reviewed` | `m` | Mark or unmark as reviewed |
 | `diff.help` | `?,shift+?,shift+/` | Show help |
 
-> Note: Legacy file-tree keyboard bindings (`diff.toggle`, `diff.expand`, `diff.expand_all`, `diff.collapse`, `diff.switch_focus`) are deprecated in v2.5.1 and all default to `none`.
+> Note: Legacy file-tree keyboard bindings (`diff.toggle`, `diff.expand`, `diff.expand_all`, `diff.collapse`, `diff.switch_focus`) are deprecated in v2.6.3 and all default to `none`.
 
 ### UI, Panes & Picture-in-Picture
 
@@ -429,7 +445,7 @@ All key names and defaults below are verified against OpenCode `v2.5.1` source `
 | `session.redo` | `<leader>r` | Redo message |
 | `messages.copy` | `<leader>y` | Copy message |
 | `session.message.next` / `session.message.previous` | `none` | Next / previous message |
-| `session.message.user.next` / `session.message.user.previous` | `none` | Next / previous user message |
+| `session.message.user.next` / `session.message.user.previous` | `super+alt+]` / `super+alt+[` | Next / previous user message (enabled by default since v2.6.3) |
 | `session.messages_last_user` | `alt+end` | Jump to last user message |
 | `session.page.up` | `pageup,ctrl+alt+b,kppageup` | Page up |
 | `session.page.down` | `pagedown,ctrl+alt+f,kppagedown` | Page down |
@@ -526,10 +542,10 @@ Arrow keys left and right, child sessions come to play
 
 ## Related Resources
 
-- [2.7 OpenCode Desktop App in Practice](/en/2-daily/07-desktop-app) - In-depth guide to the built-in browser, persistent terminal, standalone settings window, and desktop shortcuts
+- [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app) - In-depth guide to the Home view, built-in browser, persistent terminal, standalone Settings window, and desktop shortcuts
 - [Configuration Reference](/en/appendix/config-ref) - Complete configuration reference
-- [5.6b Keybinds](/en/5-advanced/06b-keybinds) - Keybind customization tutorial
-- [5.6a Themes](/en/5-advanced/06a-themes) - Theme customization tutorial
+- [5.6b Keybindings](/en/5-advanced/06b-keybinds) - Keybinding customization tutorial
+- [5.6a Theme System](/en/5-advanced/06a-themes) - Theme customization tutorial
 
 ---
 
@@ -538,35 +554,43 @@ Arrow keys left and right, child sessions come to play
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1`
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| TUI default keybinds & dot-notation schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
-| Legacy underscore-to-dot keybind mapping `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
-| `cli.json` path loading, env override & migration entry | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L81) | 26-81 |
-| `cli.json` JSON Schema URL definition | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
-| `tui.json` / `kv.json` auto-migration & in-place key renaming | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
-| `cursor`, `leader.timeout` config & `terminal.suspend` fallback | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L61-L89) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L347) | 61-89, 295-347 |
-| TUI Diff viewer keybind registration | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L590-L774) | 590-774 |
-| TUI Media viewer shortcut definitions & bindings | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L32-L66) / [`#L247-L301`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L247-L301) | 32-66, 247-301 |
-| TUI permission prompt shortcuts | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/permission.tsx#L454-L496) | 454-496 |
-| Desktop command palette default keybind | [`packages/app/src/shell/commands/command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/commands/command.tsx#L18-L24) | 18-24 |
-| Desktop Agent (`mod+.`), model & variant shortcuts | [`packages/app/src/composer/commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/composer/commands.tsx#L137-L243) | 137-243 |
-| Desktop composer attachment, Shell mode & stop shortcuts | [`packages/app/src/composer/model.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/composer/model.ts#L716-L760) | 716-760 |
-| Desktop in-page Settings (`mod+comma`) & standalone window (`mod+shift+comma`) | [`packages/app/src/settings/command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/settings/command.tsx#L6-L58) | 6-58 |
-| Desktop global search (`mod+shift+f`), tab new/close/reopen & history nav | [`packages/app/src/shell/titlebar/titlebar.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/titlebar.tsx#L69-L77) / [`#L540-L604`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/titlebar.tsx#L540-L604) | 69-77, 540-604 |
-| Desktop tab cycling & direct number jump | [`packages/app/src/shell/titlebar/tab-strip.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/tab-strip.tsx#L389-L448) | 389-448 |
-| Desktop session file, sidebar, background tool & message jump shortcuts | [`packages/app/src/session/commands/use-session-commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/commands/use-session-commands.tsx#L577-L801) | 577-801 |
-| Desktop new session Worktree (`mod+alt+o`) & base branch (`mod+alt+b`) | [`packages/app/src/new-session/view.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/new-session/view.tsx#L209-L218) / [`packages/app/src/new-session/workspace/selector.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/new-session/workspace/selector.tsx#L84-L92) | 209-218, 84-92 |
-| Desktop built-in browser shortcut registration | [`packages/gui-plugins/src/browser/renderer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/browser/renderer.tsx#L49-L64) / [`#L247-L428`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/browser/renderer.tsx#L247-L428) | 49-64, 247-428 |
-| Desktop integrated terminal shortcut registration | [`packages/gui-plugins/src/terminal/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/terminal/index.ts#L6) / [`packages/gui-plugins/src/terminal/renderer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/terminal/renderer.tsx#L123-L145) | 6, 123-145 |
-| VS Code / Cursor extension shortcuts | [`sdks/vscode/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/sdks/vscode/package.json#L56-L81) | 56-81 |
+| All 253 default TUI keybindings and the dot-notation Schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| Legacy underscore-to-dot-notation mapping `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
+| `cli.json` path loading, environment overrides, and migration entry point | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L86) | 26-86 |
+| `cli.json` JSON Schema URL definition | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
+| Automatic `tui.json` / `kv.json` migration and in-place legacy key renaming | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
+| `cursor`, `leader.timeout` settings, and `terminal.suspend` fallback parsing | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L61-L89) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L347) | 61-89, 295-347 |
+| TUI `Escape` double-press-within-5-seconds interrupt and Shell mode exit | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L595-L625) / [`#L1148-L1163`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1148-L1163) | 595-625, 1148-1163 |
+| TUI Diff viewer shortcut registration | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L589-L774) | 589-774 |
+| TUI Media Viewer shortcut definitions and bindings | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`#L247-L302`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L247-L302) | 33-67, 247-302 |
+| TUI permission prompt shortcuts | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/permission.tsx#L441-L497) | 441-497 |
+| Complete Desktop default key table (`Bind` enum and `TABLE`; `mod` is ⌘ on macOS) | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L46-L134) / [`#L180-L339`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L180-L339) | 46-134, 180-339 |
+| Desktop command palette (`mod+k, mod+shift+p`), Settings, and global search | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L190-L206) | 190-206 |
+| Desktop Home view (`mod+b` / `alt+home`), sidebar and Review panel toggles | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L198-L201) | 198-201 |
+| Desktop tab new / close / reopen / closed-tab search (`ctrl+h`) | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L214-L221) | 214-221 |
+| Desktop tab cycling (macOS also includes `mod+shift+[` / `]`) and direct number jumps | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L224-L261) | 224-261 |
+| Desktop session navigation, message jumping, background, rename, and archive | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L244-L276) | 244-276 |
+| Desktop session-view-level keys: Agent (`mod+.`), model, variant, attachment, stop, and zoom | [`packages/desktop/crates/opencode-ui/src/keymap/base.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/base.rs#L150-L175) | 150-175 |
+| Desktop input focus, Shell mode, adding selected lines to the input, and Hex dictation (`mod+shift+m`) | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L213) / [`#L280`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280) / [`#L328-L333`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L328-L333) | 213, 280, 328-333 |
+| Desktop new-session Worktree / base branch / location cycling | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L324-L326) | 324-326 |
+| Desktop window-level shortcut dispatch table (`shortcuts::TABLE` and `Phase`) | [`packages/desktop/apps/desktop/src/shell/input/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/input/shortcuts.rs#L19-L185) | 19-185 |
+| Desktop Settings › Shortcuts visual recording (groups and recording rules) | [`packages/desktop/features/settings/src/pages/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L1-L8) / [`#L71-L264`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L71-L264) | 1-8, 71-264 |
+| Desktop terminal plugin `terminal.toggle` / `terminal.new` and the Rust-side default key constants | [`packages/desktop/plugins/terminal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/terminal/init.js#L119-L148) / [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L480-L490) | 119-148, 480-490 |
+| Desktop built-in browser shortcut registration (open / reload / find / address bar / element picker annotation) | [`packages/desktop/plugins/browser/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1665-L1675) / [`#L1748-L1834`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1748-L1834) | 1665-1675, 1748-1834 |
+| Desktop rules for shortcuts yielded to the app shell when a web page has focus | [`packages/desktop/apps/desktop/src/surfaces/browser/keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/keys.rs#L1-L56) | 1-56 |
+| Hex voice dictation behavior notes (press once to start, press again to end; hold for push-to-talk) | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L20) | 1-20 |
+| VS Code / Cursor extension shortcuts | [`sdks/vscode/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/sdks/vscode/package.json#L59-L84) | 59-84 |
 
 **Key Constants & Interfaces**:
 - `LeaderDefault = "ctrl+x"`: Default TUI Leader key
-- `SchemaURL = "https://opencode.ai/v2/cli.json"`: v2 CLI config file Schema URL
-- `TuiKeybind.CommandMap`: Automatic migration map from legacy underscore keys to v2 dot-notation keys
-- `DEFAULT_PALETTE_KEYBIND = "mod+k,mod+shift+p"`: Default Desktop command palette shortcut
+- `SchemaURL = "https://opencode.ai/v2/cli.json"`: Schema URL for the v2 CLI configuration file
+- `TuiKeybind.Definitions`: Complete set of 253 dot-notation configurable TUI keybindings
+- `TuiKeybind.CommandMap`: Automatic migration table mapping legacy underscore keys to v2 dot-notation keys
+- `keymap::TABLE` (Rust): Default keys for every Desktop command, ordered by the `Bind` enum; `mod` is ⌘ on macOS and Ctrl on other platforms
+- `TERMINAL_TOGGLE` / `TERMINAL_NEW` / `BROWSER_RELOAD_PAGE` (Rust `PluginBind`): Default keys for the Desktop terminal and browser plugins (`` Ctrl+` `` / `Ctrl+Alt+t` / `Cmd+R` or `Ctrl+R`)
 
 </details>

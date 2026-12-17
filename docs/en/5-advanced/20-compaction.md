@@ -31,7 +31,7 @@ Key takeaways from this lesson:
 > When a conversation gets too long, OpenCode automatically compacts earlier messages to free up room and keep the conversation going.
 
 ::: info Version Covered in This Guide
-Every threshold, config option, and shortcut in this article has been checked against the OpenCode `v2.6.2` source. The v1-era `compaction.prune` and `compaction.reserved` settings and two environment variables have changed; see "Advanced Configuration" below for how to migrate.
+Every threshold, config option, and shortcut in this article has been checked against the OpenCode `v2.6.3` source. The v1-era `compaction.prune` and `compaction.reserved` settings and two environment variables have changed; see "Advanced Configuration" below for how to migrate.
 :::
 
 ## What You'll Learn
@@ -96,7 +96,7 @@ OpenCode's compaction boils down to one core action: **replacing the old convers
 ```
 
 ::: warning The v1 "Prune" Step Is Gone
-The trimming step from older tutorials ("keep the last 40,000 tokens of tool output") and the `compaction.prune` switch no longer exist in v2.6.2. If `prune` is in your config, it is ignored with the notice `omitted unsupported legacy setting`.
+The trimming step from older tutorials ("keep the last 40,000 tokens of tool output") and the `compaction.prune` switch no longer exist in v2.6.3. If `prune` is in your config, it is ignored with the notice `omitted unsupported legacy setting`.
 :::
 
 ::: details Models That Support "Native Compaction" Take a Different Path
@@ -179,7 +179,7 @@ Before `v2.6.0`, 1M-window Claude models didn't auto-compact until roughly 850,0
 | Claude models with a window larger than 432k (all Providers, including Claude Agent subscriptions) | `context` = `432,000` | **`367,200`** | Built-in plugin `opencode.provider.claude-context-caps` |
 | GPT-6.1+ Sol / Terra through a direct OpenAI API Key | `input` = `500,000` | **`425,000`** | Built-in plugin `opencode.provider.openai-context-caps` |
 | Earlier Sol / Terra models (such as GPT-6 Sol, GPT-5.6 Sol) and all Astra models | `input` = `272,000` | **`231,200`** | Same as above |
-| Other pay-as-you-go GPT models (such as GPT-5.4, GPT-5.5, on any Provider) | The first pricing step-up point in the catalog (`272,000` in the `v2.6.2` snapshot) | **`231,200`** | Same as above |
+| Other pay-as-you-go GPT models (such as GPT-5.4, GPT-5.5, on any Provider) | The first pricing step-up point in the catalog (`272,000` in the `v2.6.3` snapshot) | **`231,200`** | Same as above |
 
 The threshold is still "the cap minus a 15% buffer": 432,000 × 85% = 367,200, and 500,000 × 85% = 425,000. Three points to note:
 
@@ -343,11 +343,11 @@ The default media budgets (a 25 MiB trigger for images, trimmed down to 15 MiB, 
 
 ### Data Source
 
-In `v2.6.2`, the model catalog is fetched by default from `https://models.opencode.ai/experimental/v2.0/api.json` (with the `type` and `include` query parameters; source `packages/core/src/models-dev.ts`), checked every 5 minutes and not reloaded when the content is unchanged; the installation also ships a built-in snapshot, `packages/core/src/models-dev/snapshot.txt`, as a fallback.
+In `v2.6.3`, the model catalog is fetched by default from `https://models.opencode.ai/experimental/v2.0/api.json` (with the `type` and `include` query parameters; source `packages/core/src/models-dev.ts`), checked every 5 minutes and not reloaded when the content is unchanged; the installation also ships a built-in snapshot, `packages/core/src/models-dev/snapshot.txt`, as a fallback.
 
 ### Common Models
 
-> Catalog numbers are taken from the `v2.6.2` built-in snapshot; the "effective window" is the `min(input, context)` actually used to decide compaction after the `v2.6` default caps, and thresholds follow the formula above. The online catalog can update at any time—your local copy is the source of truth.
+> Catalog numbers are taken from the `v2.6.3` built-in snapshot; the "effective window" is the `min(input, context)` actually used to decide compaction after the `v2.6` default caps, and thresholds follow the formula above. The online catalog can update at any time—your local copy is the source of truth.
 
 | Model | Provider | Catalog context / input | Effective Window | Auto-Compaction Threshold |
 | --- | --- | --- | --- | --- |
@@ -402,7 +402,7 @@ In the TUI, `/compact` writes the summary with the model you've selected in the 
 
 **Method 2: TUI shortcut** `<leader>c`
 
-In v2.6.2 the Leader key is <kbd>Ctrl</kbd>+<kbd>X</kbd> by default, and the full operation takes three steps:
+In v2.6.3 the Leader key is <kbd>Ctrl</kbd>+<kbd>X</kbd> by default, and the full operation takes three steps:
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -459,7 +459,7 @@ Compared with 73% before compaction, token usage has dropped by a wide margin.
 
 ## Advanced Configuration
 
-### Compaction Options in v2.6.2
+### Compaction Options in v2.6.3
 
 There are only 4 fields under `compaction`:
 
@@ -491,7 +491,7 @@ A complete example:
 
 ### Where Configuration Files Live
 
-v2.6.2 loads configuration in the order below, with later entries overriding earlier ones (within the same directory, `opencode.json` loads before `opencode.jsonc`):
+v2.6.3 loads configuration in the order below, with later entries overriding earlier ones (within the same directory, `opencode.json` loads before `opencode.jsonc`):
 
 | Location | Notes |
 | --- | --- |
@@ -506,7 +506,7 @@ v2.6.2 loads configuration in the order below, with later entries overriding ear
 
 ### Migrating Legacy Configuration
 
-| Legacy Setting | How v2.6.2 Handles It |
+| Legacy Setting | How v2.6.3 Handles It |
 | --- | --- |
 | `compaction.reserved: 30000` | Automatically treated as `buffer`; if both are set with different values, `buffer` wins and a conflict is reported |
 | `compaction.preserve_recent_tokens` | Automatically treated as `keep.tokens` |
@@ -544,7 +544,7 @@ The summary must follow the fixed template, and a model that is too weak may not
 
 ### Customize Model Context Limits
 
-If you want to change a model's context or output limit (for example, to trigger compaction earlier): in v2.6.2 the provider config key is `providers`, and the old key `provider` is still compatible.
+If you want to change a model's context or output limit (for example, to trigger compaction earlier): in v2.6.3 the provider config key is `providers`, and the old key `provider` is still compatible.
 
 ```jsonc
 {
@@ -641,60 +641,60 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (all links are pinned to exact line numbers on the `v2.6.2` tag)
+> Baseline version: OpenCode `v2.6.3` (all links are pinned to exact line numbers on the `v2.6.3` tag)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Compaction config schema (`auto` / `background` / `keep` / `buffer`) | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
-| Legacy field migration (`reserved`, `preserve_recent_tokens`, `prune`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
-| Writing config into runtime settings | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/observers.ts#L72-L82) | 72-82 |
-| Default settings (`auto`, `keep` 15,000, `background`) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L304-L312) | 304-312 |
-| Threshold calculation `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1359-L1367) · [`#L1381-L1382`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1381-L1382) | 1359-1367, 1381-1382 |
-| Usage estimation `estimatePrompt()` / `promptTokens` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1322-L1352) · [`#L1172-L1173`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L1172-L1173) | 1322-1352, 1172-1173 |
-| Due check `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L596-L605) | 596-605 |
-| The three trigger types and the compaction entry point `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L74-L79) · [`#L382-L423`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L382-L423) | 74-79, 382-423 |
-| Background summaries `precompute()` and `startSummary()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L425-L455) · [`#L486-L556`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L486-L556) | 425-455, 486-556 |
-| Swapping in a background summary `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L564-L594) | 564-594 |
-| `idle_compaction`: trigger conditions `idleAnchor()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L338-L354) | 338-354 |
-| `idle_compaction`: the time window `idleWindow()`, `prepareIdle()`, and cold recovery `resume()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L356-L380) · [`#L457-L484`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L457-L484) | 356-380, 457-484 |
-| `idle_compaction` flag definition and description | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L40-L41) | 40-41 |
-| Triggering the idle summary when a turn ends, and swapping it in before the next prompt | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L453-L460) · [`#L224-L228`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L224-L228) | 453-460, 224-228 |
-| Key constants (`SHRINK_STEPS`, `RESERVE_SHARE`, `RESERVE_MIN`, `UNKNOWN_WINDOW`, `PRECOMPUTE_LEAD`, etc.) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L152-L203) | 152-203 |
-| Summary template and rules | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L205-L245) | 205-245 |
-| Summary model selection `selectModel()` (sizing the target against `UNKNOWN_WINDOW` for unknown windows) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L315-L335) | 315-335 |
-| Summary request `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L627-L711) | 627-711 |
-| Native compaction `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L725-L765) | 725-765 |
-| Delivery and downgrading after a rejection `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L780-L872) | 780-872 |
-| Level-by-level conversation shortening `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction.ts#L886-L954) | 886-954 |
-| Claude default cap of 432,000 (`opencode.provider.claude-context-caps`) | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
-| OpenAI default caps of 500,000 / 272,000 and the pricing step-up points (`opencode.provider.openai-context-caps`) | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L81) | 14-81 |
-| Disabling built-in plugins by id (`-id` in `plugins`) | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/supervisor.ts#L34-L40) · [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/internal.ts#L307-L309) | 34-40, 307-309 |
-| Media-trimming recovery and overflow handoff to compaction | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L253-L280) | 253-280 |
-| The auto-compaction check before a request is sent, and `MAX_MEDIA_RECOVERIES = 4` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L46-L46) · [`#L320-L349`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L320-L349) | 46, 320-349 |
-| Error classification (`media-limit`, `payload-too-large`, Copilot 408) | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/provider-error.ts#L51-L79) · [`#L242-L289`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/provider-error.ts#L242-L289) | 51-79, 242-289 |
-| Learning and clearing media caps | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
-| Default media budgets and `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L53-L60) · [`#L375-L409`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L375-L409) | 53-60, 375-409 |
-| Checkpoint rendering format | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/to-llm-message.ts#L401-L440) | 401-440 |
-| History read only from the latest checkpoint | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/history.ts#L240-L298) | 240-298 |
-| The background task list in the checkpoint (`compaction_jobs` switch) | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
-| The subagent list in the checkpoint | [`packages/core/src/session/compaction-subagents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/compaction-subagents.ts#L1-L30) | 1-30 |
-| The hidden Compaction Agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L104-L108) | 104-108 |
-| Agent config schema and override logic | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/agent.ts#L11-L27) · [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-27, 74-106 |
-| Model catalog source, 5-minute refresh, and built-in snapshot | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L900-L903) · [`#L1066-L1066`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L1066-L1066) · [`#L1215-L1266`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev.ts#L1215-L1266) | 900-903, 1066, 1215-1266 |
-| Bundled model snapshot | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/models-dev/snapshot.txt) | Full file |
-| Model `limit` overrides (`context` / `input` / `output`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/provider.ts#L54-L58) · [`#L127-L127`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/provider.ts#L127-L127) · [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/provider.ts#L93-L98) | 54-58, 127, 93-98 |
-| Configuration loading order | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config.ts#L362-L445) | 362-445 |
-| Managed config sources (macOS MDM, Windows Group Policy) | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/discovery.ts#L18-L21) · [`#L69-L69`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/discovery.ts#L69-L69) | 18-21, 69 |
-| TUI Context percentage | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L45) · [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L47-L76) | 10-45, 47-76 |
-| TUI `/compact` command and Leader key | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L1394-L1417) · [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L41-L41) · [`#L132-L132`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L132-L132) | 1394-1417, 41, 132 |
-| TUI compaction divider row (including folding) and the queued indicator | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L2566-L2647) · [`#L2683-L2694`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L2683-L2694) | 2566-2647, 2683-2694 |
-| TUI Fold compactions experiment switch | [`packages/tui/src/component/dialog-experiments.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/dialog-experiments.tsx#L44-L48) · [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/index.tsx#L430-L434) | 44-48, 430-434 |
-| Desktop `/compact` command | [`packages/desktop/apps/desktop/src/shell/commands/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/commands/mod.rs#L316-L321) | 316-321 |
+| Compaction config schema (`auto` / `background` / `keep` / `buffer`) | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| Legacy field migration (`reserved`, `preserve_recent_tokens`, `prune`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L389-L447) | 389-447 |
+| Writing config into runtime settings | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/observers.ts#L72-L82) | 72-82 |
+| Default settings (`auto`, `keep` 15,000, `background`) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L304-L312) | 304-312 |
+| Threshold calculation `calculateCeiling()` / `inputWindow()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1359-L1367) · [`#L1381-L1382`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1381-L1382) | 1359-1367, 1381-1382 |
+| Usage estimation `estimatePrompt()` / `promptTokens` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1322-L1352) · [`#L1172-L1173`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1172-L1173) | 1322-1352, 1172-1173 |
+| Due check `due()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L596-L605) | 596-605 |
+| The three trigger types and the compaction entry point `compact()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L74-L79) · [`#L382-L423`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L382-L423) | 74-79, 382-423 |
+| Background summaries `precompute()` and `startSummary()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L425-L455) · [`#L486-L556`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L486-L556) | 425-455, 486-556 |
+| Swapping in a background summary `usePrecomputed()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L564-L594) | 564-594 |
+| `idle_compaction`: trigger conditions `idleAnchor()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L338-L354) | 338-354 |
+| `idle_compaction`: the time window `idleWindow()`, `prepareIdle()`, and cold recovery `resume()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L356-L380) · [`#L457-L484`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L457-L484) | 356-380, 457-484 |
+| `idle_compaction` flag definition and description | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L40-L41) | 40-41 |
+| Triggering the idle summary when a turn ends, and swapping it in before the next prompt | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L453-L460) · [`#L224-L228`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L224-L228) | 453-460, 224-228 |
+| Key constants (`SHRINK_STEPS`, `RESERVE_SHARE`, `RESERVE_MIN`, `UNKNOWN_WINDOW`, `PRECOMPUTE_LEAD`, etc.) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L152-L203) | 152-203 |
+| Summary template and rules | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L205-L245) | 205-245 |
+| Summary model selection `selectModel()` (sizing the target against `UNKNOWN_WINDOW` for unknown windows) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L315-L335) | 315-335 |
+| Summary request `summarize()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L627-L711) | 627-711 |
+| Native compaction `compactNatively()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L725-L765) | 725-765 |
+| Delivery and downgrading after a rejection `deliver()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L780-L872) | 780-872 |
+| Level-by-level conversation shortening `flattenAndDropOldest()` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L886-L954) | 886-954 |
+| Claude default cap of 432,000 (`opencode.provider.claude-context-caps`) | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI default caps of 500,000 / 272,000 and the pricing step-up points (`opencode.provider.openai-context-caps`) | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L81) | 14-81 |
+| Disabling built-in plugins by id (`-id` in `plugins`) | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L34-L40) · [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L307-L309) | 34-40, 307-309 |
+| Media-trimming recovery and overflow handoff to compaction | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L253-L280) | 253-280 |
+| The auto-compaction check before a request is sent, and `MAX_MEDIA_RECOVERIES = 4` | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L46-L46) · [`#L320-L349`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L320-L349) | 46, 320-349 |
+| Error classification (`media-limit`, `payload-too-large`, Copilot 408) | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/provider-error.ts#L51-L79) · [`#L242-L289`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/provider-error.ts#L242-L289) | 51-79, 242-289 |
+| Learning and clearing media caps | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/media-limit.ts#L125-L163) | 125-163 |
+| Default media budgets and `boundMedia()` | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L53-L60) · [`#L375-L409`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L375-L409) | 53-60, 375-409 |
+| Checkpoint rendering format | [`packages/core/src/session/runner/to-llm-message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/to-llm-message.ts#L401-L440) | 401-440 |
+| History read only from the latest checkpoint | [`packages/core/src/session/history.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/history.ts#L240-L298) | 240-298 |
+| The background task list in the checkpoint (`compaction_jobs` switch) | [`packages/core/src/session/compaction-background.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction-background.ts#L10-L55) | 10-55 |
+| The subagent list in the checkpoint | [`packages/core/src/session/compaction-subagents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction-subagents.ts#L1-L30) | 1-30 |
+| The hidden Compaction Agent | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L104-L108) | 104-108 |
+| Agent config schema and override logic | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L11-L27) · [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L74-L106) | 11-27, 74-106 |
+| Model catalog source, 5-minute refresh, and built-in snapshot | [`packages/core/src/models-dev.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L900-L903) · [`#L1066-L1066`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L1066-L1066) · [`#L1215-L1266`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev.ts#L1215-L1266) | 900-903, 1066, 1215-1266 |
+| Bundled model snapshot | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/models-dev/snapshot.txt) | Full file |
+| Model `limit` overrides (`context` / `input` / `output`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L54-L58) · [`#L127-L127`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L127-L127) · [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L93-L98) | 54-58, 127, 93-98 |
+| Configuration loading order | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L362-L445) | 362-445 |
+| Managed config sources (macOS MDM, Windows Group Policy) | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L18-L21) · [`#L69-L69`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L69-L69) | 18-21, 69 |
+| TUI Context percentage | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L45) · [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L47-L76) | 10-45, 47-76 |
+| TUI `/compact` command and Leader key | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L1394-L1417) · [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L41) · [`#L132-L132`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L132-L132) | 1394-1417, 41, 132 |
+| TUI compaction divider row (including folding) and the queued indicator | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L2566-L2647) · [`#L2683-L2694`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L2683-L2694) | 2566-2647, 2683-2694 |
+| TUI Fold compactions experiment switch | [`packages/tui/src/component/dialog-experiments.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/dialog-experiments.tsx#L44-L48) · [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L430-L434) | 44-48, 430-434 |
+| Desktop `/compact` command | [`packages/desktop/apps/desktop/src/shell/commands/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/commands/mod.rs#L316-L321) | 316-321 |
 
 **Key constants**:
 - `RESERVE_SHARE = 0.15`: share of the window set aside when `buffer` is not configured
 - `RESERVE_MIN = 16_000`: floor value for the buffer (applies when the window is at least 32,000)
-- `UNKNOWN_WINDOW = 200_000`: when a model's window is unknown, the summary request sizes its target against this (`v2.6.2`)
+- `UNKNOWN_WINDOW = 200_000`: when a model's window is unknown, the summary request sizes its target against this (`v2.6.3`)
 - `PRECOMPUTE_LEAD = 60_000`: the distance from the threshold, in tokens, at which background summaries start being written
 - `PRECOMPUTED_TAIL_SHARE = 0.4`: when content added after the summary exceeds this share of the budget, it is invalidated and rewritten
 - `PRECOMPUTE_MAX_FAILURES = 2`: the number of cumulative failures since the last compaction at which background summaries are paused

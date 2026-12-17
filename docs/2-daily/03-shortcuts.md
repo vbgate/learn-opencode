@@ -7,7 +7,7 @@ lesson: "2.3"
 duration: "8 分钟"
 practice: "10 分钟"
 level: "新手"
-description: "精选 OpenCode v2.5.1 中 15 个最高频的 TUI 快捷键，涵盖 Shift+Tab 切换 Agent、Leader 键组合、模型与会话管理、撤销重做及 cli.json 自定义入口。"
+description: "精选 OpenCode v2.6.3 中 15 个最高频的 TUI 快捷键，涵盖 Shift+Tab 切换 Agent、Leader 键组合、命令面板、模型与会话管理、撤销重做及 cli.json 自定义入口。"
 tags:
   - "快捷键"
   - "效率"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 常用快捷键推荐
 
-> 💡 **一句话总结**：记住这 15 个快捷键，日常操作效率翻倍（已对齐 OpenCode `v2.5.1`）。
+> 💡 **一句话总结**：记住这 15 个快捷键，日常操作效率翻倍（已对齐 OpenCode `v2.6.3`）。
 
 ## 📝 课程笔记
 
@@ -103,7 +103,7 @@ Leader 键类似 Vim 的 `<Leader>`，或者游戏里的「组合技前摇」。
 
 ### 本课精选标准
 
-OpenCode `v2.5.1` 内置了 250+ 个可配置 TUI 键绑定，本课按三个标准挑出最值得先背下来的 **15 个**：
+OpenCode `v2.6.3` 内置了 253 个可配置 TUI 键绑定，本课按三个标准挑出最值得先背下来的 **15 个**：
 
 1. **高频使用** - 几乎每天都会按
 2. **省时间** - 比打斜杠命令快得多
@@ -126,10 +126,12 @@ OpenCode `v2.5.1` 内置了 250+ 个可配置 TUI 键绑定，本课按三个标
 | 3 | <kbd>Escape</kbd>（连按两次） | 中断 AI 响应 | AI 生成时 **5 秒内按两次** 立即中断；想把阻塞命令放后台按 <kbd>Ctrl</kbd>+<kbd>B</kbd> |
 | 4 | <kbd>↑</kbd> / <kbd>↓</kbd> | 翻阅历史输入 | 输入框为空，或光标位于首行开头 / 末行结尾时翻找历史提示词 |
 | 5 | <kbd>Shift</kbd>+<kbd>Tab</kbd> | **切换主 Agent** | 在 Build / Plan 等主 Agent 间循环切换（v2 默认键；`Tab` 专留给自动补全） |
-| 6 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | 命令面板 | 同 VS Code，记不住任何命令都能直接搜索触发 |
+| 6 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | 命令面板 | 同 VS Code；v2.6.3 起还可按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 或 <kbd>Super</kbd>+<kbd>K</kbd>（macOS 为 `Cmd+K`），记不住任何命令都能直接搜索触发 |
 
 ::: tip 💡 注意 v2 默认键变化
 从 OpenCode v2 开始，切换主 Agent（`agent.cycle`）的默认快捷键由旧版 `Tab` 改成了 **`Shift+Tab`**，把 `Tab` 专留给输入区 `@文件` 和 `/命令` 自动补全，敲补全时再也不会误切 Agent。
+
+v2.6.3 又给命令面板（`command.palette.show`）加了两个默认键：除了原来的 `Ctrl+P`，`Ctrl+Shift+P` 和 `Super+K` 也能打开。习惯 VS Code 的 `Ctrl+Shift+P` 或 JetBrains 系的 `Cmd+K` 的同学可以无缝迁移。
 :::
 
 ::: details 📦 Ctrl+C 在不同状态下的真实行为
@@ -159,10 +161,12 @@ OpenCode `v2.5.1` 内置了 250+ 个可配置 TUI 键绑定，本课按三个标
 | --- | --- | --- | --- |
 | 12 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>Y</kbd> | 复制上一条 AI 回复 | **Y**ank，直接复制最新助手回复纯文本到剪贴板 |
 | 13 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>C</kbd> | 压缩上下文 | **C**ompact，长对话接近上下文上限时手动压缩 |
-| 14 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> | 切换持久化终端面板 | **T**erminal，v2.5.1 一键开关右侧终端面板（切主题改用 `/themes`） |
+| 14 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> | 切换持久化终端面板 | **T**erminal，v2.6.3 一键开关右侧终端面板（切主题改用 `/themes`） |
 | 15 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | 翻页浏览长对话 | 也可按 `Ctrl+Alt+B` / `Ctrl+Alt+F` 翻页 |
 
 > 顺手多记两个常用键：<kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>B</kbd> 切换右侧信息侧边栏，<kbd>Ctrl</kbd>+<kbd>T</kbd> 切换当前模型的推理变体（Reasoning Effort）。
+>
+> v2.6.3 还新增了一对好用的键：<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd>（`session.message.user.previous` / `next`）在**你发过的用户消息**之间前后跳转，长对话里回头找自己某条提示词很省事。`Super` 在 macOS 上是 `Cmd`，在 Linux / Windows 上是 `Win` 键；如果这个组合被你的桌面环境占了，可以去 `cli.json` 改绑。
 
 ### 🧑‍💻 程序员专属：输入框 Readline 快捷键
 
@@ -265,7 +269,7 @@ AI 改偏了或回复不满意时，一键退回上一轮状态。
 
 如果默认键位和你常用的终端或 tmux 撞车，**不要去改主配置 `opencode.json` 或旧版 `tui.json`**。
 
-在 OpenCode `v2.5.1` 中，所有 TUI 快捷键统一写在全局 **`~/.config/opencode/cli.json`** 的顶层 **`keybinds`** 字段下（注意是复数 `keybinds`，命令名采用点号分隔，保存后热重载立即生效）：
+在 OpenCode `v2.6.3` 中，所有 TUI 快捷键统一写在全局 **`~/.config/opencode/cli.json`** 的顶层 **`keybinds`** 字段下（注意是复数 `keybinds`，命令名采用点号分隔，保存后热重载立即生效）：
 
 ```jsonc
 // ~/.config/opencode/cli.json
@@ -302,7 +306,7 @@ AI 改偏了或回复不满意时，一键退回上一轮状态。
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | 按 `Tab` 不切换 Agent 了 | v2 起切换 Agent 默认改为 `Shift+Tab`，`Tab` 专用于自动补全 | 改按 <kbd>Shift</kbd>+<kbd>Tab</kbd>，或在 `cli.json` 中自定义 `agent.cycle` |
-| 按 `Ctrl+X` → `T` 弹出终端而非主题 | v2.5.1 中 `<leader>t` 改为 `terminal.toggle` | 切主题输入 `/themes`，或给 `theme.switch` 另绑按键（如 `<leader>T`） |
+| 按 `Ctrl+X` → `T` 弹出终端而非主题 | v2.6.3 中 `<leader>t` 改为 `terminal.toggle` | 切主题输入 `/themes`，或给 `theme.switch` 另绑按键（如 `<leader>T`） |
 | 按一次 `Esc` 没停住 AI 回复 | 为防误触，`session.interrupt` 需要 5 秒内按两次 `Esc` | 看到提示后 5 秒内再按一次 <kbd>Esc</kbd> |
 | `Shift+Enter` 不换行直接发送 | 终端未发送扩展修饰键序列 | 改用 <kbd>Ctrl</kbd>+<kbd>J</kbd>，或按 [5.6b 快捷键](../5-advanced/06b-keybinds) 配置终端 |
 | 按 `Ctrl+X` 再按 `N` 没反应 | 没松开 `Ctrl+X` 就按了 `N`，或超过 2 秒超时 | 先松开所有键，2 秒内按 `N`；也可在 `cli.json` 调大 `leader.timeout` |
@@ -332,7 +336,7 @@ U 撤销，R 重做，Y 复制，C 压缩
 你学会了：
 
 1. **基础编辑与控制**：<kbd>Shift</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>J</kbd> 换行、<kbd>Ctrl</kbd>+<kbd>C</kbd> 清空/关弹窗/退出、连按两次 <kbd>Esc</kbd> 中断响应、<kbd>↑</kbd>/<kbd>↓</kbd> 翻历史
-2. **v2 核心变化**：<kbd>Shift</kbd>+<kbd>Tab</kbd> 切换主 Agent、<kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> 切换持久化终端面板、<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> 随时查 `which-key` 面板
+2. **v2 核心变化**：<kbd>Shift</kbd>+<kbd>Tab</kbd> 切换主 Agent、<kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> 切换持久化终端面板、<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> 随时查 `which-key` 面板、命令面板新增 `Ctrl+Shift+P` / `Super+K`
 3. **Leader 键三步法**：<kbd>Ctrl</kbd>+<kbd>X</kbd> → 松开 → 字母键（N/L/M/U/R/Y/C/T）
 4. **自定义位置**：所有 TUI 快捷键统一在 `~/.config/opencode/cli.json` 的顶层 `keybinds` 中配置，保存即热重载
 
@@ -361,25 +365,28 @@ U 撤销，R 重做，Y 复制，C 压缩
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`（commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`）
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| TUI 全部 253 个默认快捷键与点号键名 Schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
-| `cli.json` 的 `keybinds` / `leader.timeout` 定义与 `terminal.suspend` 回退 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L70-L88) / [`#L295-L310`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L310) | 70-88, 295-310 |
-| `~/.config/opencode/cli.json` 路径加载与 Schema URL | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L38) / [`schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) | 26-38 / 4-10 |
-| `Escape` 5 秒连按两次中断（`session.interrupt`）与历史翻页（`prompt.history`） | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L595-L624) / [`#L1178-L1201`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L1178-L1201) | 595-624, 1178-1201 |
-| `Ctrl+C` 关弹窗 / 清输入 / 空状态退出判定 | [`packages/tui/src/ui/dialog.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/ui/dialog.tsx#L417-L453) / [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1370-L1377) | 417-453 / 1370-1377 |
+| TUI 全部 253 个默认快捷键与点号键名 Schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| `cli.json` 的 `keybinds` / `leader.timeout` 定义与 `terminal.suspend` 回退 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L70-L89) / [`#L295-L310`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L310) | 70-89, 295-310 |
+| `~/.config/opencode/cli.json` 路径加载与 Schema URL | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L38) / [`schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L10) | 26-38 / 4-10 |
+| `Escape` 5 秒连按两次中断（`session.interrupt`） | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L595-L625) | 595-625 |
+| 历史翻页条件（`prompt.history.previous` / `next`）与 Shell 模式退出 | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1148-L1163) / [`#L1187-L1209`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1187-L1209) / [`#L1223-L1249`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1223-L1249) | 1148-1163, 1187-1209, 1223-1249 |
+| `Ctrl+C` 关弹窗 / 清空弹窗输入 | [`packages/tui/src/ui/dialog.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/ui/dialog.tsx#L454-L495) | 454-495 |
+| 输入框为空时 `app.exit`（`Ctrl+C` / `Ctrl+D`）退出判定 | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/app.tsx#L1396-L1403) | 1396-1403 |
 
 **核心默认值核对（`packages/tui/src/config/keybind.ts`）**：
 - `leader = "ctrl+x"`（第 46 行）
 - `app.exit = "ctrl+c,ctrl+d,<leader>q"`（第 48 行）
-- `command.palette.show = "ctrl+p"`（第 57 行）
+- `command.palette.show = "ctrl+p,ctrl+shift+p,super+k"`（第 57 行，v2.6.3 由 `ctrl+p` 扩展）
 - `session.sidebar.toggle = "<leader>b"`（第 96 行）、`terminal.toggle = "<leader>t"`（第 100 行）
 - `session.new = "<leader>n"`（第 110 行）、`session.list = "<leader>l"`（第 111 行）
 - `session.interrupt = "escape"`（第 130 行）、`session.background = "ctrl+b"`（第 131 行）、`session.compact = "<leader>c"`（第 132 行）
 - `model.list = "<leader>m"`（第 169 行）、`model.cycle_recent = "f2"`（第 170 行）、`agent.cycle = "shift+tab"`（第 178 行）
 - `session.page.up = "pageup,ctrl+alt+b,kppageup"`（第 183 行）、`session.page.down = "pagedown,ctrl+alt+f,kppagedown"`（第 184 行）
+- `session.message.user.next = "super+alt+]"`（第 193 行）、`session.message.user.previous = "super+alt+["`（第 194 行，v2.6.3 由 `none` 启用）
 - `messages.copy = "<leader>y"`（第 196 行）、`session.undo = "<leader>u"`（第 197 行）、`session.redo = "<leader>r"`（第 198 行）
 - `prompt.clear = "ctrl+c"`（第 210 行）、`input.submit = "return"`（第 212 行）、`input.newline = "shift+return,ctrl+return,alt+return,ctrl+j"`（第 213 行）
 - `prompt.history.previous = "up"`（第 248 行）、`prompt.history.next = "down"`（第 249 行）、`which-key.toggle = "ctrl+alt+k"`（第 298 行）

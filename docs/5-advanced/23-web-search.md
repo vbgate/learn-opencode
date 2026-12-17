@@ -7,7 +7,7 @@ lesson: "5.23"
 duration: "22 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "对照 OpenCode v2.6.2 源码讲解 websearch 与 webfetch：OPENCODE_ENABLE_EXA 移除后怎么开启，六个搜索提供商和密钥怎么配，Perplexity 为何必须带 Key，参数 Schema、默认限制、权限控制，以及搭配 Desktop 内置浏览器和 MCP 搜索服务器的方案。"
+description: "对照 OpenCode v2.6.3 源码讲解 websearch 与 webfetch：OPENCODE_ENABLE_EXA 移除后怎么开启，六个搜索提供商和密钥怎么配，Perplexity 为何必须带 Key，参数 Schema、默认限制、权限控制，以及搭配 Desktop 内置浏览器和 MCP 搜索服务器的方案。"
 tags:
   - "网络搜索"
   - "网页获取"
@@ -19,7 +19,7 @@ prerequisite:
 
 # 网络搜索与获取：让 AI 获取最新信息
 
-> 对齐 OpenCode `v2.6.2`：`OPENCODE_ENABLE_EXA` 和 `OPENCODE_EXPERIMENTAL` 这两个开关已经不存在，`websearch` 也不再是特定模型的专属。它现在启动就能用，第一次搜索时让你选提供商，参数只剩一个 `query`。内置提供商从这个版本起扩到 6 家，新增的 **Perplexity** 要先连上 Key 才会出现。
+> 对齐 OpenCode `v2.6.3`：`OPENCODE_ENABLE_EXA` 和 `OPENCODE_EXPERIMENTAL` 这两个开关已经不存在，`websearch` 也不再是特定模型的专属。它现在启动就能用，第一次搜索时让你选提供商，参数只剩一个 `query`。内置提供商从这个版本起扩到 6 家，新增的 **Perplexity** 要先连上 Key 才会出现。
 
 ## 📝 课程笔记
 
@@ -34,7 +34,7 @@ prerequisite:
 ## 学完你能做什么
 
 ::: info 🎯 本课目标
-- 说出 `v2.6.2` 里 `websearch` 怎么开启、有哪些提供商、密钥怎么给
+- 说出 `v2.6.3` 里 `websearch` 怎么开启、有哪些提供商、密钥怎么给
 - 知道 Perplexity 为什么必须带 Key，以及它怎么计费
 - 用配置固定搜索提供商，或者把搜索关掉
 - 记住 `websearch` 和 `webfetch` 的参数与默认限制
@@ -44,9 +44,9 @@ prerequisite:
 
 ---
 
-## 先看结论：v1 的写法在 v2.6.2 的去向
+## 先看结论：v1 的写法在 v2.6.3 的去向
 
-| v1 写法 | v2.6.2 状态 | 现在怎么做 |
+| v1 写法 | v2.6.3 状态 | 现在怎么做 |
 | --- | --- | --- |
 | `OPENCODE_ENABLE_EXA=true` | 不再读取 | 不用设。六个内置提供商插件启动时就注册好了，其中 Perplexity 要连上 Key 才会列出 |
 | `OPENCODE_EXPERIMENTAL=true` | 不再读取 | 实验开关改成了 `OPENCODE_FLAGS` 和 `experimental.<key>`，注册表里没有搜索相关的项 |
@@ -56,7 +56,7 @@ prerequisite:
 | `permission: { "websearch": "allow" }` | 仍然兼容 | 推荐用 v2 的 `permissions` 数组 |
 | `tools: { "websearch": false }` | 自动迁移成一条 deny 规则 | 推荐直接写 `"websearch": false` |
 | `webfetch` 的 5MB、30 秒、120 秒限制 | 保留 | 不变 |
-| `codesearch` | `v2.6.2` 没有这个工具 | 找代码用 `grep`、`glob`，查库的最新文档接 Context7 这类 MCP 服务器 |
+| `codesearch` | `v2.6.3` 没有这个工具 | 找代码用 `grep`、`glob`，查库的最新文档接 Context7 这类 MCP 服务器 |
 
 ---
 
@@ -84,7 +84,7 @@ AI 模型的知识有截止日期。**网络搜索与获取**就是给 AI 装上
 
 ## 🎒 开始前的准备
 
-- [x] 装好了 OpenCode `v2.6.2`，`opencode --version` 能看到版本号
+- [x] 装好了 OpenCode `v2.6.3`，`opencode --version` 能看到版本号
 - [x] 了解了 OpenCode 基本操作，没看过先读 [快速开始](/1-start/01-intro)
 - [ ] 手头有一个搜索提供商的 API Key，或者打算先用免 Key 的 Exa（Perplexity 必须带 Key）
 - [ ] 公司网络走代理的话，先按 [网络配置](/1-start/03-network) 配好
@@ -121,7 +121,7 @@ AI 的操作：
 
 ## 开启 websearch
 
-### v2.6.2 的搜索提供商
+### v2.6.3 的搜索提供商
 
 | 提供商 | ID | 环境变量 | 请求的端点 | 每次结果数 |
 | --- | --- | --- | --- | --- |
@@ -260,7 +260,7 @@ opencode service start
 
 | 参数 | 说明 |
 | --- | --- |
-| `query` | 搜索关键词，必填。`v2.6.2` 只有这一个参数 |
+| `query` | 搜索关键词，必填。`v2.6.3` 只有这一个参数 |
 
 返回给 AI 的每条结果包含 `url`、`title`、`published`、`content` 四个字段。
 
@@ -411,7 +411,7 @@ opencode mcp add context7 --url https://mcp.context7.com/mcp
 
 试着回答这几个问题：
 
-- [ ] `v2.6.2` 里 `websearch` 什么时候可用，还需要设 `OPENCODE_ENABLE_EXA` 吗？
+- [ ] `v2.6.3` 里 `websearch` 什么时候可用，还需要设 `OPENCODE_ENABLE_EXA` 吗？
 - [ ] `websearch` 和 `webfetch` 各有哪些参数？
 - [ ] `webfetch` 支持哪三种输出格式？
 - [ ] 怎么关掉网络搜索？
@@ -555,100 +555,100 @@ Exa 官方的说明是：免 Key 访问要求用 IPv4 直连 `https://mcp.exa.ai
 
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
-> 基准版本：OpenCode `v2.6.2`（tag `v2.6.2`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.2:<路径>` 逐行核对。
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `websearch` 工具名、`NO_RESULTS`、限流与鉴权错误文案、托管搜索欠费文案 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L13-L21) | 13-21 |
-| `websearch` 工具描述 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L23-L25) | 23-25 |
-| `websearch` 参数 Schema 与输出（只有 `query`） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L27-L38) | 27-38 |
-| `full_codemode` 下 `websearch` 固定在 Code Mode 目录 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
-| `websearch` 的权限断言（资源是搜索词） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L60-L66) | 60-66 |
-| 首次搜索的授权表单（三个选项） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L76-L108) | 76-108 |
-| 记住“关闭”与 `random` 选择 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L109-L114) · [`L138-L146`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L138-L146) | 109-114 / 138-146 |
-| 选择另一家提供商的二级表单 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L115-L134) | 115-134 |
-| 表单 1 分钟超时 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L149-L155) | 149-155 |
-| 搜索结果的格式化和 `NO_RESULTS` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L158-L175) | 158-175 |
-| 错误文案：托管搜索 402、429、401 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/websearch.ts#L177-L192) | 177-192 |
-| `websearch` 的可用性判断 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L176-L179) | 176-179 |
-| `random` 模式：选提供商和故障转移 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L145-L158) | 145-158 |
-| 默认提供商怎么取 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L160-L171) | 160-171 |
-| 查询主流程：固定提供商不切换，`random` 才切换 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L190-L223) | 190-223 |
-| 冷却时间：`Retry-After`、60 秒、15 分钟 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L228-L246) | 228-246 |
-| 记住的选择和取值类型 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L32-L34) | 32-34 |
-| 提供商列表按名称排序 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L106-L110) | 106-110 |
-| 会话移动或删除时清掉它记住的提供商 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/websearch.ts#L98-L105) | 98-105 |
-| WebSearch Schema（`ID`、`Provider`、`Input`、`Result`、`Response`） | [`packages/schema/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/websearch.ts#L7-L38) | 7-38 |
-| `websearch` 配置：`provider` 取 `random` 或提供商 ID | [`packages/schema/src/config/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/websearch.ts#L6-L16) | 6-16 |
-| `Config.Info` 的 `websearch` 字段 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L108-L110) | 108-110 |
-| 配置写入搜索选择（配置优先） | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/observers.ts#L121-L130) | 121-130 |
-| `websearch` 工具是否提供给模型 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L10-L26) | 10-26 |
-| 会话组装工具列表时读取 `websearch.available()` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| 六个内置提供商的注册清单 | [`packages/core/src/plugin/websearch/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/index.ts#L8-L15) | 8-15 |
-| 提供商注册、`requiresKey` 和两种凭据方式（Key、环境变量） | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/provider.ts#L11-L70) | 11-70 |
-| `isKey` 判定与 `definePlugin` | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/provider.ts#L72-L99) | 72-99 |
-| Exa：端点、`EXA_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/exa.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/exa.ts#L7-L32) | 7-32 |
-| Firecrawl：端点、`FIRECRAWL_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/firecrawl.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/firecrawl.ts#L8-L57) | 8-57 |
-| Parallel：端点和 `PARALLEL_API_KEY` | [`packages/core/src/plugin/websearch/parallel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/parallel.ts#L8-L60) | 8-60 |
-| Perplexity：端点、`PERPLEXITY_API_KEY`、`requiresKey: true`、`max_results: 8` | [`packages/core/src/plugin/websearch/perplexity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/perplexity.ts#L9-L55) | 9-55 |
-| Tavily：端点、`TAVILY_API_KEY`、keyless 标记、8 条结果 | [`packages/core/src/plugin/websearch/tavily.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/tavily.ts#L9-L56) | 9-56 |
-| TinyFish：端点、`TINYFISH_API_KEY`、keyless 标记 | [`packages/core/src/plugin/websearch/tinyfish.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/tinyfish.ts#L9-L59) | 9-59 |
-| 搜索请求：256 KB 响应上限和文本输出的 Schema | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/mcp.ts#L9-L13) | 9-13 |
-| 同上：25 秒超时和 MCP 的 `call` | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/websearch/mcp.ts#L80-L118) | 80-118 |
-| OpenCode Web Search 提供商（ID `opencode`） | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L445-L484) | 445-484 |
-| OpenCode Web Search 什么时候注册 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode.ts#L526-L533) | 526-533 |
-| Claude Agent 搜索提供商（ID `claude-agent`） | [`packages/core/src/plugin/provider/claude-agent/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/claude-agent/websearch.ts#L11-L30) | 11-30 |
-| `webfetch` 工具名、默认超时、最大超时、描述 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L13-L20) | 13-20 |
-| `webfetch` 参数 Schema | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L22-L32) | 22-32 |
-| 请求头：User-Agent、Accept、Accept-Language | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L40-L58) | 40-58 |
-| Cloudflare 挑战的判定 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L60-L64) | 60-64 |
-| URL 校验：只认 http 和 https，拒绝带账号密码的地址 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L69-L73) | 69-73 |
-| 最多 10 次重定向，逐跳检查 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L75-L107) | 75-107 |
-| 响应体上限和报错文案 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L109-L114) | 109-114 |
-| 内容类型过滤（图片单独报错）和格式转换 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
-| 权限断言、去掉片段、Cloudflare 重试、超时 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L139-L180) | 139-180 |
-| “总是允许”给网页保存的站点规则 | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/permission.ts#L144-L155) | 144-155 |
-| `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024`（`webfetch` 的响应上限） | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
-| 哪些内容类型算文本 | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/mime.ts#L78-L86) | 78-86 |
-| HTML 提取纯文本 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/webfetch.ts#L194-L211) | 194-211 |
-| `read` 工具支持的媒体类型和 20 MiB 上限 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| Agent 默认权限（`*` allow 加 `.env` 的 ask） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| `explore` 子代理允许 `webfetch` 和 `websearch` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
-| 工具快照：整项被 deny 的工具不发给模型 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool.ts#L631-L643) | 631-643 |
-| 完整 Code Mode 隐藏 `glob`、`grep`、`webfetch` | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/model-policy.ts#L3-L18) | 3-18 |
-| Code Mode 的 `fetch` 沿用 `webfetch` 规则 | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/fetch.ts#L49-L67) | 49-67 |
-| v1 的 `tools` 和 `permission` 迁移成 `permissions` 规则 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L195-L205) | 195-205 |
-| v1 的 `tools: { "websearch": false }` 迁移成 deny | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L562-L573) | 562-573 |
-| 策略 `websearch.use` 按提供商 ID 移除提供商 | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/policy.ts#L74-L84) | 74-84 |
-| 环境变量凭据：发现已设置的变量名 | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/integration.ts#L456-L459) | 456-459 |
-| 环境变量凭据：在服务进程里读取 `process.env` | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/integration.ts#L819-L823) | 819-823 |
-| Flag 来源：`OPENCODE_FLAGS` 和 `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
-| Flag 注册表（没有搜索相关的项） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| TUI 里搜索的显示文案 | [`packages/tui/src/util/tool-display.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/tool-display.ts#L121-L130) | 121-130 |
-| TUI 的 WebFetch 和 WebSearch 行 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/index.tsx#L3720-L3745) | 3720-3745 |
-| 内置浏览器：`browser` 命名空间和工具清单 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L18-L28) | 18-28 |
-| 内置浏览器：挂载后才出现，deny 规则生效 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L41-L47) | 41-47 |
-| 内置浏览器：桌面端实现在 `packages/desktop` | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/README.md#L57-L60) | 57-60 |
-| `browser.*` 工具注册（命名空间、统一权限动作 `browser`） | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
-| MCP 本地服务器的 Schema（`environment`、`codemode`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
-| MCP 远程服务器的 Schema（`url`、`headers`、`oauth`、`identity`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/mcp.ts#L57-L76) | 57-76 |
-| MCP 服务器统一放在 `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
-| MCP 工具的权限动作命名 | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
-| `opencode mcp add`：`--url`、`--env`、`--header`，`--` 后面是命令 | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/mcp/add.ts#L10-L38) | 10-38 |
-| 官方文档：提供商表、`/connect`、Claude Agent | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L12-L45) | 12-45 |
-| 官方文档：Perplexity 需要 Key、不认 Perplexity Agent 的 Key、按连接的 Key 计费 | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L49-L59) | 49-59 |
-| 官方文档：选择、限流、权限、关闭 | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/websearch.mdx#L61-L125) | 61-125 |
-| 官方文档：Webfetch 和 Websearch 工具 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/tools.mdx#L133-L159) | 133-159 |
-| 官方文档：`browser` 命名空间和 deny 规则 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/tools.mdx#L281-L299) | 281-299 |
-| 官方文档：权限动作与资源 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L105-L127) | 105-127 |
-| 官方文档：Agent 默认策略 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L216-L273) | 216-273 |
-| 官方文档：“总是允许”保存的模式（网页保存站点） | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/permissions.mdx#L292-L296) | 292-296 |
-| 官方文档：`websearch.use` 策略 | [`policies.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/policies.mdx#L257-L275) | 257-275 |
-| 官方文档：MCP 的 `mcp.servers` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/mcp-servers.mdx#L29-L45) | 29-45 |
-| 官方文档：MCP 本地服务器的 `environment` 与 `{env:NAME}` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/mcp-servers.mdx#L118-L130) | 118-130 |
-| 官方文档：后台服务的环境变量 | [`network.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/content/network.mdx#L20-L32) | 20-32 |
-| v1 历史对照：`OPENCODE_ENABLE_EXA` 开启搜索 | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.2/services/site/src/docs/v1/content/tools.mdx#L255-L286) | 255-286 |
-| 变更记录：新增 Perplexity 搜索提供商 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L177) | 177 |
+| `websearch` 工具名、`NO_RESULTS`、限流与鉴权错误文案、托管搜索欠费文案 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L21) | 13-21 |
+| `websearch` 工具描述 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L23-L25) | 23-25 |
+| `websearch` 参数 Schema 与输出（只有 `query`） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L27-L38) | 27-38 |
+| `full_codemode` 下 `websearch` 固定在 Code Mode 目录 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
+| `websearch` 的权限断言（资源是搜索词） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L60-L66) | 60-66 |
+| 首次搜索的授权表单（三个选项） | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L76-L108) | 76-108 |
+| 记住“关闭”与 `random` 选择 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L109-L114) · [`L138-L146`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L138-L146) | 109-114 / 138-146 |
+| 选择另一家提供商的二级表单 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L115-L134) | 115-134 |
+| 表单 1 分钟超时 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L149-L155) | 149-155 |
+| 搜索结果的格式化和 `NO_RESULTS` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L158-L175) | 158-175 |
+| 错误文案：托管搜索 402、429、401 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L177-L192) | 177-192 |
+| `websearch` 的可用性判断 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L176-L179) | 176-179 |
+| `random` 模式：选提供商和故障转移 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L145-L158) | 145-158 |
+| 默认提供商怎么取 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L160-L171) | 160-171 |
+| 查询主流程：固定提供商不切换，`random` 才切换 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L190-L223) | 190-223 |
+| 冷却时间：`Retry-After`、60 秒、15 分钟 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L228-L246) | 228-246 |
+| 记住的选择和取值类型 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L32-L34) | 32-34 |
+| 提供商列表按名称排序 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L106-L110) | 106-110 |
+| 会话移动或删除时清掉它记住的提供商 | [`packages/core/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/websearch.ts#L98-L105) | 98-105 |
+| WebSearch Schema（`ID`、`Provider`、`Input`、`Result`、`Response`） | [`packages/schema/src/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/websearch.ts#L7-L38) | 7-38 |
+| `websearch` 配置：`provider` 取 `random` 或提供商 ID | [`packages/schema/src/config/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/websearch.ts#L6-L16) | 6-16 |
+| `Config.Info` 的 `websearch` 字段 | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L108-L110) | 108-110 |
+| 配置写入搜索选择（配置优先） | [`packages/core/src/config/plugin/observers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/observers.ts#L121-L130) | 121-130 |
+| `websearch` 工具是否提供给模型 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L10-L26) | 10-26 |
+| 会话组装工具列表时读取 `websearch.available()` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
+| 六个内置提供商的注册清单 | [`packages/core/src/plugin/websearch/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/index.ts#L8-L15) | 8-15 |
+| 提供商注册、`requiresKey` 和两种凭据方式（Key、环境变量） | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/provider.ts#L11-L70) | 11-70 |
+| `isKey` 判定与 `definePlugin` | [`packages/core/src/plugin/websearch/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/provider.ts#L72-L99) | 72-99 |
+| Exa：端点、`EXA_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/exa.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/exa.ts#L7-L32) | 7-32 |
+| Firecrawl：端点、`FIRECRAWL_API_KEY`、8 条结果 | [`packages/core/src/plugin/websearch/firecrawl.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/firecrawl.ts#L8-L57) | 8-57 |
+| Parallel：端点和 `PARALLEL_API_KEY` | [`packages/core/src/plugin/websearch/parallel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/parallel.ts#L8-L60) | 8-60 |
+| Perplexity：端点、`PERPLEXITY_API_KEY`、`requiresKey: true`、`max_results: 8` | [`packages/core/src/plugin/websearch/perplexity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/perplexity.ts#L9-L55) | 9-55 |
+| Tavily：端点、`TAVILY_API_KEY`、keyless 标记、8 条结果 | [`packages/core/src/plugin/websearch/tavily.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/tavily.ts#L9-L56) | 9-56 |
+| TinyFish：端点、`TINYFISH_API_KEY`、keyless 标记 | [`packages/core/src/plugin/websearch/tinyfish.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/tinyfish.ts#L9-L59) | 9-59 |
+| 搜索请求：256 KB 响应上限和文本输出的 Schema | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/mcp.ts#L9-L13) | 9-13 |
+| 同上：25 秒超时和 MCP 的 `call` | [`packages/core/src/plugin/websearch/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/websearch/mcp.ts#L80-L118) | 80-118 |
+| OpenCode Web Search 提供商（ID `opencode`） | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L445-L484) | 445-484 |
+| OpenCode Web Search 什么时候注册 | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L526-L533) | 526-533 |
+| Claude Agent 搜索提供商（ID `claude-agent`） | [`packages/core/src/plugin/provider/claude-agent/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-agent/websearch.ts#L11-L30) | 11-30 |
+| `webfetch` 工具名、默认超时、最大超时、描述 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L20) | 13-20 |
+| `webfetch` 参数 Schema | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L22-L32) | 22-32 |
+| 请求头：User-Agent、Accept、Accept-Language | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L40-L58) | 40-58 |
+| Cloudflare 挑战的判定 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L60-L64) | 60-64 |
+| URL 校验：只认 http 和 https，拒绝带账号密码的地址 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L69-L73) | 69-73 |
+| 最多 10 次重定向，逐跳检查 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L75-L107) | 75-107 |
+| 响应体上限和报错文案 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L109-L114) | 109-114 |
+| 内容类型过滤（图片单独报错）和格式转换 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| 权限断言、去掉片段、Cloudflare 重试、超时 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L139-L180) | 139-180 |
+| “总是允许”给网页保存的站点规则 | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission.ts#L144-L155) | 144-155 |
+| `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024`（`webfetch` 的响应上限） | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
+| 哪些内容类型算文本 | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mime.ts#L78-L86) | 78-86 |
+| HTML 提取纯文本 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L194-L211) | 194-211 |
+| `read` 工具支持的媒体类型和 20 MiB 上限 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
+| Agent 默认权限（`*` allow 加 `.env` 的 ask） | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
+| `explore` 子代理允许 `webfetch` 和 `websearch` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
+| 工具快照：整项被 deny 的工具不发给模型 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L631-L643) | 631-643 |
+| 完整 Code Mode 隐藏 `glob`、`grep`、`webfetch` | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L3-L18) | 3-18 |
+| Code Mode 的 `fetch` 沿用 `webfetch` 规则 | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/fetch.ts#L49-L67) | 49-67 |
+| v1 的 `tools` 和 `permission` 迁移成 `permissions` 规则 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L195-L205) | 195-205 |
+| v1 的 `tools: { "websearch": false }` 迁移成 deny | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L562-L573) | 562-573 |
+| 策略 `websearch.use` 按提供商 ID 移除提供商 | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/policy.ts#L74-L84) | 74-84 |
+| 环境变量凭据：发现已设置的变量名 | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/integration.ts#L456-L459) | 456-459 |
+| 环境变量凭据：在服务进程里读取 `process.env` | [`packages/core/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/integration.ts#L819-L823) | 819-823 |
+| Flag 来源：`OPENCODE_FLAGS` 和 `experimental.<key>` | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L13-L32) | 13-32 |
+| Flag 注册表（没有搜索相关的项） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
+| TUI 里搜索的显示文案 | [`packages/tui/src/util/tool-display.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/tool-display.ts#L121-L130) | 121-130 |
+| TUI 的 WebFetch 和 WebSearch 行 | [`packages/tui/src/routes/session/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/index.tsx#L3720-L3745) | 3720-3745 |
+| 内置浏览器：`browser` 命名空间和工具清单 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L18-L28) | 18-28 |
+| 内置浏览器：挂载后才出现，deny 规则生效 | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L41-L47) | 41-47 |
+| 内置浏览器：桌面端实现在 `packages/desktop` | [`packages/plugin-browser/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/README.md#L57-L60) | 57-60 |
+| `browser.*` 工具注册（命名空间、统一权限动作 `browser`） | [`packages/plugin-browser/src/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin-browser/src/tools.ts#L200-L224) | 200-224 |
+| MCP 本地服务器的 Schema（`environment`、`codemode`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L26-L43) | 26-43 |
+| MCP 远程服务器的 Schema（`url`、`headers`、`oauth`、`identity`） | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L57-L76) | 57-76 |
+| MCP 服务器统一放在 `mcp.servers` | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| MCP 工具的权限动作命名 | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/mcp.ts#L25-L30) | 25-30 |
+| `opencode mcp add`：`--url`、`--env`、`--header`，`--` 后面是命令 | [`packages/cli/src/commands/handlers/mcp/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/mcp/add.ts#L10-L38) | 10-38 |
+| 官方文档：提供商表、`/connect`、Claude Agent | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L12-L45) | 12-45 |
+| 官方文档：Perplexity 需要 Key、不认 Perplexity Agent 的 Key、按连接的 Key 计费 | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L49-L59) | 49-59 |
+| 官方文档：选择、限流、权限、关闭 | [`websearch.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/websearch.mdx#L61-L125) | 61-125 |
+| 官方文档：Webfetch 和 Websearch 工具 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/tools.mdx#L133-L159) | 133-159 |
+| 官方文档：`browser` 命名空间和 deny 规则 | [`tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/tools.mdx#L281-L299) | 281-299 |
+| 官方文档：权限动作与资源 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L105-L127) | 105-127 |
+| 官方文档：Agent 默认策略 | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L216-L273) | 216-273 |
+| 官方文档：“总是允许”保存的模式（网页保存站点） | [`permissions.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/permissions.mdx#L292-L296) | 292-296 |
+| 官方文档：`websearch.use` 策略 | [`policies.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/policies.mdx#L257-L275) | 257-275 |
+| 官方文档：MCP 的 `mcp.servers` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/mcp-servers.mdx#L29-L45) | 29-45 |
+| 官方文档：MCP 本地服务器的 `environment` 与 `{env:NAME}` | [`mcp-servers.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/mcp-servers.mdx#L118-L130) | 118-130 |
+| 官方文档：后台服务的环境变量 | [`network.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/network.mdx#L20-L32) | 20-32 |
+| v1 历史对照：`OPENCODE_ENABLE_EXA` 开启搜索 | [`v1/content/tools.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/v1/content/tools.mdx#L255-L286) | 255-286 |
+| 变更记录：新增 Perplexity 搜索提供商 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L186) | 186 |
 
 **关键常量**：
 - `NO_RESULTS = "No search results found. Please try a different query."`：搜不到结果时给 AI 的文案

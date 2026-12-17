@@ -4,10 +4,10 @@ subtitle: "Connecting Your Unified Authentication and Organization Default Confi
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.11a"
-duration: "30 minutes"
-practice: "35 minutes"
+duration: "36 minutes"
+practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 enterprise auth: configure managed policies, /.well-known/opencode discovery with 10-min refresh, and @opencode/plugin OAuth plugins."
+description: "Master OpenCode v2.6.3 enterprise auth: env vars, managed config with Windows Group Policy, 10-min well-known polling, identities SSO, and auth plugins."
 tags:
   - "Enterprise"
   - "Authentication"
@@ -20,7 +20,7 @@ prerequisite:
 
 # Enterprise Authentication Integration
 
-> 💡 **TL;DR**: Connect the token issued by your company's unified login to OpenCode so teammates never paste API keys by hand and default straight to your internal models.
+> 💡 **TL;DR**: Wire the token from your company's unified login into OpenCode so teammates never paste API keys by hand and every session defaults to your internal models.
 
 ## 📝 Course Notes
 
@@ -34,23 +34,25 @@ Key takeaways from this lesson:
 
 This lesson focuses on one practical goal: **making OpenCode work out of the box on your company's internal network**.
 
-In OpenCode `v2.5.1`, there are three paths for enterprise authentication (from lowest effort to highest flexibility):
+In OpenCode `v2.6.3`, there are four paths to enterprise authentication (from the simplest to the most flexible):
 
-1. **Method A (Environment Variables + Managed Config)**: Inject the token yourself, configure your internal gateway under the plural `providers.<id>` key, and control allowed providers with system-level managed config directories and `policies`.
-2. **Method B (`/.well-known/opencode`)**: Run `opencode auth login <url>` to execute `auth.command` and persist the credential to the SQLite database (`opencode.db`), load `config` / `remote_config` on startup, and let the background poller call `wellknown.refresh()` every 10 minutes to sync configuration changes.
-3. **Method C (Authentication Plugin)**: When you need OAuth, automatic token refresh, session revocation, or dynamic request rewriting, register custom authentication methods with `@opencode/plugin`'s `ctx.integration.transform`.
+1. **Method A (Environment Variables + Managed Config)**: You inject the token yourself, configure the internal gateway under the plural `providers.<id>` key, and control what is available with `policies`, deployed through the system-level managed config directory, MDM, or Windows Group Policy.
+2. **Method B (`/.well-known/opencode`)**: Run `opencode auth login <url>` to execute `auth.command` and store the credential in the SQLite database, load `config` / `remote_config` at startup, and let a background poller call `wellknown.refresh()` every 10 minutes to pick up configuration changes.
+3. **Method C (Authentication Plugin)**: When you need OAuth, automatic refresh, session revocation, or dynamic request rewriting, register custom authentication methods through `@opencode/plugin`'s `ctx.integration.transform`.
+4. **Method D (`identities` Company Single Sign-On)**: Enabled by default in `v2.6.3`, with no experimental flag required anymore. Declare an `oidc` or `command` identity in your configuration, reference it from providers and remote MCP servers with `identity`, and tokens are fetched and renewed automatically.
 
 ::: tip 💡 Fastest Way to Read This Lesson
-- Start with the "Comparison of the Three Integration Methods" diagram below to pick the path that matches your team
-- Then jump straight to the matching walkthrough: Method A (Environment Variables) / Method B (well-known) / Method C (Authentication Plugin)
+- Start with the "Comparison of the Three Integration Methods" diagram below and pick the path that most closely matches your team
+- Then jump straight to the matching walkthrough: Method A (Environment Variables) / Method B (well-known) / Method C (Authentication Plugin) / Method D (identities)
 :::
 
 ## What You'll Learn
 
-- Wire your company's unified authentication token into OpenCode so teammates don't configure keys manually
-- Govern internal providers centrally with system-managed configuration directories and `policies` (replacing legacy `disabled_providers`)
-- Distribute team defaults via `/.well-known/opencode` and manage SQLite credentials with the `opencode auth` CLI
-- Know when environment variables are enough, when well-known is the right fit, and when to write an `@opencode/plugin` authentication plugin
+- Wire your company's unified authentication token into OpenCode so nobody on the team has to enter keys by hand
+- Govern internal providers centrally with system-level managed configuration and `policies` (replacing the legacy `disabled_providers`)
+- Distribute team defaults through `/.well-known/opencode` and manage SQLite credentials with the `opencode auth` commands
+- Connect an OIDC login or a token command through `identities`, enabled by default, and let gateways such as LiteLLM and Kong reference it
+- Tell when environment variables are enough, when to use well-known, when to use `identities`, and when you must write an `@opencode/plugin` authentication plugin
 
 <img src="/images/5-advanced/11a-auth-3ways.mini.webp"
      alt="Comparison of the Three Integration Methods"
@@ -60,17 +62,18 @@ In OpenCode `v2.5.1`, there are three paths for enterprise authentication (from 
 
 ## Your Current Challenges
 
-- Your organization has unified authentication (SSO or a central AI gateway), while OpenCode defaults to per-provider API keys
-- Having every developer copy-paste tokens is error-prone, fragile when tokens expire, and increases leak risk
-- You want OpenCode to pick up corporate credentials automatically on team machines and default exclusively to internal models
+- Your company has unified authentication (SSO or a central gateway), but OpenCode defaults to per-provider API keys
+- Having every developer copy-paste tokens is a hassle, the tokens expire, and leaks are all too easy
+- You want OpenCode on team machines to pick up corporate credentials automatically and use only internal models by default
 
 ---
 
 ## When to Use This
 
 - You can obtain a token with a single command (for example, `corpctl token` or `sso login --print-token`)
-- You have an internal domain capable of serving `https://<host>/.well-known/opencode`
-- You want to manage default models, internal providers, and policies restricting external providers from one place
+- You have an internal domain that can serve `https://<host>/.well-known/opencode`
+- You have an OpenID Connect identity provider (Okta, Entra ID, Keycloak, and so on) and want employees to sign in once through the browser
+- You want to centrally manage default models, internal providers, and policies that disable external providers
 
 ---
 
@@ -78,46 +81,49 @@ In OpenCode `v2.5.1`, there are three paths for enterprise authentication (from 
 
 - [ ] Read [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) and [5.5 Permission Control](/en/5-advanced/05-permissions)
 - [ ] Have an internal domain ready, such as `https://ai.company.internal`
-- [ ] Have a token command ready (non-interactive is recommended: print the token directly to stdout without prompting on stdin)
+- [ ] Have a token command ready (non-interactive is recommended: it prints the token straight to stdout without depending on any stdin interaction)
 
 ::: info ℹ️ What Does "Token" Mean Here?
-What an OpenCode provider ultimately consumes is a string: an API key, a Bearer token, or a short-lived credential issued by your internal gateway.
+What an OpenCode provider ultimately needs is usually a string: an API key, a Bearer token, or a short-lived credential issued by your gateway.
 
-The goal of this lesson is to pass that string securely to OpenCode—via environment variables, well-known discovery, or a custom plugin—so your internal provider picks it up automatically.
+The goal of this lesson is to hand that string to OpenCode securely—through environment variables, well-known, `identities`, or a custom plugin—so your internal provider picks it up automatically.
 :::
 
 ---
 
 ## Core Concepts
 
-OpenCode `v2.5.1` models credentials and integrations through an `Integration` + `Credential` architecture. All saved credentials are persisted centrally in the SQLite database (`opencode.db`; inspect its location with `opencode debug paths db`—the legacy plaintext `auth.json` is no longer used).
+OpenCode `v2.6.3` models credentials and integrations as an `Integration` + `Credential` architecture, and every saved credential is persisted in the SQLite database (view its path with `opencode debug paths db`; the legacy plaintext `auth.json` is no longer used).
 
-For enterprise intranets, three integration patterns cover almost every scenario:
+For enterprise intranets, there are four common integration patterns:
 
-1. **Environment Variables + System-Managed Config**: Inject credentials from the workstation, Kubernetes, or CI, declare the internal gateway under `providers.<id>` in `opencode.json`, and deploy `policies` in the system-managed directory whenever you need to enforce blocking external providers.
-2. **well-known Organization Discovery**: Running `opencode auth login <url>` fetches `<url>/.well-known/opencode`, executes `auth.command` to store the credential, and loads `config` / `remote_config`. Once the server is running, it polls `wellknown.refresh()` every **10 minutes** and reloads configuration automatically whenever the manifest changes.
-3. **Custom Authentication Plugin**: Use `@opencode/plugin`'s `ctx.integration.transform` to register `key`, `env`, `oauth`, `command`, or `external` methods—with `oauth` natively supporting `authorize`, `refresh`, and `revoke`.
+1. **Environment Variables + System-Managed Config**: Credentials are injected as environment variables from the workstation, Kubernetes, or CI, and `opencode.json` declares the internal gateway under `providers.<id>`. When you need to enforce a ban on external providers, deploy `policies` through the system-level managed directory, MDM, or Group Policy.
+2. **well-known Organization Discovery**: After you run `opencode auth login <url>`, OpenCode requests `<url>/.well-known/opencode`, runs `auth.command` to store the credential, and loads `config` / `remote_config`. Once the server starts, it polls `wellknown.refresh()` every **10 minutes** and triggers a configuration reload automatically whenever the manifest changes.
+3. **Custom Authentication Plugin**: Use `@opencode/plugin`'s `ctx.integration.transform` to register `key`, `env`, `oauth`, `command`, or `external` authentication methods; `oauth` natively supports `authorize`, `refresh`, and `revoke`.
+4. **`identities` Company Single Sign-On**: Define how to obtain a token under the top-level `identities` key (`oidc` for browser login, or `command` for a token command), and reference it from providers and remote MCP servers through the `identity` field. This is the recommended approach in `v2.6.3` and is enabled by default.
 
 ::: info 🤔 What Is well-known?
-`/.well-known/` is a standard convention for exposing service-discovery metadata at a fixed URL path. For enterprise environments, OpenCode defines `/.well-known/opencode`, which returns a JSON manifest with three optional top-level fields:
+`/.well-known/` is a standard convention for exposing service-discovery information at a fixed URL path. For enterprise setups, OpenCode defines `/.well-known/opencode`, which returns a JSON manifest with three optional fields:
 
-- `auth`: Specifies the command OpenCode runs to fetch a token (`auth.command`) and the config variable name to bind it to (`auth.env`)
-- `config`: Embedded organization default configuration
-- `remote_config`: Optional; uses `{ "url": "...", "headers": { ... } }` to point to an external configuration JSON file. Both the URL and header values support `{env:VAR}` substitution, and the fetched config overlays the embedded `config`
+- `auth`: Tells OpenCode which command to run to obtain a token (`auth.command`) and which variable name to map the token to (`auth.env`)
+- `config`: Organization default configuration, embedded directly
+- `remote_config`: Optional; uses `{ "url": "...", "headers": { ... } }` to point to a standalone configuration JSON. Both the URL and header values support `{env:VAR}` substitution, and the fetched configuration is layered on top of the embedded `config`
 
-Note: OpenCode executes `auth.command` directly and fetches and merges `config` / `remote_config`. Only host `/.well-known/opencode` on a trusted internal domain under your control.
+Note: OpenCode runs `auth.command` directly and fetches and merges `config` / `remote_config`. Only deploy `/.well-known/opencode` on an internal domain that you control and trust.
 :::
 
 ::: details 📦 System-Managed Config Paths and Policy Precedence
-In `v2.5.1`, OpenCode discovers platform-specific system-managed directories via `ConfigDiscovery.systemDirectory()`:
+In `v2.6.3`, OpenCode supports platform-specific system-managed directories (`ConfigDiscovery.systemDirectory()`):
 
-- **macOS**: `/Library/Application Support/opencode/`, plus MDM managed preferences at `/Library/Managed Preferences/<user>/ai.opencode.managed.plist` or `/Library/Managed Preferences/ai.opencode.managed.plist`
+- **macOS**: `/Library/Application Support/opencode/`, plus MDM-managed preferences at `/Library/Managed Preferences/<user>/ai.opencode.managed.plist` or `/Library/Managed Preferences/ai.opencode.managed.plist`
 - **Linux**: `/etc/opencode/`
-- **Windows**: `C:\ProgramData\opencode\` (resolved from the system drive root rather than trusting the modifiable `%ProgramData%` environment variable)
+- **Windows**: `C:\ProgramData\opencode\` (resolved from the drive Windows is installed on, without relying on the tamper-prone `%ProgramData%` environment variable); since `v2.6.3`, you can also use Group Policy and write the configuration into the `Config` string value of the registry key `HKLM\SOFTWARE\Policies\opencode`
 
-For `policies` declarations, managed policies loaded earlier take precedence over user and project configurations (`ConfigPolicyPlugin` evaluates policy statements for `provider.use`, `integration.use`, `mcp.use`, `skill.use`, and `websearch.use`). In practice:
-- Use `wellknown.config` for a smooth "out-of-the-box team default"
-- Use system-managed directories or MDM to distribute `policies` when you must enforce restrictions on external providers or specific accounts
+From lowest to highest, the three managed sources rank: system directory → MDM → Group Policy.
+
+For `policies` declarations, managed policies loaded first take precedence over user and project configurations (`ConfigPolicyPlugin` validates `provider.use`, `integration.use`, `mcp.use`, `skill.use`, and `websearch.use` against the policy statements). Therefore:
+- `wellknown.config` is a good fit for the "default out-of-the-box team experience"
+- To enforce blocking external providers or pin down specific accounts, distribute `policies` through the system-managed directory, MDM, or Group Policy
 :::
 
 ---
@@ -131,19 +137,20 @@ Picking the right approach upfront saves rework later.
 
 | Your Setup | Best Fit |
 | --- | --- |
-| You already have a static key (or inject tokens via K8s/CI) and want system-level policy governance | Method A: Environment Variables + Managed Config |
-| A single CLI command prints a token, and you want centrally distributed defaults that stay in sync | Method B: well-known |
-| You need OAuth, automatic refresh for short-lived tokens, session revocation, or dynamic request handling | Method C: Authentication Plugin |
+| You already have a static key (or can inject tokens directly in K8s/CI) and want to manage policies through the system directory | Method A: Environment Variables + Managed Config |
+| A single command prints a token, and you want to distribute default configuration centrally and sync it periodically | Method B: well-known |
+| You must use OAuth, automatically refresh short-lived tokens, revoke login sessions, or rewrite requests on the fly | Method C: Authentication Plugin |
+| You have an OpenID Connect identity provider, or already have a token command, and want your gateway and MCP servers to share one login | Method D: `identities` |
 
 ### Step 2 (Method A): Environment Variables + Managed Config (Simplest)
 
 **Why**  
-If your local environment, Kubernetes cluster, or CI pipeline already injects the token as an environment variable, OpenCode needs no extra login step at all.
+If you can already place the token in an environment variable (locally, in Kubernetes, or in CI), OpenCode needs no extra login step at all.
 
-1. Declare your internal gateway in `opencode.json` using the `v2.5.1` plural `providers.<id>` schema, specifying the environment variable via `env` and the gateway endpoint via `settings.baseURL`:
+1. Declare the internal gateway in `opencode.json` using the `v2.6.3` plural `providers.<id>` key, state which environment variable to read through `env`, and point `settings.baseURL` at the gateway address:
 
 ```jsonc
-// opencode.json (or system-managed /etc/opencode/opencode.json)
+// opencode.json (or the system-managed /etc/opencode/opencode.json)
 {
   "$schema": "https://opencode.ai/config.json",
   "providers": {
@@ -171,7 +178,7 @@ If your local environment, Kubernetes cluster, or CI pipeline already injects th
 }
 ```
 
-2. To restrict usage strictly to your internal provider and block all external providers, add `policies` to `opencode.json` inside the system-managed directory (replacing v1's `disabled_providers`):
+2. To restrict access to the internal provider only and block all external providers, add `policies` to the `opencode.json` in the system-managed directory (replacing v1's `disabled_providers`):
 
 ```jsonc
 // /etc/opencode/opencode.json or /Library/Application Support/opencode/opencode.json
@@ -183,7 +190,7 @@ If your local environment, Kubernetes cluster, or CI pipeline already injects th
 }
 ```
 
-3. Export the environment variable and verify:
+3. Inject the environment variable before running, then verify:
 
 ::: code-group
 ```bash [macOS/Linux]
@@ -200,17 +207,17 @@ opencode run --standalone --model corp-gateway/qwen2.5-72b "ping"
 **You should see**: `opencode run` returns a normal response from your internal model.
 
 ::: tip 💡 Ideal for Kubernetes and CI
-Inject `COMPANY_AI_TOKEN` as a Kubernetes Secret or CI Secret so workloads authenticate without any interactive login.
+Inject `COMPANY_AI_TOKEN` as a Kubernetes Secret or a CI secret; nobody needs to log in interactively on their own machine.
 :::
 
 ### Step 3 (Method B): Use well-known for Unified Login and Organization Config Distribution
 
 **Why**  
-well-known consolidates token acquisition and default configuration distribution behind a single organizational endpoint: `https://<host>/.well-known/opencode`.
+well-known consolidates token acquisition and default configuration distribution behind a single organizational entry point: `https://<host>/.well-known/opencode`.
 
-::: warning ⚠️ Config Refresh vs. Token Renewal Boundaries
-- **Configuration refreshes automatically**: In `v2.5.1`, once a well-known source is registered on a machine, OpenCode runs `wellknown.refresh()` in the background every **10 minutes** to detect remote manifest updates and reload config automatically. If the endpoint is temporarily unreachable, OpenCode falls back to the last cached manifest and config.
-- **Tokens do not renew automatically**: `auth.command` runs only once when you execute `opencode auth login <url>`, saving the output to the SQLite database. If your tokens expire quickly (for example, after 1 hour), use Method C with `@opencode/plugin`'s OAuth `refresh` callback for automatic renewal.
+::: warning ⚠️ Config Refresh vs. Token Renewal: Know the Boundary
+- **Configuration polls and refreshes automatically**: In `v2.6.3`, as long as a well-known source is registered on the machine, OpenCode runs `wellknown.refresh()` in the background every **10 minutes** to check the remote manifest for changes, and reloads the configuration when it changes. If the remote endpoint is temporarily unreachable, it falls back to the last cached manifest and configuration.
+- **Tokens do not renew automatically**: `auth.command` runs only once, when you execute `opencode auth login <url>`, and its result is written to the SQLite database. If your tokens are short-lived (for example, they expire after 1 hour), use Method C or Method D and get automatic renewal through the plugin's OAuth `refresh` callback or an `oidc` identity.
 :::
 
 <img src="/images/5-advanced/11a-auth-wellknown-flow.mini.webp"
@@ -220,9 +227,9 @@ well-known consolidates token acquisition and default configuration distribution
 #### 3.1 Prepare the `/.well-known/opencode` Response
 
 **Why**  
-This JSON manifest drives everything `opencode auth login <url>` does: which command fetches the token, which config variable name receives it, and what organization defaults to apply.
+This JSON drives everything `opencode auth login <url>` does: it tells OpenCode which command fetches the token, which variable name the token maps to, and which organization defaults to roll out.
 
-Here is a minimal `v2.5.1`-compliant manifest served at `https://ai.company.internal/.well-known/opencode`:
+Here is a minimal example that follows the `v2.6.3` configuration format, served at `https://ai.company.internal/.well-known/opencode`:
 
 ```jsonc
 {
@@ -231,7 +238,7 @@ Here is a minimal `v2.5.1`-compliant manifest served at `https://ai.company.inte
     "env": "COMPANY_AI_TOKEN"
   },
 
-  // Optional: host organization config on a separate service; supports {env:...} substitution
+  // Optional: host the organization config on a separate service; supports {env:...} substitution
   "remote_config": {
     "url": "https://config.company.internal/opencode.json",
     "headers": {
@@ -270,17 +277,17 @@ Here is a minimal `v2.5.1`-compliant manifest served at `https://ai.company.inte
 **You should see**: Opening `https://ai.company.internal/.well-known/opencode` in a browser or fetching it with `curl` returns the JSON above.
 
 ::: warning ⚠️ Key Details
-- `auth.command` must be executable on developer machines or containers; its stdout is stored as the credential.
-- `auth.env` is a configuration substitution variable name used to resolve `{env:COMPANY_AI_TOKEN}` inside config; it is not exported into your system shell's `process.env`.
+- `auth.command` must be able to run on developer machines or in containers; its stdout is saved as the credential.
+- `auth.env` is a configuration substitution variable name, used to resolve `{env:COMPANY_AI_TOKEN}` in the configuration; it is never written to your system shell's `process.env`.
 :::
 
 #### 3.2 Log In with `opencode auth login` and Manage SQLite Credentials
 
 **Why**  
-`opencode auth login <url>` discovers `/.well-known/opencode`, executes `auth.command`, and saves the resulting credential in the SQLite database (`opencode.db`).
+`opencode auth login <url>` first discovers `/.well-known/opencode`, then runs `auth.command` and persists the credential in the SQLite database.
 
 ```bash
-# 1. Log in to your organization's well-known endpoint
+# 1. Log in to your organization's well-known source
 opencode auth login https://ai.company.internal
 
 # 2. List connected integrations and credentials (supports --format json)
@@ -295,7 +302,7 @@ opencode auth export https://ai.company.internal > corp-cred.json
 opencode auth import corp-cred.json
 ```
 
-**You should see**: `opencode auth list` displays `https://ai.company.internal` along with its connection status.
+**You should see**: `opencode auth list` shows `https://ai.company.internal` along with its connection status.
 
 #### 3.3 Verify That Organization Defaults Are Active
 
@@ -303,23 +310,23 @@ opencode auth import corp-cred.json
 opencode run --standalone --model corp-gateway/qwen2.5-72b "Summarize the current directory structure in 3 sentences"
 ```
 
-**You should see**: A normal response from the internal model. If configuration behaves unexpectedly, run `opencode debug config` to inspect the loading order across config sources.
+**You should see**: A normal response from the model. If the configuration misbehaves, run `opencode debug config` to inspect the loading order of each configuration source.
 
 ### Step 4 (Method C): Build an Authentication Plugin with `@opencode/plugin` (Most Flexible)
 
 **Why**  
-When you need full OAuth flows, automatic refresh for short-lived tokens, remote logout revocation, or custom credential checks, `v2.5.1` provides the standard `@opencode/plugin` `ctx.integration.transform` API, replacing the legacy v1 `auth` hook.
+When you need OAuth login, automatic refresh of short-lived tokens, session revocation, or dynamic credential validation, `v2.6.3` provides the standard `@opencode/plugin` `ctx.integration.transform` API, which replaces the legacy v1 `auth` hook.
 
-Inside `ctx.integration.transform`, call `integrations.method.update(...)` to register any of five authentication method types for a given `integrationID`:
-- `oauth`: Supports `mode: "auto"` (local callback server) or `mode: "code"` (manual authorization code paste), plus optional `refresh` (automatic renewal before expiry) and `revoke` (remote session revocation on logout)
-- `key`: API key prompt input
-- `env`: Declares which environment variables supply the credential
+Inside `ctx.integration.transform`, call `integrations.method.update(...)` to register the following five authentication method types for a given `integrationID`:
+- `oauth`: Supports `mode: "auto"` (local callback) or `mode: "code"` (manually pasting an authorization code), and can provide `refresh` (automatic refresh shortly before expiry) and `revoke` (remote revocation on logout)
+- `key`: API key entered through a form
+- `env`: Declares which environment variables to read the credential from
 - `command`: Runs a local command to obtain the credential
-- `external`: Delegates to an external authentication flow
+- `external`: An external authentication flow
 
-#### 4.1 Create a `v2.5.1` Authentication Plugin Skeleton
+#### 4.1 Write a `v2.6.3` Authentication Plugin Skeleton
 
-Save the file at `.opencode/plugins/corp-auth.ts` (or reference it through the `plugins` field in `opencode.json`):
+Save the file at `.opencode/plugins/corp-auth.ts` (or load it through the `plugins` field in `opencode.json`):
 
 ```ts
 import { define } from "@opencode/plugin"
@@ -356,7 +363,7 @@ export default define({
           }
         },
         async refresh(credential) {
-          // OpenCode acquires a lock and calls refresh automatically before expiry (5 minutes ahead by default)
+          // OpenCode acquires a lock and calls refresh automatically as the token nears expiry (5 minutes ahead by default)
           return {
             ...credential,
             access: "<new-access-token>",
@@ -364,7 +371,7 @@ export default define({
           }
         },
         async revoke(_credential) {
-          // Optional: notify your SSO provider to revoke the session on opencode auth logout
+          // Optional: notify your SSO provider to revoke the session when opencode auth logout runs
         },
       })
     })
@@ -378,16 +385,132 @@ export default define({
 opencode auth login corp-gateway --method corp-sso
 ```
 
-**You should see**: The terminal prints the SSO login URL and instructions. Once you finish authorizing, OpenCode saves the credential to the SQLite database and the `Credential` service automatically calls `refresh` before the token expires.
+**You should see**: The terminal prints the SSO login URL and instructions. Once authorization completes, the credential is written to the SQLite database automatically, and the `Credential` service then triggers `refresh` to renew it before it expires.
+
+### Step 5 (Method D): Connect Company Single Sign-On with `identities` (Enabled by Default in `v2.6.3`)
+
+**Why**  
+The `auth.command` of well-known runs only once at login, so you have to log in again whenever a short-lived token expires. `identities` makes "obtaining a token" a first-class part of the configuration: an `oidc` identity renews itself automatically, and one login covers every provider and remote MCP server that references it; a `command` identity skips the login screen entirely when you already have a tool that fetches tokens.
+
+In `v2.5.1` and earlier, you had to set `OPENCODE_FLAGS=identities` or `experimental.identities: true`. `v2.6.3` enables the feature by default and both settings have been removed from the source code; writing them again has no effect whatsoever.
+
+#### 5.1 Define an Identity and Point the Gateway at It
+
+**OIDC identity** (recommended; the token renews automatically):
+
+```jsonc
+// opencode.json, or the opencode.json in the system-managed directory
+{
+  "$schema": "https://opencode.ai/config.json",
+  "identities": {
+    "acme": {
+      "type": "oidc",
+      "name": "Acme SSO",                                // Shown at the login entry as Sign in with Acme SSO
+      "issuer": "https://acme.okta.com/oauth2/<auth-server-id>",
+      "client_id": "<client-id>",
+      "scope": "openid profile email offline_access",   // Renewal requires offline_access
+      "callback_port": 51121                             // Set only when the identity provider requires a fixed callback port
+    }
+  },
+  "providers": {
+    "litellm": { "identity": "acme", "settings": { "baseURL": "https://ai.company.example" } }
+  },
+  "mcp": {
+    "servers": {
+      "jira": { "type": "remote", "url": "https://mcp.company.example/jira", "identity": "acme" }
+    }
+  },
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "litellm", "effect": "allow" }
+  ]
+}
+```
+
+**command identity** (when you already have a tool that fetches tokens):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "identities": {
+    "acme": {
+      "type": "command",
+      "name": "Acme SSO",
+      // Runs directly on the machine running OpenCode, without going through a shell
+      "command": ["acme-auth", "token", "--audience", "ai-gateway"]
+    }
+  },
+  "providers": {
+    "kong": {
+      "identity": "acme",
+      "settings": { "baseURL": "https://ai-gateway.company.example/v1" },
+      "models": { "gpt-5.4": {}, "claude-sonnet-4-6": {} }
+    }
+  }
+}
+```
+
+**Field Quick Reference**:
+
+| Identity Type | Field | Description |
+| --- | --- | --- |
+| Shared | `type` / `name` | `oidc` or `command`; `name` is used at the login entry and in error messages |
+| `oidc` | `issuer` | Required. OpenCode reads the endpoints from its `/.well-known/openid-configuration` |
+| `oidc` | `client_id` | Required. Registering a public client (using PKCE) is recommended |
+| `oidc` | `client_secret` | Fill in only when your identity provider requires it |
+| `oidc` | `scope` | Defaults to `openid`; add `offline_access` to enable renewal |
+| `oidc` | `token` | `access` (default) sends the access token; `id` sends the ID token |
+| `oidc` | `callback_port` / `redirect_uri` | Set when you need a fixed callback address; defaults to `http://127.0.0.1:<port>/callback` |
+| `command` | `command` | Array of the program and its arguments. It prints a bare token, or JSON containing `token` and an optional `expires_at` (ISO 8601 or Unix seconds) |
+
+#### 5.2 Sign In and Verify
+
+```bash
+opencode auth login litellm
+opencode auth list
+```
+
+**You should see**: In `/connect`, `litellm` offers exactly one login entry, `Sign in with Acme SSO`, and shows `alice@acme.com · Acme SSO` after you sign in; the `jira` MCP server shows the same login under `/mcps`.
+
+A few behaviors worth remembering:
+
+- **Token renewal**: `oidc` tokens refresh automatically 30 seconds before they expire. A `command` token is used until `expires_at`; when no `expires_at` is given, the command runs again after 5 minutes. The command must finish within 60 seconds, and its output must not exceed 1 MiB.
+- **How the token is sent**: `providers.<id>.identity` and `mcp.servers.<name>.identity` send the token as `Authorization: Bearer <token>`, replacing the key that was saved before or that server's own OAuth.
+- **Custom request header**: When the gateway does not read the token from `Authorization`, write `{identity:<id>}` in `headers`, for example `"x-portkey-api-key": "{identity:acme}"`. You must still name the identity in `identity` for `/connect` to offer the login; the token then appears only in this header.
+- **One logout signs out everywhere**: Remove the login in any one place, and every provider and MCP server that references the identity is signed out together; until you sign in again, requests fail with `Sign in to Acme SSO in /connect.`
+
+#### 5.3 Experimental Flag: Prompt for Sign-In Up Front
+
+By default, a provider that references an `oidc` identity only errors on the first request when nobody is signed in. `v2.6.3` adds the experimental `identity_status` flag:
+
+```jsonc
+{
+  "experimental": { "identity_status": true }
+}
+```
+
+With it on, such providers are marked right away as "needs sign-in", and `/connect` and the desktop app prompt you proactively. It is off by default in stable releases, and you can also turn it on with `OPENCODE_FLAGS=identity_status`.
+
+#### 5.4 Enterprise Gateway Providers
+
+| Gateway | Provider ID | `v2.6.3` Status | Where Models Come From |
+| --- | --- | --- | --- |
+| LiteLLM | `litellm` | Enabled by default | Lists the models available to the signed-in user's team; also supports LiteLLM's own browser login |
+| Kong AI Gateway | `kong` | Enabled by default | Kong does not list models itself. They are discovered automatically only when a route forwards `GET <route>/models` to an OpenAI-style list; otherwise write them by hand under `models` |
+| Portkey | `portkey` | Experimental (`experimental.portkey: true`) | Reads the models available to the API key from the Portkey Model Catalog; limits, capabilities, and prices come from models.dev |
+| Bifrost | `bifrost` | Experimental (`experimental.bifrost: true`) | Reads the models available to the virtual key from the gateway; model names have the form `<provider>/<model>` |
+
+A custom OpenAI-compatible gateway can set `discovery` to read the model list automatically. For field details, see the [Model Providers Appendix](/en/appendix/providers); for the governance perspective, see [5.11 Enterprise Features](/en/5-advanced/11-enterprise).
 
 ---
 
 ## Checklist ✅
 
-- [ ] Method A: After configuring `providers.<id>` for your internal gateway and injecting the environment variable, `opencode run --standalone --model corp-gateway/...` succeeds
-- [ ] Method B: `https://<host>/.well-known/opencode` returns valid JSON, and both `opencode auth login <url>` and `opencode auth list` succeed
-- [ ] Method C: With your `@opencode/plugin` loaded, `opencode auth login corp-gateway` completes your custom `oauth` flow and stores credentials
-- [ ] Your team's default model points to the internal provider, and external providers are restricted via system-managed `policies` where required
+- [ ] Method A: After configuring the internal gateway under `providers.<id>` and injecting the environment variable, `opencode run --standalone --model corp-gateway/...` succeeds
+- [ ] Method B: `https://<host>/.well-known/opencode` returns JSON, and both `opencode auth login <url>` and `opencode auth list` work
+- [ ] Method C: With your `@opencode/plugin` plugin loaded, `opencode auth login corp-gateway` goes through your custom `oauth` flow and stores the credential
+- [ ] Method D: After declaring an identity under `identities`, `opencode auth login litellm` goes through `Sign in with Acme SSO`, without any `identities` flag configured
+- [ ] Your team's default model points to the internal provider, and where necessary external providers are restricted through `policies` from the system-managed directory, MDM, or Group Policy
 
 ---
 
@@ -395,13 +518,17 @@ opencode auth login corp-gateway --method corp-sso
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| `echo $COMPANY_AI_TOKEN` is empty in another terminal after login | `auth.env` in well-known is used strictly for config variable substitution and is not written to your shell's `process.env` | Reference `"{env:COMPANY_AI_TOKEN}"` in `providers.<id>.settings.apiKey` and verify with `opencode run` |
-| Legacy `provider` or `disabled_providers` fields have no effect | `v2.5.1` uses the plural `providers` map and the `policies` array | Migrate to `providers.<id>` and control allow/deny rules via `provider.use` in `policies` |
-| Cannot find `~/.local/share/opencode/auth.json` | Credentials moved to the SQLite database (`opencode.db`) in `v2.5.1` | Manage credentials with `opencode auth list` / `export` / `import` and inspect the DB path with `opencode debug paths db` |
-| `opencode auth login <url>` fails discovery | `/.well-known/opencode` is unreachable, timed out (15 seconds), or returned non-JSON content (such as an SSO HTML login page) | Run `curl -i https://<host>/.well-known/opencode` first to verify the HTTP status code and JSON body |
-| Remote well-known config changes don't show up immediately locally | Background polling runs on a 10-minute interval | Wait for the next 10-minute refresh cycle, restart the service, or rerun `opencode auth login <url>` |
-| Login works in a container but fails locally (or vice versa) | Differences in trusted root CA chains or `auth.command` paths | Install your corporate root CA certificate in both environments and verify `auth.command` is executable in both |
-| Security concerns around well-known discovery | The remote JSON manifest can supply both `auth.command` and `config` | Host only on a trusted internal domain, restrict access, audit manifest changes, and backstop rules with system-managed `policies` |
+| `echo $COMPANY_AI_TOKEN` prints nothing in another terminal after login | `auth.env` from well-known is used only for config variable substitution and is never written to your system shell's `process.env` | Use `"{env:COMPANY_AI_TOKEN}"` in `providers.<id>.settings.apiKey` and verify with `opencode run` |
+| `provider` or `disabled_providers` copied from an older tutorial has no effect | v2 switched to the plural `providers` map and the `policies` array | Switch to `providers.<id>` and control allow/deny with `provider.use` in `policies` |
+| Cannot find `~/.local/share/opencode/auth.json` | v2 moved credentials to the SQLite database | Manage credentials with `opencode auth list` / `export` / `import`, and check the database path with `opencode debug paths db` |
+| `opencode auth login <url>` reports a discovery failure | `/.well-known/opencode` is unreachable, times out (15 seconds), or returns non-JSON (such as the HTML of an SSO login page) | Run `curl -i https://<host>/.well-known/opencode` first to verify the status code and JSON structure of the response |
+| The remote well-known config changed but has not taken effect on your machine right away | The background polling interval is 10 minutes | Wait for the next 10-minute cycle, or restart the service / rerun `opencode auth login <url>` |
+| Login works in a container but not locally (or the other way around) | Differences in the root certificate chain or the `auth.command` path | Make sure the company root certificate is installed and `auth.command` is executable in both the container and on your machine |
+| Worried that well-known is insecure | The remote JSON can deliver both `auth.command` and `config` | Deploy only on a trusted internal domain, restrict access, audit what it returns, and if necessary back it up with `policies` in the system-managed directory |
+| You set `OPENCODE_FLAGS=identities` and are still wondering whether to keep it | `v2.6.3` removed the flag, and `identities` is enabled by default | Delete the setting; the feature is unaffected |
+| `Sign in with Acme SSO` does not appear in `/connect` | The `type` of `identities.<id>` is not `oidc`, or the provider does not set `identity` | Only `oidc` identities provide a login entry; a `command` identity needs no login, so check whether the command itself can print a token |
+| After signing in, requests fail with `Sign in to Acme SSO in /connect.` | The login for that identity was signed out, or it expired and could not be renewed | Sign in again in `/connect`; for long stretches with nobody signed in, use `identity_status` to get an earlier prompt |
+| Windows Group Policy has no effect | A 32-bit tool wrote the value into `WOW6432Node`, or the `Config` value is not valid JSON | OpenCode reads the 64-bit registry view; deploy with a 64-bit tool or Intune, and verify with `opencode debug config` |
 
 ---
 
@@ -409,9 +536,10 @@ opencode auth login corp-gateway --method corp-sso
 
 You learned how to:
 
-1. **Environment Variables + Managed Config**: The lowest-friction option—pair `providers.<id>` with system-managed `policies` across workstations, Kubernetes, and CI
-2. **well-known**: Ideal for team-wide login and default config rollout, storing credentials in SQLite and polling config updates every 10 minutes
-3. **Authentication Plugins**: Use `@opencode/plugin`'s `ctx.integration.transform` for OAuth, automatic token refresh, and session revocation
+1. **Environment Variables + Managed Config**: The lowest-friction option—pair `providers.<id>` with system-managed `policies` across workstations, Kubernetes, and CI; the managed sources are, in order, the system directory, macOS MDM, and Windows Group Policy
+2. **well-known**: Ideal for team-wide login and rolling out default configuration; credentials are stored in SQLite, and the configuration polls for changes and refreshes every 10 minutes
+3. **Authentication Plugins**: Implement OAuth, automatic refresh, and revocation with `@opencode/plugin`'s `ctx.integration.transform`
+4. **`identities` Company Single Sign-On**: Enabled by default in `v2.6.3`; an `oidc` identity renews automatically and one login is reused everywhere, while a `command` identity needs no login. LiteLLM and Kong are enabled by default; Portkey and Bifrost are behind experimental flags
 
 ---
 
@@ -428,24 +556,41 @@ You learned how to:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1`
+> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.3:<path>`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| System-managed config directories (macOS/Linux/Windows) and MDM plist discovery | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/discovery.ts#L28-L64) | 28-64 |
-| `providers.<id>` integration and environment-variable method registration | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/provider.ts#L36-L56) | 36-56 |
-| `Config.Provider` schema (`env`, `package`, `settings`, `models`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L113-L126) | 113-126 |
-| Managed `policies` enforcement (`provider.use`, `integration.use`, etc.) | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/policy.ts#L29-L96) | 29-96 |
-| `policies` Action and Statement schema definitions | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/policy.ts#L24-L43) | 24-43 |
-| `/.well-known/opencode` manifest parsing, caching, and `refresh()` implementation | [`packages/core/src/wellknown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/wellknown.ts#L12-L176) | 12-176 |
-| Background 10-minute well-known polling and config reload | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L501-L532) | 501-532 |
-| `opencode auth login <url>` well-known discovery and interactive login flow | [`packages/cli/src/commands/handlers/auth/login.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/login.ts#L61-L79) | 61-79 |
-| `opencode auth list / logout / export / import / switch` CLI definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L189-L250) | 189-250 |
-| SQLite credential persistence and locked OAuth refresh (5 minutes before expiry) | [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential.ts#L32-L60) | 32-60 |
-| `@opencode/plugin` `ctx.integration.transform` and 5 auth method interfaces | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/plugin/src/promise/integration.ts#L10-L114) | 10-114 |
+| System-managed config directory (macOS/Linux/Windows) and MDM plist discovery | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L15-L69) | 15-69 |
+| Configuration source discovery (Windows enables the Group Policy `registry` source) | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L155-L193) | 155-193 |
+| Reading the `Config` value from the 64-bit registry view through `RegGetValueW` in `advapi32.dll` | [`packages/core/src/config/host.bun.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/host.bun.ts#L26-L56) | 26-56 |
+| Configuration loading order and reading of the MDM plist and Group Policy | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L279-L323) / [`L362-L446`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L362-L446) | 279-323, 362-446 |
+| `providers.<id>` integration and `key` / `env` authentication method registration | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L26-L48) | 26-48 |
+| `identity` written into the provider's `experimental.identity` | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L65-L69) | 65-69 |
+| `Config.Provider` schema (`env`, `package`, `identity`, `discovery`, `models`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L130-L145) | 130-145 |
+| `Config.Identity` schema (OIDC and Command identities, `token` values) | [`packages/schema/src/config/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/identity.ts#L6-L50) | 6-50 |
+| Identity configuration plugin: loaded unconditionally; only `identity_status` is controlled by a flag | [`packages/core/src/config/plugin/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/identity.ts#L12-L58) | 12-58 |
+| Identity service: the `Sign in with <name>` login entry and the "needs sign-in" status | [`packages/core/src/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/identity.ts#L145-L198) | 145-198 |
+| Identity service: the `Authorization: Bearer` header and the `{identity:<id>}` header placeholder | [`packages/core/src/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/identity.ts#L64-L104) | 64-104 |
+| Identity service: execution, caching, and timeouts of `command` identities (60 seconds / 5 minutes) | [`packages/core/src/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/identity.ts#L26-L50) / [`L286-L317`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/identity.ts#L286-L317) | 26-50, 286-317 |
+| How managed `policies` take effect (`provider.use`, `integration.use`, and so on) | [`packages/core/src/config/plugin/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/policy.ts#L27-L96) | 27-96 |
+| `policies` Action and Statement schema definitions | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/policy.ts#L8-L43) | 8-43 |
+| `/.well-known/opencode` manifest parsing, caching, and the `refresh()` implementation | [`packages/core/src/wellknown.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/wellknown.ts#L12-L176) | 12-176 |
+| Background 10-minute well-known polling and configuration reload | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L524-L555) | 524-555 |
+| `opencode auth login <url>` well-known discovery and interactive login flow | [`packages/cli/src/commands/handlers/auth/login.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/auth/login.ts#L61-L79) | 61-79 |
+| `opencode auth list / logout / export / import / switch` CLI definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L189-L250) | 189-250 |
+| SQLite credential persistence and the locked OAuth refresh 5 minutes before expiry | [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/credential.ts#L32-L61) | 32-61 |
+| `@opencode/plugin` `ctx.integration.transform` and the five authentication method interfaces | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/integration.ts#L10-L116) | 10-116 |
+| Experimental flag registry (`identity_status` still present, `identities` removed) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L67) | 10-67 |
+| LiteLLM Provider (no flag check) | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L27-L35) / [`L112-L114`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L112-L114) | 27-35, 112-114 |
+| Kong AI Gateway Provider (no flag check; discovers models through `GET <route>/models`) | [`packages/core/src/plugin/provider/kong.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L22-L31) / [`L88-L90`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L88-L90) / [`L385-L414`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L385-L414) | 22-31, 88-90, 385-414 |
+| Portkey Provider (`portkey` flag) | [`packages/core/src/plugin/provider/portkey.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L22-L37) / [`L82-L85`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L82-L85) | 22-37, 82-85 |
+| Bifrost Provider (`bifrost` flag) | [`packages/core/src/plugin/provider/bifrost.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L23-L44) / [`L107-L110`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L107-L110) | 23-44, 107-110 |
+| `discovery` field and the schema for its three formats | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L75-L89) | 75-89 |
+| The `identity` field of remote MCP servers | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L62-L65) | 62-65 |
 
 **Key Types**:
 - `WellKnown.Manifest`: `{ auth?: { command, env }, config?, remote_config?: { url, headers? } }`
 - `IntegrationMethod`: `oauth` | `command` | `key` | `external` | `env`
+- `ConfigIdentity.Info`: `oidc` (`issuer`, `client_id`, `scope`, `token`, and more) | `command` (`command: string[]`)
 
 </details>

@@ -1,5 +1,5 @@
 ---
-title: "Essential Keyboard Shortcuts (v2.5.1) | OpenCode Tutorial"
+title: "Essential Keyboard Shortcuts (v2.6.3) | OpenCode Tutorial"
 subtitle: "15 TUI shortcuts to double your daily productivity"
 course: "OpenCode Practical Course"
 stage: "Stage 2"
@@ -7,7 +7,7 @@ lesson: "2.3"
 duration: "8 minutes"
 practice: "10 minutes"
 level: "Beginner"
-description: "Master 15 essential OpenCode v2.5.1 TUI shortcuts: Shift+Tab agent cycling, Leader key combos, model and session switching, undo/redo, and cli.json keybinds."
+description: "Master 15 essential OpenCode v2.6.3 TUI shortcuts: Shift+Tab agent cycling, Leader key combos, command palette, model/session, undo/redo, and cli.json keybinds."
 tags:
   - "Shortcuts"
   - "Productivity"
@@ -18,7 +18,7 @@ prerequisite:
 
 # Essential Keyboard Shortcuts
 
-> 💡 **In one sentence**: Memorize these 15 shortcuts to double your daily productivity (aligned with OpenCode `v2.5.1`).
+> 💡 **In one sentence**: Memorize these 15 shortcuts to double your daily productivity (aligned with OpenCode `v2.6.3`).
 
 ## 📝 Course Notes
 
@@ -103,11 +103,11 @@ Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> (`which-key.toggle`) anytime t
 
 ### How These 15 Were Selected
 
-OpenCode `v2.5.1` ships with 250+ configurable TUI keybindings. This lesson hand-picks the **15** most worth memorizing first using three criteria:
+OpenCode `v2.6.3` ships with 253 configurable TUI keybindings. This lesson hand-picks the **15** most worth memorizing first using three criteria:
 
 1. **High frequency** — You'll use them almost every day
 2. **Time-saving** — Far faster than typing slash commands
-3. **Memorable** — Mostly intuitive English initials or standard editor habits
+3. **Memorable** — Mostly English initials or widely shared conventions
 
 ---
 
@@ -126,10 +126,12 @@ Memorize these 6 first and everyday chatting immediately feels effortless (press
 | 3 | <kbd>Escape</kbd> (press twice) | Interrupt AI response | **Press twice within 5 seconds** while AI is generating to stop immediately; press <kbd>Ctrl</kbd>+<kbd>B</kbd> to send a blocking command to the background |
 | 4 | <kbd>↑</kbd> / <kbd>↓</kbd> | Browse input history | Recall previous prompts when the input box is empty, or when the cursor is at the start of the first line / end of the last line |
 | 5 | <kbd>Shift</kbd>+<kbd>Tab</kbd> | **Switch primary Agent** | Cycle between Build / Plan and other primary Agents (v2 default; `Tab` is reserved for autocomplete) |
-| 6 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Command palette | Just like VS Code—search and run any command even when you forget its shortcut |
+| 6 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Command palette | Just like VS Code; since `v2.6.3` you can also press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>Super</kbd>+<kbd>K</kbd> (`Cmd+K` on macOS)—search and run any command even when you forget its name |
 
-::: tip 💡 Watch Out for the v2 Default Key Change
+::: tip 💡 Watch Out for the v2 Default Key Changes
 Starting in OpenCode v2, switching primary Agents (`agent.cycle`) changed from legacy `Tab` to **`Shift+Tab`**, keeping `Tab` dedicated to `@file` and `/command` autocomplete so you never accidentally switch Agents while completing text.
+
+`v2.6.3` also added two default keys for the command palette (`command.palette.show`): in addition to the original `Ctrl+P`, `Ctrl+Shift+P` and `Super+K` now open it too. If you're used to VS Code's `Ctrl+Shift+P` or the JetBrains-style `Cmd+K`, you can switch over seamlessly.
 :::
 
 ::: details 📦 Exact Behavior of Ctrl+C in Different States
@@ -159,10 +161,12 @@ These 4 are especially handy during long conversations, terminal tasks, and copy
 | --- | --- | --- | --- |
 | 12 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>Y</kbd> | Copy last AI reply | **Y**ank—copies the latest assistant reply as plain text straight to your clipboard |
 | 13 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>C</kbd> | Compact context | **C**ompact—manually compress history when a long chat nears the context limit |
-| 14 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> | Toggle persistent terminal panel | **T**erminal—one-step toggle for the right-side terminal panel in `v2.5.1` (use `/themes` to switch themes) |
+| 14 | <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> | Toggle persistent terminal panel | **T**erminal—one-key toggle for the right-side terminal panel in `v2.6.3` (use `/themes` to switch themes) |
 | 15 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Page through long chats | Also works with `Ctrl+Alt+B` / `Ctrl+Alt+F` |
 
 > Two bonus shortcuts worth keeping handy: <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>B</kbd> toggles the right info sidebar, and <kbd>Ctrl</kbd>+<kbd>T</kbd> cycles the active model's reasoning variant (Reasoning Effort).
+>
+> `v2.6.3` also added a handy new pair: <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd> (`session.message.user.previous` / `next`) jump backward and forward between **the user messages you sent**, which saves a lot of digging when you want to revisit one of your own prompts in a long conversation. `Super` is `Cmd` on macOS and the `Win` key on Linux / Windows; if your desktop environment has claimed this combo, rebind it in `cli.json`.
 
 ### 🧑‍💻 For Programmers: Input Box Readline Shortcuts
 
@@ -265,7 +269,7 @@ Cut off runaway output or off-track edits early to save both tokens and time.
 
 If a default shortcut clashes with your terminal or tmux, **do not edit main `opencode.json` or legacy `tui.json`**.
 
-In OpenCode `v2.5.1`, all TUI shortcuts are configured under the top-level **`keybinds`** object in global **`~/.config/opencode/cli.json`** (note the plural `keybinds` and dot-separated command names—changes hot-reload immediately on save):
+In OpenCode `v2.6.3`, all TUI shortcuts are configured under the top-level **`keybinds`** object in global **`~/.config/opencode/cli.json`** (note the plural `keybinds` and dot-separated command names—changes hot-reload immediately on save):
 
 ```jsonc
 // ~/.config/opencode/cli.json
@@ -302,7 +306,7 @@ In OpenCode `v2.5.1`, all TUI shortcuts are configured under the top-level **`ke
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Pressing `Tab` no longer switches Agents | Since v2, Agent cycling defaults to `Shift+Tab` while `Tab` is reserved for autocomplete | Press <kbd>Shift</kbd>+<kbd>Tab</kbd>, or customize `agent.cycle` in `cli.json` |
-| `Ctrl+X` → `T` opens a terminal instead of themes | In `v2.5.1`, `<leader>t` is bound to `terminal.toggle` | Use `/themes` to switch themes, or bind `theme.switch` to another key (e.g. `<leader>T`) |
+| `Ctrl+X` → `T` opens a terminal instead of themes | In `v2.6.3`, `<leader>t` was remapped to `terminal.toggle` | Use `/themes` to switch themes, or bind `theme.switch` to another key (e.g. `<leader>T`) |
 | Pressing `Esc` once doesn't stop the AI | To prevent accidental stops, `session.interrupt` requires pressing `Esc` twice within 5 seconds | Press <kbd>Esc</kbd> a second time within 5 seconds after the prompt appears |
 | `Shift+Enter` sends instead of inserting a newline | Your terminal doesn't transmit extended modifier sequences | Use <kbd>Ctrl</kbd>+<kbd>J</kbd>, or configure your terminal via [5.6b Keybindings](/en/5-advanced/06b-keybinds) |
 | `Ctrl+X` followed by `N` does nothing | You held `Ctrl+X` while pressing `N`, or waited past the 2-second timeout | Release all keys first and press `N` within 2 seconds; or raise `leader.timeout` in `cli.json` |
@@ -332,7 +336,7 @@ Blanked on a key? Hit Ctrl+Alt+K for the live hint panel
 You've learned:
 
 1. **Core editing & control**: <kbd>Shift</kbd>+<kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>J</kbd> for newlines, <kbd>Ctrl</kbd>+<kbd>C</kbd> to clear/close/exit, double-tap <kbd>Esc</kbd> to interrupt, and <kbd>↑</kbd>/<kbd>↓</kbd> for input history
-2. **Key v2 changes**: <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch primary Agents, <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> to toggle the persistent terminal panel, and <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> to open the `which-key` hint panel anytime
+2. **Key v2 changes**: <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch primary Agents, <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>T</kbd> to toggle the persistent terminal panel, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> to open the `which-key` hint panel anytime, and the new `Ctrl+Shift+P` / `Super+K` command palette keys
 3. **Leader key three-step rhythm**: <kbd>Ctrl</kbd>+<kbd>X</kbd> → Release → Letter (`N`/`L`/`M`/`U`/`R`/`Y`/`C`/`T`)
 4. **Where to customize**: Configure all TUI shortcuts under top-level `keybinds` in `~/.config/opencode/cli.json` with instant hot reload on save
 
@@ -361,25 +365,28 @@ You've learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| All 253 default TUI shortcuts and dot-notation schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
-| `cli.json` `keybinds` / `leader.timeout` definitions and `terminal.suspend` fallback | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L70-L88) / [`#L295-L310`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L310) | 70-88, 295-310 |
-| `~/.config/opencode/cli.json` path loading and schema URL | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L38) / [`schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) | 26-38 / 4-10 |
-| Double-tap `Escape` within 5 seconds (`session.interrupt`) and prompt history (`prompt.history`) | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L595-L624) / [`#L1178-L1201`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/prompt/index.tsx#L1178-L1201) | 595-624, 1178-1201 |
-| `Ctrl+C` dialog close / input clear / empty-state exit logic | [`packages/tui/src/ui/dialog.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/ui/dialog.tsx#L417-L453) / [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/app.tsx#L1370-L1377) | 417-453 / 1370-1377 |
+| All 253 default TUI shortcuts and the dot-notation key name schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| `cli.json` `keybinds` / `leader.timeout` definitions and the `terminal.suspend` fallback | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L70-L89) / [`#L295-L310`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L310) | 70-89, 295-310 |
+| `~/.config/opencode/cli.json` path loading and schema URL | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L38) / [`schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L10) | 26-38 / 4-10 |
+| Double-tap `Escape` within 5 seconds to interrupt (`session.interrupt`) | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L595-L625) | 595-625 |
+| History paging conditions (`prompt.history.previous` / `next`) and Shell mode exit | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1148-L1163) / [`#L1187-L1209`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1187-L1209) / [`#L1223-L1249`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1223-L1249) | 1148-1163, 1187-1209, 1223-1249 |
+| `Ctrl+C` closes dialogs / clears dialog input | [`packages/tui/src/ui/dialog.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/ui/dialog.tsx#L454-L495) | 454-495 |
+| `app.exit` (`Ctrl+C` / `Ctrl+D`) exit check when the input box is empty | [`packages/tui/src/app.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/app.tsx#L1396-L1403) | 1396-1403 |
 
 **Core Default Verification (`packages/tui/src/config/keybind.ts`)**:
 - `leader = "ctrl+x"` (line 46)
 - `app.exit = "ctrl+c,ctrl+d,<leader>q"` (line 48)
-- `command.palette.show = "ctrl+p"` (line 57)
+- `command.palette.show = "ctrl+p,ctrl+shift+p,super+k"` (line 57, extended from `ctrl+p` in `v2.6.3`)
 - `session.sidebar.toggle = "<leader>b"` (line 96), `terminal.toggle = "<leader>t"` (line 100)
 - `session.new = "<leader>n"` (line 110), `session.list = "<leader>l"` (line 111)
 - `session.interrupt = "escape"` (line 130), `session.background = "ctrl+b"` (line 131), `session.compact = "<leader>c"` (line 132)
 - `model.list = "<leader>m"` (line 169), `model.cycle_recent = "f2"` (line 170), `agent.cycle = "shift+tab"` (line 178)
 - `session.page.up = "pageup,ctrl+alt+b,kppageup"` (line 183), `session.page.down = "pagedown,ctrl+alt+f,kppagedown"` (line 184)
+- `session.message.user.next = "super+alt+]"` (line 193), `session.message.user.previous = "super+alt+["` (line 194, enabled from `none` in `v2.6.3`)
 - `messages.copy = "<leader>y"` (line 196), `session.undo = "<leader>u"` (line 197), `session.redo = "<leader>r"` (line 198)
 - `prompt.clear = "ctrl+c"` (line 210), `input.submit = "return"` (line 212), `input.newline = "shift+return,ctrl+return,alt+return,ctrl+j"` (line 213)
 - `prompt.history.previous = "up"` (line 248), `prompt.history.next = "down"` (line 249), `which-key.toggle = "ctrl+alt+k"` (line 298)

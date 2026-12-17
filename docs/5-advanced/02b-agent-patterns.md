@@ -7,7 +7,7 @@ lesson: "5.2b"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.6.2 源码，学习业界五大 Workflow 模式、多 Agent 编排架构与两大完整实战案例，全部配置采用原生 agents、permissions、shell、subagent、request.body 与 experimental.subagent_depth 写法，默认支持两层子代理。"
+description: "对齐 OpenCode v2.6.3 源码，学习业界五大 Workflow 模式、多 Agent 编排架构与两大完整实战案例，全部配置采用原生 agents、permissions、shell、subagent、request.body 与 experimental.subagent_depth 写法，默认支持两层子代理。"
 tags:
   - "Agent"
   - "设计模式"
@@ -19,7 +19,7 @@ prerequisite:
 
 # 5.2b Agent 设计模式
 
-> 来源：Anthropic《Building Effective Agents》、Lilian Weng《LLM Powered Autonomous Agents》。本课全部配置对齐 OpenCode `v2.6.2` 源码。
+> 来源：Anthropic《Building Effective Agents》、Lilian Weng《LLM Powered Autonomous Agents》。本课全部配置对齐 OpenCode `v2.6.3` 源码。
 
 ## 📝 课程笔记
 
@@ -32,7 +32,7 @@ prerequisite:
 ## 学完你能做什么
 
 - 按任务特征选择 Workflow 或 Agent 架构
-- 用 OpenCode `v2.6.2` 原生语法落地五种经典 Workflow 模式
+- 用 OpenCode `v2.6.3` 原生语法落地五种经典 Workflow 模式
 - 设计可控的多 Agent 协作流水线（含 `subagent` 白名单与 `experimental.subagent_depth` 嵌套深度控制，默认两层）
 - 在 TUI 里盯住子代理花费与 Prompt Cache 命中率
 - 避开过度设计、无限循环、权限过松与前后端配置混写等常见陷阱
@@ -249,7 +249,7 @@ mode: primary
 给出最应该优先处理的 3 个问题。
 ```
 
-> **关于嵌套深度**：如果把 `parallel-checker` 设为 `mode: "primary"`，主会话直接派生 4 个子代理只占 1 层深度。如果你希望它自己也是 `subagent`（由主 Agent 调用它，它再派生 4 个子代理），占 2 层深度。`v2.6.2` 起默认深度就是 `2`，两种写法都不需要额外配置；只有要派到第三层时，才需要在 `opencode.json` 里调高 `experimental.subagent_depth`。
+> **关于嵌套深度**：如果把 `parallel-checker` 设为 `mode: "primary"`，主会话直接派生 4 个子代理只占 1 层深度。如果你希望它自己也是 `subagent`（由主 Agent 调用它，它再派生 4 个子代理），占 2 层深度。`v2.6.3` 起默认深度就是 `2`，两种写法都不需要额外配置；只有要派到第三层时，才需要在 `opencode.json` 里调高 `experimental.subagent_depth`。
 
 ---
 
@@ -366,12 +366,12 @@ steps: 15
 
 ### 委派方式补充：`subagent`、跨会话工具与 `subagent_join`
 
-**普通委派用 `subagent`。** 它在子会话里后台运行，结果通过子代理的最终回复自动回传，主 Agent 不用等。`v2.6.2` 的两条默认值要记住：
+**普通委派用 `subagent`。** 它在子会话里后台运行，结果通过子代理的最终回复自动回传，主 Agent 不用等。`v2.6.3` 的两条默认值要记住：
 
 - **默认两层嵌套。** `experimental.subagent_depth` 默认 `2`，内置的 `general` 子代理也能再派生子代理；`explore` 是只读代理，仍然禁止派生。
 - **默认后台汇报。** 调用立即返回 `sessionID`，子代理每次空闲时发一条 `<background-result kind="subagent">`。把 `sessionID` 传回去可以追加指令，追发给运行中的子代理会并入它当前这一轮。
 
-**跨会话工具另有用途。** `v2.6.2` 起，本地会话默认就有两个 Code Mode 工具，不需要任何实验开关（旧开关 `experimental.session_tools` 已废弃）：
+**跨会话工具另有用途。** `v2.6.3` 起，本地会话默认就有两个 Code Mode 工具，不需要任何实验开关（旧开关 `experimental.session_tools` 已废弃）：
 
 | 工具 | 做什么 | 什么时候用 |
 | --- | --- | --- |
@@ -610,7 +610,7 @@ PR 代码变更（主会话：depth 0）
 ```
 
 ::: tip 两层嵌套现在开箱即用
-`v2.6.2` 起，子代理嵌套深度默认是 **`2`**（主会话 → 子代理 → 孙代理），内置的 `general` 子代理也被允许派生子代理。
+`v2.6.3` 起，子代理嵌套深度默认是 **`2`**（主会话 → 子代理 → 孙代理），内置的 `general` 子代理也被允许派生子代理。
 
 本案例里 `audit-coordinator` 设为 `mode: "subagent"`，它再派生第二层的审计专家和 `report-generator`，正好用满默认的两层，不需要任何额外配置。下面的配置里保留 `"experimental": { "subagent_depth": 2 }`，只是把默认值写明白；想让它再往下派一层，把这个数字改成 `3`。
 
@@ -727,7 +727,7 @@ PR 代码变更（主会话：depth 0）
 ```
 
 ::: warning 写 Markdown 专家模板时牢记 `nativeKeys` 规则
-下面全部模板都采用纯 `v2.6.2` 原生 frontmatter（`request.body.temperature` + `permissions` 规则数组 + `shell` / `edit` / `subagent` 动作名）。切记不要在同一个 `.md` 文件里混写 `permissions` 和旧版 `temperature:` / `tools:` / `permission:`，否则旧键会被静默忽略（详见 [5.2a Agent 快速入门](./02a-agent-quickstart)）。
+下面全部模板都采用纯 `v2.6.3` 原生 frontmatter（`request.body.temperature` + `permissions` 规则数组 + `shell` / `edit` / `subagent` 动作名）。切记不要在同一个 `.md` 文件里混写 `permissions` 和旧版 `temperature:` / `tools:` / `permission:`，否则旧键会被静默忽略（详见 [5.2a Agent 快速入门](./02a-agent-quickstart)）。
 :::
 
 #### 完整示例：`.opencode/agents/security-auditor.md`
@@ -933,7 +933,7 @@ permissions:
 
 ### 观察子代理：TUI 里的花费与 Prompt Cache 命中率
 
-子代理一多，最该盯的是两件事：花了多少钱，缓存有没有命中。`v2.6.2` 的 TUI 里有三个地方能看：
+子代理一多，最该盯的是两件事：花了多少钱，缓存有没有命中。`v2.6.3` 的 TUI 里有三个地方能看：
 
 | 在哪 | 看到什么 |
 | --- | --- |
@@ -984,7 +984,7 @@ permissions:
 你学会了：
 
 1. **三条核心原则**：保持简单、透明度优先、精心设计工具与子代理接口（ACI）
-2. **五种 Workflow 模式**：提示链、路由、并行化、编排-工人、评估-优化，以及在 `v2.6.2` 下的对应写法
+2. **五种 Workflow 模式**：提示链、路由、并行化、编排-工人、评估-优化，以及在 `v2.6.3` 下的对应写法
 3. **Agent 三大组件**：Planning（ReAct）、Memory（短期上下文 + 压缩 / 长期外部检索）与 Tool Use
 4. **两个可落地实战案例**：多语言文档生成系统（并行翻译 + 编排）与代码审计流水线（默认两层嵌套、只读专家模板与受限 `npm test *` 执行）
 5. **质量把关**：配合最小权限、`steps` 步数上限与 `opencode debug agents` 验收多 Agent 协作系统，并在 TUI 里盯住子代理花费与 Prompt Cache 命中率
@@ -993,7 +993,7 @@ permissions:
 
 ## 相关资源与延伸阅读
 
-- [5.2a Agent 快速入门](./02a-agent-quickstart) - `v2.6.2` Agent 原生字段、Markdown 目录与 `nativeKeys` 分流规则
+- [5.2a Agent 快速入门](./02a-agent-quickstart) - `v2.6.3` Agent 原生字段、Markdown 目录与 `nativeKeys` 分流规则
 - [5.2c Agent 权限与安全](./02c-agent-permissions) - `agents.<name>.permissions` 装配顺序、子代理继承与安全模板
 - [5.5 权限管控](/5-advanced/05-permissions) - 全局 `permissions` 求值模型、Shell 可移植扫描器与托管策略 `policies`
 - [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)（2024.12）
@@ -1014,43 +1014,43 @@ permissions:
 
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
-> 基准版本：OpenCode `v2.6.2`（tag `v2.6.2`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.2:<路径>` 逐行核对。
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `ConfigAgent.Info`（`model`、`request`、`system`、`steps`、`permissions` 等） | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
-| 顶层复数 `permissions`、`agents`、`experimental` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L63-L71) · [`L125`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L125) | 63-71, 125 |
-| `subagent` 工具定义、入参与描述（并行后台执行、`sessionID` 续接） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L19-L68) · [`L86-L222`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 19-68, 86-222 |
-| `subagent` 深度校验与报错文案 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
-| `subagent` 权限校验（资源是目标 Agent ID） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L110-L121) | 110-121 |
-| 描述里列出当前可用的子代理（过滤掉被 deny 的） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/subagent.ts#L235-L262) | 235-262 |
-| `experimental.subagent_depth` Schema（默认 `2`） | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
-| `session_tools` 已废弃的说明 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
-| 默认深度 `2` 与会话树深度校验 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
-| 顶层 `subagent_depth` 不受支持，要写进 `experimental` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L46) | 46 |
-| 深度未触顶且未 deny 时才提供 `subagent` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/context.ts#L234-L250) | 234-250 |
-| 内置 `general` 允许派生子代理，`explore` 禁止 | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
-| `opencode.session.create` / `prompt`（仅本地环境，默认注册） | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
-| 触到深度上限的会话不能再用跨会话工具 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L74-L83) | 74-83 |
-| 跨会话消息的来源标注 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/cross-session.ts#L54-L72) | 54-72 |
-| Markdown Agent 目录发现、`nativeKeys` 分流与权限装配 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L22-L195) | 22-195 |
-| 同上：目录名 `agent` / `agents` / `mode` / `modes` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L27) | 27 |
-| 同上：`nativeKeys` 与新旧 frontmatter 分流 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L32-L34) · [`L165-L171`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/agent.ts#L165-L171) | 32-34, 165-171 |
-| JSON 中 `{file:...}` 外部提示词纯文本替换 | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/variable.ts#L43-L96) | 43-96 |
-| `steps` 上限判定与最后一步的提示词 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L48-L49) · [`L350`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L350) · [`L364-L383`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L364-L383) | 48-49, 350, 364-383 |
-| 最后一步拒绝工具调用 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L60-L61) · [`L128-L130`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L128-L130) | 60-61, 128-130 |
-| `opencode debug agents` 核验最终合并配置 | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
-| `subagent_join` 开关说明 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L25-L26) | 25-26 |
-| `subagent_join` 给 `shell` 加 `persistent` 参数 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L583-L593) · [`packages/schema/src/shell-persistent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/shell-persistent.ts#L9-L23) | 583-593 / 9-23 |
-| `subagent_join` 下 `wait` 工具不再提供 | [`packages/core/src/tool/wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/wait-guidance.ts#L3-L6) | 3-6 |
-| TUI 侧栏 Context 面板：缓存命中与子代理花费 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L55) | 10-55 |
-| TUI 底栏：`% cache` 与 `sub` 花费 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L45-L54) · [`L174-L195`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L174-L195) | 45-54, 174-195 |
-| TUI Subagents 标签：每个子代理的花费 | [`packages/tui/src/routes/session/composer/subagents-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/subagents-tab.tsx#L213-L222) | 213-222 |
-| TUI Subagents 标签：嵌套子代理的树形前缀 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L11-L45) | 11-45 |
-| 缓存命中率的计算与冷启动判定 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L47-L77) · [`packages/util/src/session-turn.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/session-turn.ts#L80-L102) | 47-77 / 80-102 |
-| 变更记录：子代理默认深度 2、本地会话默认启用跨会话工具 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L170) | 170 |
-| 变更记录：TUI 显示缓存命中率与子代理花费 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L118) | 118 |
-| 变更记录：新增 `subagent_join` 等 opt-in 开关 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L180) | 180 |
+| `ConfigAgent.Info`（`model`、`request`、`system`、`steps`、`permissions` 等） | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
+| 顶层复数 `permissions`、`agents`、`experimental` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L63-L71) · [`L125`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L125) | 63-71, 125 |
+| `subagent` 工具定义、入参与描述（并行后台执行、`sessionID` 续接） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L19-L68) · [`L86-L222`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L86-L222) | 19-68, 86-222 |
+| `subagent` 深度校验与报错文案 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L101-L109) | 101-109 |
+| `subagent` 权限校验（资源是目标 Agent ID） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L110-L121) | 110-121 |
+| 描述里列出当前可用的子代理（过滤掉被 deny 的） | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L235-L262) | 235-262 |
+| `experimental.subagent_depth` Schema（默认 `2`） | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L68-L70) | 68-70 |
+| `session_tools` 已废弃的说明 | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
+| 默认深度 `2` 与会话树深度校验 | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/subagent-depth.ts#L7-L22) | 7-22 |
+| 顶层 `subagent_depth` 不受支持，要写进 `experimental` | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L46) | 46 |
+| 深度未触顶且未 deny 时才提供 `subagent` | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L234-L250) | 234-250 |
+| 内置 `general` 允许派生子代理，`explore` 禁止 | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L70-L102) | 70-102 |
+| `opencode.session.create` / `prompt`（仅本地环境，默认注册） | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L86-L150) | 86-150 |
+| 触到深度上限的会话不能再用跨会话工具 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L74-L83) | 74-83 |
+| 跨会话消息的来源标注 | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L54-L72) | 54-72 |
+| Markdown Agent 目录发现、`nativeKeys` 分流与权限装配 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L22-L195) | 22-195 |
+| 同上：目录名 `agent` / `agents` / `mode` / `modes` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L27) | 27 |
+| 同上：`nativeKeys` 与新旧 frontmatter 分流 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L32-L34) · [`L165-L171`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L165-L171) | 32-34, 165-171 |
+| JSON 中 `{file:...}` 外部提示词纯文本替换 | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/variable.ts#L43-L96) | 43-96 |
+| `steps` 上限判定与最后一步的提示词 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L48-L49) · [`L350`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L350) · [`L364-L383`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L364-L383) | 48-49, 350, 364-383 |
+| 最后一步拒绝工具调用 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L60-L61) · [`L128-L130`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L128-L130) | 60-61, 128-130 |
+| `opencode debug agents` 核验最终合并配置 | [`packages/cli/src/commands/handlers/debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `subagent_join` 开关说明 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L25-L26) | 25-26 |
+| `subagent_join` 给 `shell` 加 `persistent` 参数 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L583-L593) · [`packages/schema/src/shell-persistent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/shell-persistent.ts#L9-L23) | 583-593 / 9-23 |
+| `subagent_join` 下 `wait` 工具不再提供 | [`packages/core/src/tool/wait-guidance.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/wait-guidance.ts#L3-L6) | 3-6 |
+| TUI 侧栏 Context 面板：缓存命中与子代理花费 | [`packages/tui/src/feature-plugins/sidebar/context.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/sidebar/context.tsx#L10-L55) | 10-55 |
+| TUI 底栏：`% cache` 与 `sub` 花费 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/prompt/footer.tsx#L45-L54) · [`L174-L195`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/prompt/footer.tsx#L174-L195) | 45-54, 174-195 |
+| TUI Subagents 标签：每个子代理的花费 | [`packages/tui/src/routes/session/composer/subagents-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/composer/subagents-tab.tsx#L213-L222) | 213-222 |
+| TUI Subagents 标签：嵌套子代理的树形前缀 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L11-L45) | 11-45 |
+| 缓存命中率的计算与冷启动判定 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L47-L77) · [`packages/util/src/session-turn.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/session-turn.ts#L80-L102) | 47-77 / 80-102 |
+| 变更记录：子代理默认深度 2、本地会话默认启用跨会话工具 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L179) | 179 |
+| 变更记录：TUI 显示缓存命中率与子代理花费 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L127) | 127 |
+| 变更记录：新增 `subagent_join` 等 opt-in 开关 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L189) | 189 |
 
 **关键常量与机制**：
 - `name = "subagent"`（`packages/core/src/tool/plugin/subagent.ts:19`）：v2 子代理工具与权限动作名（替代 v1 `task`）

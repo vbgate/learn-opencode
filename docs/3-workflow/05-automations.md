@@ -38,7 +38,7 @@ prerequisite:
 
 每天早上开工前，你是不是都要重复同一套动作：切到仓库看 `git status` 和昨晚的提交、刷一遍 CI 构建结果、查查有没有新的报错日志，再复制粘贴给 AI 总结？或者半夜跑了个长时间任务，你得定个闹钟爬起来敲一句「帮我看看跑完没有」？
 
-**Automations（自动化任务）** 是 OpenCode v2 推出的持久化调度系统（`v2.4.0` 正式引入，`v2.4.3` 上线 Desktop 管理面板，`v2.4.5` 增加立即运行，`v2.6.0` 带来全宽 Automations 工作台、`automation.update` 原地编辑和可选的 `timeout` 限时；本文基于 `v2.6.2` 源码核验）。你只要在对话里写一句自然语言，它就会把排程写进本地 SQLite 数据库，由后台调度器准点触发：
+**Automations（自动化任务）** 是 OpenCode v2 推出的持久化调度系统（`v2.4.0` 正式引入，`v2.4.3` 上线 Desktop 管理面板，`v2.4.5` 增加立即运行，`v2.6.0` 带来全宽 Automations 工作台、`automation.update` 原地编辑和可选的 `timeout` 限时；本文基于 `v2.6.3` 源码核验）。你只要在对话里写一句自然语言，它就会把排程写进本地 SQLite 数据库，由后台调度器准点触发：
 
 ```text
 /automation 每个工作日早上 9 点，检查最近 24 小时的 git 提交和未处理报错，给我一份 5 行以内的项目简报，时区 Asia/Shanghai
@@ -77,7 +77,7 @@ prerequisite:
 
 ## 🎒 开始前的准备
 
-- [ ] 已升级到 OpenCode `v2.6.2` 或更高版本（升级方法见 [1.5 版本更新](../1-start/05-update)）。`timeout` 限时和 `automation.update` 原地编辑至少需要 `v2.6.0`
+- [ ] 已升级到 OpenCode `v2.6.3` 或更高版本（升级方法见 [1.5 版本更新](../1-start/05-update)）。`timeout` 限时和 `automation.update` 原地编辑至少需要 `v2.6.0`
 - [ ] 已学完 [3.1 Plan vs Build](./01-plan-build)、[3.2 认识 Agent](./02-agents) 和 [3.4 目标驱动与后台并发](./04-goal-mode)
 - [ ] 在**本地项目目录**中运行 OpenCode（Automations 针对本地服务端位置运行，受限的 workspace 沙箱会话不支持创建）
 - [ ] 如需实操 MCP 事件触发，已配置至少一个支持事件推送（push）的 MCP 服务器（配置方法见 [5.7a MCP 基础](../5-advanced/07a-mcp-basics)）
@@ -85,11 +85,11 @@ prerequisite:
 先确认当前 OpenCode 版本：
 
 ```bash
-# 确认版本为 v2.6.2 或更高
+# 确认版本为 v2.6.3 或更高
 opencode --version
 ```
 
-**你应该看到**：输出 `2.6.2`（或更高的 2.x 版本）。
+**你应该看到**：输出 `2.6.3`（或更高的 2.x 版本）。
 
 ---
 
@@ -391,7 +391,7 @@ OpenCode v2 给了你 2 套日常入口来管理自动化：对话里用自然�
 /automation 每 30 分钟用 shell 跑一次 git status --short，名称叫"工作区巡检"，单次最长 5 分钟，24 小时后过期
 ```
 
-**你应该看到**：如果该目录的 `shell` 权限策略是 `ask`，会弹出一次审批卡片。`v2.6.2` 的审批卡片会完整列出任务名和排程、将要无人值守执行的全部内容（`shell` 是完整命令，`code` 是完整脚本，`prompt` 是完整提示词）、输入参数和涉及的资源；Desktop 上标题是「Allow this automation to use shell?」，确认按钮是 **Allow automation**，没有「始终允许」，授权只作用于这条自动化。
+**你应该看到**：如果该目录的 `shell` 权限策略是 `ask`，会弹出一次审批卡片。`v2.6.3` 的审批卡片会完整列出任务名和排程、将要无人值守执行的全部内容（`shell` 是完整命令，`code` 是完整脚本，`prompt` 是完整提示词）、输入参数和涉及的资源；Desktop 上标题是「Allow this automation to use shell?」，确认按钮是 **Allow automation**，没有「始终允许」，授权只作用于这条自动化。
 
 确认无误后允许，AI 返回一行确认，包含以 `aut_` 开头的任务 ID、触发器和下次运行时间：
 
@@ -495,7 +495,7 @@ Created: aut_01JXYZ... "工作区巡检": every 30 minutes (Asia/Shanghai), acti
 
 ## 四、安全与成本防线：不失控、不烧钱的 5 道闸门
 
-让 AI 在后台定时或按事件自动跑，最怕两件事：**出安全事故**和**睡一觉把 API 余额烧光**。结合 `v2.6.2` 源码机制，把下面 5 道闸门配齐就能踏实放手。
+让 AI 在后台定时或按事件自动跑，最怕两件事：**出安全事故**和**睡一觉把 API 余额烧光**。结合 `v2.6.3` 源码机制，把下面 5 道闸门配齐就能踏实放手。
 
 ### 闸门 1：用 `"automations": false` 全局或按项目一键关停
 
@@ -781,55 +781,55 @@ return {
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`（所有链接均绑定至 `v2.6.2` tag 精确行号）
+> 基准版本：OpenCode `v2.6.3`（所有链接均绑定至 `v2.6.3` tag 精确行号）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 触发器（`At`/`Every`/`Cron`/`Event`）、`Target`、`CodeResult` 与 3 种动作 Schema | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/automation.ts#L38-L128) | 38-128 |
-| `Info` 中的 `timeout` 字段（超时的运行被停止并记为失败） | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/automation.ts#L139-L163) | 139-163 |
-| `Request`：`trigger` / `action` / `expires` / `timeout` / `state` | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/automation.ts#L210-L230) | 210-230 |
-| `Update` / `UpdateInput`：原地编辑可改的字段（`false` 表示移除） | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/automation.ts#L243-L264) | 243-264 |
-| 顶级配置项 `timezone` 与 `automations` 开关 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L56-L62) | 56-62 |
-| 旧版 `experimental.automations` / `experimental.schedules` 移除迁移提示 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L509-L516) | 509-516 |
-| 服务接口：`update` 的语义（保留 ID、会话、运行次数与状态；未改动作或触发器不重新授权） | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L109-L146) | 109-146 |
-| 调度常量（最小间隔、`MAX_SLEEP`、Leader 租约键、禁用复查、失败退避、并发数） | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L154-L167) | 154-167 |
-| `Timed out after …` 与限时执行 `limited()` | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L196-L214) | 196-214 |
-| 首次 / 下一次排程、`Time is in the past`、`every` 与 `cron` 校验 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1324-L1362) | 1324-1362 |
-| `prepare()`：保留原触发器 / 动作、`timeout` 校验与 `expires` 校验 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1442-L1569) | 1442-1569 |
-| `create` / `update` / `list` 校验与服务接口 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1572-L1668) | 1572-1668 |
-| `pause` / `resume` / `runNow` / `remove` 服务接口 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1669-L1726) | 1669-1726 |
-| `shell` 执行：限时从运行开始计、启动即推进排程 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L610-L687) | 610-687 |
-| `prompt` 投递：事件 32 KiB 上限、同会话定时提示防堆积 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L750-L771) | 750-771 |
-| `code` 执行与失败落库 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L773-L816) | 773-816 |
-| `disabled`：关闭开关后到点不执行并 1 小时后复查 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L866-L873) | 866-873 |
-| 事件监听 `watch` 与 `opencode_watch_mcp_event` 授权 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1121-L1230) · [`#L1478-L1500`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1478-L1500) | 1121-1230, 1478-1500 |
-| 调度循环与 SQLite Leader 租约 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation.ts#L1305-L1313) | 1305-1313 |
-| 迟到阈值 `LATE_AFTER` 与错过时段不扎堆补跑 | [`packages/core/src/automation/lifecycle.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/lifecycle.ts#L14-L17) · [`#L160-L175`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/lifecycle.ts#L160-L175) | 14-17, 160-175 |
-| `code` 动作：32 KB 上限、6 个禁用工具、可选 `timeout`、静态权限扫描与沙箱执行 | [`packages/core/src/automation/code.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/code.ts#L19-L42) · [`#L95-L137`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/code.ts#L95-L137) · [`#L192-L260`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/code.ts#L192-L260) | 19-42, 95-137, 192-260 |
-| Code Mode 内置 `fetch`：30s 请求超时、无 `signal` | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/fetch.ts#L12-L19) · [`#L68-L68`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/codemode/fetch.ts#L68-L68) | 12-19, 68 |
-| `shell` 动作：一次性命令审批与 `timeout = 0` 固定命令执行 | [`packages/core/src/automation/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/shell.ts#L16-L82) | 16-82 |
-| MCP 事件订阅校验、流监听与不可信数据提示词包装 | [`packages/core/src/automation/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/event.ts#L16-L32) · [`#L50-L58`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/event.ts#L50-L58) | 16-32, 50-58 |
-| MCP 事件流断线重连退避（1 秒到 30 秒） | [`packages/core/src/mcp/event-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/mcp/event-stream.ts#L4-L6) | 4-6 |
-| SQLite `automation` 表结构（含 `timeout` 列）与索引定义 | [`packages/core/src/automation/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/automation/sql.ts#L11-L54) | 11-54 |
-| `automation` 命名空间 6 个内置工具与 `/automation` 斜杠命令注册 | [`packages/core/src/tool/plugin/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/automation.ts#L88-L196) | 88-196 |
-| `/automation` 斜杠命令提示词模板 | [`packages/core/src/plugin/command/automation.txt`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/command/automation.txt#L1-L7) | 1-7 |
-| `opencode.list_mcp_events` 事件发现工具（仅筛选 `push` 投递） | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/mcp-events.ts#L32-L69) | 32-69 |
-| 自动化脚本内 `tools.shell` 超时不转后台保护 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/shell.ts#L604-L606) | 604-606 |
-| HTTP 实验接口路由（含 `PATCH …/:automationID` 的 `automation.update`） | [`packages/protocol/src/groups/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/automation.ts#L36-L101) | 36-101 |
-| HTTP 处理器（`update` 调用服务） | [`packages/server/src/handlers/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/automation.ts#L9-L66) | 9-66 |
-| Desktop Automations 屏幕入口、`Fix in session`（`MAX_FIX_OUTPUT = 2000`）与 `automations.open` 命令 | [`packages/desktop/apps/desktop/src/surfaces/automations/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/mod.rs#L127-L247) | 127-247 |
-| Desktop 全宽列表 + 工作台布局 | [`packages/desktop/apps/desktop/src/surfaces/automations/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/view.rs#L18-L56) | 18-56 |
-| Desktop 详情：完整内联脚本、参数与上次输出 | [`packages/desktop/apps/desktop/src/surfaces/automations/detail.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/detail.rs#L26-L60) | 26-60 |
-| Desktop 跨服务器数据源轮询（`1s` / `5s` / `30s`） | [`packages/desktop/apps/desktop/src/surfaces/automations/source.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/source.rs#L30-L32) | 30-32 |
-| Desktop 状态圆点（失败红点 / 事件 Live） | [`packages/desktop/apps/desktop/src/surfaces/automations/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/list.rs#L116-L122) | 116-122 |
-| Desktop 全文检索字段 | [`packages/desktop/apps/desktop/src/surfaces/automations/source/entries.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/automations/source/entries.rs#L77-L124) | 77-124 |
-| Desktop 侧栏 / 列表布局的 Automations 按钮 | [`packages/desktop/apps/desktop/src/shell/view/titlebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L204-L210) · [`packages/desktop/apps/desktop/src/shell/view/sidebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/view/sidebar.rs#L442-L446) · [`packages/desktop/apps/desktop/src/shell/navigation/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/navigation/list.rs#L590-L593) | 204-210, 442-446, 590-593 |
-| 会话 Details 弹层的 Automations 列表 | [`packages/desktop/plugins/details/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/details/init.js#L1-L7) · [`automations.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/details/automations.js#L1-L8) | 1-7, 1-8 |
-| 审批卡片：完整命令 / 脚本 / 提示词、参数与资源 | [`packages/desktop/crates/session-view/src/dock/permission.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/session-view/src/dock/permission.rs#L464-L469) · [`#L545-L606`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/session-view/src/dock/permission.rs#L545-L606) | 464-469, 545-606 |
-| 审批文案（`Allow automation`） | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L649-L651) | 649-651 |
-| 原生 TUI `/automations` 弹窗：列表与详情按键 | [`packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs#L366-L397) · [`#L746-L802`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs#L746-L802) | 366-397, 746-802 |
-| 原生 TUI 的斜杠命令与命令面板入口 | [`packages/cli-rs/crates/tui/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli-rs/crates/tui/src/app.rs#L882-L886) | 882-886 |
-| 原生客户端 `opencode-native` 尚未发布；TS TUI 没有自动化界面 | [`packages/cli-rs/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli-rs/README.md#L1-L4) · [`packages/cli-rs/parity/deviations/X03-automations-dialog.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli-rs/parity/deviations/X03-automations-dialog.md#L1-L8) | 1-4, 1-8 |
+| 触发器（`At`/`Every`/`Cron`/`Event`）、`Target`、`CodeResult` 与 3 种动作 Schema | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/automation.ts#L38-L128) | 38-128 |
+| `Info` 中的 `timeout` 字段（超时的运行被停止并记为失败） | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/automation.ts#L139-L163) | 139-163 |
+| `Request`：`trigger` / `action` / `expires` / `timeout` / `state` | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/automation.ts#L210-L230) | 210-230 |
+| `Update` / `UpdateInput`：原地编辑可改的字段（`false` 表示移除） | [`packages/schema/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/automation.ts#L243-L264) | 243-264 |
+| 顶级配置项 `timezone` 与 `automations` 开关 Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L56-L62) | 56-62 |
+| 旧版 `experimental.automations` / `experimental.schedules` 移除迁移提示 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L509-L516) | 509-516 |
+| 服务接口：`update` 的语义（保留 ID、会话、运行次数与状态；未改动作或触发器不重新授权） | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L109-L146) | 109-146 |
+| 调度常量（最小间隔、`MAX_SLEEP`、Leader 租约键、禁用复查、失败退避、并发数） | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L154-L167) | 154-167 |
+| `Timed out after …` 与限时执行 `limited()` | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L196-L214) | 196-214 |
+| 首次 / 下一次排程、`Time is in the past`、`every` 与 `cron` 校验 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1324-L1362) | 1324-1362 |
+| `prepare()`：保留原触发器 / 动作、`timeout` 校验与 `expires` 校验 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1442-L1569) | 1442-1569 |
+| `create` / `update` / `list` 校验与服务接口 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1572-L1668) | 1572-1668 |
+| `pause` / `resume` / `runNow` / `remove` 服务接口 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1669-L1726) | 1669-1726 |
+| `shell` 执行：限时从运行开始计、启动即推进排程 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L610-L687) | 610-687 |
+| `prompt` 投递：事件 32 KiB 上限、同会话定时提示防堆积 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L750-L771) | 750-771 |
+| `code` 执行与失败落库 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L773-L816) | 773-816 |
+| `disabled`：关闭开关后到点不执行并 1 小时后复查 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L866-L873) | 866-873 |
+| 事件监听 `watch` 与 `opencode_watch_mcp_event` 授权 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1121-L1230) · [`#L1478-L1500`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1478-L1500) | 1121-1230, 1478-1500 |
+| 调度循环与 SQLite Leader 租约 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation.ts#L1305-L1313) | 1305-1313 |
+| 迟到阈值 `LATE_AFTER` 与错过时段不扎堆补跑 | [`packages/core/src/automation/lifecycle.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/lifecycle.ts#L14-L17) · [`#L160-L175`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/lifecycle.ts#L160-L175) | 14-17, 160-175 |
+| `code` 动作：32 KB 上限、6 个禁用工具、可选 `timeout`、静态权限扫描与沙箱执行 | [`packages/core/src/automation/code.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/code.ts#L19-L42) · [`#L95-L137`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/code.ts#L95-L137) · [`#L192-L260`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/code.ts#L192-L260) | 19-42, 95-137, 192-260 |
+| Code Mode 内置 `fetch`：30s 请求超时、无 `signal` | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/fetch.ts#L12-L19) · [`#L68-L68`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/fetch.ts#L68-L68) | 12-19, 68 |
+| `shell` 动作：一次性命令审批与 `timeout = 0` 固定命令执行 | [`packages/core/src/automation/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/shell.ts#L16-L82) | 16-82 |
+| MCP 事件订阅校验、流监听与不可信数据提示词包装 | [`packages/core/src/automation/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/event.ts#L16-L32) · [`#L50-L58`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/event.ts#L50-L58) | 16-32, 50-58 |
+| MCP 事件流断线重连退避（1 秒到 30 秒） | [`packages/core/src/mcp/event-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/event-stream.ts#L4-L6) | 4-6 |
+| SQLite `automation` 表结构（含 `timeout` 列）与索引定义 | [`packages/core/src/automation/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/sql.ts#L11-L54) | 11-54 |
+| `automation` 命名空间 6 个内置工具与 `/automation` 斜杠命令注册 | [`packages/core/src/tool/plugin/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/automation.ts#L88-L196) | 88-196 |
+| `/automation` 斜杠命令提示词模板 | [`packages/core/src/plugin/command/automation.txt`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/command/automation.txt#L1-L7) | 1-7 |
+| `opencode.list_mcp_events` 事件发现工具（仅筛选 `push` 投递） | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/mcp-events.ts#L32-L69) | 32-69 |
+| 自动化脚本内 `tools.shell` 超时不转后台保护 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L604-L606) | 604-606 |
+| HTTP 实验接口路由（含 `PATCH …/:automationID` 的 `automation.update`） | [`packages/protocol/src/groups/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/automation.ts#L36-L101) | 36-101 |
+| HTTP 处理器（`update` 调用服务） | [`packages/server/src/handlers/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/automation.ts#L9-L66) | 9-66 |
+| Desktop Automations 屏幕入口、`Fix in session`（`MAX_FIX_OUTPUT = 2000`）与 `automations.open` 命令 | [`packages/desktop/apps/desktop/src/surfaces/automations/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/mod.rs#L127-L247) | 127-247 |
+| Desktop 全宽列表 + 工作台布局 | [`packages/desktop/apps/desktop/src/surfaces/automations/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/view.rs#L18-L56) | 18-56 |
+| Desktop 详情：完整内联脚本、参数与上次输出 | [`packages/desktop/apps/desktop/src/surfaces/automations/detail.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/detail.rs#L26-L60) | 26-60 |
+| Desktop 跨服务器数据源轮询（`1s` / `5s` / `30s`） | [`packages/desktop/apps/desktop/src/surfaces/automations/source.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/source.rs#L30-L32) | 30-32 |
+| Desktop 状态圆点（失败红点 / 事件 Live） | [`packages/desktop/apps/desktop/src/surfaces/automations/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/list.rs#L116-L122) | 116-122 |
+| Desktop 全文检索字段 | [`packages/desktop/apps/desktop/src/surfaces/automations/source/entries.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/automations/source/entries.rs#L77-L124) | 77-124 |
+| Desktop 侧栏 / 列表布局的 Automations 按钮 | [`packages/desktop/apps/desktop/src/shell/view/titlebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/titlebar.rs#L200-L206) · [`packages/desktop/apps/desktop/src/shell/view/sidebar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/view/sidebar.rs#L439-L443) · [`packages/desktop/apps/desktop/src/shell/navigation/list.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/navigation/list.rs#L269-L283) | 200-206, 439-443, 269-283 |
+| 会话 Details 弹层的 Automations 列表 | [`packages/desktop/plugins/details/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/details/init.js#L1-L7) · [`automations.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/details/automations.js#L1-L8) | 1-7, 1-8 |
+| 审批卡片：完整命令 / 脚本 / 提示词、参数与资源 | [`packages/desktop/crates/session-view/src/dock/permission.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/session-view/src/dock/permission.rs#L464-L469) · [`#L545-L606`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/session-view/src/dock/permission.rs#L545-L606) | 464-469, 545-606 |
+| 审批文案（`Allow automation`） | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L648-L650) | 648-650 |
+| 原生 TUI `/automations` 弹窗：列表与详情按键 | [`packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs#L366-L397) · [`#L746-L802`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli-rs/crates/tui/src/dialogs/automations/mod.rs#L746-L802) | 366-397, 746-802 |
+| 原生 TUI 的斜杠命令与命令面板入口 | [`packages/cli-rs/crates/tui/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli-rs/crates/tui/src/app.rs#L882-L886) | 882-886 |
+| 原生客户端 `opencode-native` 尚未发布；TS TUI 没有自动化界面 | [`packages/cli-rs/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli-rs/README.md#L1-L4) · [`packages/cli-rs/parity/deviations/X03-automations-dialog.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli-rs/parity/deviations/X03-automations-dialog.md#L1-L8) | 1-4, 1-8 |
 
 **关键常量**：
 - `MIN_PROMPT_INTERVAL = 60_000`、`MIN_CODE_INTERVAL = 15_000`：`every` 周期最小间隔（`prompt`/`shell` 1 分钟，`code` 15 秒）

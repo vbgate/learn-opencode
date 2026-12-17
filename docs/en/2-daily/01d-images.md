@@ -83,7 +83,7 @@ Key takeaways from this lesson:
 Not every model can understand images, and even fewer endpoints support audio and video:
 
 - **Image understanding**: International models such as GPT-5.2, Claude 4.6, and Gemini 3.1 support images. Among Chinese models, **Kimi K2.5** supports images, whereas text-only models such as GLM-5, MiniMax 2.5, DeepSeek, Doubao, and Qwen do not. If your active model does not support images, OpenCode blocks the request before sending and reports an error.
-- **Audio & video understanding**: In OpenCode `v2.6.2`, video input still requires the **Gemini native protocols** (`generate-content` / `interactions`); audio input additionally allows `responses`-style protocols (such as OpenAI Responses). In both cases the model itself must declare the corresponding modality. Gemini models routed through OpenAI Chat-compatible proxies cannot send audio or video directly.
+- **Audio & video understanding**: In OpenCode `v2.6.3`, video input still requires the **Gemini native protocols** (`generate-content` / `interactions`); audio input additionally allows `responses`-style protocols (such as OpenAI Responses). In both cases the model itself must declare the corresponding modality. Gemini models routed through OpenAI Chat-compatible proxies cannot send audio or video directly.
 :::
 
 ---
@@ -240,7 +240,7 @@ Deleting the virtual token cancels the attachment—the underlying image data wi
 
 ## Reading Audio & Video Files Directly
 
-Beyond screenshots and local images, the built-in `read` tool in OpenCode `v2.6.2` inspects file magic bytes to natively recognize and read **PDF, audio, and video files**, eliminating the need for external transcription tools.
+Beyond screenshots and local images, the built-in `read` tool in OpenCode `v2.6.3` inspects file magic bytes to natively recognize and read **PDF, audio, and video files**, eliminating the need for external transcription tools.
 
 ### Supported Audio/Video Formats & Per-File Limits
 
@@ -257,7 +257,7 @@ Media files larger than **20 MiB** (`MAX_MEDIA_INGEST_BYTES`) are rejected immed
 ### Protocol Allowlists: Which APIs Can Carry Audio and Video
 
 ::: warning Why can't the same Gemini model read audio or video through a different proxy?
-Before sending a request, OpenCode checks the underlying protocol used by the active model. In `v2.6.2`, two allowlists decide whether audio or video can be attached:
+Before sending a request, OpenCode checks the underlying protocol used by the active model. In `v2.6.3`, two allowlists decide whether audio or video can be attached:
 
 | Input Type | Allowed Protocols | Notes |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ On top of that, the model itself must declare the corresponding input modality. 
 So if you call Gemini through an OpenAI Chat-compatible endpoint (such as some aggregator proxies), the media won't go through even when the model catalog marks audio or video as supported.
 :::
 
-The official `v2.6` changelog also notes that the underlying `@opencode/ai` protocol library extended inline audio/video encoding for OpenAI, Chat Completions, Mistral, Meta, Amazon Bedrock, and Cohere. Note that this is at the protocol-library level: within an OpenCode session, the allowlist above is what actually decides whether media is sent. For example, a model on the `chat-completions` route still has its audio replaced with an error placeholder in `v2.6.2`, even if it declares audio input.
+The official `v2.6` changelog also notes that the underlying `@opencode/ai` protocol library extended inline audio/video encoding for OpenAI, Chat Completions, Mistral, Meta, Amazon Bedrock, and Cohere. Note that this is at the protocol-library level: within an OpenCode session, the allowlist above is what actually decides whether media is sent. For example, a model on the `chat-completions` route still has its audio replaced with an error placeholder in `v2.6.3`, even if it declares audio input.
 
 In addition, for **xAI** models, only `image/png`, `image/jpeg`, and `image/webp` are forwarded (formats like GIF are excluded) to avoid upstream rejection.
 
@@ -424,7 +424,7 @@ To pin a default image-generation model (and optionally a `#variant`), configure
 
 Just describe what you need in plain language (for example, "Generate a 16:9 4K flat-style terminal icon and save it to `assets/icon.png`" or "Using `draft.png` as a reference, change the background to dark"). Here are the core parameters and hard limits when AI calls `generate_image`:
 
-| Item | Verified Spec (`v2.6.2` Source) |
+| Item | Verified Spec (`v2.6.3` Source) |
 | --- | --- |
 | **Tool name** | `generate_image` |
 | **Required parameter** | `prompt` (describes subject, style, composition, or edit instructions) |
@@ -520,7 +520,7 @@ When you ask AI to create a data dashboard, interactive calculator, algorithm de
 
 ### How to Enable Artifacts
 
-In OpenCode `v2.6.2` release builds, Artifacts is an experimental feature disabled by default (enabled by default in local/dev builds). Enable it using either method:
+In OpenCode `v2.6.3` release builds, Artifacts is an experimental feature disabled by default (enabled by default in local/dev builds). Enable it using either method:
 
 ::: code-group
 
@@ -750,7 +750,7 @@ The `gpt-5.2-codex` model on Azure currently has an image-pasting issue:
 
 You learned:
 1. **Image input & cross-platform troubleshooting**: Platform screenshot shortcuts, `Ctrl+V` pasting, `@` local file references, Linux `xclip` / `wl-clipboard` setup, and the 6-step troubleshooting workflow.
-2. **Direct audio/video reading & media budgets**: The `read` tool supports 7 audio + 8 video formats (≤ 20 MiB per file); in v2.6.2, video is sent only over Gemini native protocols while audio also allows `responses`-style protocols; dual-threshold budgets for images (25 MiB → 15 MiB) and audio+video (60 MiB / 4 items → 30 MiB / 2 items) protect the Prompt Cache.
+2. **Direct audio/video reading & media budgets**: The `read` tool supports 7 audio + 8 video formats (≤ 20 MiB per file); in v2.6.3, video is sent only over Gemini native protocols while audio also allows `responses`-style protocols; dual-threshold budgets for images (25 MiB → 15 MiB) and audio+video (60 MiB / 4 items → 30 MiB / 2 items) protect the Prompt Cache.
 3. **Automatic overflow recovery & safety checks**: Recovers automatically from `media-limit` / `payload-too-large` up to 4 times per step, and blocks password-protected PDFs before sending.
 4. **TUI Media Viewer & lean history**: Preview media with `<leader>i` (zoom, frame-stepping, Picture-in-Picture); pasted media is stored by SHA-256 hash in `prompt-media/`, leaving lightweight path references in history with automatic 24-hour orphan cleanup.
 5. **Native image generation & live progress**: Connecting an image model automatically provides `generate_image` (async background jobs, up to 16 reference images, `aspect` and `resolution`, all returned images saved, ≤ 20 MiB per reference image); the TUI footer count + Jobs panel (`ctrl+d` to cancel) and the Desktop activity pill show progress in sync.
@@ -785,59 +785,59 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (commit `e99d001db3041c0940c0271d6cb520826f7c2ebb`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Supported audio/video MIME list (7 audio + 8 video) | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/mime.ts#L58-L76) | 58-76 |
-| `read` tool media detection & 20 MiB read limit | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L14-L21) / [`134-146`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/read-filesystem.ts#L134-L146) | 14-21, 134-146 |
-| `read` tool media model-content wrapping | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/read.ts#L376-L397) | 376-397 |
-| Media budget dual-threshold constants | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L53-L58) | 53-58 |
-| Audio/video protocol allowlists (`AUDIO_APIS` / `VIDEO_APIS`), xAI image formats, and encrypted PDF blocking | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L166-L223) | 166-223 |
-| Allowlist behavior tests: `chat-completions` rejects audio/video, `responses` allows audio but not video | [`packages/core/test/session-model-request.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/test/session-model-request.test.ts#L332-L361) | 332-361 |
-| Inline media dual-threshold trimming (cache-preserving headroom) | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/model-request.ts#L376-L445) | 376-445 |
-| Automatic media count/payload limit learning & route memory | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/media-limit.ts#L44-L164) | 44-164 |
-| Up to 4 media recoveries per step & compaction cleanup limits | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L46-L46) / [`320`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L320-L320) / [`433-444`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L433-L444) / [`511-514`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/llm.ts#L511-L514) | 46, 320, 433-444, 511-514 |
-| Pre-stream `media-limit` / `payload-too-large` interception and retry | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/session/runner/step.ts#L253-L267) | 253-267 |
-| Encrypted PDF open-password detection (R2-R6 & public-key) | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/pdf.ts#L12-L48) | 12-48 |
-| TUI clipboard image & text reading adapter | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/clipboard.ts#L13-L53) | 13-53 |
-| TUI Media Viewer shortcuts & playback/zoom implementation | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`248-302`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/media/viewer.tsx#L248-L302) | 33-67, 248-302 |
-| Default keybinds for Media Viewer & Picture-in-Picture | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L123-L123) / [`204`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L204-L204) / [`211`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L211-L211) / [`310-312`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L310-L312) | 123, 204, 211, 310-312 |
-| Pasted image/video SHA-256 disk persistence & 24h auto-cleanup | [`packages/tui/src/prompt/history.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/prompt/history.tsx#L138-L239) | 138-239 |
-| Local pasted attachment 20 MiB limit & reload-on-send | [`packages/tui/src/component/prompt/local-attachment.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/prompt/local-attachment.ts#L6-L7) / [`110-131`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/component/prompt/local-attachment.ts#L110-L131) | 6-7, 110-131 |
-| Native image generation tool `generate_image`: input/output formats and parameter schema (`images` 1-16, `aspect`, `resolution`) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L31-L93) | 31-93 |
-| `aspect` / `resolution` validation, the generation request, and saving all returned images | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L286-L305) / [`341-437`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L341-L437) / [`442-463`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/image-generate.ts#L442-L463) | 286-305, 341-437, 442-463 |
-| Aspect ratio and resolution tier schema (`1K` / `2K` / `4K`) | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/generate.ts#L46-L72) | 46-72 |
-| Native video generation tool `generate_video` parameters, 100 MiB limit, and cancellation | [`packages/core/src/tool/plugin/video-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/video-generate.ts#L27-L86) | 27-86, 202 |
-| `experimental.image_generate` and `video_generate` (including `duration`) config schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/experimental.ts#L32-L67) | 32-67 |
-| Background video generation service (polling interval, deadline, retention, multi-output naming, and live progress) | [`packages/core/src/video-generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/video-generation.ts#L38-L67) / [`124-177`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/video-generation.ts#L124-L177) / [`295-298`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/video-generation.ts#L295-L298) | 38-67, 124-177, 295-298 |
-| Background Job types (`image` / `video` / `codemode`) and progress fields | [`packages/schema/src/job.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/job.ts#L9-L47) / [`76-89`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/job.ts#L76-L89) | 9-47, 76-89 |
-| TUI footer job counts (scripts / image generation / video generation / subagents / Shell) | [`packages/tui/src/routes/session/composer/tabs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/tabs.ts#L14-L46) | 14-46 |
-| TUI Jobs panel: Scripts → Jobs rename, progress display, and cancellation | [`packages/tui/src/routes/session/composer/jobs-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/routes/session/composer/jobs-tab.tsx#L19-L123) | 19-123 |
-| TUI job labels (`Script` / `Image` / `Video`) and progress formatting | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/util/session.ts#L121-L145) | 121-145 |
-| TUI footer live count and the shortcut that opens the panel | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/feature-plugins/prompt/footer.tsx#L26-L100) | 26-59, 84-100 |
-| Default keybinds for opening the panel (`↓`) and `↑` / `↓` selection plus `ctrl+d` cancel in the Jobs panel | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L140-L140) / [`259-261`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/keybind.ts#L259-L261) | 140, 259-261 |
-| Desktop activity pill media job counts and progress | [`packages/desktop/features/subagents/src/jobs.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/jobs.rs#L240-L261) | 240-261; [`activity.rs:17-61`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/subagents/src/activity.rs#L17-L61) |
-| Meta Muse Video 2 (`muse-video-2.0`) video protocol | [`packages/ai/src/protocols/meta-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/protocols/meta-video.ts#L9-L27) | 9-27 |
-| Google Interactions image generation entry point | [`packages/ai/src/protocols/google-interactions-images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/protocols/google-interactions-images.ts#L13-L19) | 13-19 |
-| DeepInfra image generation entry point | [`packages/ai/src/providers/deepinfra/images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers/deepinfra/images.ts#L1-L4) | 1-4 |
-| xAI video job cancellation API | [`packages/ai/src/protocols/xai-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/protocols/xai-video.ts#L259-L266) | 259-266 |
-| Notes on audio/video encoding extensions at the `@opencode/ai` layer | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/CHANGELOG.md#L13-L28) | 13-18, 22-23, 26, 28 |
-| Experimental speech synthesis and transcription: route contract | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
-| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/generate.ts#L172-L235) | 172-235 |
-| Server-side implementation of speech synthesis and transcription | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/generate.ts#L302-L370) | 76-83, 302-370 |
-| Desktop Hex voice dictation (shortcut, push-to-talk, dependency on Hex) | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/dictation/src/lib.rs#L1-L46) | 1-17, 46 |
-| Default dictation shortcut `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L283-L283) | 283 |
-| `artifacts` and `rich_media` feature flag registry | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
-| TUI feature flag reading (`OPENCODE_FLAGS` and the TUI config) | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |
-| Artifacts core service, local provider, and inline limits | [`packages/core/src/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/artifact.ts#L40-L87) / [`255-306`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/artifact.ts#L255-L306) / [`653-668`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/artifact.ts#L653-L668) / [`876-878`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/artifact.ts#L876-L878) | 40-87, 255-306, 653-668, 876-878 |
-| 4 built-in Artifact tools & directory size caps | [`packages/core/src/tool/plugin/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/artifact.ts#L188-L301) / [`325-326`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/tool/plugin/artifact.ts#L325-L326) | 188-301, 325-326 |
-| `artifact_publish` explicit-permission allowlist | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/permission/policy.ts#L58-L67) | 58-67 |
-| OpenCode Console Artifact provider implementation | [`packages/core/src/plugin/provider/opencode-artifacts.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/provider/opencode-artifacts.ts#L89-L143) | 89-143 |
+| Supported audio/video MIME list (7 audio + 8 video) | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mime.ts#L58-L76) | 58-76 |
+| `read` tool media detection & 20 MiB read limit | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L14-L21) / [`134-146`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L134-L146) | 14-21, 134-146 |
+| `read` tool media model-content wrapping | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L376-L397) | 376-397 |
+| Media budget dual-threshold constants | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L53-L58) | 53-58 |
+| Audio/video protocol allowlists (`AUDIO_APIS` / `VIDEO_APIS`), xAI image formats, and encrypted PDF blocking | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L166-L223) | 166-223 |
+| Allowlist behavior tests: `chat-completions` rejects audio/video, `responses` allows audio but not video | [`packages/core/test/session-model-request.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/session-model-request.test.ts#L332-L361) | 332-361 |
+| Inline media dual-threshold trimming (cache-preserving headroom) | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L376-L445) | 376-445 |
+| Automatic media count/payload limit learning & route memory | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/media-limit.ts#L44-L164) | 44-164 |
+| Up to 4 media recoveries per step & compaction cleanup limits | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L46-L46) / [`320`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L320-L320) / [`433-444`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L433-L444) / [`511-514`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L511-L514) | 46, 320, 433-444, 511-514 |
+| Pre-stream `media-limit` / `payload-too-large` interception and retry | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L253-L267) | 253-267 |
+| Encrypted PDF open-password detection (R2-R6 & public-key) | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/pdf.ts#L12-L48) | 12-48 |
+| TUI clipboard image & text reading adapter | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/clipboard.ts#L13-L53) | 13-53 |
+| TUI Media Viewer shortcuts & playback/zoom implementation | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`248-302`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L248-L302) | 33-67, 248-302 |
+| Default keybinds for Media Viewer & Picture-in-Picture | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L123-L123) / [`204`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L204-L204) / [`211`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L211-L211) / [`310-312`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L310-L312) | 123, 204, 211, 310-312 |
+| Pasted image/video SHA-256 disk persistence & 24h auto-cleanup | [`packages/tui/src/prompt/history.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/prompt/history.tsx#L138-L239) | 138-239 |
+| Local pasted attachment 20 MiB limit & reload-on-send | [`packages/tui/src/component/prompt/local-attachment.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/local-attachment.ts#L6-L7) / [`110-131`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/local-attachment.ts#L110-L131) | 6-7, 110-131 |
+| Native image generation tool `generate_image`: input/output formats and parameter schema (`images` 1-16, `aspect`, `resolution`) | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L31-L93) | 31-93 |
+| `aspect` / `resolution` validation, the generation request, and saving all returned images | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L286-L305) / [`341-437`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L341-L437) / [`442-463`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L442-L463) | 286-305, 341-437, 442-463 |
+| Aspect ratio and resolution tier schema (`1K` / `2K` / `4K`) | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L46-L72) | 46-72 |
+| Native video generation tool `generate_video` parameters, 100 MiB limit, and cancellation | [`packages/core/src/tool/plugin/video-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/video-generate.ts#L27-L86) | 27-86, 202 |
+| `experimental.image_generate` and `video_generate` (including `duration`) config schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L32-L67) | 32-67 |
+| Background video generation service (polling interval, deadline, retention, multi-output naming, and live progress) | [`packages/core/src/video-generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L38-L67) / [`124-177`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L124-L177) / [`295-298`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L295-L298) | 38-67, 124-177, 295-298 |
+| Background Job types (`image` / `video` / `codemode`) and progress fields | [`packages/schema/src/job.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/job.ts#L9-L47) / [`76-89`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/job.ts#L76-L89) | 9-47, 76-89 |
+| TUI footer job counts (scripts / image generation / video generation / subagents / Shell) | [`packages/tui/src/routes/session/composer/tabs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/composer/tabs.ts#L14-L46) | 14-46 |
+| TUI Jobs panel: Scripts → Jobs rename, progress display, and cancellation | [`packages/tui/src/routes/session/composer/jobs-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/composer/jobs-tab.tsx#L19-L123) | 19-123 |
+| TUI job labels (`Script` / `Image` / `Video`) and progress formatting | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L121-L145) | 121-145 |
+| TUI footer live count and the shortcut that opens the panel | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/prompt/footer.tsx#L26-L100) | 26-59, 84-100 |
+| Default keybinds for opening the panel (`↓`) and `↑` / `↓` selection plus `ctrl+d` cancel in the Jobs panel | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L140-L140) / [`259-261`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L259-L261) | 140, 259-261 |
+| Desktop activity pill media job counts and progress | [`packages/desktop/features/subagents/src/jobs.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/subagents/src/jobs.rs#L240-L261) | 240-261; [`activity.rs:17-61`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/subagents/src/activity.rs#L17-L61) |
+| Meta Muse Video 2 (`muse-video-2.0`) video protocol | [`packages/ai/src/protocols/meta-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/meta-video.ts#L9-L27) | 9-27 |
+| Google Interactions image generation entry point | [`packages/ai/src/protocols/google-interactions-images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/google-interactions-images.ts#L13-L19) | 13-19 |
+| DeepInfra image generation entry point | [`packages/ai/src/providers/deepinfra/images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/deepinfra/images.ts#L1-L4) | 1-4 |
+| xAI video job cancellation API | [`packages/ai/src/protocols/xai-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/xai-video.ts#L259-L266) | 259-266 |
+| Notes on audio/video encoding extensions at the `@opencode/ai` layer | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/CHANGELOG.md#L13-L28) | 13-18, 22-23, 26, 28 |
+| Experimental speech synthesis and transcription: route contract | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
+| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L172-L235) | 172-235 |
+| Server-side implementation of speech synthesis and transcription | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L302-L370) | 76-83, 302-370 |
+| Desktop Hex voice dictation (shortcut, push-to-talk, dependency on Hex) | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L46) | 1-17, 46 |
+| Default dictation shortcut `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280-L280) | 280 |
+| `artifacts` and `rich_media` feature flag registry | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
+| TUI feature flag reading (`OPENCODE_FLAGS` and the TUI config) | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |
+| Artifacts core service, local provider, and inline limits | [`packages/core/src/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L40-L87) / [`255-306`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L255-L306) / [`653-668`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L653-L668) / [`876-878`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L876-L878) | 40-87, 255-306, 653-668, 876-878 |
+| 4 built-in Artifact tools & directory size caps | [`packages/core/src/tool/plugin/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/artifact.ts#L188-L301) / [`325-326`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/artifact.ts#L325-L326) | 188-301, 325-326 |
+| `artifact_publish` explicit-permission allowlist | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L58-L67) | 58-67 |
+| OpenCode Console Artifact provider implementation | [`packages/core/src/plugin/provider/opencode-artifacts.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-artifacts.ts#L89-L143) | 89-143 |
 
 **Key Constants**:
 - `MAX_MEDIA_INGEST_BYTES = 20 * 1024 * 1024`: Single-file media size cap for the `read` tool (20 MiB)
-- `AUDIO_APIS = Set(["generate-content", "interactions", "responses"])` / `VIDEO_APIS = Set(["generate-content", "interactions"])`: The protocol allowlists permitted to carry audio / video in v2.6.2
+- `AUDIO_APIS = Set(["generate-content", "interactions", "responses"])` / `VIDEO_APIS = Set(["generate-content", "interactions"])`: The protocol allowlists permitted to carry audio / video in v2.6.3
 - `IMAGE_BYTES_TRIGGER = 25 MiB` / `IMAGE_BYTES_TARGET = 15 MiB`: Dual thresholds for the inline image budget
 - `AUDIO_VIDEO_TRIGGER = { bytes: 60 MiB, count: 4 }` / `AUDIO_VIDEO_TARGET = { bytes: 30 MiB, count: 2 }`: Dual thresholds for the combined audio+video inline budget
 - `MAX_MEDIA_RECOVERIES = 4`: Maximum automatic media-trimming retries per step

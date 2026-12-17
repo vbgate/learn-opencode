@@ -1,13 +1,13 @@
 ---
 layout: home
 title: OpenCode Tutorial
-titleTemplate: AI Coding Assistant Practical Guide (Updated for v2.5)
-description: OpenCode Official Tutorial (updated for v2.5.1). Master OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, Copilot Auto, DeepSeek, and Ollama.
+titleTemplate: AI Coding Assistant Practical Guide (Updated for v2.6)
+description: OpenCode Official Tutorial (updated for v2.6.3). Master the native Rust OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, DeepSeek, and Ollama.
 
 hero:
   name: OpenCode
   text: Practical Guide
-  tagline: Completely Free · Updated for OpenCode v2.5 · Learn AI Coding & Automation from Scratch
+  tagline: Completely Free · Updated for OpenCode v2.6 · Learn AI Coding & Automation from Scratch
   actions:
     - theme: brand
       text: Get Started
@@ -59,13 +59,13 @@ features:
     linkText: Advanced Manual
 ---
 
-## New in OpenCode v2.5
+## New in OpenCode v2.6
 
 <div class="learning-paths">
   <a href="/en/appendix/migration" class="path-card">
     <span class="path-icon">🔄</span>
     <h3>v1 → v2 Migration Guide</h3>
-    <p class="path-duration">Essential · v2.5.1</p>
+    <p class="path-duration">Essential · v2.6.3</p>
     <p class="path-desc">Five major leaps, safe upgrade channels, plugin & MCP breaking changes, and a 3-minute checklist.</p>
     <span class="path-cta">Read Migration Guide →</span>
   </a>
@@ -73,7 +73,7 @@ features:
     <span class="path-icon">🖥️</span>
     <h3>Desktop & Built-in Browser</h3>
     <p class="path-duration">2.7 · 25 mins</p>
-    <p class="path-desc">Import sign-ins & extensions, persistent synced terminals, 47 WCAG themes, and GUI plugins.</p>
+    <p class="path-desc">Native Rust desktop app, built-in browser, WebAssembly Web UI, voice dictation, and Psychoscript GUI plugins.</p>
     <span class="path-cta">Explore Desktop →</span>
   </a>
   <a href="/en/3-workflow/04-goal-mode" class="path-card">

@@ -68,27 +68,63 @@ curl -fsSL https://opencode.ai/v2/install | bash
 
 ::: details 你会看到什么（成功的情况）
 ```text
-Installing opencode version: 2.5.1
+Installing opencode version: 2.6.3
 ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100%
 Successfully added opencode to $PATH in ~/.zshrc
 
 OpenCode includes free models, to start:
-
-exec $SHELL   # Reload PATH (or open a new terminal)
-cd <project>  # Open directory
-opencode      # Run command
-
-For more information visit https://opencode.ai/docs
 ```
+
+最后脚本会给出三条提示：`exec $SHELL`（重载 PATH，或者开个新终端）、`cd` 到你的项目目录、运行 `opencode`，并附上文档地址 `https://opencode.ai/docs`。
 :::
 
-脚本会自动检测你的系统与 CPU 架构（支持 macOS、Linux、Windows Git Bash 的 x64 / arm64），把可执行文件装到 `~/.opencode/bin/opencode`（同时生成兼容命令 `opencode2`），并把该目录写入你的 Shell 配置文件（如 `~/.zshrc`、`~/.bashrc` 或 `~/.config/fish/config.fish`）。
+脚本会自动检测你的系统与 CPU 架构（支持 macOS、Linux、Windows Git Bash 的 x64 / arm64），把可执行文件装到 `~/.opencode/bin/opencode`（同时生成兼容命令 `opencode2`），并把该目录写入你的 Shell 配置文件（如 `~/.zshrc`、`~/.bashrc` 或 `~/.config/fish/config.fish`）。不带 `--version` 时，脚本从 `https://opencode.ai/update/api/latest/cli/npm` 读取最新版本号和包作用域，再去 npm registry 拉对应平台的 `@opencode/cli-<target>` 包，所以默认装的就是当前最新版。
+
+::: details 架构识别的两个小细节
+- **Apple Silicon Mac**：哪怕终端跑在 Rosetta 下、`uname -m` 报的是 x86_64，脚本也会改装 arm64 版
+- **Windows ARM64**：Git Bash / MSYS2 在 ARM64 机器上会把自己报成 x64，脚本会识别出来并改装 arm64 版
+:::
 
 ::: tip 安装脚本常用选项
-- 安装指定版本：`curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.5.1`
+- 安装指定版本：`curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.3`
 - 不自动修改 Shell 配置：`curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path`
-- 国内网络需要换 npm 镜像源时，可在执行前设置环境变量 `NPM_CONFIG_REGISTRY`（脚本底层从 npm registry 拉取对应平台的二进制包）。
+- 国内网络需要换 npm 镜像源时，可在执行前设置环境变量 `NPM_CONFIG_REGISTRY`。
 :::
+
+---
+
+### 装不上的第一种可能：CPU 太老
+
+OpenCode 底层靠 Bun 运行，对 x86-64 CPU 有一条硬门槛。从 `v2.6.3` 起，官方安装脚本和 npm 包的 `postinstall` 都会先做检查，不达标直接报错退出，不会等你装完、启动时才崩。
+
+| 你的机器 | 最低要求 | 大概是哪一代 |
+| --- | --- | --- |
+| Linux x86-64 | 支持 `SSE4.2` 和 `POPCNT` | Intel Nehalem（第一代酷睿 i3/i5/i7）、AMD Bulldozer 及以上 |
+| Intel Mac | 支持 `SSE4.2`、`POPCNT`，另外还要 `AVX` | Intel Sandy Bridge 及以上 |
+| Windows x64 | 同样需要 `SSE4.2` 和 `POPCNT`（脚本不做这项拦截） | 建议 Nehalem / Bulldozer 及以上 |
+| Apple Silicon、ARM64 的 Linux / Windows | 无额外要求 | 都可以 |
+
+::: warning 老机器会看到什么
+不满足时安装会直接失败，并打印类似这样的提示：
+
+```text
+This CPU is not supported: OpenCode needs an x86-64 CPU with SSE4.2 and POPCNT (Intel Nehalem, AMD Bulldozer or newer).
+```
+
+以前没有这道检查，这类机器要到启动那一刻才报 `Illegal instruction`，更难排查。Core 2、Athlon II、Phenom II 这些更老的 CPU 没有可用构建，官方也不提供。
+:::
+
+**自己检查一下（可选）**：
+
+```bash
+# Linux：应能看到 sse4_2 和 popcnt
+grep -o -w -E 'sse4_2|popcnt|avx|avx2' /proc/cpuinfo | sort -u
+
+# macOS：Intel 机器看这几项是不是 1
+sysctl hw.optional.sse4_2 hw.optional.avx1_0 hw.optional.avx2_0
+```
+
+**`baseline` 是什么？** x64 CPU 如果不支持 `AVX2`，OpenCode 会改用 `baseline` 构建。这个选择是自动的：安装脚本和 npm 包都会自己判断，你不用管。
 
 ---
 
@@ -192,7 +228,7 @@ opencode --version
 **你应该看到：**
 
 ```text
-2.5.1
+2.6.3
 ```
 
 版本号会随版本发布不断递增，只要能正常显示 `2.x.x` 版本号就说明 OpenCode v2 安装成功了。
@@ -236,14 +272,14 @@ opencode
 
 ## 🖥️ 桌面版应用（OpenCode Desktop，可选）
 
-如果你更喜欢图形化工作台，OpenCode v2 提供了全新升级的 **OpenCode Desktop** 桌面端（内置浏览器、跨重启持久化终端、多标签页与独立设置窗，且和终端版 TUI 共享同一套本地或远程服务）。
+如果你更喜欢图形化工作台，OpenCode v2 提供了全新升级的 **OpenCode Desktop** 桌面端。它是原生 Rust 实现，自带一份 CLI，和终端版 TUI 共享同一套本地或远程服务（内置浏览器、跨重启持久化终端、多标签页与独立设置窗）。
 
 ### 下载安装
 
 前往官方下载页 **[opencode.ai/download](https://opencode.ai/download)** 获取最新桌面端安装包：
 
 | 平台 | 官方安装包文件 |
-|------|---------------|
+| --- | --- |
 | **macOS (Apple Silicon)** | `opencode-desktop-mac-arm64.dmg` |
 | **macOS (Intel)** | `opencode-desktop-mac-x64.dmg` |
 | **Windows (x64 / ARM64)** | `opencode-desktop-win-x64.exe` / `opencode-desktop-win-arm64.exe` |
@@ -255,10 +291,20 @@ opencode
 brew install --cask opencode-desktop
 ```
 
+### 桌面端最低系统要求
+
+| 平台 | 要求 | 备注 |
+| --- | --- | --- |
+| **macOS** | 13.0 及以上 | Apple Silicon 和 Intel 都有安装包 |
+| **Linux** | glibc 2.31 及以上 | AppImage 下载后要先 `chmod +x` 才能启动 |
+| **Windows** | Windows 10 / 11 | x64 和 ARM64 都有安装包 |
+
+桌面端里自带一份命令行程序，所以上面那条 CPU 门槛对桌面端同样适用。
+
 ### 桌面版 vs 终端版
 
 | 特性 | 终端版 (TUI) | 桌面版 (Desktop) |
-|------|-------------|------------------|
+| --- | --- | --- |
 | 界面 | 终端命令行 | 图形三栏工作台 |
 | 内置浏览器 | ❌ 无 | ✅ 支持导入登录态/扩展，Agent 可直接驱动页面 |
 | 系统通知 | ✅ 支持（默认关闭） | ✅ 任务完成与需要确认时自动提醒 |
@@ -266,7 +312,7 @@ brew install --cask opencode-desktop
 | 安装复杂度 | 一行命令搞定 | 下载对应平台安装包即可 |
 
 ::: tip 建议与进阶阅读
-推荐两个都装：写代码、快速改文件用终端版 TUI（启动快、全键盘流），需要一边预览网页一边盯长任务时切到桌面版。想把内置浏览器和持久终端用透，可以继续看 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)。
+推荐两个都装：写代码、快速改文件用终端版 TUI（启动快、全键盘流），需要一边预览网页一边盯长任务时切到桌面版。想把内置浏览器和持久终端用透，可以继续看 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)。桌面端怎么更新，见 [1.5 版本更新与升级](./05-update)。
 :::
 
 终端版可在 `~/.config/opencode/cli.json` 中设置 `"attention": { "notifications": true }` 开启系统通知（也可同时设置 `"sound": true` 开启提示音），默认均关闭。
@@ -279,7 +325,8 @@ brew install --cask opencode-desktop
 
 1. 用官方 v2 脚本（`https://opencode.ai/v2/install`）或包管理器（`@opencode/cli` / `anomalyco/tap/opencode-v2`）安装 OpenCode v2
 2. 通过 `opencode --version` 验证安装是否成功
-3. 了解 OpenCode Desktop 桌面端下载入口与适用场景
+3. 知道 x86-64 机器的 CPU 门槛：`SSE4.2` + `POPCNT`（Intel Mac 还要 `AVX`），不达标安装脚本会直接报错
+4. 了解 OpenCode Desktop 桌面端下载入口、最低系统要求与适用场景
 
 ---
 
@@ -298,17 +345,33 @@ brew install --cask opencode-desktop
 ## 附录：源码参考
 
 <details>
-<summary><strong>点击展开查看源码位置（基于 OpenCode v2.5.1）</strong></summary>
+<summary><strong>点击展开查看源码位置（基于 OpenCode v2.6.3）</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`
 
 | 功能 | 文件路径 | 行号 |
-|-----|---------|------|
-| v2 一键安装脚本（下载 `@opencode/cli-<target>`、写入 PATH、`opencode2` 垫片） | [`install`](https://github.com/anomalyco/opencode/blob/v2.5.1/install#L1-L543) | 1-543 |
-| CLI 包名 `@opencode/cli` 与可执行入口 | [`packages/cli/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/package.json#L1-L15) | 1-15 |
-| Homebrew Tap `opencode-v2` Formula 生成模板 | [`.github/release/render-homebrew.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/render-homebrew.sh#L1-L47) | 1-47 |
-| 官方安装命令与 Desktop 下载入口 | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.5.1/README.md#L38-L73) | 38-73 |
-| Desktop 各平台安装包产物命名 | [`.github/release/publish-desktop.sh`](https://github.com/anomalyco/opencode/blob/v2.5.1/.github/release/publish-desktop.sh#L1-L15) | 1-15 |
-| TUI `attention` 系统通知与声音配置 Schema | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L100-L112) | 100-112 |
+| --- | --- | --- |
+| v2 一键安装脚本：参数解析（`--version`、`--binary`、`--no-modify-path`） | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L12-L68) | 12-68 |
+| 系统 / 架构识别（Rosetta、Windows ARM64）、musl 与 `baseline`（AVX2）判定 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L81-L163) | 81-163 |
+| CPU 最低指令集检查（`SSE4.2` + `POPCNT` / `AVX`）与报错退出 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L165-L183) | 165-183 |
+| 最新版本与平台包解析（`@opencode/cli-<target>`、`NPM_CONFIG_REGISTRY`） | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L198-L258) | 198-258 |
+| 下载安装、临时目录、`opencode2` 垫片与 PATH 写入 | [`install`](https://github.com/anomalyco/opencode/blob/v2.6.3/install#L373-L539) | 373-539 |
+| npm 包 `postinstall` 里的同一道 CPU 检查 | [`packages/cli/script/postinstall.mjs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/script/postinstall.mjs#L172-L198) | 172-198 |
+| CLI 包名 `@opencode/cli` 与可执行入口 | [`packages/cli/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/package.json#L1-L13) | 1-13 |
+| 官方系统要求（CPU 指令集、`baseline` 说明） | [`services/site/src/docs/content/index.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/index.mdx#L69-L78) | 69-78 |
+| `Illegal instruction` 排查命令 | [`services/site/src/docs/content/troubleshooting.mdx`](https://github.com/anomalyco/opencode/blob/v2.6.3/services/site/src/docs/content/troubleshooting.mdx#L259-L276) | 259-276 |
+| Homebrew Tap `opencode-v2` Formula 生成模板 | [`.github/release/render-homebrew.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/release/render-homebrew.sh#L1-L47) | 1-47 |
+| 官方安装命令、Desktop 下载表与安装目录 | [`README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/README.md#L46-L85) | 46-85 |
+| Desktop 各平台安装包与更新包命名 | [`packages/desktop/docs/releasing.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/releasing.md#L19-L30) | 19-30 |
+| Desktop 最低系统要求：macOS 13.0 / glibc 2.31 / Windows 10 与 11 | [`packages/desktop/apps/desktop/scripts/build-app.sh`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/scripts/build-app.sh#L711-L723) / [`.github/workflows/_build-desktop.yml`](https://github.com/anomalyco/opencode/blob/v2.6.3/.github/workflows/_build-desktop.yml#L133-L140) / [`packages/desktop/apps/desktop/assets/windows/app.manifest`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/assets/windows/app.manifest#L1-L5) | 711-723 / 133-140 / 1-5 |
+| TUI `attention` 系统通知与声音配置 Schema | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L100-L112) | 100-112 |
+
+**关键常量**：
+- 安装目录 `$HOME/.opencode/bin`：一键脚本的安装位置（`INSTALL_DIR`）
+- `DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org"`：没设 `NPM_CONFIG_REGISTRY` 时用的 npm 源
+
+**关键函数**：
+- `install_legacy_shim()`：生成兼容命令 `opencode2`（Windows 为 `opencode2.cmd`）
+- `missingCpuFeatures()`：npm 包 `postinstall` 里的 CPU 检查，返回缺失的指令集说明
 
 </details>

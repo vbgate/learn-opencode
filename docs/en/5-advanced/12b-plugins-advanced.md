@@ -7,7 +7,7 @@ lesson: "5.12b"
 duration: "30 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2 advanced plugins: Promise & Effect APIs, event streams, domain transforms, 6 hook domains with experimental.step, tools, and integrations."
+description: "Learn OpenCode v2.6.3 advanced plugins: Promise & Effect APIs, event streams, domain transforms, 6 hook domains with experimental.step, tools, and integrations."
 tags:
   - "Plugins"
   - "Hooks"
@@ -20,7 +20,7 @@ prerequisite:
 
 # Advanced Plugins
 
-> 💡 **In one sentence**: OpenCode `v2.6.2` splits plugin capabilities into three distinct channels—event stream subscriptions, state-domain transforms, and runtime hooks—and replaces the legacy `auth` hook completely with `ctx.integration`.
+> 💡 **In one sentence**: OpenCode `v2.6.3` splits plugin capabilities into three distinct channels—event stream subscriptions, state-domain transforms, and runtime hooks—and replaces the legacy `auth` hook completely with `ctx.integration`.
 
 ## 📝 Course Notes
 
@@ -32,8 +32,8 @@ Key takeaways from this lesson:
 
 ---
 
-::: warning ⚠️ Version Alignment Note (OpenCode v2.6.2)
-This lesson and [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics) are both pinned strictly to OpenCode **`v2.6.2`** source code ([5.12c Hook Tutorial](/en/5-advanced/12c-hooks) still targets `v2.5.1`; comparing the source at the two tags, the only addition to the hook definitions is `experimental.step`, while the other 15 are unchanged). Pay attention to three points when upgrading:
+::: warning ⚠️ Version Alignment Note (OpenCode v2.6.3)
+This lesson and [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics) are both pinned strictly to OpenCode **`v2.6.3`** source code ([5.12c Hook Tutorial](/en/5-advanced/12c-hooks) still targets `v2.5.1`; comparing the source at the two tags, the only addition to the hook definitions is `experimental.step`, while the other 15 are unchanged). Pay attention to three points when upgrading:
 1. **No v1 `@opencode-ai/plugin` runtime compatibility layer**: While a legacy `plugin` field in `opencode.json` is automatically normalized to `plugins`, plugin code itself must migrate to **`@opencode/plugin`** (`export default Plugin.define({ id, setup })`) or **`@opencode/plugin/effect`** (`export default Plugin.define({ id, effect })`). Legacy plugins that return a large hooks dictionary fail immediately at load time with `PluginModule.LoadError`.
 2. **Complete overhaul of hooks and events**: Legacy `event` callbacks, the `config` hook, `chat.params`, `permission.ask`, `auth`, and the `bash` tool name are gone. Instead, invoke domain-scoped APIs: `ctx.event.subscribe`, `ctx.<domain>.transform`, `ctx.<domain>.hook`, and `ctx.integration.transform`.
 3. **`v2.6` opens up a few more capabilities in this model** (the contract is unchanged—things are simply more convenient): session hooks gain `experimental.step` (16 in total now); `ctx.experimental.generate` exposes `transcription`; OAuth authorization results can carry a `notice`; and a missing session consistently throws the public `SessionNotFoundError`. Desktop GUI plugins switched to Psychoscript in `v2.6`, which is a separate contract—see [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics).
@@ -42,9 +42,9 @@ This lesson and [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics) are bot
 ## What You'll Learn
 
 - Distinguish between `@opencode/plugin`'s **Promise API** and **Effect API**, and know how to ship a transitional package compatible with both v1 and v2
-- Subscribe to the `v2.6.2` public server event stream with type-level filtering via `ctx.event.subscribe`, paired with `AbortController` for clean hot-reload teardown
+- Subscribe to the `v2.6.3` public server event stream with type-level filtering via `ctx.event.subscribe`, paired with `AbortController` for clean hot-reload teardown
 - Rewrite `provider`, `model`, `agent`, `command`, `tool`, `mcp`, `skill`, and other domain registries using `ctx.<domain>.transform` + `reload()`
-- Map legacy v1 hooks to the 6 `v2.6.2` runtime hook domains to build security guardrails and request customizations, and inject messages before each model step with `experimental.step`
+- Map legacy v1 hooks to the 6 `v2.6.3` runtime hook domains to build security guardrails and request customizations, and inject messages before each model step with `experimental.step`
 - Build authentication and external service integrations supporting all five auth methods (`key` / `env` / `oauth` / `command` / `external`) via `ctx.integration.transform` and `ctx.integration.connection`
 - Combine `ctx.storage` for isolated state persistence to ship a hot-reloadable production plugin
 
@@ -52,7 +52,7 @@ This lesson and [5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics) are bot
 
 ## Dual API Contracts and the v1 Transition Pattern
 
-In `v2.6.2`, server plugins are unified under the **`@opencode/plugin`** package, which exposes two functionally equivalent entry points:
+In `v2.6.3`, server plugins are unified under the **`@opencode/plugin`** package, which exposes two functionally equivalent entry points:
 
 | Dimension | Promise API (Recommended) | Effect API |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ In `v2.6.2`, server plugins are unified under the **`@opencode/plugin`** package
 When loading a plugin, the OpenCode host resolves `effect` and `@opencode/plugin` to the same shared runtime instance. Both APIs interoperate seamlessly at the core registry, hook engine, and storage layers (internally, the `fromPromise` adapter bridges Promise plugins into Effect plugins).
 
 ::: details 📦 Transitional Publishing: Supporting v1 (1.18.29+) and v2 in One npm Package
-OpenCode `v2.6.2` does not include an automatic translation layer for v1 hooks. If you maintain a public npm plugin and still need temporary compatibility with OpenCode `1.18.29+`, you can expose v2's `id` / `setup` alongside v1's `server()` on the default export:
+OpenCode `v2.6.3` does not include an automatic translation layer for v1 hooks. If you maintain a public npm plugin and still need temporary compatibility with OpenCode `1.18.29+`, you can expose v2's `id` / `setup` alongside v1's `server()` on the default export:
 
 ```ts
 // src/index.ts
@@ -99,7 +99,7 @@ The two implementations stay completely independent and do not translate hooks b
 
 ## Three Extension Channels in v2 Plugins
 
-Early v1 plugins only distinguished between "event hooks" and "functional hooks." In `v2.6.2`, plugin capabilities are separated into three clean, non-overlapping channels:
+Early v1 plugins only distinguished between "event hooks" and "functional hooks." In `v2.6.3`, plugin capabilities are separated into three clean, non-overlapping channels:
 
 | Channel | Core API | Characteristics & Lifecycle | Typical Uses |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ Early v1 plugins only distinguished between "event hooks" and "functional hooks.
 
 <AdInArticle />
 
-In `v2.6.2`, events are no longer delivered via an `event: async ({ event }) => ...` callback, and the payload property has been unified from `event.properties` to **`event.data`**. Call `ctx.event.subscribe()` to obtain an async iterable, passing `types` for server-side filtering and automatic TypeScript narrowing:
+In `v2.6.3`, events are no longer delivered via an `event: async ({ event }) => ...` callback, and the payload property has been unified from `event.properties` to **`event.data`**. Call `ctx.event.subscribe()` to obtain an async iterable, passing `types` for server-side filtering and automatic TypeScript narrowing:
 
 ```ts
 // .opencode/plugins/event-watcher.ts
@@ -151,11 +151,11 @@ export default Plugin.define({
 2. **Pay attention to `location` on event payloads**: `ctx.location` reflects the working directory where the plugin was loaded, whereas the event stream may dispatch events across locations. When acting on a specific session or workspace, read `event.data` or `event.location` from the event itself.
 :::
 
-### Quick Reference: Common `v2.6.2` Public Events
+### Quick Reference: Common `v2.6.3` Public Events
 
 All events below are taken directly from `EventManifest.ServerDefinitions` (`packages/schema/src/event-manifest.ts`):
 
-| Category | Real `v2.6.2` Event `type` | Trigger & Notes |
+| Category | Real `v2.6.3` Event `type` | Trigger & Notes |
 | --- | --- | --- |
 | **Session lifecycle** | `session.created` / `session.deleted` / `session.forked` / `session.renamed` / `session.moved` / `session.archived` / `session.unarchived` | Session creation, deletion, forking, renaming, directory moves, and archiving |
 | **Session execution & status** | `session.execution.started` / `succeeded` / `failed` / `interrupted`, `session.status` | Tracks each inference turn starting, succeeding, failing, or interrupting, plus `idle/busy/retry` transitions (**recommended replacement for deprecated `session.idle`**) |
@@ -170,13 +170,13 @@ All events below are taken directly from `EventManifest.ServerDefinitions` (`pac
 | **Artifacts, secrets & push** | `artifact.updated`, `env_secret.updated`, `experimental.push.updated` | State changes for interactive artifacts, environment secrets, and mobile push |
 | **Shell / PTY / TUI / Installation / RPC** | `shell.created` / `exited` / `deleted`, `pty.*`, `persistent-pty.*`, `tui.prompt.append` / `command.execute` / `toast.show` / `session.select`, `installation.updated` / `update-available`, `rpc.*` | Terminal processes, TUI interactions, version updates, and custom plugin RPC events |
 
-> Heads-up: Legacy v1 events such as `command.executed`, `lsp.client.diagnostics`, `lsp.updated`, `message.updated`, `todo.updated`, and `file.edited` are no longer part of the `v2.6.2` public server event stream (`EventManifest.ServerDefinitions`).
+> Heads-up: Legacy v1 events such as `command.executed`, `lsp.client.diagnostics`, `lsp.updated`, `message.updated`, `todo.updated`, and `file.edited` are no longer part of the `v2.6.3` public server event stream (`EventManifest.ServerDefinitions`).
 
 ---
 
 ## State-Domain Transforms: Replacing the v1 `config` Hook
 
-OpenCode `v2.6.2` no longer hands plugins a single giant mutable `config` object to mutate freely. Instead, every stateful domain exposes its own isolated `transform` and `reload` API:
+OpenCode `v2.6.3` no longer hands plugins a single giant mutable `config` object to mutate freely. Instead, every stateful domain exposes its own isolated `transform` and `reload` API:
 
 ```text
 ctx.agent        ctx.command      ctx.integration   ctx.mcp
@@ -186,7 +186,7 @@ ctx.tool         ctx.vcs          ctx.websearch     ctx.worktree
 
 **Three core rules for transforms**:
 1. **Callbacks must be synchronous and lightweight**: Every registration, removal, or `reload()` replays all active transforms in registration order. Perform external I/O (such as fetching a remote model list) asynchronously outside the callback, cache the result in a variable, and call `await ctx.<domain>.reload()` whenever the cached data changes.
-2. **`ctx.provider` and `ctx.model` are now split**: Earlier preview builds used `ctx.catalog.transform`; `v2.6.2` formally splits it into two stages. `ctx.provider.transform` injects or modifies provider configurations and source model definitions, while `ctx.model.transform` runs after provider availability is resolved to filter, rename, or set default models across all active providers' candidate models.
+2. **`ctx.provider` and `ctx.model` are now split**: Earlier preview builds used `ctx.catalog.transform`; `v2.6.3` formally splits it into two stages. `ctx.provider.transform` injects or modifies provider configurations and source model definitions, while `ctx.model.transform` runs after provider availability is resolved to filter, rename, or set default models across all active providers' candidate models.
 3. **Edits take effect immediately for subsequent reads**: Even inside `setup()`, calling `ctx.model.list()` or `ctx.tool.list()` right after registering a `transform` immediately reflects your changes.
 
 ```ts
@@ -244,14 +244,14 @@ export default Plugin.define({
 
 ## Functional Hooks (Runtime Hooks) Overview & v1 Migration Map
 
-In `v2.6.2`, runtime hooks are organized across **6 runtime domains** (`packages/core/src/plugin/hooks.ts`): `session`, `tool`, `permission`, `shell`, `aisdk`, and `experimental.push`. The biggest changes from v1 are:
+In `v2.6.3`, runtime hooks are organized across **6 runtime domains** (`packages/core/src/plugin/hooks.ts`): `session`, `tool`, `permission`, `shell`, `aisdk`, and `experimental.push`. The biggest changes from v1 are:
 - All hooks are registered imperatively inside `setup(ctx)` via `ctx.<domain>.hook(name, handler, options?)`.
 - Handlers receive a **single mutable `event` object**—mutate its fields directly in place.
 - `session` hooks whose events carry a `model` field, together with the `aisdk` hooks, accept a third argument `{ providerID: "..." }` that scopes interception precisely to a single model provider; events without a `model` field, such as `fork`, `prompt`, `experimental.step`, and `experimental.idle`, cannot be filtered by provider.
 
-### Legacy v1 Hooks → `v2.6.2` Status
+### Legacy v1 Hooks → `v2.6.3` Status
 
-| Legacy v1 Hook | `v2.6.2` Home | Equivalent API & Key Changes |
+| Legacy v1 Hook | `v2.6.3` Home | Equivalent API & Key Changes |
 | --- | --- | --- |
 | `event` | Moved to event stream | `ctx.event.subscribe({ types?, signal? })` (payload under `event.data`) |
 | `config` | Split into domain transforms | Use domain-specific `ctx.provider / model / agent / mcp / tool.transform(...)` |
@@ -399,7 +399,7 @@ await ctx.session.hook("experimental.step", (event) => {
 
 ## Registering Custom Tools Inside a Plugin
 
-In `v2.6.2`, custom tools are no longer returned as a `{ tool: { ... } }` dictionary—they are registered synchronously through **`ctx.tool.transform`**. The `input` (and optional `output`) parameter supports **JSON Schema**, **Effect Schema**, and **Standard Schema v1 (including Zod v4)** alike, and the executor returns a structured `{ content?, output?, metadata? }` object:
+In `v2.6.3`, custom tools are no longer returned as a `{ tool: { ... } }` dictionary—they are registered synchronously through **`ctx.tool.transform`**. The `input` (and optional `output`) parameter supports **JSON Schema**, **Effect Schema**, and **Standard Schema v1 (including Zod v4)** alike, and the executor returns a structured `{ content?, output?, metadata? }` object:
 
 ```ts
 // .opencode/plugins/custom-tool-demo.ts
@@ -467,7 +467,7 @@ For a complete, hands-on guide to schema selection, Code Mode exposure rules, co
 
 ## Authentication & External Service Integrations: A Deep Dive into `ctx.integration`
 
-In `v2.6.2`, the v1 `auth: { provider, methods, loader }` hook has been completely removed and upgraded into the **`ctx.integration`** domain. Beyond LLM providers, it can also provide standardized login, encrypted credential storage, multi-account switching, automatic refresh, and status reporting for any external service (enterprise gateways, ticketing systems, internal search, code hosting).
+In `v2.6.3`, the v1 `auth: { provider, methods, loader }` hook has been completely removed and upgraded into the **`ctx.integration`** domain. Beyond LLM providers, it can also provide standardized login, encrypted credential storage, multi-account switching, automatic refresh, and status reporting for any external service (enterprise gateways, ticketing systems, internal search, code hosting).
 
 ### 1. Five Native Authentication Methods (`IntegrationMethod`)
 
@@ -604,7 +604,7 @@ Advanced plugins frequently need cross-session state or structured communication
 
 ## End-to-End Example: Session Duration Tracking & Request Headers Plugin
 
-Here is a complete rewrite of the classic time-tracking plugin in idiomatic `v2.6.2` style, combining event stream subscriptions, `ctx.storage` persistence, a `model.request` hook, and teardown cleanup:
+Here is a complete rewrite of the classic time-tracking plugin in idiomatic `v2.6.3` style, combining event stream subscriptions, `ctx.storage` persistence, a `model.request` hook, and teardown cleanup:
 
 ```ts
 // .opencode/plugins/time-tracking.ts
@@ -665,7 +665,7 @@ export default Plugin.define({
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| Importing `@opencode-ai/plugin` or exporting a named function fails to load | `v2.6.2` has no v1 compatibility runtime and strictly validates the default export | Switch to `@opencode/plugin` and `export default Plugin.define({ id, setup })` |
+| Importing `@opencode-ai/plugin` or exporting a named function fails to load | `v2.6.3` has no v1 compatibility runtime and strictly validates the default export | Switch to `@opencode/plugin` and `export default Plugin.define({ id, setup })` |
 | Calling `ctx.catalog.transform` throws an error | The `catalog` domain was split into `ctx.provider` and `ctx.model` | Use `ctx.provider.transform` for provider source definitions and `ctx.model.transform` for model filtering/overrides |
 | Using `async` inside a `transform` callback to await an API response | All domain `transform` editors must execute synchronously | `await` data outside the callback, cache it, and call `await ctx.<domain>.reload()` when it changes |
 | Subscribing to `session.idle` or `file.edited` behaves unexpectedly or receives nothing | `session.idle` is deprecated and `file.edited` was removed | Subscribe to `session.execution.succeeded` / `session.status` and `filesystem.changed` instead |
@@ -684,7 +684,7 @@ export default Plugin.define({
 You learned:
 
 1. The unified contract for `@opencode/plugin` (Promise API) and `@opencode/plugin/effect` (Effect API), plus the transitional dual-export pattern for supporting legacy v1
-2. How to subscribe to the `v2.6.2` public server event stream with `types` filtering via `ctx.event.subscribe`, and release it cleanly with `AbortSignal`
+2. How to subscribe to the `v2.6.3` public server event stream with `types` filtering via `ctx.event.subscribe`, and release it cleanly with `AbortSignal`
 3. How domain-scoped `transform` + `reload()` replace the legacy global `config` hook, the real-world usage of the 6 runtime hook domains with their v1 migration map, including `experimental.step` added in `v2.6`
 4. How to register custom tools via `ctx.tool.transform` (understanding the cooperative stop of `context.signal`), and implement five authentication methods and external service integrations with `ctx.integration.transform` + `connection` (OAuth authorization results can carry a `notice`)
 
@@ -705,37 +705,37 @@ You learned:
 <details>
 <summary><strong>Click to expand source locations</strong></summary>
 
-> Target version: OpenCode `v2.6.2`
+> Target version: OpenCode `v2.6.3`
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Promise plugin `Context` definitions for all domains & `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
-| Effect plugin `Context` definitions for all domains & `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
-| Promise → Effect plugin adapter (`fromPromise`) | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L221-L822) | 221-822 |
-| `context.signal` forwarding and cooperative stop for Promise tools | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L791-L822) | 791-822 |
-| Mapping `Session.NotFoundError` to the public `SessionNotFoundError` | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L307-L338) | 307-338 |
-| `isSessionNotFoundError` type guard | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
-| Strict default-export schema for server plugins (no v1 runtime compatibility layer) | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
-| Plugin activation lifecycle, deduplication & hot-reload supervisor | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/supervisor.ts#L17-L117) | 17-117 |
-| Registration of the 6 runtime hook domains, provider filtering & the `trigger` engine | [`packages/core/src/plugin/hooks.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/hooks.ts#L15-L120) | 15-120 |
-| `ModelHooks`: only events carrying `model` accept `{ providerID }` | [`packages/plugin/src/promise/registration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/registration.ts#L5-L19) | 5-19 |
-| `EventDomain.subscribe` signature (excludes `server.connected` and `space`) | [`packages/plugin/src/promise/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/event.ts#L4-L11) | 4-11 |
-| Public server event manifest (`EventManifest.ServerDefinitions`) | [`packages/schema/src/event-manifest.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/event-manifest.ts#L45-L94) | 45-94 |
-| All 16 `SessionHooks` definitions | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/session.ts#L209-L240) | 209-240 |
-| `ToolDomain`, `ToolEditor`, and `ToolHooks` definitions | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/tool.ts#L11-L89) | 11-89 |
-| Cooperative stop semantics of `ToolContext.signal` | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/tool.ts#L11-L20) | 11-20 |
-| `PermissionHooks` and `ctx.permission.assert` definitions | [`packages/plugin/src/promise/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/permission.ts#L8-L32) | 8-32 |
-| `ShellHooks` (`create.before`) definition | [`packages/plugin/src/promise/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/shell.ts#L3-L17) | 3-17 |
-| `AISDKHooks` (`sdk` / `language`) definitions | [`packages/plugin/src/promise/aisdk.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/aisdk.ts#L5-L22) | 5-22 |
-| `ProviderEditor` interface for provider config & source model edits | [`packages/plugin/src/promise/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/provider.ts#L15-L33) | 15-33 |
-| `ModelEditor` interface for candidate model filtering & overrides | [`packages/plugin/src/promise/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/model.ts#L7-L28) | 7-28 |
-| `IntegrationDomain` and the 5 auth methods (Promise API) | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/integration.ts#L10-L116) | 10-116 |
-| Optional `notice` and `submit` on OAuth authorization results | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/integration.ts#L49-L69) | 49-69 |
-| `Integration.Method` protocol schema definition | [`packages/schema/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/integration.ts#L18-L59) | 18-59 |
-| `Form.Fields` six field types & `when` conditional display schema | [`packages/schema/src/form.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/form.ts#L35-L123) | 35-123 |
-| `PluginHost` isolated key-value storage (`plugin:<hex>:` prefix) | [`packages/core/src/plugin/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/host.ts#L768-L795) | 768-795 |
-| `RpcDomain` cross-surface strongly typed RPC interface | [`packages/plugin/src/promise/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/rpc.ts#L7-L31) | 7-31 |
-| `Server.RpcAsync` for desktop Psychoscript calling server RPC | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L167-L185) | 167-185 |
+| Promise plugin `Context` definitions for all domains & `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
+| Effect plugin `Context` definitions for all domains & `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
+| Promise → Effect plugin adapter (`fromPromise`) | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L221-L822) | 221-822 |
+| `context.signal` forwarding and cooperative stop for Promise tools | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L791-L822) | 791-822 |
+| Mapping `Session.NotFoundError` to the public `SessionNotFoundError` | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L307-L338) | 307-338 |
+| `isSessionNotFoundError` type guard | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
+| Strict default-export schema for server plugins (no v1 runtime compatibility layer) | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
+| Plugin activation lifecycle, deduplication & hot-reload supervisor | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L17-L117) | 17-117 |
+| Registration of the 6 runtime hook domains, provider filtering & the `trigger` engine | [`packages/core/src/plugin/hooks.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/hooks.ts#L15-L120) | 15-120 |
+| `ModelHooks`: only events carrying `model` accept `{ providerID }` | [`packages/plugin/src/promise/registration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/registration.ts#L5-L19) | 5-19 |
+| `EventDomain.subscribe` signature (excludes `server.connected` and `space`) | [`packages/plugin/src/promise/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/event.ts#L4-L11) | 4-11 |
+| Public server event manifest (`EventManifest.ServerDefinitions`) | [`packages/schema/src/event-manifest.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/event-manifest.ts#L45-L94) | 45-94 |
+| All 16 `SessionHooks` definitions | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/session.ts#L209-L240) | 209-240 |
+| `ToolDomain`, `ToolEditor`, and `ToolHooks` definitions | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/tool.ts#L11-L89) | 11-89 |
+| Cooperative stop semantics of `ToolContext.signal` | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/tool.ts#L11-L20) | 11-20 |
+| `PermissionHooks` and `ctx.permission.assert` definitions | [`packages/plugin/src/promise/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/permission.ts#L8-L32) | 8-32 |
+| `ShellHooks` (`create.before`) definition | [`packages/plugin/src/promise/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/shell.ts#L3-L17) | 3-17 |
+| `AISDKHooks` (`sdk` / `language`) definitions | [`packages/plugin/src/promise/aisdk.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/aisdk.ts#L5-L22) | 5-22 |
+| `ProviderEditor` interface for provider config & source model edits | [`packages/plugin/src/promise/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/provider.ts#L15-L33) | 15-33 |
+| `ModelEditor` interface for candidate model filtering & overrides | [`packages/plugin/src/promise/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/model.ts#L7-L28) | 7-28 |
+| `IntegrationDomain` and the 5 auth methods (Promise API) | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/integration.ts#L10-L116) | 10-116 |
+| Optional `notice` and `submit` on OAuth authorization results | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/integration.ts#L49-L69) | 49-69 |
+| `Integration.Method` protocol schema definition | [`packages/schema/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/integration.ts#L18-L59) | 18-59 |
+| `Form.Fields` six field types & `when` conditional display schema | [`packages/schema/src/form.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/form.ts#L35-L123) | 35-123 |
+| `PluginHost` isolated key-value storage (`plugin:<hex>:` prefix) | [`packages/core/src/plugin/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/host.ts#L768-L795) | 768-795 |
+| `RpcDomain` cross-surface strongly typed RPC interface | [`packages/plugin/src/promise/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/rpc.ts#L7-L31) | 7-31 |
+| `Server.RpcAsync` for desktop Psychoscript calling server RPC | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L167-L185) | 167-185 |
 
 **Key Types and Interfaces**:
 - `Plugin.define({ id, setup })` / `Plugin.define({ id, effect })`: The only valid default-export builders for v2 plugins

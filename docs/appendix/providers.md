@@ -1,11 +1,11 @@
 ---
 title: "模型提供商列表"
-description: "OpenCode v2 支持的 75+ 模型提供商完整列表与配置参考，涵盖 OpenCode Zen/Go、国产模型、国际主流、云平台、聚合网关与本地模型"
+description: "OpenCode v2.6.3 支持的 75+ 模型提供商完整列表与配置参考：OpenCode Zen/Go、国产模型、国际主流、云平台、聚合网关、企业网关（LiteLLM/Kong/Portkey/Bifrost）与动态模型发现、本地模型"
 ---
 
 # 模型提供商列表
 
-> OpenCode v2 基于内置 `@opencode/ai` 适配层与 Models.dev 目录，支持 75+ 模型提供商开箱即用。
+> OpenCode `v2.6.3` 基于内置 `@opencode/ai` 适配层与 Models.dev 目录，支持 75+ 模型提供商开箱即用。
 
 ---
 
@@ -155,16 +155,25 @@ Kimi 系列模型。
 
 | 模型 | 说明 |
 | --- | --- |
+| `gpt-6.3-astra` / `gpt-6.3-astra-fast` | Astra 系列，`-fast` 为快速版；`gpt-6.3-astra` 另有 `persistent` 变体 |
 | `gpt-5.4` / `gpt-5.5` | 旗舰多模态与编程模型 |
 | `gpt-5.4-mini` | 高性价比快速版 |
 | `o3` / `o4-mini` | 推理模型系列 |
 
 **配置方式**：
 ```bash
-/connect  # 搜索 OpenAI
+/connect  # 搜索 OpenAI：API Key，或 Sign in with ChatGPT（ChatGPT / Codex 订阅）
 ```
 
 **获取 API Key**：[platform.openai.com](https://platform.openai.com)
+
+**GPT-6.3 Astra 的 `persistent` 变体（`v2.6.3`）**
+
+通过 OpenAI API Key 或 ChatGPT / Codex 登录使用 `gpt-6.3-astra` 时，模型选择器里会多出一个 `persistent` 变体，写作 `openai/gpt-6.3-astra#persistent`。切换变体的方式见 [思考深度与推理变体配置](/5-advanced/21-thinking-depth)。
+
+- **变体做了什么**：关闭推理档位（`reasoningEffort: "disabled"`），并要求带回加密的推理内容（`include: ["reasoning.encrypted_content"]`）。
+- **持久模式**：选中后，会话会收到一段持久模式指令：在遵守你给出的时间限制、范围、暂停和停止请求的前提下，把任务推进到可验证的结果，结束前先想一遍「如果用户说继续，还能做什么」。切回普通变体时指令自动移除。
+- **截止时间提醒**：每一步都会带上一个 24 小时的任务预算和截止时间（每 12 小时续期），以及当前时间提醒，所以它知道还剩多少时间可用。
 
 ---
 
@@ -622,6 +631,75 @@ LLM 可观测平台，提供日志、监控和分析。
 
 ---
 
+## 企业网关与公司统一登录
+
+`v2.6.3` 把两类企业入口做成了默认能力：公司统一登录（`identities`）和 AI 网关 Provider。
+
+### 公司统一登录 `identities`
+
+在顶层 `identities` 里定义「怎么拿令牌」，再让 Provider 用 `identity` 引用它：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "identities": {
+    "acme": {
+      "type": "oidc",
+      "name": "Acme SSO",
+      "issuer": "https://acme.okta.com/oauth2/<auth-server-id>",
+      "client_id": "<client-id>",
+      "scope": "openid profile email offline_access"
+    }
+  },
+  "providers": {
+    "litellm": { "identity": "acme", "settings": { "baseURL": "https://ai.company.example" } }
+  }
+}
+```
+
+- `type: "oidc"`：浏览器登录，`/connect` 里显示 `Sign in with Acme SSO`，令牌自动续期。字段：`issuer`、`client_id`（必填），`client_secret`、`scope`、`token`（`access` 或 `id`）、`callback_port`、`redirect_uri`（可选）。
+- `type: "command"`：执行一条输出令牌的命令，例如 `"command": ["acme-auth", "token"]`，不需要登录界面。
+- `providers.<id>.identity` 默认把令牌作为 `Authorization: Bearer` 发送。网关从别的请求头读取时，在 `headers` 里写 `"{identity:<id>}"`。
+
+`v2.5.1` 及更早版本需要 `OPENCODE_FLAGS=identities` 或 `experimental.identities: true`；`v2.6.3` 已默认启用，这两项不再需要。完整步骤见 [5.11a 企业认证集成](/5-advanced/11a-enterprise-auth)。
+
+### 网关 Provider
+
+| 网关 | Provider ID | `v2.6.3` 状态 | 要点 |
+| --- | --- | --- | --- |
+| LiteLLM | `litellm` | 默认启用 | 环境变量 `LITELLM_API_KEY`（或 `LITELLM_PROXY_API_KEY`）、`LITELLM_BASE_URL`（或 `LITELLM_PROXY_URL`）；支持 LiteLLM 自己的浏览器登录（需 LiteLLM v1.99.0 及以上）和 `identity`；登录后列出当前用户所在团队可用的模型 |
+| Kong AI Gateway | `kong` | 默认启用 | 环境变量 `KONG_API_KEY`、`KONG_BASE_URL`；API Key 通过 `apikey` 请求头发送；Kong 本身不列模型，路由把 `GET <route>/models` 转到 OpenAI 风格列表时才会自动发现，否则在 `models` 里手写 |
+| Portkey | `portkey` | 实验 | `experimental.portkey: true` 或 `OPENCODE_FLAGS=portkey`；环境变量 `PORTKEY_API_KEY`、`PORTKEY_BASE_URL`（自托管网关）；从 Model Catalog 读取 API Key 可用的模型 |
+| Bifrost | `bifrost` | 实验 | `experimental.bifrost: true` 或 `OPENCODE_FLAGS=bifrost`；环境变量 `BIFROST_API_KEY`（虚拟密钥）、`BIFROST_BASE_URL`；模型名形如 `<provider>/<model>` |
+
+LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当时还不存在。`v2.6.3` 里 LiteLLM 与 Kong 默认启用，`litellm` flag 已从源码删除；Portkey 与 Bifrost 默认关闭（正式版），需要上面的开关。四个网关都通过 `@opencode/ai/providers/openai-compatible` 调用。
+
+### 自定义网关：动态模型发现 `discovery`
+
+其它 OpenAI 兼容网关继续用自定义 Provider。`v2.6.3` 新增 `providers.<id>.discovery`，让 OpenCode 直接从网关的模型列表读取模型：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "company-gateway": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://ai-gateway.company.internal/v1" },
+      "discovery": { "format": "openrouter", "path": "/api/models" }
+    }
+  }
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `discovery.format` | 必填。`openai` 只读模型 ID；`openrouter` 还读上下文上限、输入模态、工具与推理支持、价格；`litellm` 读 LiteLLM 的 `/v1/model/info` |
+| `discovery.path` | 可选。列表在 `settings.baseURL` 主机上的路径（以 `/` 开头），不是拼在 baseURL 路径后面。默认是 baseURL 路径加 `/models`，`litellm` 为去掉末尾 `/v1` 的路径加 `/v1/model/info` |
+
+发现到的模型会带上网关报告的限制、能力和价格，模型 ID 在 models.dev 有记录时再补上名称和系列。清单约每 10 分钟刷新一次，配置或登录状态变化时也会立即刷新。`litellm`、`kong`、`portkey`、`bifrost` 这四个内置网关在各自的插件里发现模型，不使用 `discovery`。
+
+---
+
 ## 本地模型
 
 ### Ollama
@@ -755,13 +833,16 @@ LLM 可观测平台，提供日志、监控和分析。
 }
 ```
 
-**核心配置字段（OpenCode v2 Schema）**：
+**核心配置字段（OpenCode v2.6.3 Schema）**：
 - `providers` - 顶层复数键，映射提供商 ID 到配置对象
 - `package` - 适配器包名，OpenAI 兼容接口使用内置 `@opencode/ai/providers/openai-compatible`（Anthropic 兼容可用 `@opencode/ai/providers/anthropic-compatible`）
 - `name` - UI 显示名称
 - `settings` - 提供商级选项，如 `baseURL`、`apiKey`（可选，建议优先用 `/connect` 存入 `opencode.db`）、`timeout`、`tls`、`cache`、`transport`、`encoding` 等
 - `headers` / `body` - 附加到每个请求的自定义 HTTP 头与请求体覆盖字段
 - `models` - 可用模型映射，支持 `name`、`limit.context` / `limit.output`、`cost`、`capabilities` 与 `variants`（数组形式，为同一模型定义多档推理变体）
+- `models.<id>.realtime` - 把模型标记为实时语音模型：`protocol`（如 `openai-realtime`、`openai-live`、`xai-realtime`、`gemini-live`）、可选 `transports`（`webrtc` / `websocket`）与 `auth`（`ephemeral` 默认 / `none` / `direct`）
+- `identity` - 引用顶层 `identities` 中的身份，用它的令牌发 `Authorization: Bearer`（`v2.6.3` 起默认可用，不需要 `identities` flag）
+- `discovery` - 从网关的模型列表自动发现模型：`format`（`openai` / `openrouter` / `litellm`）与可选 `path`，见上文「企业网关与公司统一登录」
 
 ---
 
@@ -781,6 +862,32 @@ LLM 可观测平台，提供日志、监控和分析。
   }
 }
 ```
+
+---
+
+## 上下文上限：内置的 Claude 与 OpenAI 限制
+
+`v2.6.3` 默认带两个内置插件，会把部分模型的上下文窗口压到官方推荐的默认值，到点提前自动压缩，避免「窗口能用，但每一步都更贵」：
+
+| 插件 ID | 作用范围 | 效果 |
+| --- | --- | --- |
+| `opencode.provider.claude-context-caps` | `family` 以 `claude` 开头、窗口超过 432k 的模型（所有 Provider，含 Claude Agent 订阅） | `limit.context` 封顶 `432,000`，自动压缩约在 367k 开始 |
+| `opencode.provider.openai-context-caps` | OpenAI Provider：ChatGPT / Codex 登录时的全部模型，以及 API Key 下的 GPT Sol、Terra 系列 | 输入上限封顶：GPT-6.1 及以后为 `500,000`，更早的版本与所有 Astra 型号为 `272,000` |
+
+此外，任何 Provider 上按量计费的 GPT 模型，只要 models.dev 目录里有涨价档位，输入上限会取第一个涨价档位的尺寸。
+
+想用模型的完整窗口，在 `plugins` 里用 `-` 前缀移除对应插件：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["-opencode.provider.claude-context-caps", "-opencode.provider.openai-context-caps"]
+}
+```
+
+::: warning 取消上限的代价是费用和速度
+以 Claude 的 1M 窗口为例，会话长到 850k 才压缩时，每一步重发的 Token 大约是 367k 附近压缩的两倍。
+:::
 
 ---
 
@@ -819,14 +926,34 @@ LLM 可观测平台，提供日志、监控和分析。
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| Provider 配置 Schema（`package` / `settings` / `headers` / `models` / `variants`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L1-L132) | 1-132 |
-| Provider 运行时选项（`timeout` / `cache` / `transport` / `tls`） | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/provider.ts#L70-L116) | 70-116 |
-| 内置 `@opencode/ai/providers/*` 适配器映射 | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/aisdk-native.ts#L125-L185) | 125-185 |
-| SQLite 数据库路径解析（`opencode.db`） | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L1-L13) | 1-13 |
-| 凭证表定义（`credential`） | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L1-L25) | 1-25 |
+| Provider 配置 Schema（`package` / `settings` / `headers` / `models` / `variants` / `identity` / `discovery` / `realtime`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L1-L145) | 1-145 |
+| Provider 运行时选项（`timeout` / `cache` / `transport` / `tls`） | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/provider.ts#L70-L103) | 70-103 |
+| 内置 `@opencode/ai/providers/*` 适配器映射 | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/aisdk-native.ts#L117-L181) | 117-181 |
+| Provider 插件总注册表 | [`packages/core/src/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider.ts#L41-L79) | 41-79 |
+| SQLite 数据库路径解析（`opencode.db`） | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/database-path.ts#L1-L13) | 1-13 |
+| 凭证表定义（`credential`） | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/credential/sql.ts#L1-L14) | 1-14 |
+| 实验开关注册表（`portkey` / `bifrost` 仍在，`litellm` / `identities` 已移除） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L67) | 10-67 |
+| `identities` Schema（OIDC 与 Command 身份） | [`packages/schema/src/config/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/identity.ts#L6-L50) | 6-50 |
+| LiteLLM Provider（默认启用，环境变量与浏览器登录） | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L27-L35) / [`L112-L114`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L112-L114) | 27-35, 112-114 |
+| Kong AI Gateway Provider（默认启用，`apikey` 请求头，`GET <route>/models` 发现模型） | [`packages/core/src/plugin/provider/kong.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L22-L31) / [`L88-L90`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L88-L90) / [`L385-L414`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L385-L414) | 22-31, 88-90, 385-414 |
+| Portkey Provider（`portkey` 开关，自托管网关 URL） | [`packages/core/src/plugin/provider/portkey.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L22-L37) / [`L74-L85`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L74-L85) | 22-37, 74-85 |
+| Bifrost Provider（`bifrost` 开关，`x-bf-vk` 虚拟密钥） | [`packages/core/src/plugin/provider/bifrost.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L23-L44) / [`L107-L110`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L107-L110) | 23-44, 107-110 |
+| 网关模型发现插件（读取自定义 Provider 的 `discovery`） | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L162-L201) / [`L339-L391`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L339-L391) | 162-201, 339-391 |
+| 模型列表地址 `listURL` 与三种格式的 `fetchModels` | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L395-L457) | 395-457 |
+| 内置网关在自己的插件里发现模型，不使用 `discovery` | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L23-L24) | 23-24 |
+| GPT-6.3 Astra 追加 `persistent` 变体 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L419-L437) | 419-437 |
+| 持久模式会话指令的写入与移除 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L486-L505) | 486-505 |
+| 任务预算、截止时间与当前时间提醒插件 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L249-L279) / [`L281-L370`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L281-L370) | 249-279, 281-370 |
+| ChatGPT 登录可用模型清单（含 `gpt-6.3-astra` / `gpt-6.3-astra-fast`） | [`packages/core/src/plugin/provider/chatgpt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/chatgpt.ts#L36-L60) | 36-60 |
+| Claude 上下文上限插件（封顶 `432,000`） | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI 上下文上限插件（`272,000` / `500,000`，按量模型取第一个涨价档位） | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L11-L81) | 11-81 |
+| `plugins` 中以 `-id` 移除插件 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L118-L125) | 118-125 |
+| 不可被 `plugins` 移除的内置插件（不含两个上下文上限插件） | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L307-L309) | 307-309 |
+| `models.<id>.realtime` 写入模型 | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L244-L249) | 244-249 |
+| Realtime Schema 与内置实时语音引擎 | [`packages/schema/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/model.ts#L121-L133) / [`packages/ai/src/experimental/realtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/experimental/realtime.ts#L43-L49) | 121-133, 43-49 |
 
 </details>

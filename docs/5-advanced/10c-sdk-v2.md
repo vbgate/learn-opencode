@@ -7,7 +7,7 @@ lesson: "5.10c"
 duration: "35 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.2 三大核心包：进程内宿主 @opencode/sdk、远程客户端 @opencode/client，以及 v2.6 破坏性重构后的 @opencode/ai（AIError.*、layerFetch、await using），涵盖图像与决策生成 API 与迁移要点。"
+description: "学习 OpenCode v2.6.3 三大核心包：进程内宿主 @opencode/sdk、远程客户端 @opencode/client，以及 v2.6 破坏性重构后的 @opencode/ai（AIError.*、layerFetch、await using），涵盖图像与决策生成 API 与迁移要点。"
 tags:
   - "SDK"
   - "Client"
@@ -26,7 +26,7 @@ prerequisite:
 ::: warning ⚠️ 版本边界（重要）
 早期的 `v1.x` 使用 `@opencode-ai/sdk` 与 `@opencode-ai/sdk/v2` 两套并存入口，并把接口拆成 `client.session` 和 `client.v2.session` 两层。OpenCode v2 已彻底重构包结构、作用域（改为 `@opencode/*`）与 HTTP 契约。
 
-本章固定以 OpenCode **`v2.6.2`** 源码为准：
+本章固定以 OpenCode **`v2.6.3`** 源码为准：
 - `@opencode/ai` 根入口自 **`v2.2.0`** 起改为 Promise API，Effect API 移至 `@opencode/ai/effect`，同时移除了 `@opencode/ai/promise` 与通配符子路径导出（`./*`）。
 - **`v2.6` 对 `@opencode/ai` 做了一批破坏性调整**（相对上一个已发布版 `2.5.1`）：错误类统一收归 `AIError.*`，Effect Layer 更名（`AI.fetchLayer` → `AI.layerFetch` 等），移除 `ai.object`、`./internal` 导出与 `openaiCompatibleResponses`。从 `2.5.1` 升级请先看下面的「v2.6 破坏性变更一览」。
 - `@opencode/client` 已成为公开包，不再是内部私有包；`v2.6` 新增语音合成、转写、自动化更新、会话媒体资产等端点。
@@ -43,7 +43,7 @@ prerequisite:
 - 掌握 `@opencode/ai`（Promise 根入口）与 `@opencode/ai/effect`（Effect 子入口）的正确导入方式
 - 按 `v2.6` 的新契约写代码：用 `AIError.*` 窄化错误、用 `AI.layerFetch` 提供 Layer、用 `await using` 自动释放客户端
 - 调用实验性图像生成（`image`）与决策生成（`decisions`）API
-- 把旧版 `@opencode-ai/sdk/v2` 与 `2.5.1` 的 `@opencode/ai` 代码平滑迁移到 `v2.6.2`
+- 把旧版 `@opencode-ai/sdk/v2` 与 `2.5.1` 的 `@opencode/ai` 代码平滑迁移到 `v2.6.3`
 
 ---
 
@@ -77,18 +77,18 @@ OpenCode 内部用 Effect 编写核心运行时，但绝大多数外部脚本、
 
 ## 1. `@opencode/ai`：入口重构、v2.6 破坏性变更与多模态直调
 
-### 入口与导出清单（v2.6.2）
+### 入口与导出清单（v2.6.3）
 
 在 `v2.1.x` 及更早版本中，`@opencode/ai` 根入口导出的是 Effect API，Promise 版本放在 `@opencode/ai/promise`，并且 `package.json` 暴露了宽泛的 `./*` 通配符导出。自 **`v2.2.0`** 起，导出契约收紧为显式清单：
 
-| 变更点 | 旧写法（v2.1.x 及之前） | v2.6.2 正确写法 |
+| 变更点 | 旧写法（v2.1.x 及之前） | v2.6.3 正确写法 |
 | --- | --- | --- |
 | Promise API | `import { ai } from "@opencode/ai/promise"` | `import { ai } from "@opencode/ai"` |
 | Effect API | `import { ai, AI } from "@opencode/ai"` | `import { ai, AI } from "@opencode/ai/effect"` |
 | 内部/任意子路径 | `@opencode/ai/xxx`（依赖 `./*` 通配符） | ❌ 已移除；只能使用 `package.json` 显式导出的子路径 |
 | Provider 导入 | 混用内部路径 | `import { openai } from "@opencode/ai/providers"` 或 `@opencode/ai/providers/<name>` |
 
-`v2.6.2` 的 `packages/ai/package.json` 显式公开了这些核心子路径：
+`v2.6.3` 的 `packages/ai/package.json` 显式公开了这些核心子路径：
 
 - `.`：Promise-first API（`ai`、`AI.make`、`tool`、`Api`、`Provider`、`AIError`、`Message`、`Media`、`WebSocket` 等）
 - `./effect`：Effect-native API（同构 `ai`、`AI` Layer、`tool`、`ToolRuntime`、`WebSocket.layer` 等）
@@ -105,7 +105,7 @@ OpenCode 内部用 Effect 编写核心运行时，但绝大多数外部脚本、
 
 `packages/ai/CHANGELOG.md` 把相对 `2.5.1` 的破坏性调整都标了 **Breaking**，下面这几条最容易在升级时踩到：
 
-| 迁移项 | 2.5.1 写法 | v2.6.2 写法 |
+| 迁移项 | 2.5.1 写法 | v2.6.3 写法 |
 | --- | --- | --- |
 | 错误类 | 顶层独立类 `RateLimitError`、`TransportError`、`AnswerCutOffError` 等 | 全部收归 `AIError` 的静态成员：`new AIError({ reason: new AIError.RateLimit({ message }) })`，再按 `error.reason._tag` 窄化 |
 | 错误 tag | `ContentPolicy` / `ProviderInternal` / `UnknownProvider` / `Transport` / `InvalidProviderOutput` / `UnsupportedOperation` / `AnswerCutOff` | 改为 `ContentFilter` / `Provider` / `Network` / `InvalidOutput` / `Unsupported` / `Incomplete`（`ProviderInternal` 与 `UnknownProvider` 合并为 `Provider`，用 `problem: "internal" \| "incomplete-stream" \| "unknown"` 区分）；`ProviderConfiguration`、`ContextOverflow`、`PayloadTooLarge`、`MediaLimit`、`InvalidReasoning` 成为独立 reason |
@@ -307,7 +307,7 @@ const program = Effect.gen(function* () {
 await Effect.runPromise(program.pipe(Effect.provide(AI.layerFetch)))
 ```
 
-| 用途 | v2.6.2 写法 | 说明 |
+| 用途 | v2.6.3 写法 | 说明 |
 | --- | --- | --- |
 | 基于 `fetch` 的默认 Layer | `Effect.provide(AI.layerFetch)` | 内置的 `fetch` HTTP 层，之上可再叠中间件与连接池 |
 | 追加全局中间件 | `AI.layerMiddleware(fn, base?)` | `base` 省略时默认叠在 `layerFetch` 之上 |
@@ -402,7 +402,7 @@ export class OpenCodeDO {
 
 ## 3. `@opencode/client`：公开的远程 HTTP 客户端
 
-和早期版本不同，`@opencode/client` 在 `v2.6.2` 中已经是**公开包**，直接从 OpenCode 权威的 Effect `HttpApi` 契约（`@opencode/protocol`）代码生成。所有端点统一在 `/api/*` 下，**不再存在旧版 `client.session` 与 `client.v2.session` 的两层割裂**。
+和早期版本不同，`@opencode/client` 在 `v2.6.3` 中已经是**公开包**，直接从 OpenCode 权威的 Effect `HttpApi` 契约（`@opencode/protocol`）代码生成。所有端点统一在 `/api/*` 下，**不再存在旧版 `client.session` 与 `client.v2.session` 的两层割裂**。
 
 ### 导出路径一览
 
@@ -457,7 +457,7 @@ const local = OpenCode.make({
 | 其余基础域 | `server`、`location`、`agent`、`model`、`provider`、`integration`、`mcp`、`credential`、`project`、`form`、`file`、`command`、`skill`、`rpc`、`pty`、`shell`、`reference`、`vcs`、`websearch`、`config`、`debug` | 对应服务器配置与工作区能力 |
 
 ::: warning ⚠️ 注意已废弃的顶层别名
-在 `v2.6.2` 的生成客户端中，顶层 `client.generate.*`、`client.voice.*` 以及 `client.session.wait`、`client.session.instructions` 仅保留为 `@deprecated` 兼容别名，源码已明确标注将在下个 minor 版本移除。新代码请统一通过 `client.experimental.*` 调用（例如 `client.experimental.session.wait`、`client.experimental.generate.image`）。
+在 `v2.6.3` 的生成客户端中，顶层 `client.generate.*`、`client.voice.*` 以及 `client.session.wait`、`client.session.instructions` 仅保留为 `@deprecated` 兼容别名，源码已明确标注将在下个 minor 版本移除。新代码请统一通过 `client.experimental.*` 调用（例如 `client.experimental.session.wait`、`client.experimental.generate.image`）。
 :::
 
 ### v2.6 新增端点速览
@@ -488,9 +488,9 @@ await local.session.generate({
 })
 ```
 
-### 权限审批与表单交互（v2.6.2 字段校准）
+### 权限审批与表单交互（v2.6.3 字段校准）
 
-旧版 `v1` 把权限回复字段写过 `response` 或 `reply`，在 `v2.6.2` 中统一为 **`decision`**，并且需要同时传入 `sessionID` 和 `requestID`：
+旧版 `v1` 把权限回复字段写过 `response` 或 `reply`，在 `v2.6.3` 中统一为 **`decision`**，并且需要同时传入 `sessionID` 和 `requestID`：
 
 ```typescript
 // 查询某工作目录下所有待处理权限请求
@@ -520,7 +520,7 @@ for (const req of pending.data) {
 
 ## 4. 实验性生成 API 概述：图像与决策生成
 
-OpenCode `v2.6.2` 同时在 **Server/Client 侧**（`client.experimental.generate.*`）和 **模型直连侧**（`@opencode/ai`）提供了无状态生成能力，不创建会话、不污染历史、也不运行工具循环：
+OpenCode `v2.6.3` 同时在 **Server/Client 侧**（`client.experimental.generate.*`）和 **模型直连侧**（`@opencode/ai`）提供了无状态生成能力，不创建会话、不污染历史、也不运行工具循环：
 
 - **走 `client.experimental.generate.*`（或 `opencode.experimental.generate.*`）**：直接复用 OpenCode Server 已经配好的 Provider 凭据、模型目录与企业策略。
 - **走 `@opencode/ai`**：应用自行管理 API Key，脱离 OpenCode Server 独立调用厂商接口。
@@ -710,11 +710,11 @@ await runTask("/path/to/my-project", "分析项目目录结构并总结核心模
 
 ---
 
-## 旧版 → v2.6.2 迁移对照表
+## 旧版 → v2.6.3 迁移对照表
 
-如果你正在把旧版 `@opencode-ai/sdk/v2` 或 `v2.1.x` 的 `@opencode/ai` 升级到 `v2.6.2`，重点检查这几处：
+如果你正在把旧版 `@opencode-ai/sdk/v2` 或 `v2.1.x` 的 `@opencode/ai` 升级到 `v2.6.3`，重点检查这几处：
 
-| 迁移项 | 旧写法 | v2.6.2 正确写法 |
+| 迁移项 | 旧写法 | v2.6.3 正确写法 |
 | --- | --- | --- |
 | 远程客户端包名 | `import { createOpencodeClient } from "@opencode-ai/sdk/v2"` | `import { OpenCode } from "@opencode/client"` + `OpenCode.make({ baseUrl })` |
 | 进程内嵌入宿主 | 启动子进程 `createOpencodeClient()` | `import { OpenCode } from "@opencode/sdk"` + `await OpenCode.create()` |
@@ -778,65 +778,65 @@ await runTask("/path/to/my-project", "分析项目目录结构并总结核心模
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`
+> 基准版本：OpenCode `v2.6.3`
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `@opencode/ai` 破坏性变更总览（Changed / Removed） | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/CHANGELOG.md#L33-L54) | 33-54 |
-| `@opencode/ai` 显式 exports 清单（已无 `./internal`） | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/package.json#L21-L166) | 21-166 |
-| Promise 客户端 `make`、`dispose` 与 `Symbol.asyncDispose` | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/index.ts#L206-L492) | 206-492 |
-| `AI.make`、`layerFetch` 接线与根导出（`Api` / `Provider` / `AIError`） | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/index.ts#L494-L574) | 494-574 |
-| `@opencode/ai/effect` 入口（同构 `ai`、`Provider`、`ToolRuntime`） | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/effect.ts#L11-L48) | 11-48 |
-| Effect Layer：`layerFetch` / `layerMiddleware` / `withMiddleware` | [`packages/ai/src/ai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/ai.ts#L79-L106) | 79-106 |
-| `AIError` 类与 17 个 `AIError.*` 静态成员 | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L277-L372) | 277-372 |
-| 各 reason 定义（`Provider.problem`、`Network`、`Incomplete` 等） | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L47-L275) | 47-275 |
-| `isRetryable` / `isContextOverflow` 工具函数 | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/errors.ts#L374-L379) | 374-379 |
-| Promise 入口的 `AIError` 类型（去 Effect 化） | [`packages/ai/src/promise-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-error.ts#L33-L78) | 33-78 |
-| `LanguageModel` 仅类型导出 | [`packages/ai/src/public.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/public.ts#L76-L100) | 76-100 |
-| `Api.make`（Promise 入口，`async *stream`） | [`packages/ai/src/promise-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-api.ts#L46-L60) | 46-60 |
-| 11 个可复用 wire API | [`packages/ai/src/apis.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/apis.ts#L31-L43) | 31-43 |
-| 38 个厂商函数（无 `Provider`、无 `openaiCompatibleResponses`） | [`packages/ai/src/providers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers.ts#L1-L38) | 1-38 |
-| OpenAI `videoRead()` 托管工具 | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers/openai.ts#L54-L65) | 54-65 |
-| `openai()` 厂商函数与 `Settings` / `model` 导出 | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/providers/openai.ts#L77-L127) | 77-127 |
-| 工具 `async: true` 选项语义 | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/tools.ts#L55-L60) | 55-60 |
-| 异步工具启用条件与结果折叠 | [`packages/ai/src/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/async-tools.ts#L17-L36) | 17-36 |
-| `ToolRuntime.dispatch` 向 Promise 工具转发 `context.signal` | [`packages/ai/src/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/tool-runtime.ts#L69-L85) | 69-85 |
-| `ToolResultValue.make`（字符串默认文本） | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/tools.ts#L30-L37) | 30-37 |
-| `defaultToolResultValue`：字符串为 text，其余为 JSON | [`packages/ai/src/utils/tool-result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/utils/tool-result.ts#L3-L5) | 3-5 |
-| `TextPart.make` 的两种入参 | [`packages/ai/src/schema/messages.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/schema/messages.ts#L60-L89) | 60-89 |
-| Promise 连接池 `WebSocket.pool` | [`packages/ai/src/promise-websocket.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/promise-websocket.ts#L8-L12) | 8-12 |
-| 连接池 `Settings`（`rotateAfter` / `closeIdleAfter` / `fallback` / 钩子） | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/route/transport/websocket-pool.ts#L54-L80) | 54-80 |
-| 连接池默认值（55 分钟轮换、30 分钟空闲） | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/route/transport/websocket-pool.ts#L96-L100) | 96-100 |
-| Effect 入口 `Duration.Input` 时间参数 | [`packages/ai/src/generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/generation.ts#L62-L72) | 62-72 |
-| `TestLLM.layer`（原 `testLayer`） | [`packages/ai/src/testing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/src/testing.ts#L138-L142) | 138-142 |
-| 官方示例：错误窄化与 `Incomplete` | [`packages/ai/examples/errors/reasons.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/errors/reasons.ts#L6-L27) | 6-27 |
-| 官方示例：连接池 WebSocket | [`packages/ai/examples/websocket/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/websocket/pool.ts#L5-L29) | 5-29 |
-| 官方示例：`Api.make` 自定义 API | [`packages/ai/examples/providers/custom-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/providers/custom-api.ts#L5-L41) | 5-41 |
-| 官方示例：异步工具与 `running` 结果 | [`packages/ai/examples/tools/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/ai/examples/tools/async-tools.ts#L7-L40) | 7-40 |
-| `@opencode/sdk` exports 与公开配置 | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/package.json#L18-L25) | 18-25 |
-| `@opencode/sdk` 根导出 | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/index.ts#L1-L6) | 1-6 |
-| `OpenCode.create`、`InstanceOptions` 与 `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
-| `@opencode/sdk/effect` 入口与 `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/effect/opencode.ts#L14-L62) | 14-62 |
-| `@opencode/sdk/workerd` Durable Object 入口 | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/sdk/src/workerd.ts#L16-L84) | 16-84 |
-| `@opencode/client` 公开 exports 配置 | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/package.json#L18-L28) | 18-28 |
-| `@opencode/client` Promise 根导出（含 `is*Error` 守卫） | [`packages/client/src/promise/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/index.ts#L3-L29) | 3-29 |
-| `OpenCode.make`（共享事件流与 RPC） | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
-| `@opencode/client/effect` 入口与 Schema 再导出 | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
-| `@opencode/client/service` 的 `discover` / `ensure` / `stop` | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/service.ts#L18-L173) | 18-173 |
-| 关闭期限常量 `shutdownDeadline` / `shutdownLogFlush` | [`packages/client/src/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/service.ts#L37-L41) | 37-41 |
-| `stopPollAttempts` 按 11.5 秒关闭期限计算 | [`packages/client/src/service-timing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/service-timing.ts#L14-L28) | 14-28 |
-| `plugin.gui` 端点（`GET /api/plugin/gui`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L637-L688) | 637-688 |
-| `session.generate`（可选 `files` / `skills`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1009-L1020) | 1009-1020 |
-| `experimental.session.asset` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1233-L1253) | 1233-1253 |
-| `experimental.generate.*`（text/image/speech/transcription/video/decisions） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1308-L1426) | 1308-1426 |
-| `experimental.automation.update`（`PATCH`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L1894-L1912) | 1894-1912 |
-| `experimental.location.scratch` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L2401-L2413) | 2401-2413 |
-| `permission.*`（含 `reply` 使用 `decision`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L2815-L2921) | 2815-2921 |
-| 已废弃的顶层兼容别名（`generate` / `session.wait` 等） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/client.ts#L3417-L3510) | 3417-3510 |
-| `SessionGenerateInput`（`files` / `skills` 字段） | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L4292-L4312) | 4292-4312 |
-| `PluginGuiBundle` 与 `PluginFeatures.gui` | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L48-L57) | 48-57 |
-| `isSessionNotFoundError` 类型守卫 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
-| 语音合成与转写入参类型 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L4768-L4788) | 4768-4788 |
+| `@opencode/ai` 破坏性变更总览（Changed / Removed） | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/CHANGELOG.md#L33-L54) | 33-54 |
+| `@opencode/ai` 显式 exports 清单（已无 `./internal`） | [`packages/ai/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/package.json#L21-L166) | 21-166 |
+| Promise 客户端 `make`、`dispose` 与 `Symbol.asyncDispose` | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/index.ts#L206-L492) | 206-492 |
+| `AI.make`、`layerFetch` 接线与根导出（`Api` / `Provider` / `AIError`） | [`packages/ai/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/index.ts#L494-L574) | 494-574 |
+| `@opencode/ai/effect` 入口（同构 `ai`、`Provider`、`ToolRuntime`） | [`packages/ai/src/effect.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/effect.ts#L11-L48) | 11-48 |
+| Effect Layer：`layerFetch` / `layerMiddleware` / `withMiddleware` | [`packages/ai/src/ai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/ai.ts#L79-L106) | 79-106 |
+| `AIError` 类与 17 个 `AIError.*` 静态成员 | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L277-L372) | 277-372 |
+| 各 reason 定义（`Provider.problem`、`Network`、`Incomplete` 等） | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L47-L275) | 47-275 |
+| `isRetryable` / `isContextOverflow` 工具函数 | [`packages/ai/src/schema/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/errors.ts#L374-L379) | 374-379 |
+| Promise 入口的 `AIError` 类型（去 Effect 化） | [`packages/ai/src/promise-error.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-error.ts#L33-L78) | 33-78 |
+| `LanguageModel` 仅类型导出 | [`packages/ai/src/public.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/public.ts#L76-L100) | 76-100 |
+| `Api.make`（Promise 入口，`async *stream`） | [`packages/ai/src/promise-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-api.ts#L46-L60) | 46-60 |
+| 11 个可复用 wire API | [`packages/ai/src/apis.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/apis.ts#L31-L43) | 31-43 |
+| 38 个厂商函数（无 `Provider`、无 `openaiCompatibleResponses`） | [`packages/ai/src/providers.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers.ts#L1-L38) | 1-38 |
+| OpenAI `videoRead()` 托管工具 | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/openai.ts#L54-L65) | 54-65 |
+| `openai()` 厂商函数与 `Settings` / `model` 导出 | [`packages/ai/src/providers/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/openai.ts#L77-L127) | 77-127 |
+| 工具 `async: true` 选项语义 | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/tools.ts#L55-L60) | 55-60 |
+| 异步工具启用条件与结果折叠 | [`packages/ai/src/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/async-tools.ts#L17-L36) | 17-36 |
+| `ToolRuntime.dispatch` 向 Promise 工具转发 `context.signal` | [`packages/ai/src/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/tool-runtime.ts#L69-L85) | 69-85 |
+| `ToolResultValue.make`（字符串默认文本） | [`packages/ai/src/schema/tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/tools.ts#L30-L37) | 30-37 |
+| `defaultToolResultValue`：字符串为 text，其余为 JSON | [`packages/ai/src/utils/tool-result.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/utils/tool-result.ts#L3-L5) | 3-5 |
+| `TextPart.make` 的两种入参 | [`packages/ai/src/schema/messages.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/schema/messages.ts#L60-L89) | 60-89 |
+| Promise 连接池 `WebSocket.pool` | [`packages/ai/src/promise-websocket.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/promise-websocket.ts#L8-L12) | 8-12 |
+| 连接池 `Settings`（`rotateAfter` / `closeIdleAfter` / `fallback` / 钩子） | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/route/transport/websocket-pool.ts#L54-L80) | 54-80 |
+| 连接池默认值（55 分钟轮换、30 分钟空闲） | [`packages/ai/src/route/transport/websocket-pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/route/transport/websocket-pool.ts#L96-L100) | 96-100 |
+| Effect 入口 `Duration.Input` 时间参数 | [`packages/ai/src/generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/generation.ts#L62-L72) | 62-72 |
+| `TestLLM.layer`（原 `testLayer`） | [`packages/ai/src/testing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/testing.ts#L138-L142) | 138-142 |
+| 官方示例：错误窄化与 `Incomplete` | [`packages/ai/examples/errors/reasons.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/errors/reasons.ts#L6-L27) | 6-27 |
+| 官方示例：连接池 WebSocket | [`packages/ai/examples/websocket/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/websocket/pool.ts#L5-L29) | 5-29 |
+| 官方示例：`Api.make` 自定义 API | [`packages/ai/examples/providers/custom-api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/providers/custom-api.ts#L5-L41) | 5-41 |
+| 官方示例：异步工具与 `running` 结果 | [`packages/ai/examples/tools/async-tools.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/examples/tools/async-tools.ts#L7-L40) | 7-40 |
+| `@opencode/sdk` exports 与公开配置 | [`packages/sdk/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/package.json#L18-L25) | 18-25 |
+| `@opencode/sdk` 根导出 | [`packages/sdk/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/index.ts#L1-L6) | 1-6 |
+| `OpenCode.create`、`InstanceOptions` 与 `Interface` | [`packages/sdk/src/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/opencode.ts#L11-L42) | 11-42 |
+| `@opencode/sdk/effect` 入口与 `Interface` | [`packages/sdk/src/effect/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/effect/opencode.ts#L14-L62) | 14-62 |
+| `@opencode/sdk/workerd` Durable Object 入口 | [`packages/sdk/src/workerd.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/sdk/src/workerd.ts#L16-L84) | 16-84 |
+| `@opencode/client` 公开 exports 配置 | [`packages/client/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/package.json#L18-L28) | 18-28 |
+| `@opencode/client` Promise 根导出（含 `is*Error` 守卫） | [`packages/client/src/promise/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/index.ts#L3-L29) | 3-29 |
+| `OpenCode.make`（共享事件流与 RPC） | [`packages/client/src/promise/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/client.ts#L8-L18) | 8-18 |
+| `@opencode/client/effect` 入口与 Schema 再导出 | [`packages/client/src/effect/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/effect/index.ts#L6-L54) | 6-54 |
+| `@opencode/client/service` 的 `discover` / `ensure` / `stop` | [`packages/client/src/promise/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/service.ts#L18-L173) | 18-173 |
+| 关闭期限常量 `shutdownDeadline` / `shutdownLogFlush` | [`packages/client/src/service.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service.ts#L37-L41) | 37-41 |
+| `stopPollAttempts` 按 11.5 秒关闭期限计算 | [`packages/client/src/service-timing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service-timing.ts#L14-L28) | 14-28 |
+| `plugin.gui` 端点（`GET /api/plugin/gui`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L637-L688) | 637-688 |
+| `session.generate`（可选 `files` / `skills`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1009-L1020) | 1009-1020 |
+| `experimental.session.asset` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1233-L1253) | 1233-1253 |
+| `experimental.generate.*`（text/image/speech/transcription/video/decisions） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1308-L1426) | 1308-1426 |
+| `experimental.automation.update`（`PATCH`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L1894-L1912) | 1894-1912 |
+| `experimental.location.scratch` | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L2401-L2413) | 2401-2413 |
+| `permission.*`（含 `reply` 使用 `decision`） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L2815-L2921) | 2815-2921 |
+| 已废弃的顶层兼容别名（`generate` / `session.wait` 等） | [`packages/client/src/promise/generated/client.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/client.ts#L3417-L3510) | 3417-3510 |
+| `SessionGenerateInput`（`files` / `skills` 字段） | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L4292-L4312) | 4292-4312 |
+| `PluginGuiBundle` 与 `PluginFeatures.gui` | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L48-L57) | 48-57 |
+| `isSessionNotFoundError` 类型守卫 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
+| 语音合成与转写入参类型 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L4768-L4788) | 4768-4788 |
 
 **关键导出**：
 - `OpenCode.create()`（`@opencode/sdk`）：创建进程内嵌入式 Host，通过 `sessions` / `events` / `plugin` 操作，支持 `await using`

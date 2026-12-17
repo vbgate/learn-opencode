@@ -1,12 +1,12 @@
 ---
 title: "5.9b HTTP API Reference: Endpoints, Auth, SSE & RPC | OpenCode Tutorial"
-subtitle: "OpenCode v2.6.2 server HTTP API, SSE event stream, and opencode api CLI"
+subtitle: "OpenCode v2.6.3 server HTTP API, SSE event stream, and opencode api CLI"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.9b"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2 HTTP API: /openapi.json, Basic Auth, cookie-free pairing, location[directory], sessions, permissions, SSE, speech APIs, RPC, opencode api."
+description: "Learn OpenCode v2.6.3 HTTP API: /openapi.json, Basic Auth, cookie-free pairing, location[directory], sessions, permissions, SSE, speech APIs, RPC, opencode api."
 tags:
   - "API"
   - "HTTP"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9b HTTP API Reference
 
-> 💡 **In one sentence**: The OpenCode `v2.6.2` server exposes a unified `/api/*` HTTP contract built on Effect `HttpApi`, publishes its OpenAPI 3.1 spec at `/openapi.json`, and pairs Basic Auth (no pairing cookies since `v2.6`), working-directory parameters, the `GET /api/event` SSE stream, and the `opencode api` CLI for end-to-end integration.
+> 💡 **In one sentence**: The OpenCode `v2.6.3` server exposes a unified `/api/*` HTTP contract built on Effect `HttpApi`, publishes its OpenAPI 3.1 spec at `/openapi.json`, and pairs Basic Auth (no pairing cookies since `v2.6`), working-directory parameters, the `GET /api/event` SSE stream, and the `opencode api` CLI for end-to-end integration.
 
 ## 📝 Course Notes
 
@@ -32,7 +32,7 @@ Key takeaways from this lesson:
 
 ## What You'll Learn
 
-- Navigate the OpenCode `v2.6.2` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
+- Navigate the OpenCode `v2.6.3` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
 - Pass authentication credentials (Basic Auth / `auth_token` / pairing token) and working directories (`location[directory]` / `x-opencode-directory`) accurately
 - Redeem a pairing code for a token with `Accept: application/json` to plug into the cookie-free pairing flow introduced in `v2.6`
 - Call core endpoints for sessions, messages, permissions, Agents/Models/Skills/MCP/Config, files, VCS, and plugin RPC
@@ -44,7 +44,7 @@ Key takeaways from this lesson:
 
 ## API Overview and OpenAPI Documentation
 
-OpenCode `v2.6.2` removes the legacy `v1` root routes (such as `/global/health`, `/session`, `/file`, `/event`, `/tui/*`, and `/doc`). Every public endpoint is defined in `packages/protocol` and mounted under `/api/*`—only the one-time pairing redemption path (`/auth/connect/:code`) and the spec file (`/openapi.json`) sit at the root.
+OpenCode `v2.6.3` removes the legacy `v1` root routes (such as `/global/health`, `/session`, `/file`, `/event`, `/tui/*`, and `/doc`). Every public endpoint is defined in `packages/protocol` and mounted under `/api/*`—only the one-time pairing redemption path (`/auth/connect/:code`) and the spec file (`/openapi.json`) sit at the root.
 
 ### OpenAPI Specification Endpoint: `/openapi.json`
 
@@ -54,7 +54,7 @@ The server automatically exports its complete OpenAPI 3.1 JSON specification at 
 GET http://<hostname>:<port>/openapi.json
 ```
 
-The legacy `/doc` page has been removed; requesting `/doc` in `v2.6.2` is handled by the built-in Web UI (which returns its `index.html`) rather than a Swagger page. You can download `/openapi.json` directly into Postman, Scalar, or Swagger Editor, or use it to generate strongly typed clients in any language:
+The legacy `/doc` page has been removed; requesting `/doc` in `v2.6.3` is handled by the built-in Web UI (which returns its `index.html`) rather than a Swagger page. You can download `/openapi.json` directly into Postman, Scalar, or Swagger Editor, or use it to generate strongly typed clients in any language:
 
 ```bash
 # Fetch the full OpenAPI spec with opencode api (automatically authenticates to the local service)
@@ -84,7 +84,7 @@ Responses across `/api/*` follow these fixed conventions:
 
 ### 1. Authentication Methods
 
-In `v2.6.2`, authentication is always enabled (the username is fixed to `opencode`; the password comes from `OPENCODE_PASSWORD`, `OPENCODE_SERVER_PASSWORD`, the random password printed at startup, or `opencode service get password`). HTTP requests support two kinds of credentials:
+In `v2.6.3`, authentication is always enabled (the username is fixed to `opencode`; the password comes from `OPENCODE_PASSWORD`, `OPENCODE_SERVER_PASSWORD`, the random password printed at startup, or `opencode service get password`). HTTP requests support two kinds of credentials:
 
 | Method | Format | Best For |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Example response:
 
 ```json
 {
-  "version": "2.6.2",
+  "version": "2.6.3",
   "pid": 12345,
   "hostname": "dev-box",
   "urls": ["http://127.0.0.1:4096"],
@@ -191,7 +191,7 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `POST` | `/api/experimental/location/scratch` | `experimental.location.scratch` | New in `v2.6`: creates a persistent scratch directory for project-less sessions and returns a `Location.PublicRef`; requires the `no_project` flag and returns `403` when it is off |
 
 ::: details The `server.connect` Description in `/openapi.json` Hasn't Caught Up
-In the `v2.6.2` spec file, the `server.connect` description still reads "Browsers receive a session cookie and a redirect to the web app". This is a stale comment; the actual behavior is defined by the server handler: browsers are only redirected—no cookie is involved anymore.
+In the `v2.6.3` spec file, the `server.connect` description still reads "Browsers receive a session cookie and a redirect to the web app". This is a stale comment; the actual behavior is defined by the server handler: browsers are only redirected—no cookie is involved anymore.
 :::
 
 ---
@@ -230,7 +230,7 @@ In the `v2.6.2` spec file, the `server.connect` description still reads "Browser
 | `GET` / `PATCH` / `DELETE` | `/api/session/:sessionID/inbox[/:inboxID]` | `session.inbox.*` | Inspects queued inbox messages not yet delivered to the model, toggles `steer`/`queue`, or cancels pending items |
 
 ::: warning ⚠️ `POST /api/session/:sessionID/prompt` Enqueues Asynchronously
-Unlike the legacy `v1` synchronous `/session/:id/message` endpoint, `v2.6.2`'s `POST /api/session/:sessionID/prompt` writes the message to the inbox, triggers the Agent, and **returns immediately** without waiting for completion. To collect the final response, use one of two patterns:
+Unlike the legacy `v1` synchronous `/session/:id/message` endpoint, `v2.6.3`'s `POST /api/session/:sessionID/prompt` writes the message to the inbox, triggers the Agent, and **returns immediately** without waiting for completion. To collect the final response, use one of two patterns:
 1. Call the experimental wait endpoint `POST /api/experimental/session/:sessionID/wait` to block until the session becomes idle, then read `GET /api/session/:sessionID/message`;
 2. Subscribe to the `GET /api/event` SSE stream to receive `session.text.delta` chunks and `session.execution.succeeded` / `failed` / `interrupted` terminal events in real time.
 :::
@@ -477,7 +477,7 @@ Both endpoints are stateless: the server stores no audio or text. They are exper
 
 ## 7. Calling APIs Directly from the CLI with `opencode api`
 
-For everyday debugging or lightweight shell scripts, you **don't need to assemble `curl -u` credentials and server URLs by hand**. OpenCode `v2.6.2` includes the `opencode api` subcommand, which discovers your local background service automatically (or targets a remote server via `--server <url>`) and injects authentication headers for you.
+For everyday debugging or lightweight shell scripts, you **don't need to assemble `curl -u` credentials and server URLs by hand**. OpenCode `v2.6.3` includes the `opencode api` subcommand, which discovers your local background service automatically (or targets a remote server via `--server <url>`) and injects authentication headers for you.
 
 ### Two Invocation Syntaxes
 
@@ -564,7 +564,7 @@ Once you know the server contract, you don't always have to write raw `fetch` or
 
 You learned:
 
-1. **Unified contract and spec**: Every `v2.6.2` HTTP endpoint lives under `/api/*`, with the OpenAPI 3.1 specification published at `GET /openapi.json`
+1. **Unified contract and spec**: Every `v2.6.3` HTTP endpoint lives under `/api/*`, with the OpenAPI 3.1 specification published at `GET /openapi.json`
 2. **Auth and directory scoping**: Basic Auth uses the fixed username `opencode` (`auth_token` is also supported); since `v2.6`, pairing no longer issues a cookie—instead you redeem a token with `Accept: application/json` and send it via Basic Auth; location-scoped routes check `location[directory]` first, then `x-opencode-directory`
 3. **Core endpoint workflows**: Sessions (async `prompt` + `wait` + cursor-paginated `message` + three-stage `revert`), permissions (`decision`), forms, capability catalogs (Agent/Model/Skill/MCP/Config), and plugin RPC
 4. **`v2.6` server updates**: 20-second keepalives on persistent terminal WebSockets, `409` on Blob deletion, local paths from `plugin.gui`, and the experimental speech synthesis/transcription endpoints
@@ -597,38 +597,38 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (commit `e99d001db3041c0940c0271d6cb520826f7c2ebb`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| OpenAPI `/openapi.json` route and server router assembly | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/routes.ts#L260-L285) | 260-285 |
-| Complete HTTP API group registry | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/api.ts#L169-L211) | 169-211 |
-| Basic Auth, `auth_token`, and the non-browser challenge header (no cookie reads since `v2.6`) | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
-| Strict `config.username` validation and pairing token signing and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/auth.ts#L43-L65) | 43-65 |
-| URL sensitive query parameter redaction (`auth_token`, `ticket`) | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
-| Working directory resolution precedence (`location[directory]` > `x-opencode-directory` > `cwd`) | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/location.ts#L73-L86) | 73-86 |
-| Middleware resolving session working directory by `sessionID` | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
-| Server (`/api/info`, `/api/pair`, `/auth/connect/:code`) contract | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
-| `/auth/connect/:code` handling: `302` to `/#pair=<code>` for browsers, `{ token }` for APIs | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
-| Location (`/api/location`, `/api/location/reload`, `location.scratch`) contract | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
-| Full Session routes (list, create, Prompt, Command, Fork, Revert, Wait, Export/Import, Asset, Form) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015 (`session.asset`: 626-668) |
-| Cursor-paginated session message routes | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
-| Prompt input schema (`text`, `files`, `agents`, `skills`) | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
-| Permission requests, approval reply (`decision`), and saved rules routes | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
-| `Permission.Reply` enum (`once`/`always`/`reject`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/permission.ts#L42-L43) | 42-43 |
-| Agent / Model / Provider / Skill / MCP / Config / Command routes | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39 (plus sibling `model.ts`, `provider.ts`, `skill.ts`, `mcp.ts`, `config.ts`, `command.ts`) |
-| `GET /api/plugin/gui` switched to returning a manifest descriptor | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41; [`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/plugin.ts#L33-L44) |
-| FileSystem (`/api/fs/*`) and VCS / Worktree / PTY / Shell routes | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138 (plus sibling `vcs.ts`, `worktree.ts`, `pty.ts`, `shell.ts`) |
-| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/pty-socket.ts#L7-L27) |
-| Blob deletion returning `409 Conflict` while referenced by a session | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131; [`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/blob.ts#L103-L113) |
-| Experimental speech synthesis and transcription contract | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
-| Speech synthesis (streaming audio) and transcription handlers | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/generate.ts#L66-L85) | 66-85; [`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/generate.ts#L30-L35) |
-| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/generate.ts#L172-L235) | 172-235 |
-| Model resolution and audio format mapping for speech and transcription | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/generate.ts#L302-L370) | 302-370; [`76-83`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/generate.ts#L76-L83) |
-| SSE event stream (`/api/event`) contract, 15-second heartbeat, and 4096 queue cap | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/event.ts#L63-L83) | 63-83; [`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/event.ts#L8-L43); [`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/event-feed.ts#L8-L70) |
-| Plugin RPC (`/api/rpc/:rpcID/:method`) contract and handler | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30; [`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/rpc.ts#L7-L31) |
-| `opencode api` CLI command definition and request parsing / streaming output implementation | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106; [`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L133-L149) |
-| Standard HTTP error type definitions | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
+| OpenAPI `/openapi.json` route and server router assembly | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/routes.ts#L260-L285) | 260-285 |
+| Complete HTTP API group registry | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/api.ts#L169-L211) | 169-211 |
+| Basic Auth, `auth_token`, and the non-browser challenge header (no cookie reads since `v2.6`) | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
+| Strict `config.username` validation and pairing token signing and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/auth.ts#L43-L65) | 43-65 |
+| URL sensitive query parameter redaction (`auth_token`, `ticket`) | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
+| Working directory resolution precedence (`location[directory]` > `x-opencode-directory` > `cwd`) | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/location.ts#L73-L86) | 73-86 |
+| Middleware resolving session working directory by `sessionID` | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
+| Server (`/api/info`, `/api/pair`, `/auth/connect/:code`) contract | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
+| `/auth/connect/:code` handling: `302` to `/#pair=<code>` for browsers, `{ token }` for APIs | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
+| Location (`/api/location`, `/api/location/reload`, `location.scratch`) contract | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
+| Full Session routes (list, create, Prompt, Command, Fork, Revert, Wait, Export/Import, Asset, Form) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015 (`session.asset`: 626-668) |
+| Cursor-paginated session message routes | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
+| Prompt input schema (`text`, `files`, `agents`, `skills`) | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
+| Permission requests, approval reply (`decision`), and saved rules routes | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
+| `Permission.Reply` enum (`once`/`always`/`reject`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/permission.ts#L42-L43) | 42-43 |
+| Agent / Model / Provider / Skill / MCP / Config / Command routes | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39 (plus sibling `model.ts`, `provider.ts`, `skill.ts`, `mcp.ts`, `config.ts`, `command.ts`) |
+| `GET /api/plugin/gui` switched to returning a manifest descriptor | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41; [`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/plugin.ts#L33-L44) |
+| FileSystem (`/api/fs/*`) and VCS / Worktree / PTY / Shell routes | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138 (plus sibling `vcs.ts`, `worktree.ts`, `pty.ts`, `shell.ts`) |
+| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/pty-socket.ts#L7-L27) |
+| Blob deletion returning `409 Conflict` while referenced by a session | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131; [`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/blob.ts#L103-L113) |
+| Experimental speech synthesis and transcription contract | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
+| Speech synthesis (streaming audio) and transcription handlers | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L66-L85) | 66-85; [`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L30-L35) |
+| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L172-L235) | 172-235 |
+| Model resolution and audio format mapping for speech and transcription | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L302-L370) | 302-370; [`76-83`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L76-L83) |
+| SSE event stream (`/api/event`) contract, 15-second heartbeat, and 4096 queue cap | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/event.ts#L63-L83) | 63-83; [`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/event.ts#L8-L43); [`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/event-feed.ts#L8-L70) |
+| Plugin RPC (`/api/rpc/:rpcID/:method`) contract and handler | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30; [`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/rpc.ts#L7-L31) |
+| `opencode api` CLI command definition and request parsing / streaming output implementation | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106; [`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L133-L149) |
+| Standard HTTP error type definitions | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
 
 **Key Constants and Functions**:
 - `AUTH_TOKEN_QUERY = "auth_token"`: Name of the URL query parameter used for authentication

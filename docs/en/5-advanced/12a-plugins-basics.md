@@ -7,7 +7,7 @@ lesson: "5.12a"
 duration: "30 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2 plugins: { id, setup } / { id, effect } contracts, v1 migration, local & npm config, plugin.use policies, and Psychoscript GUI plugins."
+description: "Learn OpenCode v2.6.3 plugins: { id, setup } / { id, effect } contracts, v1 migration, local & npm config, plugin.use policies, and Psychoscript GUI plugins."
 tags:
   - "Plugins"
   - "Hooks"
@@ -33,7 +33,7 @@ Key takeaways from this lesson:
 ---
 
 ::: warning ⚠️ OpenCode v2 Breaking Changes
-This lesson is pinned strictly to OpenCode **`v2.6.2`** source code. If you are upgrading from `v1.x`, pay attention to two core changes:
+This lesson is pinned strictly to OpenCode **`v2.6.3`** source code. If you are upgrading from `v1.x`, pay attention to two core changes:
 1. **Legacy v1 plugins no longer run as-is**: The v1 `@opencode-ai/plugin` named-function export (returning a `{ event, "tool.execute.before" }` hooks object) fails validation in the v2 loader and must be migrated to v2's `export default Plugin.define({ id, setup })` (or `{ id, effect }`) contract.
 2. **Updated config field and CLI commands**: The native v2 configuration field is `plugins` (supporting `options` objects and `-<target>` disables, while the legacy `plugin` field is still auto-normalized for compatibility). CLI management commands are `opencode plugin add / list / check / update / remove`.
 
@@ -127,7 +127,7 @@ opencode plugin remove @my-org/custom-plugin
 
 When an npm or Git package plugin is installed for the first time, OpenCode caches the package and its dependencies under the `npm/` subdirectory of its cache folder (for example, `~/.cache/opencode/npm/` by default). Version-pinned packages never upgrade silently on their own—you can check and upgrade them explicitly anytime via `opencode plugin check` / `opencode plugin update`.
 
-::: tip 💡 Three Details of `plugin add` in `v2.6.2`
+::: tip 💡 Three Details of `plugin add` in `v2.6.3`
 1. **Older versions are replaced automatically**: If the global config already contains the same package (for example, `@acme/plugin@1.0.0`), running `plugin add @acme/plugin@1.1.0` again replaces that entry in place instead of appending a second one.
 2. **Where it is written depends on the entry points**: Packages with a server entry point or GUI parts are written to the global `opencode.json`, which is also where the desktop app reads GUI plugins from; only packages with nothing but TUI parts are written to the TUI's own config.
 3. **Entry-point check**: A package with no server, GUI, or TUI entry point fails outright with `Plugin package has no server, GUI, or TUI entrypoint`.
@@ -155,7 +155,7 @@ Entry-point resolution inside the directory (`Host.resolve`):
 - Without `exports`, OpenCode falls back to conventional filenames in the directory root (such as `server.ts` / `index.ts`, `tui.ts`, `rpc.ts`, and `plugin.toml`). The old `gui-experimental.cjs` / `gui-experimental.js` files are still recognized, but they only produce a "no longer supported" warning.
 :::
 
-| ❌ Incorrect (Legacy v1 Habit) | ✅ Correct (v2.6.2) |
+| ❌ Incorrect (Legacy v1 Habit) | ✅ Correct (v2.6.3) |
 | --- | --- |
 | `"/home/user/my-plugin/dist/index.js"` | `"/home/user/my-plugin"` (directory containing `package.json` or `index.js`) |
 | `"./plugins/my-plugin.ts"` (inside the `plugins` array) | Place in `.opencode/plugins/my-plugin.ts` for auto-discovery, or put it inside a directory and reference `"./my-plugin"` |
@@ -260,7 +260,7 @@ The context passed to `setup(ctx)` is organized by domain. Here are the members 
 
 ### Legacy v1 Plugin → v2 Contract Migration Quick Reference
 
-| Dimension | Legacy v1 Style (No Longer Valid) | v2.6.2 Style |
+| Dimension | Legacy v1 Style (No Longer Valid) | v2.6.3 Style |
 | --- | --- | --- |
 | Package | `@opencode-ai/plugin` | `@opencode/plugin` (or `@opencode/plugin/effect`) |
 | Export shape | Named async function returning a hooks dictionary | Must use `export default Plugin.define({ id, setup })` or `{ id, effect }` |
@@ -271,7 +271,7 @@ The context passed to `setup(ctx)` is organized by domain. Here are the members 
 
 ---
 
-## Practical Examples (v2.6.2 Style)
+## Practical Examples (v2.6.3 Style)
 
 ### Example 1: Send a System Notification When a Session Completes
 
@@ -395,7 +395,7 @@ OpenCode v2 plugins don't just run on the server and in the terminal—they can 
 
 ### Where Did the Old Contract Go?
 
-| Dimension | `v2.5.x` and Earlier (Removed) | `v2.6.2` (Current) |
+| Dimension | `v2.5.x` and Earlier (Removed) | `v2.6.3` (Current) |
 | --- | --- | --- |
 | Runtime | Electron window + SolidJS reactive environment | Psychoscript scripting runtime built into the Rust desktop app |
 | Imports | `@opencode/plugin/gui`, `@opencode/plugin/gui/*` | `@opencode/plugin/gui-experimental/*` (ships only editor declarations such as `opencode.d.ts`, `types/*`, `tsconfig.json`, and `plugin.schema.json`; at runtime the host provides `@opencode/plugin` and `@opencode/ui`) |
@@ -420,7 +420,7 @@ my-gui-plugin/
 id = "session-stats"        # Lowercase letters, digits, and hyphens; used as the prefix for command and contract ids
 name = "Session stats"
 version = "1.0.0"
-contract = "1.0"            # Target contract version; the v2.6.2 host implements 1.21, and 1.0 runs on every 1.x host
+contract = "1.0"            # Target contract version; the v2.6.3 host implements 1.21, and 1.0 runs on every 1.x host
 description = "A session's tokens, spend and last 20 tool calls"
 ```
 
@@ -525,7 +525,7 @@ Before a third-party plugin runs for the first time—whether it was installed, 
 
 ### How Packages Reach the Desktop: The `./gui-experimental` Entry
 
-`v2.6.2` formally brings the GUI entry into plugin entry-point resolution. The `gui` field of `Host.Entrypoints` is now:
+`v2.6.3` formally brings the GUI entry into plugin entry-point resolution. The `gui` field of `Host.Entrypoints` is now:
 
 ```ts
 type GuiEntrypoint =
@@ -574,7 +574,7 @@ To explore the full OpenCode Desktop workbench and built-in browser experience, 
 
 ### Debugging Plugin Loading
 
-Start with `opencode plugin list` to inspect active and failed plugins in the current workspace. When you need full server-side loading logs, remember that in v2.6.2 server logs require combining `--standalone` with `--print-logs`:
+Start with `opencode plugin list` to inspect active and failed plugins in the current workspace. When you need full server-side loading logs, remember that in v2.6.3 server logs require combining `--standalone` with `--print-logs`:
 
 ```bash
 # View plugin status (including failure reasons and reference numbers)
@@ -610,55 +610,55 @@ You learned:
 <details>
 <summary><strong>Click to expand source locations</strong></summary>
 
-> Target version: OpenCode `v2.6.2`
+> Target version: OpenCode `v2.6.3`
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| `plugin.use` security policy checks and `matches` logic | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L48-L76) | 48-76 |
-| v2 plugin default-export Schema (`{ id, effect }` / `{ id, setup }`) and `LoadError` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
-| Plugin loading: server entry and the `./gui-experimental` descriptor | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L118-L188) | 118-188 |
-| `loadGui`: warning only for legacy `.cjs`, plus `plugin.toml` validation and watching | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L190-L251) | 190-251 |
-| `loadServer` and default-export validation | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L253-L271) | 253-271 |
-| `Npm.installs()` real installed package name and alias resolution | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/npm.ts#L76-L89) | 76-89 |
-| npm plugin cache directory (`<cache>/npm/`) | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/npm.ts#L200-L200) | 200 |
-| `plugins` config schema (string or `{ package, options }`) | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
-| Legacy `plugin` to `plugins` config normalization | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L207-L212) | 207-212 |
-| `policies` config normalization (compatible with `experimental.policies`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
-| `plugin.use` policy action definition | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/policy.ts#L24-L37) | 24-37 |
-| Local plugin directory scanning (`plugin/` and `plugins/`) | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
-| Configured local plugins must be directories, `-target` handling, and GUI-only directories still being listed | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/source.ts#L118-L207) | 118-207 |
-| Nested Git worktree shadowing (worktree-local plugins win) | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/source.ts#L209-L249) | 209-249 |
-| Four-entry-point resolution and the `GuiEntrypoint` type | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/host.ts#L14-L74) | 14-74 |
-| `resolveGui` / `classifyGui` (distinguishing `plugin.toml` from legacy-cjs) | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/host.ts#L95-L149) | 95-149 |
-| `@opencode/plugin` export path manifest (including `./gui-experimental/*`) | [`packages/plugin/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/package.json#L14-L25) | 14-25 |
-| What `@opencode/plugin/gui-experimental/*` is for | [`packages/plugin/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/README.md#L9-L32) | 9-32 |
-| Sync source for the generated declaration files | [`packages/plugin/script/sync-gui-types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/script/sync-gui-types.ts#L6-L10) | 6-10 |
-| Promise plugin `Context` and `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
-| Effect plugin `Context` and `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
-| `opencode plugin add`: installation, entry-point detection, and the legacy GUI warning | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/plugin/add.ts#L14-L68) | 14-68 |
-| `writePluginConfig`: in-place replacement of an older version of the same package | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/plugin/add.ts#L70-L115) | 70-115 |
-| CLI `opencode plugin` subcommand definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L302-L348) | 302-348 |
-| `--print-logs` and `--standalone` global flags | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L8-L20) | 8-20 |
-| Package plugin 24-hour check and update service | [`packages/core/src/plugin/update.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/update.ts#L9-L89) | 9-89 |
-| Guide to writing Psychoscript plugins (structure, hot reloading, installation, trust) | [`packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L217) | 1-217 |
-| Contribution point list (19 kinds of `ctx.Add*`) | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L112-L137) | 112-137 |
-| `SlotName` named slots (15) | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L1016-L1036) | 1016-1036 |
-| `plugin.toml` field reference | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L5376-L5403) | 5376-5403 |
-| `defineWindow` / `defineApp` and `PluginLibrary` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/opencode.d.ts#L11615-L11623) | 11615-11623 |
-| `Add*` methods on `WindowContext` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/opencode.d.ts#L11112-L11284) | 11112-11284 |
-| `Plugin.GuiBundle` and `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
-| `GET /api/plugin/gui` endpoint definition | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
-| Desktop: package GUI plugins are discovered only from the local sidecar | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
-| Desktop: `/api/plugin/gui` is not fetched from remote servers | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L283-L312) | 283-312 |
-| Desktop: reading the local plugin directory via `/api/plugin/gui` | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L155-L245) | 155-245 |
-| Desktop `--plugin-hot` hot-reload switch | [`packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs#L760-L764) | 760-764 |
-| Desktop hot-reload launch-argument example | [`packages/desktop/docs/fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/fast-builds.md#L9-L18) | 9-18 |
-| Reload button, toggle, and Inspect button in Settings › Extensions › Plugins | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L176-L237) | 176-237 |
-| The Inspect button is shown only in development mode (stable builds need the debug panel first) | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L12-L23) | 12-23 |
-| Plugin Inspector and the inline JS REPL | [`packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs#L1-L99) | 1-99 |
-| View › Toggle Developer Tools menu item | [`packages/desktop/apps/desktop/src/shell/menus/menubar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/menus/menubar.rs#L305-L321) | 305-321 |
-| That menu item toggles the debug panel | [`packages/desktop/apps/desktop/src/shell/menus/app_menu.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/menus/app_menu.rs#L398-L400) | 398-400 |
-| Desktop built-in `Plugins` service (checking for and installing package plugin updates) | [`packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs#L51-L83) | 51-83 |
+| `plugin.use` security policy checks and `matches` logic | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L48-L76) | 48-76 |
+| v2 plugin default-export Schema (`{ id, effect }` / `{ id, setup }`) and `LoadError` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
+| Plugin loading: server entry and the `./gui-experimental` descriptor | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L118-L188) | 118-188 |
+| `loadGui`: warning only for legacy `.cjs`, plus `plugin.toml` validation and watching | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L190-L251) | 190-251 |
+| `loadServer` and default-export validation | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L253-L271) | 253-271 |
+| `Npm.installs()` real installed package name and alias resolution | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/npm.ts#L76-L89) | 76-89 |
+| npm plugin cache directory (`<cache>/npm/`) | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/npm.ts#L200-L200) | 200 |
+| `plugins` config schema (string or `{ package, options }`) | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
+| Legacy `plugin` to `plugins` config normalization | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L207-L212) | 207-212 |
+| `policies` config normalization (compatible with `experimental.policies`) | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
+| `plugin.use` policy action definition | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/policy.ts#L24-L37) | 24-37 |
+| Local plugin directory scanning (`plugin/` and `plugins/`) | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
+| Configured local plugins must be directories, `-target` handling, and GUI-only directories still being listed | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L118-L207) | 118-207 |
+| Nested Git worktree shadowing (worktree-local plugins win) | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L209-L249) | 209-249 |
+| Four-entry-point resolution and the `GuiEntrypoint` type | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/host.ts#L14-L74) | 14-74 |
+| `resolveGui` / `classifyGui` (distinguishing `plugin.toml` from legacy-cjs) | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/host.ts#L95-L149) | 95-149 |
+| `@opencode/plugin` export path manifest (including `./gui-experimental/*`) | [`packages/plugin/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/package.json#L14-L25) | 14-25 |
+| What `@opencode/plugin/gui-experimental/*` is for | [`packages/plugin/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/README.md#L9-L32) | 9-32 |
+| Sync source for the generated declaration files | [`packages/plugin/script/sync-gui-types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/script/sync-gui-types.ts#L6-L10) | 6-10 |
+| Promise plugin `Context` and `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
+| Effect plugin `Context` and `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
+| `opencode plugin add`: installation, entry-point detection, and the legacy GUI warning | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/plugin/add.ts#L14-L68) | 14-68 |
+| `writePluginConfig`: in-place replacement of an older version of the same package | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/plugin/add.ts#L70-L115) | 70-115 |
+| CLI `opencode plugin` subcommand definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L302-L348) | 302-348 |
+| `--print-logs` and `--standalone` global flags | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L8-L20) | 8-20 |
+| Package plugin 24-hour check and update service | [`packages/core/src/plugin/update.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/update.ts#L9-L89) | 9-89 |
+| Guide to writing Psychoscript plugins (structure, hot reloading, installation, trust) | [`packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L217) | 1-217 |
+| Contribution point list (19 kinds of `ctx.Add*`) | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L112-L137) | 112-137 |
+| `SlotName` named slots (15) | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L1016-L1036) | 1016-1036 |
+| `plugin.toml` field reference | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L5376-L5403) | 5376-5403 |
+| `defineWindow` / `defineApp` and `PluginLibrary` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/opencode.d.ts#L11615-L11623) | 11615-11623 |
+| `Add*` methods on `WindowContext` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/opencode.d.ts#L11112-L11284) | 11112-11284 |
+| `Plugin.GuiBundle` and `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
+| `GET /api/plugin/gui` endpoint definition | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
+| Desktop: package GUI plugins are discovered only from the local sidecar | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
+| Desktop: `/api/plugin/gui` is not fetched from remote servers | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L283-L312) | 283-312 |
+| Desktop: reading the local plugin directory via `/api/plugin/gui` | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L155-L245) | 155-245 |
+| Desktop `--plugin-hot` hot-reload switch | [`packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs#L760-L764) | 760-764 |
+| Desktop hot-reload launch-argument example | [`packages/desktop/docs/fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/fast-builds.md#L9-L18) | 9-18 |
+| Reload button, toggle, and Inspect button in Settings › Extensions › Plugins | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L176-L237) | 176-237 |
+| The Inspect button is shown only in development mode (stable builds need the debug panel first) | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L12-L23) | 12-23 |
+| Plugin Inspector and the inline JS REPL | [`packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs#L1-L99) | 1-99 |
+| View › Toggle Developer Tools menu item | [`packages/desktop/apps/desktop/src/shell/menus/menubar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/menus/menubar.rs#L305-L321) | 305-321 |
+| That menu item toggles the debug panel | [`packages/desktop/apps/desktop/src/shell/menus/app_menu.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/menus/app_menu.rs#L398-L400) | 398-400 |
+| Desktop built-in `Plugins` service (checking for and installing package plugin updates) | [`packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs#L51-L83) | 51-83 |
 
 **Key Constants and Functions**:
 - `PluginModule.make()`: Enforces `plugin.use` policy checks and loads server/GUI plugins

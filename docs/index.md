@@ -1,13 +1,13 @@
 ---
 layout: home
 title: OpenCode 中文教程
-titleTemplate: AI 编程助手实战指南（已更新至 v2.5）
-description: OpenCode 中文教程官网（已全面更新至 v2.5.1）。从零基础到进阶，手把手教你用 OpenCode Desktop 内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
+titleTemplate: AI 编程助手实战指南（已更新至 v2.6）
+description: OpenCode 中文教程官网（已全面更新至 v2.6.3）。从零基础到进阶，手把手教你用原生 Rust 版 OpenCode Desktop、内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
 
 hero:
   name: OpenCode
   text: 中文实战课
-  tagline: 完全免费 · 已全面同步至 v2.5 · 零基础学会用 AI 干实际工作
+  tagline: 完全免费 · 已全面同步至 v2.6 · 零基础学会用 AI 干实际工作
   actions:
     - theme: brand
       text: 开始学习
@@ -59,13 +59,13 @@ features:
     linkText: 进阶手册
 ---
 
-## OpenCode v2.5 旗舰专题
+## OpenCode v2.6 旗舰专题
 
 <div class="learning-paths">
   <a href="/appendix/migration" class="path-card">
     <span class="path-icon">🔄</span>
     <h3>v1 → v2 升级迁移指南</h3>
-    <p class="path-duration">必看 · 截至 v2.5.1</p>
+    <p class="path-duration">必看 · 截至 v2.6.3</p>
     <p class="path-desc">五大核心跃迁、通道隔离升级命令、插件/MCP 破坏性变更避坑与 3 分钟自检</p>
     <span class="path-cta">查看迁移指南 →</span>
   </a>
@@ -73,7 +73,7 @@ features:
     <span class="path-icon">🖥️</span>
     <h3>Desktop 与内置浏览器</h3>
     <p class="path-duration">2.7 · 25 分钟</p>
-    <p class="path-desc">导入 15 款浏览器登录态与扩展、持久化同步终端、47 套主题色板与 GUI 插件</p>
+    <p class="path-desc">原生 Rust 桌面端与内置浏览器、WebAssembly 网页端、语音听写与 Psychoscript GUI 插件</p>
     <span class="path-cta">进入桌面实战 →</span>
   </a>
   <a href="/3-workflow/04-goal-mode" class="path-card">

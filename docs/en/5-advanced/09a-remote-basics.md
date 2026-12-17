@@ -6,7 +6,7 @@ stage: "Stage 5"
 lesson: "5.9a"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.2 remote mode: serve (API + Rust/Wasm Web UI), service, --server, cookie-free pairing, browser requirements, proxy cache, secure networking."
+description: "Learn OpenCode v2.6.3 remote mode: serve (API + Rust/Wasm Web UI), service, --server, cookie-free pairing, browser requirements, proxy cache, secure networking."
 tags:
   - "Server"
   - "Remote"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9a Remote Mode Basics
 
-> 💡 **In one sentence**: In OpenCode `v2.6.2`, run `opencode serve` in the foreground (serving both the HTTP API and the built-in Web UI on the same port), keep `opencode service` running in the background, add `--server <url>` for remote connections, and manage passwords through `OPENCODE_PASSWORD`. Since `v2.6.0`, the Web UI runs on a Rust/WebAssembly engine and browser pairing no longer depends on cookies.
+> 💡 **In one sentence**: In OpenCode `v2.6.3`, run `opencode serve` in the foreground (serving both the HTTP API and the built-in Web UI on the same port), keep `opencode service` running in the background, add `--server <url>` for remote connections, and manage passwords through `OPENCODE_PASSWORD`. Since `v2.6.0`, the Web UI runs on a Rust/WebAssembly engine and browser pairing no longer depends on cookies.
 
 ## 📝 Course Notes
 
@@ -63,7 +63,7 @@ Key takeaways from this lesson:
 
 OpenCode v2 uses a client–server architecture. Even when you launch the interactive TUI with a plain `opencode` command, the CLI connects to (or spawns) a local OpenCode HTTP server underneath, and the TUI talks to it as a client.
 
-From `v2.5.1` through `v2.6.2`, the OpenCode server exposes two capabilities on the **same port**:
+From `v2.5.1` through `v2.6.3`, the OpenCode server exposes two capabilities on the **same port**:
 
 1. **HTTP API and SSE Event Stream**: Mounted under `/api/*` (with the OpenAPI 3.1 spec at `/openapi.json` and pairing redemption at `/auth/connect/:code`)
 2. **Built-in Web UI**: Non-API routes serve the bundled frontend assets directly—open the server URL in a browser to reach the login screen and full Web UI
@@ -107,11 +107,11 @@ On startup, `boot.js` first checks for `WebAssembly.Suspending`. If JSPI is miss
 | Foreground Server | `opencode serve` | Runs in the foreground, serves the HTTP API and Web UI on the same port, logs directly to the terminal | Remote hosts, Docker, systemd units |
 | Background Service | `opencode service` | Runs persistently in the background via `opencode serve --service`, persisting settings to `service.json` | Long-lived local reuse, browser pairing, multi-terminal sharing |
 
-### Old Syntax → Correct Syntax in v2.6.2
+### Old Syntax → Correct Syntax in v2.6.3
 
-If you read older `v1` remote-mode guides, or are upgrading from `v2.5.x`, note that the following old syntax has changed or been removed in `v2.6.2`:
+If you read older `v1` remote-mode guides, or are upgrading from `v2.5.x`, note that the following old syntax has changed or been removed in `v2.6.3`:
 
-| Old Syntax | Correct in v2.6.2 |
+| Old Syntax | Correct in v2.6.3 |
 | --- | --- |
 | `opencode web` | Removed. Use `opencode serve`, which co-hosts the built-in Web UI on the same port |
 | `opencode attach <url>` | Removed. Use `opencode --server <url>` or `opencode mini --server <url>` |
@@ -181,14 +181,14 @@ opencode serve --port 4096 \
 ```
 
 ::: warning ⚠️ Don't Put a `server` Block in `opencode.json` or Pass `--mdns`
-In the `v2.6.2` config schema, the top level no longer has a `server` section, and `opencode serve` has no `--mdns` flag. Pass listening options via CLI flags for foreground runs, or persist them to a dedicated `service.json` via `opencode service set` for the background service.
+In the `v2.6.3` config schema, the top level no longer has a `server` section, and `opencode serve` has no `--mdns` flag. Pass listening options via CLI flags for foreground runs, or persist them to a dedicated `service.json` via `opencode service set` for the background service.
 :::
 
 ---
 
 ## Authentication and Passwords
 
-In `v2.6.2`, the OpenCode server **always enforces authentication**. There is no longer an unauthenticated mode when no password is set.
+In `v2.6.3`, the OpenCode server **always enforces authentication**. There is no longer an unauthenticated mode when no password is set.
 
 ### Credentials and Environment Variable Precedence
 
@@ -215,7 +215,7 @@ In `v2.5.x`, opening the pairing link in a browser let the server redeem the pai
 1. **The server no longer issues or accepts `opencode_session` cookies**. A request is judged only by the two explicit credential types—`Authorization: Basic` or `?auth_token=`—and the username is strictly validated to equal `opencode`.
 2. **A browser hitting `GET /auth/connect/:code`** (with `Accept: text/html`) receives nothing but a `302` redirect to `/#pair=<pairing-code>`. This step neither consumes the pairing code nor writes a cookie, and the response carries `Cache-Control: no-store`.
 3. **The Web UI performs the redemption itself**: after the page loads, it takes `#pair=` from the address bar (and scrubs it from the URL), then requests the same `GET /auth/connect/:code` with `Accept: application/json`, and explicitly saves the returned `{ "token": "..." }` in the browser's local storage.
-4. **Every subsequent API request** sends `Authorization: Basic base64(opencode:<token>)` along with same-origin cookies (`credentials: 'same-origin'`), so the Web UI also works behind reverse proxies guarded by forward-auth cookies or HTTP Basic (fixed in `v2.6.2`).
+4. **Every subsequent API request** sends `Authorization: Basic base64(opencode:<token>)` along with same-origin cookies (`credentials: 'same-origin'`), so the Web UI also works behind reverse proxies guarded by forward-auth cookies or HTTP Basic (fixed in `v2.6.3`).
 
 So when upgrading from `v2.5.x` to `v2.6.x`, **every previously paired browser must pair again**: run `opencode pair` once more, or simply enter the server password on the Web UI's login page.
 
@@ -290,7 +290,7 @@ Changing any of `remote`, `hostname`, `port`, `password`, `cors`, or `env`—or 
 
 ### 1. Connecting the CLI / TUI to a Remote Server: `--server <url>`
 
-In `v2.6.2`, the standalone `opencode attach` command is gone. Instead, pass the global `--server <url>` option to point local clients directly at a specific server:
+In `v2.6.3`, the standalone `opencode attach` command is gone. Instead, pass the global `--server <url>` option to point local clients directly at a specific server:
 
 ```bash
 # Connect to a remote server and open the TUI
@@ -360,7 +360,7 @@ If an enterprise configuration sets a `deny` rule for `experimental.server.pair`
 
 ### 3. Managing Remote Machines: `opencode machine` (Experimental)
 
-In `v2.6.2`, beyond connecting a local terminal to a remote server, OpenCode also ships an experimental **`opencode machine`** capability: an `opencode-worker` running on another machine connects back to your OpenCode server, allowing AI tools to work directly on files and processes across machines.
+In `v2.6.3`, beyond connecting a local terminal to a remote server, OpenCode also ships an experimental **`opencode machine`** capability: an `opencode-worker` running on another machine connects back to your OpenCode server, allowing AI tools to work directly on files and processes across machines.
 
 `machine` is gated by the server-side `machines` feature flag, which is off by default in stable releases. Enable it in your global `opencode.json` and restart the background service:
 
@@ -494,8 +494,8 @@ The `v2.6` Web UI ships with filenames that carry no content hash (`app.js`, `ap
 
 If you force `immutable`, the browser keeps using the old `app.js` after the server is upgraded, which shows up as a blank page or a mix of old and new files. In addition, since `v2.6` an idle persistent terminal WebSocket sends a keepalive frame every 20 seconds, so Nginx's default 60-second read timeout no longer kicks quiet terminals offline; the SSE event stream has always had a heartbeat every 15 seconds.
 
-::: tip 💡 Another Auth Layer in Front of the Proxy? Upgrade to v2.6.2
-If your reverse proxy handles authentication up front with forward-auth cookies or HTTP Basic, the Web UI in `v2.6.0` / `v2.6.1` sends requests without same-origin credentials and keeps failing to authenticate. `v2.6.2` fixes this (Web UI requests uniformly send `credentials: 'same-origin'`); upgrade the server to `v2.6.2` and refresh the page.
+::: tip 💡 Another Auth Layer in Front of the Proxy? Upgrade to v2.6.3
+If your reverse proxy handles authentication up front with forward-auth cookies or HTTP Basic, the Web UI in `v2.6.0` / `v2.6.1` sends requests without same-origin credentials and keeps failing to authenticate. `v2.6.3` fixes this (Web UI requests uniformly send `credentials: 'same-origin'`); upgrade the server to `v2.6.3` and refresh the page.
 :::
 
 Once the reverse proxy is in place, pass `--url` when generating one-time pairing links for teammates or mobile devices over your domain:
@@ -520,7 +520,7 @@ export NO_PROXY="localhost,127.0.0.1,::1,.internal.example.com"
 
 For outbound WebSocket connections, OpenCode checks proxy variables in precedence order: `WSS_PROXY` / `WS_PROXY` → `HTTPS_PROXY` / `HTTP_PROXY` → `ALL_PROXY`, while honoring `NO_PROXY`.
 
-Two easily overlooked details in `v2.6.2`:
+Two easily overlooked details in `v2.6.3`:
 
 1. **Loopback addresses automatically bypass proxies**: At startup, the CLI merges `127.0.0.1,localhost,::1` into both `NO_PROXY` and `no_proxy`, preventing local client-to-server traffic from being intercepted by a proxy.
 2. **Persist proxy variables for the background service**: The persistent background daemon does not necessarily inherit your current shell's `export` statements—especially when launched from Desktop or used with `opencode pair --remote`. If your corporate network requires a proxy, write those variables directly into the service configuration:
@@ -576,7 +576,7 @@ opencode service restart
 | Your own script calling the API with the old cookie gets `401` | The server accepts only `Authorization: Basic` or `?auth_token=`, and the username must be `opencode` | Switch to `-u "opencode:<password-or-pairing-token>"` |
 | A script requests the pairing link but gets `302` to `/#pair=...` and no token | The request's `Accept` header contains `text/html`, so it is treated as a browser | Request again with `-H "Accept: application/json"` |
 | The Web UI goes blank after an upgrade, or old and new UI are mixed | The reverse proxy forces `immutable` caching on `app.js` / `app_bg.wasm`, or strips `ETag` | Remove the forced caching rules and keep the server's `Cache-Control: no-cache` and `ETag` |
-| Behind a forward-auth reverse proxy, the Web UI keeps failing to authenticate | The `v2.6.0` / `v2.6.1` Web UI sends requests without same-origin credentials | Upgrade to `v2.6.2` (requests carry `credentials: 'same-origin'`) |
+| Behind a forward-auth reverse proxy, the Web UI keeps failing to authenticate | The `v2.6.0` / `v2.6.1` Web UI sends requests without same-origin credentials | Upgrade to `v2.6.3` (requests carry `credentials: 'same-origin'`) |
 | Stuck on `v2.6.0`: the Web UI version shows `0.0.1` / `dev` and "Add project" doesn't work | Known regression in `v2.6.0` | Upgrade to `v2.6.1` or later |
 | A CLI installed from the Nix flake serves a 404 for the Web UI | The Nix flake's `opencode` package is temporarily built with `--skip-web-ui`, keeping only the API | Use the standard builds from npm, Homebrew, AUR, or the install script |
 | Phone or browser gets logged out after a password change | Pairing tokens are signed with the server password, so rotating it revokes all existing sessions | Sign in again or run `opencode pair` to re-pair |
@@ -625,48 +625,48 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.2` (commit `e99d001db3041c0940c0271d6cb520826f7c2ebb`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Global `--server`/`--standalone` options and `service`/`machine`/`pair`/`serve` command definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L15-L47) | 15-47, 522-650 |
-| Command dispatch map (no `web` or `attach`) and merging loopback addresses into `NO_PROXY` | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/index.ts#L54-L116) | 54-116, 22-33 |
-| `serve` mode dispatch and `--service`/`--stdio` mutual exclusion | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
-| `serve` default host, port, random password, and startup logs | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/server-process.ts#L69-L111) | 69-111, 227-229 |
-| Co-hosting the built-in Web UI on the same port, API path routing, and the static asset manifest | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/web-ui.ts#L7-L126) | 7-126 |
-| `Cache-Control: no-cache` + `ETag` for web assets and `304` revalidation | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/web-ui.ts#L64-L84) | 64-84 |
-| Embedded web asset archive, `OPENCODE_WEB_DIR`, and the empty `--skip-web-ui` archive | [`packages/cli/src/app-assets.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/app-assets.ts#L12-L34) | 12-34 |
-| Port auto-increment from 4096 and mandatory auth dispatch | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/process.ts#L180-L252) | 180-252 |
-| Fixed username `opencode`, strict username validation, session signing, and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/auth.ts#L20-L65) | 20-23, 44-65 |
-| Cookie-free authorization: parses only `auth_token` and `Authorization: Basic`, and sends the challenge header only to non-browsers | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/middleware/authorization.ts#L56-L147) | 56-83, 96-147 |
-| `GET /auth/connect/:code`: `302` to `/#pair=<code>` for browsers, `{ token }` for API clients | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/server.ts#L38-L58) | 38-58 |
-| The Web UI takes `pair` / `token` / `password` from the address bar and scrubs them | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L96-L133) | 96-133; [`80`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L80-L80) |
-| The Web UI redeems the pairing code with `Accept: application/json` | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L558-L593) | 558-593 |
-| The Web UI explicitly saves the token and detects JSPI | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L424-L465) | 424-465; [`187`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L187-L187); [`1370-1374`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L1370-L1374); [`1414-1438`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/boot.js#L1414-L1438) |
-| The message shown when the browser is too old | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L627-L627) | 627 |
-| The `wasm32` entry point and `jspi` feature for Rune Web | [`packages/desktop/apps/web/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/web/Cargo.toml#L22-L38) | 22-38 |
-| Mobile terminal touch bar (`Esc` / `Tab` / `Ctrl` / arrow keys) | [`packages/desktop/features/terminal-surface/src/touch_keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/touch_keys.rs#L1-L42) | 1-42; [`narrow.rs:85-88`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/features/terminal-surface/src/narrow.rs#L85-L88) |
-| Inline PDF preview on the web is a no-op implementation | [`packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs#L108-L120) | 108-120 |
-| Web requests send same-origin credentials by default (`v2.6.2` fix) | [`packages/desktop/crates/ureq-web/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/ureq-web/src/lib.rs#L640-L652) | 1-7, 640-652 |
-| `OPENCODE_PASSWORD` with `OPENCODE_SERVER_PASSWORD` fallback | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/env.ts#L7-L13) | 7-13 |
-| Default CORS allowlist and extra origin validation | [`packages/server/src/cors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/cors.ts#L11-L26) | 11-26 |
-| Background service config schema, default ports, and `get`/`set`/`unset` implementation | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-config.ts#L16-L77) | 16-77, 266-413 |
-| Scheme inference rules when `--server` omits a protocol | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
-| `--server` connection parsing, version warning, and 4 error messages | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66, 101-116 |
-| TUI storage keys isolated by remote `--server` address | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/service-config.ts#L56-L67) | 56-67; [`default.ts:119-124`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/default.ts#L119-L124) |
-| Tabs and terminal selection stored in separate files per server | [`packages/tui/src/context/storage.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/storage.tsx#L50-L61) | 50-61; [`session-tabs.tsx:75-82`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/session-tabs.tsx#L75-L82); [`session-terminals.tsx:27-31`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/tui/src/context/session-terminals.tsx#L27-L31) |
-| `pair` link generation, QR code, SSH forwarding hint, and `--remote` confirmation | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/pair.ts#L13-L120) | 13-120, 122-156 |
-| Pairing code 5-minute TTL and single-use consumption | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/pairing.ts#L7-L31) | 7-31 |
-| OpenTunnel remote tunnel management | [`packages/cli/src/services/remote-tunnel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/services/remote-tunnel.ts#L15-L66) | 15-66 |
-| Enterprise policy enforcement blocking remote access and pairing | [`packages/server/src/remote-access.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/remote-access.ts#L19-L47) | 19-47 |
-| Desktop `--server` / `OPENCODE_SERVER_URL`, `--no-local-server`, and `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L29-L117) | 29-47, 79-117 |
-| Desktop `--read-only` disabling sending and write operations | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/app.rs#L492-L494) | 492-494 |
-| `machine` client restriction (rejects `--standalone`) and feature-flag hint | [`packages/cli/src/commands/handlers/machine/common.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/machine/common.ts#L24-L37) | 24-37, 113-116 |
-| Server-side `machines` feature flag evaluation | [`packages/server/src/handlers/machine.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/machine.ts#L89-L96) | 89-96 |
-| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/server/src/handlers/pty-socket.ts#L7-L27) |
-| WebSocket proxy environment variable parsing | [`packages/core/src/effect/websocket-constructor/options.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/effect/websocket-constructor/options.ts#L22-L33) | 22-33 |
-| `opencode.json` top-level config schema (confirming the `server` block removal) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config.ts#L27-L126) | 27-126 |
-| Official change notes: browser requirements, cookie-free pairing, reverse-proxy caching, web preview limits, and the Nix package | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/CHANGELOG.md#L137-L144) | 137-144, 45, 83-87 |
+| Global `--server`/`--standalone` options and `service`/`machine`/`pair`/`serve` command definitions | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L15-L47) | 15-47, 522-650 |
+| Command dispatch map (no `web` or `attach`) and merging loopback addresses into `NO_PROXY` | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/index.ts#L54-L116) | 54-116, 22-33 |
+| `serve` mode dispatch and `--service`/`--stdio` mutual exclusion | [`packages/cli/src/commands/handlers/serve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/serve.ts#L6-L17) | 6-17 |
+| `serve` default host, port, random password, and startup logs | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L69-L111) | 69-111, 227-229 |
+| Co-hosting the built-in Web UI on the same port, API path routing, and the static asset manifest | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/web-ui.ts#L7-L126) | 7-126 |
+| `Cache-Control: no-cache` + `ETag` for web assets and `304` revalidation | [`packages/cli/src/services/web-ui.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/web-ui.ts#L64-L84) | 64-84 |
+| Embedded web asset archive, `OPENCODE_WEB_DIR`, and the empty `--skip-web-ui` archive | [`packages/cli/src/app-assets.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/app-assets.ts#L12-L34) | 12-34 |
+| Port auto-increment from 4096 and mandatory auth dispatch | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/process.ts#L180-L252) | 180-252 |
+| Fixed username `opencode`, strict username validation, session signing, and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/auth.ts#L20-L65) | 20-23, 44-65 |
+| Cookie-free authorization: parses only `auth_token` and `Authorization: Basic`, and sends the challenge header only to non-browsers | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/authorization.ts#L56-L147) | 56-83, 96-147 |
+| `GET /auth/connect/:code`: `302` to `/#pair=<code>` for browsers, `{ token }` for API clients | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/server.ts#L38-L58) | 38-58 |
+| The Web UI takes `pair` / `token` / `password` from the address bar and scrubs them | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L96-L133) | 96-133; [`80`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L80-L80) |
+| The Web UI redeems the pairing code with `Accept: application/json` | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L558-L593) | 558-593 |
+| The Web UI explicitly saves the token and detects JSPI | [`packages/desktop/apps/web/boot.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L424-L465) | 424-465; [`187`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L187-L187); [`1370-1374`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L1370-L1374); [`1414-1438`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/boot.js#L1414-L1438) |
+| The message shown when the browser is too old | [`packages/desktop/crates/opencode-i18n/locales/rune/en.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-i18n/locales/rune/en.json#L626-L626) | 626 |
+| The `wasm32` entry point and `jspi` feature for Rune Web | [`packages/desktop/apps/web/Cargo.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/web/Cargo.toml#L22-L38) | 22-38 |
+| Mobile terminal touch bar (`Esc` / `Tab` / `Ctrl` / arrow keys) | [`packages/desktop/features/terminal-surface/src/touch_keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/touch_keys.rs#L1-L42) | 1-42; [`narrow.rs:85-88`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/terminal-surface/src/narrow.rs#L85-L88) |
+| Inline PDF preview on the web is a no-op implementation | [`packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/files/pdf/mod.rs#L108-L120) | 108-120 |
+| Web requests send same-origin credentials by default (`v2.6.3` fix) | [`packages/desktop/crates/ureq-web/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/ureq-web/src/lib.rs#L640-L652) | 1-7, 640-652 |
+| `OPENCODE_PASSWORD` with `OPENCODE_SERVER_PASSWORD` fallback | [`packages/cli/src/env.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/env.ts#L7-L13) | 7-13 |
+| Default CORS allowlist and extra origin validation | [`packages/server/src/cors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/cors.ts#L11-L26) | 11-26 |
+| Background service config schema, default ports, and `get`/`set`/`unset` implementation | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-config.ts#L16-L77) | 16-77, 266-413 |
+| Scheme inference rules when `--server` omits a protocol | [`packages/cli/src/services/service-urls.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-urls.ts#L11-L22) | 11-22 |
+| `--server` connection parsing, version warning, and 4 error messages | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66, 101-116 |
+| TUI storage keys isolated by remote `--server` address | [`packages/cli/src/services/service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/service-config.ts#L56-L67) | 56-67; [`default.ts:119-124`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/default.ts#L119-L124) |
+| Tabs and terminal selection stored in separate files per server | [`packages/tui/src/context/storage.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/storage.tsx#L50-L61) | 50-61; [`session-tabs.tsx:75-82`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/session-tabs.tsx#L75-L82); [`session-terminals.tsx:27-31`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/context/session-terminals.tsx#L27-L31) |
+| `pair` link generation, QR code, SSH forwarding hint, and `--remote` confirmation | [`packages/cli/src/commands/handlers/pair.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/pair.ts#L13-L120) | 13-120, 122-156 |
+| Pairing code 5-minute TTL and single-use consumption | [`packages/server/src/pairing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/pairing.ts#L7-L31) | 7-31 |
+| OpenTunnel remote tunnel management | [`packages/cli/src/services/remote-tunnel.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/services/remote-tunnel.ts#L15-L66) | 15-66 |
+| Enterprise policy enforcement blocking remote access and pairing | [`packages/server/src/remote-access.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/remote-access.ts#L19-L47) | 19-47 |
+| Desktop `--server` / `OPENCODE_SERVER_URL`, `--no-local-server`, and `OPENCODE_NO_LOCAL_SERVER` | [`packages/desktop/apps/desktop/src/workspace/servers/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/workspace/servers/mod.rs#L29-L117) | 29-47, 79-117 |
+| Desktop `--read-only` disabling sending and write operations | [`packages/desktop/apps/desktop/src/app.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/app.rs#L492-L494) | 492-494 |
+| `machine` client restriction (rejects `--standalone`) and feature-flag hint | [`packages/cli/src/commands/handlers/machine/common.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/machine/common.ts#L24-L37) | 24-37, 113-116 |
+| Server-side `machines` feature flag evaluation | [`packages/server/src/handlers/machine.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/machine.ts#L89-L96) | 89-96 |
+| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/pty-socket.ts#L7-L27) |
+| WebSocket proxy environment variable parsing | [`packages/core/src/effect/websocket-constructor/options.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/effect/websocket-constructor/options.ts#L22-L33) | 22-33 |
+| `opencode.json` top-level config schema (confirming the `server` block removal) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L27-L126) | 27-126 |
+| Official change notes: browser requirements, cookie-free pairing, reverse-proxy caching, web preview limits, and the Nix package | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L146-L153) | 146-153, 45, 83-87 |
 
 **Key Constants and Functions**:
 - `ServerAuth.SESSION_COOKIE_SECONDS = 400 * 24 * 60 * 60`: The 400-day constant used for pairing session token timestamps (the name is a holdover from the cookie era; the token stays valid as long as the server password is unchanged)

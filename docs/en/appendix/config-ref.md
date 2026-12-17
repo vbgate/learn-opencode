@@ -1,11 +1,11 @@
 ---
-title: "OpenCode Configuration Reference: v2.5.1 | OpenCode Tutorial"
-description: "Master OpenCode v2.5.1 opencode.json and ~/.config/opencode/cli.json: v2 native keys, v1 auto-mapping, MCP pooling, plugin.use policies, and deprecated fields."
+title: "OpenCode Configuration Reference: v2.6.3 | OpenCode Tutorial"
+description: "Master OpenCode v2.6.3 config: opencode.json and cli.json, v2 native keys, v1 auto-mapping, managed and Console config, model discovery, context caps."
 ---
 
 # OpenCode Configuration Reference
 
-> This reference is aligned with **OpenCode `v2.5.1`** source code and covers both the server/project main configuration `opencode.json` (`.jsonc` supported) and the global terminal/TUI preference file `~/.config/opencode/cli.json`.
+> This reference is aligned with **OpenCode `v2.6.3`** source code and covers both the server/project main configuration `opencode.json` (`.jsonc` supported) and the global terminal/TUI preference file `~/.config/opencode/cli.json`.
 >
 > Both configuration files support **hot reload** on save—no restart required. To force a manual reload, run `/reload` inside the TUI or execute `opencode reload` in your terminal.
 
@@ -34,7 +34,7 @@ Sources are loaded in the following order, **from lowest to highest priority** (
 
 | Priority | Source | Description |
 | --- | --- | --- |
-| 1 (lowest) | Integration-injected config | Default settings pushed by integrations such as OpenCode Console (its `policies` rank second only to managed policies) |
+| 1 (lowest) | Console workspace configuration | Integration configuration pulled from `GET /api/v2/config` after signing in to OpenCode Console; contains only allowlisted keys (`providers`, `model`, `agents`, `mcp`, `policies`, etc.); the `policies` it carries rank second only to managed policies |
 | 2 | Remote `.well-known/opencode` | Organization defaults fetched using signed-in integration credentials; retains the last cached copy if refresh fails |
 | 3 | `~/.config/opencode/opencode.json(c)` | Global user configuration (global config directory can be overridden via `OPENCODE_CONFIG_DIR`) |
 | 4 | Explicit config file | Path specified by the `OPENCODE_CONFIG` environment variable (or the programmatic `file` option) |
@@ -42,15 +42,17 @@ Sources are loaded in the following order, **from lowest to highest priority** (
 | 6 | Layered `.opencode/opencode.json(c)` | Any config inside a `.opencode/` directory takes precedence over direct `opencode.json(c)` at the same or parent levels |
 | 7 | Personal project overlay (optional) | Reads `~/.config/opencode/project/<project-id>/` when `experimental.project_overlay` is enabled |
 | 8 | `OPENCODE_CONFIG_CONTENT` | Inline JSON/JSONC string provided via environment variable |
-| 9 (highest) | Managed config directory / macOS MDM preferences | Deployed by enterprise administrators; overrides all local settings and locks `policies` so project files cannot bypass them |
+| 9 (highest) | Managed config: system directory / macOS MDM preferences / Windows Group Policy | Deployed by enterprise administrators; overrides all local settings. Among the three, Group Policy outranks MDM preferences, and MDM preferences outrank the system directory; the `policies` they carry are locked in first, and project files cannot bypass them |
 
 **Managed Configuration Directory Locations**:
 
-| Platform | Path |
-| --- | --- |
-| macOS | `/Library/Application Support/opencode`; also supports MDM plist `/Library/Managed Preferences/[<user>/]ai.opencode.managed.plist` |
-| Windows | `<SystemDrive>\ProgramData\opencode` (pinned to the OS installation drive; ignores `%ProgramData%` to prevent bypass) |
-| Linux | `/etc/opencode` |
+| Platform | Managed Config Directory | Platform-Specific Source |
+| --- | --- | --- |
+| macOS | `/Library/Application Support/opencode` | MDM plist: `/Library/Managed Preferences/[<user>/]ai.opencode.managed.plist`; the user-level file is looked up first, then the machine-level one |
+| Windows | `<system-drive>\ProgramData\opencode` (pinned to the OS installation drive; ignores the `%ProgramData%` environment variable to prevent bypass) | Group Policy: the `Config` string value (a JSON document) under the registry key `HKLM\SOFTWARE\Policies\opencode`, read through the 64-bit view |
+| Linux | `/etc/opencode` | None |
+
+Windows Group Policy is a new source in `v2.6.3`: the Bun build reads the registry directly through `RegGetValueW` in `advapi32.dll`, while the Node build falls back to invoking `reg.exe` (non-ASCII characters may not be read accurately). When a custom system directory is specified (the programmatic option `Config.Options.system`, a boolean or a directory path), only that directory is read, and MDM preferences and Group Policy are skipped.
 
 ::: tip Variable Substitution & Configuration Diagnostics
 - Main config files support `{env:VAR}` environment variable substitution and `{file:path}` file content substitution (supports `~/` and relative paths; missing targets expand to an empty string instead of breaking config loading).
@@ -94,11 +96,11 @@ If both a legacy v1 key and its v2 native counterpart appear in the same config 
 | --- | --- | --- | --- |
 | `$schema` | string | JSON Schema URL; set to `"https://opencode.ai/config.json"` for editor autocompletion | - |
 | `shell` | string | Default shell executable path for the terminal and `shell` tool | System default shell |
-| `username` | string | Reserved username field (accepted by the config schema in `v2.5.1` with no active runtime reader) | - |
+| `username` | string | Reserved username field (kept and validated in the config schema only in `v2.6.3`; not read at runtime yet) | - |
 | `timezone` | string | IANA timezone for scheduled tasks and automations, e.g., `"Asia/Shanghai"` or `"America/Los_Angeles"` | Server local timezone |
 | `update` | `"disable"` \| `"notify"` \| `"auto"` | Update policy: disabled, notify only, or install updates automatically | - |
 | `snapshots` | boolean | Whether to enable Git snapshots powering `/undo` and revert operations | Enabled |
-| `automations` | boolean | Whether to enable `/automation` jobs (one-off schedules, intervals, cron, and connected MCP push events triggering prompts, Code Mode, or shell commands). Set to `false` to disable globally. See [Automations](/en/3-workflow/05-automations) | `true` |
+| `automations` | boolean | Whether to enable `/automation` jobs (schedules, cron, and connected MCP events triggering prompts, Code Mode, or shell commands). Set to `false` to disable globally. See [Automations](/en/3-workflow/05-automations) | `true` |
 | `warming` | boolean \| object | Whether to send lightweight keep-alive requests to keep Prompt Cache warm for recently active sessions. Object supports `prompt`, `interval` (`"auto"` or duration like `"4 minutes"`), and `duration` (default `"30 minutes"`) | `false` |
 | `websearch` | `false` \| `{ provider: "random" \| string }` | Web search backend selection; `"random"` reuses a random provider until rate-limited then rotates; `false` disables web search | - |
 
@@ -119,7 +121,7 @@ If both a legacy v1 key and its v2 native counterpart appear in the same config 
 | `instructions` | string[] | Additional global instruction file paths or URLs | `[]` |
 | `skills` | string[] | Additional local paths or URLs to discover Skills from | `[]` |
 | `references` | `Record<string, string \| Git \| Local>` | Read-only external context sources (local directories or Git repos) that agents can consult on demand | - |
-| `identities` | `Record<string, Oidc \| Command>` | Enterprise identity providers (OIDC login or command-based token retrieval) referenced by providers and remote MCP servers via `identity`; requires `experimental.identities` | - |
+| `identities` | `Record<string, Oidc \| Command>` | Enterprise identity providers (OIDC login or command-based token retrieval) referenced by providers and remote MCP servers via `identity`; available by default since `v2.6.3`, no flag needed | - |
 
 ---
 
@@ -220,7 +222,7 @@ Common command IDs (see the [Keyboard Shortcuts Reference](/en/appendix/keybinds
 
 - `leader`: Prefix key (default `"ctrl+x"`)
 - `app.exit`: Exit application (default `"ctrl+c,ctrl+d,<leader>q"`)
-- `command.palette.show`: Open command palette (default `"ctrl+p"`)
+- `command.palette.show`: Open command palette (default `"ctrl+p,ctrl+shift+p,super+k"`)
 - `opencode.settings`: Open settings modal (default `"none"`; also accessible via `/settings`)
 - `session.new` / `session.list`: New session (`"<leader>n"`) / Session list (`"<leader>l"`)
 - `model.list` / `agent.list`: Switch model (`"<leader>m"`) / Switch Agent (`"<leader>a"`)
@@ -281,8 +283,46 @@ Configure model provider endpoints, request options, timeouts, client certificat
 | `settings` | object | Provider runtime settings (see table below); additional unknown keys pass through to the underlying provider adapter |
 | `headers` | `Record<string, string>` | Custom HTTP headers attached to every request |
 | `body` | `Record<string, Json>` | Extra fields merged into the JSON request body |
-| `identity` | string | References an identity ID from top-level `identities` to send its token as `Authorization: Bearer` (requires `experimental.identities`) |
-| `models` | `Record<string, ModelConfig>` | Override or define models by ID (supports `modelID`, `type`, `family`, `name`, `releaseDate`, `package`, `compatibility`, `settings`, `headers`, `body`, `capabilities`, `variants`, `cost`, `limit`, `disabled`) |
+| `identity` | string | References an identity ID from top-level `identities` to send its token as `Authorization: Bearer` (available by default since `v2.6.3`; no flag needed) |
+| `discovery` | `{ format, path? }` | Discovers models dynamically from the gateway's model list; `format` is `"openai"`, `"openrouter"`, or `"litellm"`, and `path` is the path of the model list on the baseURL host. See [5.1b Advanced Configuration](/en/5-advanced/01b-config-advanced) |
+| `models` | `Record<string, ModelConfig>` | Override or define models by ID (supports `modelID`, `type`, `family`, `name`, `releaseDate`, `package`, `compatibility`, `realtime`, `settings`, `headers`, `body`, `capabilities`, `variants`, `cost`, `limit`, `disabled`) |
+
+`models.<id>.realtime` declares how a realtime (voice) model is connected: `protocol` (such as `openai-realtime` or `gemini-live`), optional `transports` (`webrtc`, `websocket`), and `auth` (`ephemeral`, `none`, `direct`).
+
+### Model Window and Built-in Context Caps
+
+A model's usable window is the smaller of `limit.input` and `limit.context`; in configuration, `limit` is overridden field by field. Raising only `limit.context` does not enlarge the window—write `limit.input` as well:
+
+```jsonc
+{
+  "providers": {
+    "openai": {
+      "models": {
+        "gpt-6.1-sol": { "limit": { "context": 1050000, "input": 1000000 } }
+      }
+    }
+  }
+}
+```
+
+`v2.6.3` ships two built-in plugins that apply default caps to some models; they act only on models whose window exceeds the threshold:
+
+| Plugin ID | Scope | Cap |
+| --- | --- | --- |
+| `opencode.provider.claude-context-caps` | Models whose `family` starts with `claude`, from any Provider | When the window exceeds 432,000, `limit.context` is capped at 432,000 |
+| `opencode.provider.openai-context-caps` | Signed in through ChatGPT or legacy Codex: models before Astra and GPT-6.1 | Input cap of 272,000 |
+| Same as above | GPT-6.1 and newer models (Sol and Terra using an API key directly also count) | Input cap of 500,000 |
+| Same as above | GPT models on other Providers | The context length corresponding to the first price increase in the catalog |
+
+To opt out of a cap across all Providers, disable the corresponding plugin with a `-` prefix in `plugins`:
+
+```jsonc
+{
+  "plugins": ["-opencode.provider.openai-context-caps"]
+}
+```
+
+The same goes for Claude: write `"-opencode.provider.claude-context-caps"`. Going by the registration order in the source code, values you write explicitly under `models.<id>.limit` are applied after these cap plugins, so to widen the window for a single model you only need to write `limit`.
 
 ### Common `settings` Fields
 
@@ -338,7 +378,7 @@ Define custom agents or override built-in agents (such as `build`, `plan`, `expl
 | `mode` | `"primary"` \| `"subagent"` \| `"all"` | Agent role type |
 | `model` | string \| object | Dedicated model for this agent (supports `"provider/model#variant"`) |
 | `system` | string | System prompt persona instructions (replaces v1 `prompt`) |
-| `request` | `{ headers?, body? }` | Extra request headers and body parameters (preserved in schema in `v2.5.1` without yet being forwarded; configure `providers.<id>.models.<m>.body` or `variants[].body` to take effect) |
+| `request` | `{ headers?, body? }` | Extra request headers and body parameters (kept at the configuration layer only in `v2.6.3` and not yet sent with requests; to make them take effect, configure `providers.<id>.models.<m>.body` or `variants[].body`) |
 | `steps` | positive integer | Maximum automatic iteration steps; once reached, the agent produces a final plain-text summary |
 | `color` | `#RRGGBB` | UI badge color; v2 validates standard 6-digit hex values (unsupported legacy theme color names are ignored without breaking the agent) |
 | `hidden` | boolean | Whether to hide this agent from `@` autocomplete and the switcher |
@@ -546,7 +586,7 @@ Supports npm package specifiers (including `@latest`, semver ranges, and Git sou
     "image_generate": {
       "model": "google/gemini-3-pro-image"
     },
-    "subagent_depth": 1,
+    "subagent_depth": 3,
     "location_idle_timeout": "60 minutes"
   }
 }
@@ -558,29 +598,33 @@ Supports npm package specifiers (including `@latest`, semver ranges, and Git sou
 | --- | --- | --- | --- |
 | `artifacts` | boolean | Enables experimental interactive static artifact publishing (provides `artifact_create`, `artifact_read`, `artifact_update`, `artifact_delete`, etc.) | Off in stable releases |
 | `image_generate` | boolean \| `{ model?: string \| object }` | Configures the native `generate_image` tool. Automatically enabled when a connected provider offers image-generation models; pass `{ "model": "providerID/modelID" }` to set the default model, or `false` to disable | Auto (enabled when an image model is available) |
-| `video_generate` | boolean \| `{ model?: string \| object }` | Configures the native `generate_video` tool; same usage as `image_generate` | Auto (enabled when a video model is available) |
-| `subagent_depth` | non-negative integer | Maximum nesting depth for subagent invocations (replaces the removed top-level `subagent_depth`) | `1` |
+| `video_generate` | boolean \| `{ model?: string \| object, duration?: number }` | Configures the native `generate_video` tool; same usage as `image_generate`. `duration` is the default video length (in seconds, a positive integer) and only takes effect alongside the `model` set in the same place. Aspect ratio and resolution are tool arguments, not configuration options | Auto (enabled when a video model is available) |
+| `subagent_depth` | non-negative integer | Maximum nesting depth for subagent invocations (replaces the removed top-level `subagent_depth`). The default is two levels: main session → Subagent → grandchild Subagent | `2` |
 | `location_idle_timeout` | duration string \| `false` | How long an idle directory stays loaded before its services are unloaded; `false` never unloads | `"60 minutes"` |
 | `part_rows` | boolean | Persists each assistant part in its own `session_part` database row instead of rewriting the full message on every event | `true` |
 | `machine_relays` | string[] \| `false` | Custom Iroh Relay URLs for remote Machine connections; `false` or `[]` disables relays (direct UDP only); requires a service restart | Public relays |
-| `all_flags` | boolean | Enables (`true`) or disables (`false`) all feature flags except `optInOnly` flags (equivalent to `OPENCODE_FLAGS=all`); individual flag settings take precedence over `all_flags` | Unset (uses each flag's default) |
+| `all_flags` | boolean | Enables (`true`) all feature flags except `optInOnly` ones (equivalent to `OPENCODE_FLAGS=all`); individual flag settings take precedence over `all_flags`; setting it to `false` turns nothing off | Unset (each flag's own default applies) |
+| `session_tools` | boolean | Deprecated—no code reads it. The cross-session tools `opencode.session.create` / `opencode.session.prompt` are always available in local sessions | - |
 
-### Other Feature Flags (`ConfigFlag.registry`)
+### Feature Flags (`ConfigFlag.registry`)
 
-Controlled via `experimental.<flag>: true/false` or the environment variable `OPENCODE_FLAGS=flag1,-flag2`. Note that `todo`, `env_secrets`, and `model_speeds` are **opt-in only** and will not be enabled automatically even when `all_flags: true`:
+The registry contains 29 flags in total, controlled via `experimental.<flag>: true/false` or the environment variable `OPENCODE_FLAGS=flag1,-flag2`. Of these, `todo`, `codemode_wait`, `env_secrets`, `model_speeds`, and `idle_compaction` are **opt-in only**: they are not enabled automatically even with `all_flags: true`. For the complete list, see the [Experimental Features Overview](/en/appendix/experimental-features).
 
 | Flag Name | Description |
 | --- | --- |
 | `mcp_apps` | Render interactive MCP Apps views (`io.modelcontextprotocol/ui` extension) in the desktop app |
 | `env_secrets` | Enable write-only environment secret storage that injects into shells and auto-redacts tool output (opt-in only) |
-| `identities` | Allow providers and remote MCP servers to authenticate with enterprise OIDC or command tokens via `identities` |
 | `full_codemode` / `codemode_repl` / `codemode_agents` | Full Code Mode, persistent cross-call REPL, and in-script `agent()`/`llm()` orchestration |
+| `codemode_wait` / `subagent_join` / `codemode_shell_timeout` | The `wait` tool for background tasks (opt-in only), joining Subagents' work before reporting, and the `shell` timeout parameter inside Code Mode |
 | `project_overlay` | Load personal project override configs from `~/.config/opencode/project/<project-id>/` |
 | `home_memory` | Enable a global cross-project workspace (`memory/`, `docs/`, `scripts/`) |
 | `sqlite_fts` | Build background full-text search indexes for sessions and expose `opencode.session.search` / `read` |
 | `rich_media` | Display and attach video inline in the TUI with fullscreen and picture-in-picture viewing (configure in `~/.config/opencode/cli.json` or `OPENCODE_FLAGS` for TUI) |
-| `mcp_skills` | Load extended Skills provided by MCP servers (`io.modelcontextprotocol/skills`) |
+| `idle_compaction` | Prepares compaction summaries ahead of time for idle sessions with at least 200k input tokens (opt-in only) |
+| `portkey` / `bifrost` | Offers Portkey and Bifrost in `/connect` and loads their respective models |
 | `todo` | Enable the experimental `todowrite` tool (opt-in only) |
+
+The `mcp_skills`, `identities`, and `litellm` flags have been removed from the registry: MCP Skills, enterprise identities (including `providers.<id>.identity`), and LiteLLM are available by default, and so is `kong`.
 
 ---
 
@@ -608,9 +652,9 @@ Set to `false` to disable built-in LSP servers, or configure per server with `{ 
 
 If your upgraded config still contains any of the following legacy v1 fields, **they will not block OpenCode from starting**, but you should know their actual runtime status and v2 replacements:
 
-| Legacy Field | Actual Status in `v2.5.1` | Replacement |
+| Legacy Field | Actual Status in `v2.6.3` | Replacement |
 | --- | --- | --- |
-| `share` / `autoshare` | **Accepted by schema, no-op at runtime**: the session sharing service was sunset in `v1.19.1`; `v2.5.1` only parses these keys for backwards compatibility with zero server-side consumers | Session sharing is retired; export transcripts with `opencode session export` |
+| `share` / `autoshare` | **Accepted by schema, no-op at runtime**: the session sharing service was sunset in `v1.19.1`; `v2.6.3` only parses these keys for backwards compatibility with zero server-side consumers | Session sharing is retired; export transcripts with `opencode session export` |
 | `enterprise` (`enterprise.url`) | **Accepted by schema, no-op at runtime**: previously pointed to an enterprise share server; unused by the v2 runtime | Connect GitHub Enterprise via `/connect` → GitHub Copilot's Enterprise option |
 | `logLevel` (top-level) | Skipped during normalization (`unsupported`) | Use environment variable `OPENCODE_LOG_LEVEL=DEBUG\|INFO\|WARN\|ERROR` |
 | `server` (top-level) | Skipped during normalization (`unsupported`) | Use `opencode serve --port ... --hostname ...` or `opencode service set` to manage the background server |
@@ -620,9 +664,11 @@ If your upgraded config still contains any of the following legacy v1 fields, **
 | `compaction.prune`, `compaction.tail_turns` | Skipped during normalization (`unsupported`) | Use `compaction.buffer` and `compaction.keep.tokens` |
 | `experimental.automations`, `experimental.schedules` | Removed with a `removed` warning | Use top-level `automations` (enabled by default) |
 | `experimental.batch_tool`, `openTelemetry`, `disable_paste_summary`, `continue_loop_on_deny`, `primary_tools` | Skipped during normalization (`unsupported`) | Control paste collapsing via `prompt.paste: "full"` in `cli.json`; the rest are removed |
-| `experimental.portable_shell_scanner`, `experimental.codemode_vm` | Deprecated (parsed and ignored) | Both the portable shell safety scanner and Code Mode VM are now always enabled |
+| `experimental.portable_shell_scanner`, `experimental.codemode_vm` | Deprecated (parsed and ignored) | The shell safety scanner and the Code Mode VM are now always built in and enabled |
 | `provider.<id>.whitelist` / `blacklist` / `id` | Skipped during normalization (`unsupported`) | Use `providers.<id>.models.<model>.disabled` or `policies` |
 | `provider.<id>.models.<m>.release_date` / `attachment` / `reasoning` / `temperature` / `experimental` | Skipped during normalization (`unsupported`) | Use v2 model schema fields `releaseDate`, `capabilities`, and `request`/`body` |
+| `experimental.session_tools` | Deprecated (parsed and ignored); nothing reads it | No need to write it: `opencode.session.create` / `opencode.session.prompt` are always available in local sessions |
+| `experimental.mcp_skills`, `experimental.identities`, `experimental.litellm` | Removed from the registry; writing them again has no effect | No need to write them: MCP Skills, enterprise identities, and LiteLLM are available by default |
 
 > Want to see exactly which legacy keys were skipped in your config? Run `opencode debug paths log` to locate the log directory and search `opencode.log` for `configuration normalization diagnostic`. If you run into issues, check [Troubleshooting](/en/appendix/troubleshoot).
 
@@ -633,30 +679,57 @@ If your upgraded config still contains any of the following legacy v1 fields, **
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1` (commit `d98c6c183c72d0f9aa66108721b2a27c04936df2`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
 
 | Configuration Area | File Path | Lines |
 | --- | --- | --- |
-| Main config top-level schema (`automations`/`update`/`share`/`policies`) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L27-L126) | 27-126 |
-| v1 → v2 config auto-normalization & deprecated-field diagnostics | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/normalize.ts#L46-L255) | 46-255, 389-527 |
-| v1 migration helpers (action renames, Provider/MCP/Agent conversion) | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/v1/config/migrate.ts#L28-L194) | 28-194 |
-| Main config discovery paths, managed directories & loading priority | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/discovery.ts#L28-L185) / [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config.ts#L312-L427) / [`server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L130-L136) | 28-185 / 312-427 / 130-136 |
-| Variable substitution (`{env:...}` and `{file:...}`) | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/variable.ts#L27-L96) | 27-96 |
-| `cli.json` schema, loading, and legacy `tui.json` migration | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L1-L18) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L114) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L258) | 1-18 / 26-114 / 37-258 |
-| TUI interface preference schema (`session.verbosity` / `attention` / `diffs` / `mini`) | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L70-L347) | 70-347 |
-| TUI dot-separated keybind definitions | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
-| Compaction config schema & runtime defaults (`background`, `buffer`, `keep.tokens`) | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/compaction.ts#L6-L27) / [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/compaction.ts#L129-L135) | 6-27 / 129-135, 276-284 |
-| Tool output truncation default thresholds (`tool_output`) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
-| MCP schema & `pool` connection pooling defaults | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/mcp.ts#L7-L79) / [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L913) | 7-79 / 904-913 |
-| `policies` schema & strict `plugin.use` source validation | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/policy.ts#L24-L66) / [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/module.ts#L47-L75) | 24-66 / 47-75 |
-| Experimental features & Feature Flag registry (`artifacts` / `image_generate`) | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/experimental.ts#L10-L79) / [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/flag.ts#L10-L59) | 10-79 / 10-59 |
-| Provider / Agent / Command / Permission sub-schemas | [`provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L10-L126) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/agent.ts#L9-L26) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/command.ts#L7-L14) / [`permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/permission.ts#L56-L67) | 10-126 / 9-26 / 7-14 / 56-67 |
+| Main config top-level schema (`automations`/`update`/`share`/`policies`) | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L27-L126) | 27-126 |
+| v1 → v2 config auto-normalization and deprecated-field diagnostics | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L46-L53) / [`58-255`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L58-L255) / [`389-527`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L389-L527) | 46-53 / 58-255 / 389-527 |
+| `experimental` parses only the keys the schema knows; the rest are ignored | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L496-L527) | 496-527 |
+| v1 migration helpers (action renames, Provider/MCP/Agent conversion) | [`packages/core/src/v1/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/v1/config/migrate.ts#L29-L195) | 29-195 |
+| Managed directory, MDM plist path, and Group Policy registry key | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L30-L69) | 30-69 |
+| A custom system directory skips MDM and Group Policy | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L155-L165) | 155-165 |
+| Configuration discovery: walking upward from the current directory through the layers | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L81-L192) | 81-192 |
+| Loading order: managed settings load last, managed policies load first | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L362-L446) | 362-446 |
+| The Console integration document loads right after the managed policies | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L262-L277) / [`389-431`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L389-L431) | 262-277 / 389-431 |
+| `.well-known/opencode` remote configuration; the last result is kept when a refresh fails | [`packages/core/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config.ts#L208-L245) | 208-245 |
+| Integration document allowlist and sanitization | [`packages/core/src/config/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/integration.ts#L66-L98) / [`131-213`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/integration.ts#L131-L213) | 66-98 / 131-213 |
+| Console fetches `GET /api/v2/config` and hands it to Config | [`packages/core/src/plugin/provider/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L331-L358) / [`661-693`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode.ts#L661-L693) | 331-358 / 661-693 |
+| Reading Group Policy: Bun uses `RegGetValueW`, Node uses `reg.exe` | [`packages/core/src/config/host.bun.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/host.bun.ts#L26-L56) / [`host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/host.ts#L15-L40) | 26-56 / 15-40 |
+| Tests for reading the Windows registry (run only in Windows CI) | [`packages/core/test/config/config.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/config/config.test.ts#L486-L511) | 486-511 |
+| Configuration options passed in at runtime (`OPENCODE_CONFIG`, `OPENCODE_CONFIG_CONTENT`, etc.) | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L123-L135) | 123-135 |
+| Variable substitution `{env:...}` and `{file:...}` | [`packages/core/src/config/variable.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/variable.ts#L34-L96) | 34-96 |
+| `cli.json` schema, loading, and legacy `tui.json` migration | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L1-L18) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L119) / [`migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L37-L258) | 1-18 / 26-119 / 37-258 |
+| TUI interface preference schema (`session.verbosity` / `attention` / `diffs` / `mini`) | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L70-L347) | 70-347 |
+| TUI dot-separated keybind definitions | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| Compaction configuration schema | [`packages/schema/src/config/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/compaction.ts#L6-L27) | 6-27 |
+| Compaction reserved constants and runtime defaults (`auto`, `keep`, `background`) | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L156-L164) / [`304-312`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L304-L312) | 156-164 / 304-312 |
+| The model window is the smaller of `limit.input` and `limit.context` | [`packages/core/src/session/compaction.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/compaction.ts#L1381-L1382) | 1381-1382 |
+| Tool output truncation default thresholds (`tool_output`) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool-output.ts#L13-L16) | 13-16 |
+| MCP configuration schema | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L7-L76) | 7-76 |
+| `pool` connection pooling defaults | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/index.ts#L913-L916) | 913-916 |
+| Policy `policies` schema | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/policy.ts#L24-L66) | 24-66 |
+| `plugin.use` strict source validation | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L47-L75) | 47-75 |
+| Experimental features schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L10-L86) | 10-86 |
+| Feature Flag registry, `ui`, `optInOnly`, `localOnly` | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L78) | 10-78 |
+| Provider schema: `limit`, `discovery`, `realtime`, `identity` | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L54-L145) | 54-145 |
+| Path resolution and default locations for gateway model discovery | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L395-L403) | 395-403 |
+| Claude context cap plugin: 432,000 | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI context cap plugin: 272,000 / 500,000 | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L14-L51) / [`74-81`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L74-L81) | 14-51 / 74-81 |
+| Cap plugins are in the `pre` group, configuration plugins in the `post` group | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L226-L305) | 226-305 |
+| `-plugin-id` removes built-in plugins except protected IDs | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L34-L40) / [`internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L309) | 34-40 / 309 |
+| Agent schema | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
+| Command schema | [`packages/schema/src/config/command.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/command.ts#L7-L14) | 7-14 |
+| Permission schema | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/permission.ts#L56-L67) | 56-67 |
+| Identity schema (two kinds: OIDC and command) | [`packages/schema/src/config/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/identity.ts#L13-L49) | 13-49 |
 
 **Key Constants & Defaults**:
-- `SchemaURL = "https://opencode.ai/v2/cli.json"` (`cli/src/config/schema.ts`): Global CLI/TUI configuration schema
-- `unsupportedTopLevel = ["logLevel", "server", "subagent_depth", "layout"]` (`normalize.ts`): Legacy top-level keys skipped during normalization
-- `RemoteConfig.pool = true` / `LocalConfig.pool = false` (`mcp.ts` & `mcp/index.ts`): Default connection pooling behavior for remote vs. local MCP servers
-- `compaction` runtime defaults: `auto = true`, `background = true`, `keep.tokens = 15000`, `RESERVE_SHARE = 0.15` / `RESERVE_MIN = 16000` (`packages/core/src/session/compaction.ts`)
+- `SchemaURL = "https://opencode.ai/v2/cli.json"` (`cli/src/config/schema.ts`): global CLI/TUI configuration schema
+- `unsupportedTopLevel = ["logLevel", "server", "subagent_depth", "layout"]` (`normalize.ts`): legacy top-level fields skipped during normalization
+- `registryKey = "HKLM\\SOFTWARE\\Policies\\opencode"` (`core/src/config/discovery.ts`): the registry key for Windows Group Policy; its `Config` string value is a JSON document
+- Runtime check for the connection pool default (`core/src/mcp/index.ts`): `config.type === "remote" ? config.pool !== false : config.pool === true && environment.local === true`
+- `compaction` runtime defaults: `auto = true`, `background = true`, `keep = 15_000`, `RESERVE_SHARE = 0.15`, `RESERVE_MIN = 16_000` (`packages/core/src/session/compaction.ts`)
 - `tool_output` defaults: `MAX_LINES = 2000`, `MAX_BYTES = 50 * 1024` (`packages/core/src/tool-output.ts`)
+- `context = 432_000` (`claude-context-caps.ts`); `legacyInput = 272_000`, `currentInput = 500_000` (`openai-context-caps.ts`)
 
 </details>

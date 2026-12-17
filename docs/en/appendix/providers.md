@@ -1,11 +1,11 @@
 ---
 title: "Model Providers List: 75+ Supported | OpenCode Tutorial"
-description: "Explore 75+ model providers supported in OpenCode v2, including OpenCode Zen/Go, Chinese and global models, cloud platforms, gateways, and local runtimes."
+description: "Explore 75+ model providers in OpenCode v2.6.3: Zen/Go, Chinese and global models, cloud platforms, enterprise gateways, model discovery, and local runtimes."
 ---
 
 # Model Provider List
 
-> Powered by the built-in `@opencode/ai` adapter layer and the Models.dev catalog, OpenCode v2 supports 75+ model providers out of the box.
+> Powered by the built-in `@opencode/ai` adapter layer and the Models.dev catalog, OpenCode `v2.6.3` supports 75+ model providers out of the box.
 
 ---
 
@@ -23,8 +23,8 @@ Key takeaways from this lesson:
 
 Adding a provider takes two steps:
 
-1. Run `/connect` (or `opencode auth login` from the CLI) to add an API key or complete OAuth authorization. OpenCode stores credentials in a local SQLite database `opencode.db` (by default in the `credential` table at `~/.local/share/opencode/opencode.db`, replacing v1's legacy `auth.json`).
-2. Configure the provider under the top-level `"providers"` (plural) key in `opencode.json` (optional—use this to customize `baseURL`, request headers, model lists, or `variants` reasoning presets).
+1. Run `/connect` (or `opencode auth login` from the CLI) to add an API key or complete OAuth authorization. OpenCode stores all credentials centrally in a local SQLite database `opencode.db` (by default in the `credential` table at `~/.local/share/opencode/opencode.db`; the legacy v1 `auth.json` is no longer used).
+2. Configure the provider under the top-level `"providers"` (plural) key in `opencode.json` (optional—use this to customize `baseURL`, request headers, model lists, or reasoning `variants`).
 
 ---
 
@@ -133,9 +133,9 @@ Provides the GLM model family.
 
 | Model | Description |
 | --- | --- |
-| `claude-sonnet-4-6` / `claude-sonnet-5` | Balanced flagship (recommended daily driver) |
-| `claude-opus-4-6` / `claude-opus-5` | Most capable flagship model |
-| `claude-haiku-4-5` | Fast, low-cost model |
+| `claude-sonnet-4-6` / `claude-sonnet-5` | Balanced edition (recommended as your daily workhorse) |
+| `claude-opus-4-6` / `claude-opus-5` | Most capable flagship models |
+| `claude-haiku-4-5` | High-speed, low-cost model |
 
 **Configuration**:
 ```bash
@@ -155,16 +155,25 @@ Provides the GLM model family.
 
 | Model | Description |
 | --- | --- |
+| `gpt-6.3-astra` / `gpt-6.3-astra-fast` | Astra series; `-fast` is the faster edition, and `gpt-6.3-astra` also has a `persistent` variant |
 | `gpt-5.4` / `gpt-5.5` | Flagship multimodal and coding models |
-| `gpt-5.4-mini` | Fast, cost-effective variant |
+| `gpt-5.4-mini` | Fast, cost-effective edition |
 | `o3` / `o4-mini` | Reasoning model series |
 
 **Configuration**:
 ```bash
-/connect  # Search for OpenAI
+/connect  # Search for OpenAI: API Key, or Sign in with ChatGPT (ChatGPT / Codex subscription)
 ```
 
 **Get API Key**: [platform.openai.com](https://platform.openai.com)
+
+**The `persistent` variant of GPT-6.3 Astra (`v2.6.3`)**
+
+When you use `gpt-6.3-astra` through an OpenAI API key or a ChatGPT / Codex login, the model picker gains an extra `persistent` variant, written `openai/gpt-6.3-astra#persistent`. For how to switch variants, see [Thinking Depth and Reasoning Variants](/en/5-advanced/21-thinking-depth).
+
+- **What the variant does**: Turns off the reasoning effort (`reasoningEffort: "disabled"`) and asks for the encrypted reasoning content to be sent back (`include: ["reasoning.encrypted_content"]`).
+- **Persistent mode**: Once selected, the session receives a persistent-mode instruction: within the time limits, scope, and pause or stop requests you have given, push the task through to a verifiable result, and before wrapping up, think through "what else could be done if the user says continue". The instruction is removed automatically when you switch back to a regular variant.
+- **Deadline reminders**: Every step carries a 24-hour task budget and deadline (renewed every 12 hours) plus a current-time reminder, so the model knows how much time is left.
 
 ---
 
@@ -179,11 +188,11 @@ Available via Google AI Studio (`google`) or Vertex AI (`google-vertex`).
 
 **Configuration (Vertex AI)**:
 ```bash
-# Set Google Cloud project ID (required)
+# Set the Google Cloud project ID (required)
 export GOOGLE_CLOUD_PROJECT=your-project-id
 # GCP_PROJECT or GCLOUD_PROJECT are also supported
 
-# Set region (optional, defaults to us-east5)
+# Set the region (optional, defaults to us-east5)
 export VERTEX_LOCATION=us-east5
 # GOOGLE_CLOUD_LOCATION is also supported
 ```
@@ -197,7 +206,7 @@ export VERTEX_LOCATION=us-east5
 | Model | Description |
 | --- | --- |
 | `grok-3` / `grok-4` | Flagship models |
-| `grok-3-mini` | Lightweight reasoning variant |
+| `grok-3-mini` | Lightweight reasoning edition |
 
 **Configuration**:
 ```bash
@@ -240,7 +249,7 @@ Enterprise NLP capabilities with Rerank and Embed support.
 
 ### Perplexity
 
-Built-in web search for real-time information retrieval.
+Built-in search for real-time information retrieval.
 
 ```bash
 /connect  # Search for Perplexity
@@ -261,7 +270,7 @@ Use your Copilot subscription.
 # Visit github.com/login/device and enter the authorization code
 ```
 
-> Some models require a Pro+ subscription, and certain models must be manually enabled in your GitHub Copilot settings.
+> Some models require a Pro+ subscription, and certain models must be enabled manually in your GitHub Copilot settings.
 
 ---
 
@@ -316,7 +325,7 @@ export AZURE_COGNITIVE_SERVICES_RESOURCE_NAME=your-resource-name
 
 ### Cloudflare Workers AI
 
-Cloudflare's edge network with low global latency.
+Cloudflare's edge network with low latency worldwide.
 
 ```bash
 /connect  # Search for Cloudflare Workers AI
@@ -384,7 +393,7 @@ Access 100+ models with a single API key.
 
 ### Groq
 
-Ultra-fast inference speeds.
+Ultra-fast inference.
 
 ```bash
 /connect  # Search for Groq
@@ -396,7 +405,7 @@ Ultra-fast inference speeds.
 
 ### Cerebras
 
-Ultra-fast inference with Qwen3 Coder 480B support.
+Ultra-fast inference with support for Qwen3 Coder 480B.
 
 ```bash
 /connect  # Search for Cerebras
@@ -438,7 +447,7 @@ Ultra-fast inference with Qwen3 Coder 480B support.
 
 ### Hugging Face
 
-Access open-source models across 17+ inference providers.
+Access open-source models from 17+ providers.
 
 ```bash
 /connect  # Search for Hugging Face
@@ -482,7 +491,7 @@ Supports Kimi K2 Instruct.
 
 ### IO.NET
 
-Provides 17+ models.
+Offers 17+ models.
 
 ```bash
 /connect  # Search for IO.NET
@@ -520,13 +529,13 @@ Access 40+ models (OpenAI, Anthropic, Google, Amazon, Meta, and more).
 /connect  # Search for SAP AI Core
 ```
 
-Requires your Service Key JSON (containing `clientid`, `clientsecret`, `url`, and `serviceurls.AI_API_URL`).
+Requires you to enter a Service Key JSON (containing `clientid`, `clientsecret`, `url`, and `serviceurls.AI_API_URL`).
 
 ---
 
 ### Cloudflare AI Gateway
 
-Unified access to multiple providers through Cloudflare with consolidated billing.
+Unified access to multiple providers through Cloudflare, with consolidated billing.
 
 ```bash
 # Set environment variables
@@ -540,7 +549,7 @@ export CLOUDFLARE_GATEWAY_ID=your-gateway-id
 
 ### Vercel AI Gateway
 
-Unified access to multiple providers through Vercel at provider cost with no markup.
+Unified access to multiple providers through Vercel, priced at cost with no markup.
 
 ```bash
 /connect  # Search for Vercel AI Gateway
@@ -610,15 +619,84 @@ LLM observability platform offering logging, monitoring, and analytics.
 
 ### Ollama Cloud
 
-Hosted cloud Ollama service.
+Hosted Ollama service in the cloud.
 
 ```bash
 /connect  # Search for Ollama Cloud
 ```
 
-> Pull the model metadata locally first: `ollama pull gpt-oss:20b-cloud`
+> Pull the model information locally before use: `ollama pull gpt-oss:20b-cloud`
 
 **Get API Key**: [ollama.com](https://ollama.com) → Settings → Keys
+
+---
+
+## Enterprise Gateways and Company Single Sign-On
+
+`v2.6.3` turns two kinds of enterprise entry points into default capabilities: company single sign-on (`identities`) and AI gateway providers.
+
+### Company Single Sign-On `identities`
+
+Define how to obtain a token under the top-level `identities` key, then have providers reference it through `identity`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "identities": {
+    "acme": {
+      "type": "oidc",
+      "name": "Acme SSO",
+      "issuer": "https://acme.okta.com/oauth2/<auth-server-id>",
+      "client_id": "<client-id>",
+      "scope": "openid profile email offline_access"
+    }
+  },
+  "providers": {
+    "litellm": { "identity": "acme", "settings": { "baseURL": "https://ai.company.example" } }
+  }
+}
+```
+
+- `type: "oidc"`: Browser login; `/connect` shows `Sign in with Acme SSO`, and the token renews automatically. Fields: `issuer` and `client_id` (required); `client_secret`, `scope`, `token` (`access` or `id`), `callback_port`, and `redirect_uri` (optional).
+- `type: "command"`: Runs a command that prints a token, for example `"command": ["acme-auth", "token"]`; no login screen is needed.
+- `providers.<id>.identity` sends the token as `Authorization: Bearer` by default. When the gateway reads it from a different request header, write `"{identity:<id>}"` in `headers`.
+
+`v2.5.1` and earlier required `OPENCODE_FLAGS=identities` or `experimental.identities: true`; `v2.6.3` enables the feature by default, so neither is needed anymore. For the full walkthrough, see [5.11a Enterprise Authentication Integration](/en/5-advanced/11a-enterprise-auth).
+
+### Gateway Providers
+
+| Gateway | Provider ID | `v2.6.3` Status | Key Points |
+| --- | --- | --- | --- |
+| LiteLLM | `litellm` | Enabled by default | Environment variables `LITELLM_API_KEY` (or `LITELLM_PROXY_API_KEY`) and `LITELLM_BASE_URL` (or `LITELLM_PROXY_URL`); supports LiteLLM's own browser login (requires LiteLLM v1.99.0 or later) and `identity`; after login, lists the models available to the current user's team |
+| Kong AI Gateway | `kong` | Enabled by default | Environment variables `KONG_API_KEY` and `KONG_BASE_URL`; the API key is sent in the `apikey` request header; Kong does not list models itself, so they are discovered automatically only when a route forwards `GET <route>/models` to an OpenAI-style list—otherwise write them by hand under `models` |
+| Portkey | `portkey` | Experimental | `experimental.portkey: true` or `OPENCODE_FLAGS=portkey`; environment variables `PORTKEY_API_KEY` and `PORTKEY_BASE_URL` (self-hosted gateway); reads the models available to the API key from the Model Catalog |
+| Bifrost | `bifrost` | Experimental | `experimental.bifrost: true` or `OPENCODE_FLAGS=bifrost`; environment variables `BIFROST_API_KEY` (virtual key) and `BIFROST_BASE_URL`; model names have the form `<provider>/<model>` |
+
+In `v2.5.1`, LiteLLM required the `litellm` experimental flag, and Kong, Portkey, and Bifrost did not exist yet. In `v2.6.3`, LiteLLM and Kong are enabled by default and the `litellm` flag has been removed from the source code; Portkey and Bifrost are off by default (in stable releases) and need the switches above. All four gateways are called through `@opencode/ai/providers/openai-compatible`.
+
+### Custom Gateways: Dynamic Model Discovery with `discovery`
+
+Other OpenAI-compatible gateways keep using a custom provider. `v2.6.3` adds `providers.<id>.discovery`, which lets OpenCode read models straight from the gateway's model list:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "company-gateway": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://ai-gateway.company.internal/v1" },
+      "discovery": { "format": "openrouter", "path": "/api/models" }
+    }
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `discovery.format` | Required. `openai` reads model IDs only; `openrouter` also reads context limits, input modalities, tool and reasoning support, and pricing; `litellm` reads LiteLLM's `/v1/model/info` |
+| `discovery.path` | Optional. The path of the list on the `settings.baseURL` host (starting with `/`); it is not appended to the baseURL path. Defaults to the baseURL path plus `/models`; for `litellm`, the path with a trailing `/v1` removed plus `/v1/model/info` |
+
+Discovered models carry the limits, capabilities, and prices reported by the gateway, and names and families are filled in when the model ID has an entry in models.dev. The list refreshes about every 10 minutes, and immediately as well when the configuration or the login state changes. The four built-in gateways `litellm`, `kong`, `portkey`, and `bifrost` discover their models in their own plugins and do not use `discovery`.
 
 ---
 
@@ -646,7 +724,7 @@ Hosted cloud Ollama service.
 }
 ```
 
-> If tool calling doesn't work, try increasing Ollama's `num_ctx` to 16k–32k.
+> If tool calling doesn't work, try increasing Ollama's `num_ctx`; 16k–32k is recommended.
 
 **Install**: [ollama.ai](https://ollama.ai)
 
@@ -716,7 +794,7 @@ Add any OpenAI-compatible provider:
 
 # 2. Enter a provider ID (e.g., myprovider)
 
-# 3. Enter your API key (stored in local opencode.db)
+# 3. Enter your API key (stored in the local opencode.db)
 ```
 
 ```json title="opencode.json"
@@ -755,19 +833,22 @@ Add any OpenAI-compatible provider:
 }
 ```
 
-**Core Configuration Fields (OpenCode v2 Schema)**:
+**Core Configuration Fields (OpenCode v2.6.3 Schema)**:
 - `providers` - Top-level plural key mapping provider IDs to their configuration objects
-- `package` - Adapter package name; use the built-in `@opencode/ai/providers/openai-compatible` for OpenAI-compatible APIs (or `@opencode/ai/providers/anthropic-compatible` for Anthropic-compatible APIs)
+- `package` - Adapter package name; use the built-in `@opencode/ai/providers/openai-compatible` for OpenAI-compatible APIs (`@opencode/ai/providers/anthropic-compatible` is available for Anthropic-compatible APIs)
 - `name` - Display name in the UI
-- `settings` - Provider-level options such as `baseURL`, `apiKey` (optional; prefer saving credentials to `opencode.db` via `/connect`), `timeout`, `tls`, `cache`, `transport`, and `encoding`
-- `headers` / `body` - Custom HTTP headers and request body overrides attached to every request
-- `models` - Available model map supporting `name`, `limit.context` / `limit.output`, `cost`, `capabilities`, and `variants` (an array defining multiple reasoning tiers for the same model)
+- `settings` - Provider-level options such as `baseURL`, `apiKey` (optional; prefer saving it to `opencode.db` through `/connect`), `timeout`, `tls`, `cache`, `transport`, and `encoding`
+- `headers` / `body` - Custom HTTP headers and request body override fields attached to every request
+- `models` - Map of available models supporting `name`, `limit.context` / `limit.output`, `cost`, `capabilities`, and `variants` (an array that defines several tiers of reasoning variants for the same model)
+- `models.<id>.realtime` - Marks the model as a realtime voice model: `protocol` (such as `openai-realtime`, `openai-live`, `xai-realtime`, or `gemini-live`), optional `transports` (`webrtc` / `websocket`), and `auth` (`ephemeral` by default / `none` / `direct`)
+- `identity` - References an identity from the top-level `identities` and sends its token as `Authorization: Bearer` (available by default since `v2.6.3`; no `identities` flag needed)
+- `discovery` - Discovers models automatically from the gateway's model list: `format` (`openai` / `openrouter` / `litellm`) and an optional `path`; see "Enterprise Gateways and Company Single Sign-On" above
 
 ---
 
 ## Custom Base URL
 
-Set a custom endpoint for any built-in provider (for example, a corporate proxy gateway):
+Set a custom endpoint for any built-in provider (such as a corporate proxy gateway):
 
 ```json title="opencode.json"
 {
@@ -784,33 +865,59 @@ Set a custom endpoint for any built-in provider (for example, a corporate proxy 
 
 ---
 
+## Context Limits: The Built-in Claude and OpenAI Caps
+
+`v2.6.3` ships with two built-in plugins that press the context window of some models down to the officially recommended defaults, so auto-compaction kicks in ahead of time and you avoid a window that "works, but makes every step more expensive":
+
+| Plugin ID | Scope | Effect |
+| --- | --- | --- |
+| `opencode.provider.claude-context-caps` | Models whose `family` starts with `claude` and whose window exceeds 432k (all providers, including Claude Agent subscriptions) | `limit.context` is capped at `432,000`, and auto-compaction starts at about 367k |
+| `opencode.provider.openai-context-caps` | The OpenAI provider: all models when signed in through ChatGPT / Codex, plus the GPT Sol and Terra series under an API key | Input cap: `500,000` for GPT-6.1 and later, `272,000` for earlier versions and all Astra models |
+
+In addition, for pay-as-you-go GPT models on any provider, as long as the models.dev catalog lists pricing step-up points, the input cap is taken from the first step-up point.
+
+To use a model's full window, remove the corresponding plugin with a `-` prefix in `plugins`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["-opencode.provider.claude-context-caps", "-opencode.provider.openai-context-caps"]
+}
+```
+
+::: warning The Price of Lifting the Caps Is Cost and Speed
+Take Claude's 1M window as an example: when a session grows to 850k before compaction, the tokens resent on every step are roughly twice those of a session compacted at around 367k.
+:::
+
+---
+
 ## Model Selection Guide
 
 | Need | Recommendation | Why |
 | --- | --- | --- |
 | Out-of-the-box for beginners | OpenCode Zen / Go | Officially hosted—no juggling multiple cards or API keys |
-| Easiest setup in China | DeepSeek / Z.AI / Moonshot | Direct domestic access with strong Chinese and coding capabilities |
+| Easiest to use in China | DeepSeek / Z.AI / Moonshot | Direct domestic access with strong Chinese and coding capabilities |
 | Strongest overall coding | Claude Sonnet / Opus | Reliable on complex multi-file refactors and tool calling |
-| Long documents & multimodal | Gemini 2.5 Pro | Massive context window and native multimodal support |
-| Fully offline | Ollama + Qwen3 Coder | All data stays completely on your machine |
-| Multi-model switching | OpenRouter | Access 100+ models with a single API key |
+| Long documents and multimodal | Gemini 2.5 Pro | Huge context window and native multimodal support |
+| Fully offline | Ollama + Qwen3 Coder | All data stays on your machine |
+| Switching between models | OpenRouter | Access 100+ models with a single API key |
 
 ---
 
 ## Troubleshooting
 
-1. **Check authentication**: Run `opencode auth list` to inspect credentials stored in `opencode.db`.
+1. **Check authentication**: Run `opencode auth list` to inspect the credentials stored in `opencode.db`.
 2. **Custom provider issues**:
-   - Confirm the provider ID entered in `/connect` matches the key under `providers` in `opencode.json`.
-   - Verify you are using the v2 top-level `"providers"` (plural), `"package": "@opencode/ai/providers/openai-compatible"`, and `"settings": { "baseURL": "..." }`.
-   - Check whether `settings.baseURL` includes `/v1` (required by most OpenAI-compatible endpoints).
+   - Make sure the provider ID entered in `/connect` matches the key under `providers` in `opencode.json`.
+   - Confirm you are using the v2 top-level `"providers"` (plural), `"package": "@opencode/ai/providers/openai-compatible"`, and `"settings": { "baseURL": "..." }`.
+   - Check whether `settings.baseURL` includes `/v1` (required by most OpenAI-compatible services).
 
 ---
 
 ## Related Resources
 
 - [Connect a Model](/en/1-start/04-connect) - Setup tutorial
-- [Configuration Reference](/en/appendix/config-ref) - Complete configuration file reference
+- [Configuration Reference](/en/appendix/config-ref) - Configuration file reference
 
 ---
 
@@ -819,14 +926,34 @@ Set a custom endpoint for any built-in provider (for example, a corporate proxy 
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1`
+> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.3:<path>`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| Provider config schema (`package` / `settings` / `headers` / `models` / `variants`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config/provider.ts#L1-L132) | 1-132 |
-| Provider runtime options (`timeout` / `cache` / `transport` / `tls`) | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/provider.ts#L70-L116) | 70-116 |
-| Built-in `@opencode/ai/providers/*` adapter registry | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/aisdk-native.ts#L125-L185) | 125-185 |
-| SQLite database path resolution (`opencode.db`) | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L1-L13) | 1-13 |
-| Credential table definition (`credential`) | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L1-L25) | 1-25 |
+| Provider config schema (`package` / `settings` / `headers` / `models` / `variants` / `identity` / `discovery` / `realtime`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L1-L145) | 1-145 |
+| Provider runtime options (`timeout` / `cache` / `transport` / `tls`) | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/provider.ts#L70-L103) | 70-103 |
+| Built-in `@opencode/ai/providers/*` adapter mapping | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/aisdk-native.ts#L117-L181) | 117-181 |
+| Master registry of provider plugins | [`packages/core/src/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider.ts#L41-L79) | 41-79 |
+| SQLite database path resolution (`opencode.db`) | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/database-path.ts#L1-L13) | 1-13 |
+| Credential table definition (`credential`) | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/credential/sql.ts#L1-L14) | 1-14 |
+| Experimental flag registry (`portkey` / `bifrost` still present; `litellm` / `identities` removed) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L67) | 10-67 |
+| `identities` schema (OIDC and Command identities) | [`packages/schema/src/config/identity.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/identity.ts#L6-L50) | 6-50 |
+| LiteLLM provider (enabled by default; environment variables and browser login) | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L27-L35) / [`L112-L114`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/litellm.ts#L112-L114) | 27-35, 112-114 |
+| Kong AI Gateway provider (enabled by default; `apikey` request header; discovers models through `GET <route>/models`) | [`packages/core/src/plugin/provider/kong.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L22-L31) / [`L88-L90`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L88-L90) / [`L385-L414`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/kong.ts#L385-L414) | 22-31, 88-90, 385-414 |
+| Portkey provider (`portkey` flag; self-hosted gateway URL) | [`packages/core/src/plugin/provider/portkey.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L22-L37) / [`L74-L85`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/portkey.ts#L74-L85) | 22-37, 74-85 |
+| Bifrost provider (`bifrost` flag; `x-bf-vk` virtual key) | [`packages/core/src/plugin/provider/bifrost.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L23-L44) / [`L107-L110`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/bifrost.ts#L107-L110) | 23-44, 107-110 |
+| Gateway model discovery plugin (reads the `discovery` of custom providers) | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L162-L201) / [`L339-L391`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L339-L391) | 162-201, 339-391 |
+| Model list URL `listURL` and `fetchModels` for the three formats | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L395-L457) | 395-457 |
+| Built-in gateways discover models in their own plugins and do not use `discovery` | [`packages/core/src/plugin/provider/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/discovery.ts#L23-L24) | 23-24 |
+| GPT-6.3 Astra appends the `persistent` variant | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L419-L437) | 419-437 |
+| Writing and removing the persistent-mode session instruction | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L486-L505) | 486-505 |
+| Task budget, deadline, and current-time reminder plugin | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L249-L279) / [`L281-L370`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai.ts#L281-L370) | 249-279, 281-370 |
+| Model list available through ChatGPT login (including `gpt-6.3-astra` / `gpt-6.3-astra-fast`) | [`packages/core/src/plugin/provider/chatgpt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/chatgpt.ts#L36-L60) | 36-60 |
+| Claude context cap plugin (capped at `432,000`) | [`packages/core/src/plugin/provider/claude-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/claude-context-caps.ts#L6-L26) | 6-26 |
+| OpenAI context cap plugin (`272,000` / `500,000`; pay-as-you-go models use the first pricing step-up point) | [`packages/core/src/plugin/provider/openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/openai-context-caps.ts#L11-L81) | 11-81 |
+| Removing a plugin with `-id` in `plugins` | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L118-L125) | 118-125 |
+| Built-in plugins that cannot be removed through `plugins` (the two context cap plugins are not among them) | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L307-L309) | 307-309 |
+| `models.<id>.realtime` written into the model | [`packages/core/src/config/plugin/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/provider.ts#L244-L249) | 244-249 |
+| Realtime schema and the built-in realtime voice engine | [`packages/schema/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/model.ts#L121-L133) / [`packages/ai/src/experimental/realtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/experimental/realtime.ts#L43-L49) | 121-133, 43-49 |
 
 </details>

@@ -4,10 +4,10 @@ subtitle: "封装可复用的专业知识"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
 lesson: "5.3a"
-duration: "20 分钟"
+duration: "22 分钟"
 practice: "25 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 Skill 基础：掌握渐进式披露模型、SKILL.md 格式与发现目录、skills 数组配置、permissions 权限规则，以及 Skill 与 AGENTS.md/CLAUDE.md 的分工。"
+description: "学习 OpenCode v2.6.3 Skill 基础：掌握渐进式披露模型、SKILL.md 格式与发现目录、同名优先级、skills 数组配置、permissions 权限规则、默认启用的 MCP Server Skills，以及 Skill 与 AGENTS.md/CLAUDE.md 的分工。"
 tags:
   - "Skill"
   - "渐进式披露"
@@ -17,7 +17,7 @@ prerequisite:
 
 # 5.3a Skill 基础
 
-> Skill 是一套**按需加载**的专业知识包，通过 `SKILL.md` 定义，Agent 根据任务语义自动发现并加载。本课对齐 OpenCode `v2.5.1` 源码。
+> Skill 是一套**按需加载**的专业知识包，通过 `SKILL.md` 定义，Agent 根据任务语义自动发现并加载。本课对齐 OpenCode `v2.6.3` 源码。
 
 ## 📝 课程笔记
 
@@ -30,8 +30,10 @@ prerequisite:
 ## 学完你能做什么
 
 - 理解 Skill 的核心设计理念（渐进式披露）
-- 创建符合 OpenCode `v2.5.1` 规范的 `SKILL.md` 文件与目录结构
+- 创建符合 OpenCode `v2.6.3` 规范的 `SKILL.md` 文件与目录结构
+- 说清各个 Skill 目录的加载顺序，以及同名 Skill 谁生效
 - 用 `permissions` 有序规则数组精确控制 Skill 权限
+- 使用 `v2.6.3` 默认启用的 MCP Server Skills（`<server>:<skill>`），不再需要任何实验开关
 - 区分 Skill 和 `AGENTS.md` / `CLAUDE.md` 的使用场景
 
 ---
@@ -127,7 +129,7 @@ Skill 不是把所有内容塞进上下文，而是**分层加载**：
         └── SKILL.md      # 技能定义文件（必须大写）
 ```
 
-> OpenCode `v2.5.1` 同时支持单数 `skill/` 和复数 `skills/` 目录；如果在 Skill 根目录（`depth === 0`）直接放置 `<id>.md` 单文件，也会被识别为 Skill（以文件名作为 `id`）。
+> OpenCode `v2.6.3` 同时支持单数 `skill/` 和复数 `skills/` 目录；如果在 Skill 根目录（`depth === 0`）直接放置 `<id>.md` 单文件，也会被识别为 Skill（以文件名作为 `id`）。
 
 ### 推荐的完整结构
 
@@ -144,22 +146,38 @@ Skill 不是把所有内容塞进上下文，而是**分层加载**：
 
 **原则**：`SKILL.md` 保持精简，详细内容放到 `references/`，模型需要时再读取。
 
-### OpenCode `v2.5.1` 搜索位置
+### OpenCode `v2.6.3` 搜索位置
 
 | 位置 | 作用范围 | 说明 |
 | --- | --- | --- |
-| `.opencode/skills/<name>/SKILL.md`（及 `.opencode/skill/`） | 当前项目 | 项目专属技能，向上遍历到 git 根目录 |
+| `.opencode/skills/<name>/SKILL.md`（及 `.opencode/skill/`） | 当前项目 | 项目专属技能，从当前目录向上逐级遍历到文件系统根目录，每一层的 `.opencode` 都会被收集 |
 | `~/.config/opencode/skills/<name>/SKILL.md`（及 `skill/`） | 全局 | 所有项目可用 |
 | `$OPENCODE_CONFIG_DIR/skills/`（及 `skill/`） | 自定义目录 | 通过环境变量指定的额外配置目录 |
 | `.claude/skills/<name>/SKILL.md`、`.agents/skills/<name>/SKILL.md` | 当前项目 | Claude / Agents 兼容目录 |
 | `~/.claude/skills/<name>/SKILL.md`、`~/.agents/skills/<name>/SKILL.md` | 全局 | Claude / Agents 兼容目录 |
 | `opencode.json` 中的 `skills` 数组 | 配置指定 | 直接混合配置本地目录路径与 `http(s)://` 远程 URL |
+| 已连接的 MCP 服务器 | 随服务器 | `v2.6.3` 默认启用，技能 ID 形如 `<server>:<skill>`，见下文 |
 
-> OpenCode `v2.5.1` 内置文件监听（防抖 100ms），修改或新增 `SKILL.md` 保存后会自动热重载，无需重启。
+> OpenCode `v2.6.3` 内置文件监听（防抖 100ms），修改或新增 `SKILL.md` 保存后会自动热重载，无需重启。
+
+### 同名 Skill 的优先级
+
+多个来源出现相同 `id` 时，规则是**后加载的覆盖先加载的**：加载器用 `Map` 按 `id` 去重，排在后面的来源会盖住前面的。来源从低到高依次是：
+
+| 顺序 | 来源 | 说明 |
+| --- | --- | --- |
+| 1（最低） | 内置 `opencode`、`report` | 由内部插件最先注册，所以本地同名 Skill 可以覆盖它们 |
+| 2 | `.claude/skills`、`.agents/skills` | 兼容插件先于主加载器运行 |
+| 3 | `~/.config/opencode/skill(s)` | 全局层 |
+| 4 | 项目各级 `.opencode/skill(s)` | 祖先目录在前，当前目录在后，所以当前项目优先 |
+| 5 | 系统配置目录 | `/etc/opencode`、`/Library/Application Support/opencode`、`C:\ProgramData\opencode`，属于企业托管层，在自动发现的目录之中排在最后 |
+| 6（最高） | `skills` 数组中的目录或 URL | 排在所有自动发现的目录之后，并按数组顺序靠后的优先 |
+
+MCP Server Skills 是唯一的例外：它**从不覆盖**已经存在的 `id`，重名时以本地 Skill 为准。
 
 ### 在 `opencode.json` 中添加额外路径或远程 URL
 
-`v2.5.1` 的顶层 `skills` 字段是一个字符串数组（`string[]`），可以同时放本地目录和远程 Skill 索引 URL：
+`v2.6.3` 的顶层 `skills` 字段是一个字符串数组（`string[]`），可以同时放本地目录和远程 Skill 索引 URL：
 
 ```jsonc
 {
@@ -214,11 +232,42 @@ Skill 内的 `references/` 只是该 Skill 自己约定的资料目录。`openco
 
 ### 内置 Skill：`opencode` 与 `report`
 
-`v2.5.1` 默认注册了两个内置 Skill（源码见 `packages/core/src/plugin/skill.ts`）：
+`v2.6.3` 默认注册了两个内置 Skill（源码见 `packages/core/src/plugin/skill.ts`）：
 - **`opencode`**：用于解答 OpenCode 自身使用、配置、V1→V2 迁移、插件与 SDK 开发等问题。
 - **`report`**：用于收集运行环境诊断信息，并配合 GitHub CLI 提交 OpenCode Issue / Bug。
 
 你可以在本地用同名目录覆盖内置 Skill。
+
+### 来自 MCP 服务器的 Skill（`v2.6.3` 默认启用）
+
+除了本地目录和远程索引，已连接的 MCP 服务器也能提供 Skill。只要服务器实现了 MCP Skills 扩展（`io.modelcontextprotocol/skills`），OpenCode 就会把它列出的技能注册成 `<server>:<skill>`，例如 `team:deploy`。
+
+::: warning `v2.6.3` 起不需要任何开关
+`v2.5.1` 及更早版本要设置 `experimental.mcp_skills: true` 或环境变量 `OPENCODE_FLAGS=mcp_skills` 才会启用。从 `v2.6.0` 起 MCP Server Skills 默认启用，`mcp_skills` 这个 flag 已从源码中删除，再写这两项配置不会有任何效果。
+:::
+
+它和本地 Skill 的差别：
+
+| 对比项 | 本地 Skill | MCP Server Skill |
+| --- | --- | --- |
+| ID 来源 | 目录名或文件名 | `<server>:<name>`；同一服务器有同名技能时用路径段区分，如 `docs:billing.refunds` |
+| 文件位置 | 磁盘目录 | 只存在于注册表，路径形如 `skill://<id>/<file>`，用 `read` 工具读取 |
+| 读取时机 | 保存后热重载 | 连接时只取清单，用到某个技能或文件时才向服务器读取，并校验大小与摘要 |
+| 权限资源 | `id` | `id` 以及 `<id>@<version>`；文件一变版本就变 |
+| 同名冲突 | 后加载的覆盖先加载的 | 从不覆盖已存在的 Skill |
+
+加载 MCP 技能时，`SKILL.md` 正文前面会多一行来源提示：`This skill comes from MCP server "<server>", not from this machine.`
+
+想在每个新版本首次加载前确认一次，可以加这条规则（放在更宽的 `skill` 允许规则之后）：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [{ "action": "skill", "resource": "*@sha256:*", "effect": "ask" }]
+}
+```
+
+MCP 服务器本身怎么配置，见 [5.7a MCP 基础](./07a-mcp-basics)。
 
 ---
 
@@ -410,7 +459,7 @@ Note: file list is sampled.
 
 ## 权限配置
 
-OpenCode `v2.5.1` 统一使用复数 **`permissions`** 有序规则数组控制 Skill 权限，求值遵循**后匹配覆盖先匹配**（宽泛规则放前，具体例外放后）。详细权限体系见 [5.5 权限管控](./05-permissions) 和 [5.2c Agent 权限与安全](./02c-agent-permissions)。
+OpenCode `v2.6.3` 统一使用复数 **`permissions`** 有序规则数组控制 Skill 权限，求值遵循**后匹配覆盖先匹配**（宽泛规则放前，具体例外放后）。详细权限体系见 [5.5 权限管控](./05-permissions) 和 [5.2c Agent 权限与安全](./02c-agent-permissions)。
 
 ### 全局权限
 
@@ -434,7 +483,7 @@ OpenCode `v2.5.1` 统一使用复数 **`permissions`** 有序规则数组控制 
 | `ask` | 加载前弹出审批提示，由用户确认 |
 | `deny` | Skill 从 `<available_skills>` 隐藏，直接拒绝加载 |
 
-> `resource` 匹配 Skill 的 `id`，支持通配符 `*` 和 `?`（例如 `internal-*` 匹配 `internal-docs`、`internal-tools`）。
+> `resource` 匹配 Skill 的 `id`，支持通配符 `*` 和 `?`（例如 `internal-*` 匹配 `internal-docs`、`internal-tools`）。MCP 技能的 `id` 带冒号，要匹配它就原样写，例如 `"resource": "team:deploy"`。
 
 ### 按 Agent 覆盖权限
 
@@ -569,9 +618,11 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 | Skill 加载不了 | `SKILL.md` 大小写不对 | 目录形式必须全大写 `SKILL.md`（根目录单文件支持 `<id>.md`） |
 | Skill 不自动触发 | 缺少 `description` 或设了 `disable-model-invocation: true` | 补充清晰的 `description`，检查是否关闭了自动触发 |
 | 任务匹配但不触发 | `description` 太模糊 | 增加具体能力、触发场景、边界描述 |
-| 同名 Skill 冲突 | 多处定义相同 `id` | 后加载的覆盖先加载的，检查各目录与 `skills` 数组顺序 |
+| 同名 Skill 冲突 | 多处定义相同 `id` | 后加载的覆盖先加载的，按上面的优先级表检查各目录与 `skills` 数组顺序 |
 | 被拒绝访问 | `permissions` 中命中了 `deny` | 检查全局 `permissions` 与 `agents.<name>.permissions` 规则顺序 |
 | Skill 目录不识别 | 嵌套超过 6 层或放在隐藏目录 | 控制深度在 6 层以内，避免 `.` 开头的子目录 |
+| 配了 `mcp_skills` 却看不到效果 | `v2.6.3` 已删除该 flag，MCP Server Skills 默认启用 | 去掉 `experimental.mcp_skills` 和 `OPENCODE_FLAGS=mcp_skills`；仍然看不到时确认服务器支持 `io.modelcontextprotocol/skills` 并声明了 `resources` 能力 |
+| 用 `read_mcp_resource` 读 MCP 技能文件被拒 | `skill://` 路径不是 MCP 资源 | 改用 `read` 工具读取同一路径 |
 
 ---
 
@@ -581,10 +632,12 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 
 1. **Skill 的核心理念**：渐进式披露，按需加载
 2. **目录结构与发现**：`skills/<id>/SKILL.md`（也支持 `skill/` 与根目录 `<id>.md`）+ `references/`，以及 `opencode.json` 顶层 `skills` 数组
-3. **SKILL.md 格式**：`description` 决定自动触发，`disable-model-invocation` 可关闭自动调用
-4. **description 写法**：具体能力 + 提供资源 + 触发场景 + 边界限制
-5. **权限控制**：`permissions` 有序规则数组 + `agents.<name>.permissions` + 通配符
-6. **Skill vs `AGENTS.md` / `CLAUDE.md`**：按需加载 vs 始终加载
+3. **同名优先级**：后加载的覆盖先加载的；从低到高依次是内置 → 兼容目录 → 全局 → 项目 → 系统配置目录 → `skills` 数组
+4. **SKILL.md 格式**：`description` 决定自动触发，`disable-model-invocation` 可关闭自动调用
+5. **description 写法**：具体能力 + 提供资源 + 触发场景 + 边界限制
+6. **权限控制**：`permissions` 有序规则数组 + `agents.<name>.permissions` + 通配符
+7. **MCP Server Skills**：`v2.6.3` 默认启用，技能 ID 为 `<server>:<skill>`，无需 `mcp_skills` 开关，按版本授权
+8. **Skill vs `AGENTS.md` / `CLAUDE.md`**：按需加载 vs 始终加载
 
 ---
 
@@ -601,17 +654,28 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| Skill 目录与配置加载、热重载、`.claude`/`.agents` 兼容 | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill.ts#L71-L290) | 71-290 |
-| Skill 目录扫描（`MAX_DEPTH = 6`、单文件与 `SKILL.md`） | [`packages/core/src/config/plugin/skill-scan.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-scan.ts#L7-L46) | 7-46 |
-| `SKILL.md` Frontmatter 解析与 `autoinvoke` 规则 | [`packages/core/src/config/plugin/skill-file.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/skill-file.ts#L10-L62) | 10-62 |
-| `<available_skills>` 系统指令生成与权限过滤 | [`packages/core/src/skill/instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill/instructions.ts#L16-L80) | 16-80 |
-| `skill` 工具定义、入参 `id` 与权限校验 | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/skill.ts#L10-L73) | 10-73 |
-| `<skill_content>` 输出格式与附属文件采样 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/skill.ts#L87-L184) | 87-184 |
-| 内置 `opencode` 与 `report` Skill 注册 | [`packages/core/src/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/skill.ts#L28-L62) | 28-62 |
-| `opencode.json` 顶层 `skills` 与 `references` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L96-L107) | 96-107 |
+| Skill 来源解析（`skill` / `skills` 目录、远程 URL、`~/` 展开） | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill.ts#L116-L142) | 116-142 |
+| Skill 目录扫描与读取、热重载（防抖 100ms） | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill.ts#L25-L69) / [`L144-L185`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill.ts#L144-L185) | 25-69, 144-185 |
+| 同名覆盖：按 `id` 用 `Map` 去重，后加载的覆盖先加载的 | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill.ts#L187-L228) | 187-228 |
+| `.claude` / `.agents` 兼容目录加载 | [`packages/core/src/config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill.ts#L232-L290) | 232-290 |
+| Skill 目录扫描（`MAX_DEPTH = 6`、单文件与 `SKILL.md`、跳过隐藏目录） | [`packages/core/src/config/plugin/skill-scan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill-scan.ts#L7-L46) | 7-46 |
+| `SKILL.md` Frontmatter 解析与 `autoinvoke` 规则 | [`packages/core/src/config/plugin/skill-file.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/skill-file.ts#L10-L62) | 10-62 |
+| `<available_skills>` 系统指令生成与权限过滤 | [`packages/core/src/skill/instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill/instructions.ts#L16-L80) | 16-80 |
+| `skill` 工具定义、入参 `id` 与权限校验 | [`packages/core/src/tool/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/skill.ts#L10-L73) | 10-73 |
+| `<skill_content>` 输出格式与附属文件采样 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L87-L184) | 87-184 |
+| 虚拟 Skill 文件（`skill://` 路径）与 `read` 支持 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L90-L126) / [`L306-L317`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L306-L317) | 90-126, 306-317 |
+| 技能按版本授权（`<id>@<version>`）与 MCP 来源提示 | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L330-L341) | 330-341 |
+| 内置 `opencode` 与 `report` Skill 注册 | [`packages/core/src/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/skill.ts#L28-L62) | 28-62 |
+| `opencode.json` 顶层 `skills` 与 `references` Schema | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config.ts#L96-L107) | 96-107 |
+| 配置目录发现顺序（系统、全局、项目逐级向上） | [`packages/core/src/config/discovery.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/discovery.ts#L81-L193) | 81-193 |
+| 向上遍历直到文件系统根目录 | [`packages/util/src/fs-util.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/fs-util.ts#L149-L172) | 149-172 |
+| MCP Server Skills 注册为 `<server>:<skill>`、同名的区分规则 | [`packages/core/src/plugin/mcp-skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/mcp-skill.ts#L15-L138) / [`L217-L238`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/mcp-skill.ts#L217-L238) | 15-138, 217-238 |
+| MCP 技能无条件启用（`skills: true`） | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mcp/index.ts#L1048-L1057) | 1048-1057 |
+| 内部插件加载顺序（内置 Skill 在 `pre`，配置与 MCP 技能在 `post`） | [`packages/core/src/plugin/internal.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/internal.ts#L226-L305) | 226-305 |
+| `read_mcp_resource` 对 `skill://` 路径的拦截提示 | [`packages/core/src/tool/plugin/mcp-resource.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/mcp-resource.ts#L74-L80) | 74-80 |
 
 </details>

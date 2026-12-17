@@ -7,7 +7,7 @@ lesson: "5.12b"
 duration: "30 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.2 插件进阶开发：掌握 @opencode/plugin 的 Promise 与 Effect 双 API、事件流订阅、域 Transform、6 大运行域 Hook（含 v2.6 新增的 experimental.step）、工具注册及 Integration 认证扩展。"
+description: "学习 OpenCode v2.6.3 插件进阶开发：掌握 @opencode/plugin 的 Promise 与 Effect 双 API、事件流订阅、域 Transform、6 大运行域 Hook（含 v2.6 新增的 experimental.step）、工具注册及 Integration 认证扩展。"
 tags:
   - "插件"
   - "钩子"
@@ -20,7 +20,7 @@ prerequisite:
 
 # 插件进阶
 
-> 💡 **一句话总结**：OpenCode `v2.6.2` 把插件能力拆成「事件流订阅」「状态域 Transform」「运行时 Hook」三条清晰通道，并用 `ctx.integration` 全面取代了旧版 `auth` 钩子。
+> 💡 **一句话总结**：OpenCode `v2.6.3` 把插件能力拆成「事件流订阅」「状态域 Transform」「运行时 Hook」三条清晰通道，并用 `ctx.integration` 全面取代了旧版 `auth` 钩子。
 
 ## 📝 课程笔记
 
@@ -32,8 +32,8 @@ prerequisite:
 
 ---
 
-::: warning ⚠️ 版本对齐说明（OpenCode v2.6.2）
-本文与 [5.12a 插件基础](./12a-plugins-basics) 统一以 OpenCode **`v2.6.2`** 源码为准（[5.12c Hook 教程](./12c-hooks) 目前仍以 `v2.5.1` 为基准；对照两个 tag 的源码，Hook 定义只新增了 `experimental.step`，其余 15 个保持不变）。升级时注意三点：
+::: warning ⚠️ 版本对齐说明（OpenCode v2.6.3）
+本文与 [5.12a 插件基础](./12a-plugins-basics) 统一以 OpenCode **`v2.6.3`** 源码为准（[5.12c Hook 教程](./12c-hooks) 目前仍以 `v2.5.1` 为基准；对照两个 tag 的源码，Hook 定义只新增了 `experimental.step`，其余 15 个保持不变）。升级时注意三点：
 1. **没有 v1 `@opencode-ai/plugin` 运行时兼容层**：`opencode.json` 中的旧 `plugin` 字段会自动归一化为 `plugins`，但插件代码本身必须迁移到 **`@opencode/plugin`**（`export default Plugin.define({ id, setup })`）或 **`@opencode/plugin/effect`**（`export default Plugin.define({ id, effect })`）。旧版返回大字典的插件在加载阶段会直接触发 `PluginModule.LoadError`。
 2. **钩子与事件全面重构**：不再使用 `event` 回调、`config` 钩子、`chat.params`、`permission.ask`、`auth` 或 `bash` 工具名；改为按领域调用 `ctx.event.subscribe`、`ctx.<domain>.transform`、`ctx.<domain>.hook` 与 `ctx.integration.transform`。
 3. **`v2.6` 在这套模型上补了几个口子**（契约不变，只是更顺手）：会话 Hook 新增 `experimental.step`（现在共 16 个）；`ctx.experimental.generate` 开放转写 `transcription`；OAuth 授权结果可带 `notice`；会话不存在统一抛公开的 `SessionNotFoundError`。桌面 GUI 插件在 `v2.6` 换成了 Psychoscript，属于另一套契约，见 [5.12a 插件基础](./12a-plugins-basics)。
@@ -42,9 +42,9 @@ prerequisite:
 ## 学完你能做什么
 
 - 分清 `@opencode/plugin` 的 **Promise API** 与 **Effect API**，并知道如何在过渡期同时兼容 v1 与 v2 发包
-- 用 `ctx.event.subscribe` 按类型过滤订阅 `v2.6.2` 服务端公共事件流，并配合 `AbortController` 做热重载清理
+- 用 `ctx.event.subscribe` 按类型过滤订阅 `v2.6.3` 服务端公共事件流，并配合 `AbortController` 做热重载清理
 - 用 `ctx.<domain>.transform` + `reload()` 改写 `provider`、`model`、`agent`、`command`、`tool`、`mcp`、`skill` 等领域注册表
-- 分清 v1 旧钩子与 `v2.6.2` 6 大运行域 Hook 的对应关系，写出安全拦截与参数定制插件，并用 `experimental.step` 在每个模型步骤前补充消息
+- 分清 v1 旧钩子与 `v2.6.3` 6 大运行域 Hook 的对应关系，写出安全拦截与参数定制插件，并用 `experimental.step` 在每个模型步骤前补充消息
 - 用 `ctx.integration.transform` 与 `ctx.integration.connection` 实现支持 `key` / `env` / `oauth` / `command` / `external` 五类认证方式的集成扩展
 - 结合 `ctx.storage` 持久化插件状态，完成一个可热重载的实战插件
 
@@ -52,7 +52,7 @@ prerequisite:
 
 ## 一、双 API 契约与 v1 过渡写法
 
-在 `v2.6.2` 中，服务端插件包统一为 **`@opencode/plugin`**，提供两套能力完全对等的入口：
+在 `v2.6.3` 中，服务端插件包统一为 **`@opencode/plugin`**，提供两套能力完全对等的入口：
 
 | 维度 | Promise API（推荐） | Effect API |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ prerequisite:
 OpenCode 宿主在加载插件时会把 `effect` 与 `@opencode/plugin` 解析到同一份运行时实例，两套 API 在核心层的注册表、Hook 引擎和存储上是完全互通的（`fromPromise` 适配器在内部把 Promise 插件桥接成 Effect 插件）。
 
 ::: details 📦 发包过渡期：同一 npm 包如何临时兼顾 v1（1.18.29+）与 v2？
-OpenCode `v2.6.2` 不提供 v1 钩子的自动翻译层。如果你维护公开 npm 插件且短期内还要兼容 OpenCode `1.18.29+`，可以在默认导出对象里同时提供 v2 的 `id` / `setup` 与 v1 的 `server()`：
+OpenCode `v2.6.3` 不提供 v1 钩子的自动翻译层。如果你维护公开 npm 插件且短期内还要兼容 OpenCode `1.18.29+`，可以在默认导出对象里同时提供 v2 的 `id` / `setup` 与 v1 的 `server()`：
 
 ```ts
 // src/index.ts
@@ -99,7 +99,7 @@ export default {
 
 ## 二、v2 插件的三条扩展通道
 
-早期 v1 只有「事件钩子」和「功能钩子」两类概念；到了 `v2.6.2`，插件能力被拆分成三条职责清晰、互不干扰的通道：
+早期 v1 只有「事件钩子」和「功能钩子」两类概念；到了 `v2.6.3`，插件能力被拆分成三条职责清晰、互不干扰的通道：
 
 | 通道 | 核心方法 | 特点与生命周期 | 典型用途 |
 | --- | --- | --- | --- |
@@ -115,7 +115,7 @@ export default {
 
 <AdInArticle />
 
-在 `v2.6.2` 中，事件不再通过 `event: async ({ event }) => ...` 回调接收，字段名也从 `event.properties` 统一为 **`event.data`**。通过 `ctx.event.subscribe()` 获取异步迭代器，并传入 `types` 做服务端类型过滤与 TypeScript 自动窄化：
+在 `v2.6.3` 中，事件不再通过 `event: async ({ event }) => ...` 回调接收，字段名也从 `event.properties` 统一为 **`event.data`**。通过 `ctx.event.subscribe()` 获取异步迭代器，并传入 `types` 做服务端类型过滤与 TypeScript 自动窄化：
 
 ```ts
 // .opencode/plugins/event-watcher.ts
@@ -151,11 +151,11 @@ export default Plugin.define({
 2. **注意事件负载上的 `location`**：`ctx.location` 代表的是「当前插件加载的工作目录」，而事件流可能跨位置分发。涉及具体会话或工作目录时，应优先读取事件负载里的 `event.data` 或 `event.location`。
 :::
 
-### `v2.6.2` 常用公共事件分类速查
+### `v2.6.3` 常用公共事件分类速查
 
 以下事件均取自 `EventManifest.ServerDefinitions`（`packages/schema/src/event-manifest.ts`）：
 
-| 分类 | `v2.6.2` 真实事件 `type` | 触发时机与说明 |
+| 分类 | `v2.6.3` 真实事件 `type` | 触发时机与说明 |
 | --- | --- | --- |
 | **会话生命周期** | `session.created` / `session.deleted` / `session.forked` / `session.renamed` / `session.moved` / `session.archived` / `session.unarchived` | 会话创建、删除、分叉、重命名、切目录与归档 |
 | **会话执行与状态** | `session.execution.started` / `succeeded` / `failed` / `interrupted`、`session.status` | 监测每轮推理开始、成功、失败、中断及 `idle/busy/retry` 切换（**推荐替代已废弃的 `session.idle`**） |
@@ -170,13 +170,13 @@ export default Plugin.define({
 | **产物、密钥与推送** | `artifact.updated`、`env_secret.updated`、`experimental.push.updated` | 交互式 Artifacts、环境密钥与手机推送的状态变化 |
 | **Shell / PTY / TUI / 安装 / RPC** | `shell.created` / `exited` / `deleted`、`pty.*`、`persistent-pty.*`、`tui.prompt.append` / `command.execute` / `toast.show` / `session.select`、`installation.updated` / `update-available`、`rpc.*` | 终端进程、TUI 交互、版本更新与插件自定义 RPC 事件 |
 
-> 避坑提醒：早期 v1 教程里的 `command.executed`、`lsp.client.diagnostics`、`lsp.updated`、`message.updated`、`todo.updated`、`file.edited` 均已不在 `v2.6.2` 服务端公共事件流（`EventManifest.ServerDefinitions`）中。
+> 避坑提醒：早期 v1 教程里的 `command.executed`、`lsp.client.diagnostics`、`lsp.updated`、`message.updated`、`todo.updated`、`file.edited` 均已不在 `v2.6.3` 服务端公共事件流（`EventManifest.ServerDefinitions`）中。
 
 ---
 
 ## 四、状态域 Transform：取代 v1 `config` 钩子
 
-OpenCode `v2.6.2` 不再暴露一个巨大的可变 `config` 对象让插件随意改写。相反，每个有状态的领域都有自己独立的 `transform` 与 `reload`：
+OpenCode `v2.6.3` 不再暴露一个巨大的可变 `config` 对象让插件随意改写。相反，每个有状态的领域都有自己独立的 `transform` 与 `reload`：
 
 ```text
 ctx.agent        ctx.command      ctx.integration   ctx.mcp
@@ -186,7 +186,7 @@ ctx.tool         ctx.vcs          ctx.websearch     ctx.worktree
 
 **Transform 的三条核心规则**：
 1. **回调必须同步且轻量**：每次注册、移除或 `reload()` 都会按注册顺序把所有活跃 Transform 重新回放一遍。外部 I/O（如拉取远端模型列表）应在回调外异步加载并缓存到变量，数据变化后再调 `await ctx.<domain>.reload()`。
-2. **`ctx.provider` 与 `ctx.model` 已拆分**：早期内测版曾用 `ctx.catalog.transform`，`v2.6.2` 已正式拆为两段。`ctx.provider.transform` 负责注入或修改 Provider 配置与源模型定义；`ctx.model.transform` 在 Provider 可用性解析完成后，对所有活跃 Provider 的候选模型统一做过滤、改名或设默认模型。
+2. **`ctx.provider` 与 `ctx.model` 已拆分**：早期内测版曾用 `ctx.catalog.transform`，`v2.6.3` 已正式拆为两段。`ctx.provider.transform` 负责注入或修改 Provider 配置与源模型定义；`ctx.model.transform` 在 Provider 可用性解析完成后，对所有活跃 Provider 的候选模型统一做过滤、改名或设默认模型。
 3. **修改立刻对后续读取生效**：哪怕还在 `setup()` 里，注册完 `transform` 后马上调 `ctx.model.list()` 或 `ctx.tool.list()` 就能看到最新结果。
 
 ```ts
@@ -244,14 +244,14 @@ export default Plugin.define({
 
 ## 五、功能钩子（运行时 Hook）全貌与 v1 迁移对照
 
-`v2.6.2` 的运行时 Hook 分布在 **6 个运行域**（`packages/core/src/plugin/hooks.ts`）：`session`、`tool`、`permission`、`shell`、`aisdk` 和 `experimental.push`。与 v1 最大的区别在于：
+`v2.6.3` 的运行时 Hook 分布在 **6 个运行域**（`packages/core/src/plugin/hooks.ts`）：`session`、`tool`、`permission`、`shell`、`aisdk` 和 `experimental.push`。与 v1 最大的区别在于：
 - 全部改为在 `setup(ctx)` 内命令式调用 `ctx.<domain>.hook(name, handler, options?)`；
 - 回调只接收**单个可变 `event` 对象**，直接原地修改字段生效；
 - 事件带 `model` 字段的 `session` Hook 与 `aisdk` Hook 支持传第三个参数 `{ providerID: "..." }`，把拦截精准限定到单个模型提供商；`fork`、`prompt`、`experimental.step`、`experimental.idle` 这类不带 `model` 的事件做不到按 provider 过滤。
 
-### v1 旧钩子 → `v2.6.2` 真实状态对照
+### v1 旧钩子 → `v2.6.3` 真实状态对照
 
-| v1 旧钩子名 | `v2.6.2` 归属 | 对应写法与核心变化 |
+| v1 旧钩子名 | `v2.6.3` 归属 | 对应写法与核心变化 |
 | --- | --- | --- |
 | `event` | 改为事件流 | `ctx.event.subscribe({ types?, signal? })`（字段 `event.data`） |
 | `config` | 改为分域 Transform | 按领域改用 `ctx.provider / model / agent / mcp / tool.transform(...)` |
@@ -399,7 +399,7 @@ await ctx.session.hook("experimental.step", (event) => {
 
 ## 六、在插件中注册自定义工具
 
-在 `v2.6.2` 中，自定义工具不再从插件返回 `{ tool: { ... } }` 字典，而是通过 **`ctx.tool.transform`** 同步注册。参数 `input`（及可选 `output`）同时支持 **JSON Schema**、**Effect Schema** 和 **Standard Schema v1（含 Zod v4）**，执行器返回结构化对象 `{ content?, output?, metadata? }`：
+在 `v2.6.3` 中，自定义工具不再从插件返回 `{ tool: { ... } }` 字典，而是通过 **`ctx.tool.transform`** 同步注册。参数 `input`（及可选 `output`）同时支持 **JSON Schema**、**Effect Schema** 和 **Standard Schema v1（含 Zod v4）**，执行器返回结构化对象 `{ content?, output?, metadata? }`：
 
 ```ts
 // .opencode/plugins/custom-tool-demo.ts
@@ -467,7 +467,7 @@ Promise 适配器会把宿主的 `context.signal` 原样转发给 `execute(input
 
 ## 七、认证与外部服务集成：`ctx.integration` 全解
 
-在 `v2.6.2` 中，v1 的 `auth: { provider, methods, loader }` 钩子已被彻底移除，统一升级为 **`ctx.integration`** 域。它不仅服务于大模型 Provider，还可以为任意外部服务（企业网关、工单系统、内部搜索、代码托管）提供标准化登录、凭据加密保存、多账号切换、自动刷新与状态上报。
+在 `v2.6.3` 中，v1 的 `auth: { provider, methods, loader }` 钩子已被彻底移除，统一升级为 **`ctx.integration`** 域。它不仅服务于大模型 Provider，还可以为任意外部服务（企业网关、工单系统、内部搜索、代码托管）提供标准化登录、凭据加密保存、多账号切换、自动刷新与状态上报。
 
 ### 1. 五种原生认证方法（`IntegrationMethod`）
 
@@ -604,7 +604,7 @@ export default Plugin.define({
 
 ## 九、完整实战：会话耗时追踪与请求标头插件
 
-下面把旧版的「时间追踪插件」完整重写为 `v2.6.2` 规范写法，综合运用事件流订阅、`ctx.storage` 持久化、`model.request` 钩子与清理函数：
+下面把旧版的「时间追踪插件」完整重写为 `v2.6.3` 规范写法，综合运用事件流订阅、`ctx.storage` 持久化、`model.request` 钩子与清理函数：
 
 ```ts
 // .opencode/plugins/time-tracking.ts
@@ -665,7 +665,7 @@ export default Plugin.define({
 
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
-| 导入 `@opencode-ai/plugin` 或导出命名函数导致加载失败 | `v2.6.2` 没有 v1 兼容运行时，强制校验默认导出 | 改用 `@opencode/plugin` 与 `export default Plugin.define({ id, setup })` |
+| 导入 `@opencode-ai/plugin` 或导出命名函数导致加载失败 | `v2.6.3` 没有 v1 兼容运行时，强制校验默认导出 | 改用 `@opencode/plugin` 与 `export default Plugin.define({ id, setup })` |
 | 调用 `ctx.catalog.transform` 报错 | `catalog` 域已拆分为 `ctx.provider` 与 `ctx.model` | Provider 源定义改 `ctx.provider.transform`，模型筛选与覆盖改 `ctx.model.transform` |
 | 在 `transform` 回调里写了 `async` 等待接口返回 | 所有域 `transform` 编辑器都要求同步执行 | 先在外部 `await` 拿到数据并缓存，变更后再调 `await ctx.<domain>.reload()` |
 | 订阅 `session.idle` 或 `file.edited` 行为异常/收不到 | `session.idle` 已标为 deprecated，`file.edited` 已移除 | 改订阅 `session.execution.succeeded` / `session.status` 与 `filesystem.changed` |
@@ -684,7 +684,7 @@ export default Plugin.define({
 你学会了：
 
 1. `@opencode/plugin`（Promise API）与 `@opencode/plugin/effect`（Effect API）的统一契约，以及面向旧版的过渡双导出模式
-2. 用 `ctx.event.subscribe` 按 `types` 过滤订阅 `v2.6.2` 服务端公共事件流，并用 `AbortSignal` 正确释放
+2. 用 `ctx.event.subscribe` 按 `types` 过滤订阅 `v2.6.3` 服务端公共事件流，并用 `AbortSignal` 正确释放
 3. 用分域 `transform` + `reload()` 替代旧版全局 `config` 钩子，以及 6 大运行域 Hook 的真实用法与 v1 迁移对照，包括 `v2.6` 新增的 `experimental.step`
 4. 用 `ctx.tool.transform` 注册自定义工具（读懂 `context.signal` 的协作式停止），用 `ctx.integration.transform` + `connection` 实现 5 类认证与外部服务集成（OAuth 授权结果可带 `notice`）
 
@@ -705,37 +705,37 @@ export default Plugin.define({
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`
+> 基准版本：OpenCode `v2.6.3`
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| Promise 插件 `Context` 全域定义与 `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
-| Effect 插件 `Context` 全域定义与 `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
-| Promise → Effect 插件适配器（`fromPromise`） | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L221-L822) | 221-822 |
-| Promise 工具的 `context.signal` 转发与协作式停止 | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L791-L822) | 791-822 |
-| `Session.NotFoundError` 映射为公开 `SessionNotFoundError` | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/adapter.ts#L307-L338) | 307-338 |
-| `isSessionNotFoundError` 类型守卫 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
-| 服务端插件默认导出严格 Schema（无 v1 运行时兼容层） | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
-| 插件激活生命周期、去重与热重载监督器 | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/supervisor.ts#L17-L117) | 17-117 |
-| 6 大运行时 Hook 域注册、Provider 过滤与 `trigger` 引擎 | [`packages/core/src/plugin/hooks.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/hooks.ts#L15-L120) | 15-120 |
-| `ModelHooks`：仅带 `model` 的事件接受 `{ providerID }` | [`packages/plugin/src/promise/registration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/registration.ts#L5-L19) | 5-19 |
-| `EventDomain.subscribe` 签名（排除 `server.connected` 与 `space`） | [`packages/plugin/src/promise/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/event.ts#L4-L11) | 4-11 |
-| 服务端公共事件清单（`EventManifest.ServerDefinitions`） | [`packages/schema/src/event-manifest.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/event-manifest.ts#L45-L94) | 45-94 |
-| `SessionHooks` 全部 16 个会话 Hook 定义 | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/session.ts#L209-L240) | 209-240 |
-| `ToolDomain`、`ToolEditor` 与 `ToolHooks` 定义 | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/tool.ts#L11-L89) | 11-89 |
-| `ToolContext.signal` 的协作式停止语义 | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/tool.ts#L11-L20) | 11-20 |
-| `PermissionHooks` 与 `ctx.permission.assert` 定义 | [`packages/plugin/src/promise/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/permission.ts#L8-L32) | 8-32 |
-| `ShellHooks`（`create.before`）定义 | [`packages/plugin/src/promise/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/shell.ts#L3-L17) | 3-17 |
-| `AISDKHooks`（`sdk` / `language`）定义 | [`packages/plugin/src/promise/aisdk.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/aisdk.ts#L5-L22) | 5-22 |
-| `ProviderEditor` Provider 配置与源模型编辑接口 | [`packages/plugin/src/promise/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/provider.ts#L15-L33) | 15-33 |
-| `ModelEditor` 候选模型过滤与覆写接口 | [`packages/plugin/src/promise/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/model.ts#L7-L28) | 7-28 |
-| `IntegrationDomain` 与 5 类认证方法（Promise API） | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/integration.ts#L10-L116) | 10-116 |
-| OAuth 授权结果的可选 `notice` 与 `submit` | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/integration.ts#L49-L69) | 49-69 |
-| `Integration.Method` 协议 Schema 定义 | [`packages/schema/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/integration.ts#L18-L59) | 18-59 |
-| `Form.Fields` 六类字段与 `when` 条件显示 Schema | [`packages/schema/src/form.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/form.ts#L35-L123) | 35-123 |
-| `PluginHost` 隔离键值存储实现（`plugin:<hex>:` 前缀） | [`packages/core/src/plugin/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/host.ts#L768-L795) | 768-795 |
-| `RpcDomain` 跨端强类型 RPC 接口 | [`packages/plugin/src/promise/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/rpc.ts#L7-L31) | 7-31 |
-| 桌面 Psychoscript 调用服务端 RPC 的 `Server.RpcAsync` | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L167-L185) | 167-185 |
+| Promise 插件 `Context` 全域定义与 `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
+| Effect 插件 `Context` 全域定义与 `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
+| Promise → Effect 插件适配器（`fromPromise`） | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L221-L822) | 221-822 |
+| Promise 工具的 `context.signal` 转发与协作式停止 | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L791-L822) | 791-822 |
+| `Session.NotFoundError` 映射为公开 `SessionNotFoundError` | [`packages/plugin/src/promise/adapter.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/adapter.ts#L307-L338) | 307-338 |
+| `isSessionNotFoundError` 类型守卫 | [`packages/client/src/promise/generated/types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/promise/generated/types.ts#L3733-L3738) | 3733-3738 |
+| 服务端插件默认导出严格 Schema（无 v1 运行时兼容层） | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
+| 插件激活生命周期、去重与热重载监督器 | [`packages/core/src/plugin/supervisor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/supervisor.ts#L17-L117) | 17-117 |
+| 6 大运行时 Hook 域注册、Provider 过滤与 `trigger` 引擎 | [`packages/core/src/plugin/hooks.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/hooks.ts#L15-L120) | 15-120 |
+| `ModelHooks`：仅带 `model` 的事件接受 `{ providerID }` | [`packages/plugin/src/promise/registration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/registration.ts#L5-L19) | 5-19 |
+| `EventDomain.subscribe` 签名（排除 `server.connected` 与 `space`） | [`packages/plugin/src/promise/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/event.ts#L4-L11) | 4-11 |
+| 服务端公共事件清单（`EventManifest.ServerDefinitions`） | [`packages/schema/src/event-manifest.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/event-manifest.ts#L45-L94) | 45-94 |
+| `SessionHooks` 全部 16 个会话 Hook 定义 | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/session.ts#L209-L240) | 209-240 |
+| `ToolDomain`、`ToolEditor` 与 `ToolHooks` 定义 | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/tool.ts#L11-L89) | 11-89 |
+| `ToolContext.signal` 的协作式停止语义 | [`packages/plugin/src/promise/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/tool.ts#L11-L20) | 11-20 |
+| `PermissionHooks` 与 `ctx.permission.assert` 定义 | [`packages/plugin/src/promise/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/permission.ts#L8-L32) | 8-32 |
+| `ShellHooks`（`create.before`）定义 | [`packages/plugin/src/promise/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/shell.ts#L3-L17) | 3-17 |
+| `AISDKHooks`（`sdk` / `language`）定义 | [`packages/plugin/src/promise/aisdk.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/aisdk.ts#L5-L22) | 5-22 |
+| `ProviderEditor` Provider 配置与源模型编辑接口 | [`packages/plugin/src/promise/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/provider.ts#L15-L33) | 15-33 |
+| `ModelEditor` 候选模型过滤与覆写接口 | [`packages/plugin/src/promise/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/model.ts#L7-L28) | 7-28 |
+| `IntegrationDomain` 与 5 类认证方法（Promise API） | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/integration.ts#L10-L116) | 10-116 |
+| OAuth 授权结果的可选 `notice` 与 `submit` | [`packages/plugin/src/promise/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/integration.ts#L49-L69) | 49-69 |
+| `Integration.Method` 协议 Schema 定义 | [`packages/schema/src/integration.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/integration.ts#L18-L59) | 18-59 |
+| `Form.Fields` 六类字段与 `when` 条件显示 Schema | [`packages/schema/src/form.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/form.ts#L35-L123) | 35-123 |
+| `PluginHost` 隔离键值存储实现（`plugin:<hex>:` 前缀） | [`packages/core/src/plugin/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/host.ts#L768-L795) | 768-795 |
+| `RpcDomain` 跨端强类型 RPC 接口 | [`packages/plugin/src/promise/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/rpc.ts#L7-L31) | 7-31 |
+| 桌面 Psychoscript 调用服务端 RPC 的 `Server.RpcAsync` | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L167-L185) | 167-185 |
 
 **关键类型与接口**：
 - `Plugin.define({ id, setup })` / `Plugin.define({ id, effect })`：v2 唯一合法的插件默认导出构造器

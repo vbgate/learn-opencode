@@ -7,7 +7,7 @@ lesson: "5.12a"
 duration: "30 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.2 插件基础：掌握 { id, setup } / { id, effect } 新契约与 v1 迁移、本地与 npm 配置、plugin.use 安全策略，以及 v2.6 换成 Psychoscript 的桌面 GUI 插件（plugin.toml、热重载与 Inspector）。"
+description: "学习 OpenCode v2.6.3 插件基础：掌握 { id, setup } / { id, effect } 新契约与 v1 迁移、本地与 npm 配置、plugin.use 安全策略，以及 v2.6 换成 Psychoscript 的桌面 GUI 插件（plugin.toml、热重载与 Inspector）。"
 tags:
   - "插件"
   - "钩子"
@@ -33,7 +33,7 @@ prerequisite:
 ---
 
 ::: warning ⚠️ OpenCode v2 破坏性变更提示
-本文固定以 OpenCode **`v2.6.2`** 源码为准。如果你从 `v1.x` 升级过来，注意两个核心变化：
+本文固定以 OpenCode **`v2.6.3`** 源码为准。如果你从 `v1.x` 升级过来，注意两个核心变化：
 1. **旧版 v1 插件无法直接运行**：v1 时代的 `@opencode-ai/plugin` 命名函数导出（返回 `{ event, "tool.execute.before" }` 对象）在 v2 加载器中会直接校验失败，必须适配为 v2 的 `export default Plugin.define({ id, setup })`（或 `{ id, effect }`）契约。
 2. **配置字段与 CLI 命令更新**：v2 原生配置字段为 `plugins`（支持传 `options` 对象和 `-<target>` 禁用，旧字段 `plugin` 仍由归一化层自动兼容）；CLI 管理命令为 `opencode plugin add / list / check / update / remove`。
 
@@ -127,7 +127,7 @@ opencode plugin remove @my-org/custom-plugin
 
 首次安装 npm 或 Git 包插件时，OpenCode 会把包和依赖缓存在缓存目录的 `npm/` 子目录下（默认如 `~/.cache/opencode/npm/`）。固定版本号的包不会擅自升级，你可以随时通过 `opencode plugin check` / `opencode plugin update` 主动检查和升级。
 
-::: tip 💡 `v2.6.2` 的 `plugin add` 有三个细节
+::: tip 💡 `v2.6.3` 的 `plugin add` 有三个细节
 1. **自动替换旧版本**：全局配置里已经有同一个包（比如 `@acme/plugin@1.0.0`）时，再次 `plugin add @acme/plugin@1.1.0` 会原地替换那一条，而不是追加第二条。
 2. **写到哪里看入口**：带服务端入口或 GUI 部件的包写进全局 `opencode.json`，桌面端也从这里读取 GUI 插件；只有 TUI 部件的包才写进 TUI 自己的配置。
 3. **入口检查**：既没有服务端、GUI 也没有 TUI 入口的包会直接报错 `Plugin package has no server, GUI, or TUI entrypoint`。
@@ -155,7 +155,7 @@ opencode plugin remove @my-org/custom-plugin
 - 如果没有 `exports`，则按目录根下的约定文件名解析（如 `server.ts` / `index.ts`、`tui.ts`、`rpc.ts`、`plugin.toml`）。旧的 `gui-experimental.cjs` / `gui-experimental.js` 仍能被识别，但只会得到一条「不再支持」的警告。
 :::
 
-| ❌ 错误写法（v1 旧习惯） | ✅ 正确写法（v2.6.2） |
+| ❌ 错误写法（v1 旧习惯） | ✅ 正确写法（v2.6.3） |
 | --- | --- |
 | `"/home/user/my-plugin/dist/index.js"` | `"/home/user/my-plugin"`（目录内含 `package.json` 或 `index.js`） |
 | `"./plugins/my-plugin.ts"`（写在 `plugins` 数组里） | 放进 `.opencode/plugins/my-plugin.ts` 自动发现，或放进目录写 `"./my-plugin"` |
@@ -260,7 +260,7 @@ OpenCode CLI 加载服务端和 TUI 插件时，会把 `effect`、`effect/*` 以
 
 ### v1 旧插件 → v2 新契约迁移速查
 
-| 对比维度 | v1 旧写法（已失效） | v2.6.2 新写法 |
+| 对比维度 | v1 旧写法（已失效） | v2.6.3 新写法 |
 | --- | --- | --- |
 | 依赖包 | `@opencode-ai/plugin` | `@opencode/plugin`（或 `@opencode/plugin/effect`） |
 | 导出形式 | 命名导出异步函数，返回 Hook 字典 | 必须 `export default Plugin.define({ id, setup })` 或 `{ id, effect }` |
@@ -271,7 +271,7 @@ OpenCode CLI 加载服务端和 TUI 插件时，会把 `effect`、`effect/*` 以
 
 ---
 
-## 实用示例（v2.6.2 写法）
+## 实用示例（v2.6.3 写法）
 
 ### 示例 1：会话完成时发送系统通知
 
@@ -395,7 +395,7 @@ OpenCode v2 的插件不仅能跑在服务端和终端里，还能直接扩展 O
 
 ### 旧契约去哪了
 
-| 对比项 | `v2.5.x` 及之前（已删除） | `v2.6.2`（现行） |
+| 对比项 | `v2.5.x` 及之前（已删除） | `v2.6.3`（现行） |
 | --- | --- | --- |
 | 运行时 | Electron 窗口 + SolidJS 响应式环境 | Rust 桌面端内置的 Psychoscript 脚本运行时 |
 | 导入 | `@opencode/plugin/gui`、`@opencode/plugin/gui/*` | `@opencode/plugin/gui-experimental/*`（只提供 `opencode.d.ts`、`types/*`、`tsconfig.json`、`plugin.schema.json` 这些编辑器声明，运行时由宿主提供 `@opencode/plugin` 与 `@opencode/ui`） |
@@ -420,7 +420,7 @@ my-gui-plugin/
 id = "session-stats"        # 小写字母、数字与连字符；作为命令与契约 id 的前缀
 name = "Session stats"
 version = "1.0.0"
-contract = "1.0"            # 目标契约版本；v2.6.2 宿主实现 1.21，写 1.0 即可跑在所有 1.x 宿主上
+contract = "1.0"            # 目标契约版本；v2.6.3 宿主实现 1.21，写 1.0 即可跑在所有 1.x 宿主上
 description = "A session's tokens, spend and last 20 tool calls"
 ```
 
@@ -525,7 +525,7 @@ Inspect 按钮在 **Settings › Extensions › Plugins** 的每个插件行上�
 
 ### 包是怎么到桌面端的：`./gui-experimental` 入口
 
-`v2.6.2` 把 GUI 入口正式纳入插件入口解析。`Host.Entrypoints` 里的 `gui` 字段现在是：
+`v2.6.3` 把 GUI 入口正式纳入插件入口解析。`Host.Entrypoints` 里的 `gui` 字段现在是：
 
 ```ts
 type GuiEntrypoint =
@@ -574,7 +574,7 @@ OpenCode Desktop（原生构建）
 
 ### 调试插件加载
 
-优先用 `opencode plugin list` 查看当前工作区已激活和加载失败的插件清单；如果需要查看服务端详细加载日志，注意在 v2.6.2 中服务端日志必须搭配 `--standalone` 与 `--print-logs`：
+优先用 `opencode plugin list` 查看当前工作区已激活和加载失败的插件清单；如果需要查看服务端详细加载日志，注意在 v2.6.3 中服务端日志必须搭配 `--standalone` 与 `--print-logs`：
 
 ```bash
 # 查看插件状态（含加载失败原因和引用编号）
@@ -610,55 +610,55 @@ opencode run "test" --standalone --print-logs 2>&1 | grep -i plugin
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.2`
+> 基准版本：OpenCode `v2.6.3`
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| `plugin.use` 安全策略校验与 `matches` 逻辑 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L48-L76) | 48-76 |
-| v2 插件默认导出 Schema（`{ id, effect }` / `{ id, setup }`）与 `LoadError` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
-| 插件加载：服务端入口与 `./gui-experimental` 描述符 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L118-L188) | 118-188 |
-| `loadGui`：旧 `.cjs` 仅警告、`plugin.toml` 校验与监听 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L190-L251) | 190-251 |
-| `loadServer` 与默认导出校验 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/module.ts#L253-L271) | 253-271 |
-| `Npm.installs()` 实际安装包名与别名解析 | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/npm.ts#L76-L89) | 76-89 |
-| npm 插件缓存目录（`<cache>/npm/`） | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/util/src/npm.ts#L200-L200) | 200 |
-| `plugins` 配置项 Schema（字符串或 `{ package, options }`） | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
-| 旧 `plugin` 到新 `plugins` 配置归一化 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L207-L212) | 207-212 |
-| `policies` 配置归一化（兼容 `experimental.policies`） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
-| `plugin.use` 策略 Action 定义 | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/config/policy.ts#L24-L37) | 24-37 |
-| 本地插件目录扫描（`plugin/` 与 `plugins/`） | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
-| 配置本地插件必须为目录、`-target` 与仅有 GUI 的目录仍列出 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/source.ts#L118-L207) | 118-207 |
-| 嵌套 Git worktree 遮蔽（优先 worktree 本地插件） | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/config/plugin/source.ts#L209-L249) | 209-249 |
-| 四入口解析与 `GuiEntrypoint` 类型 | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/host.ts#L14-L74) | 14-74 |
-| `resolveGui` / `classifyGui`（`plugin.toml` 与 legacy-cjs 判定） | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/host.ts#L95-L149) | 95-149 |
-| `@opencode/plugin` 导出路径清单（含 `./gui-experimental/*`） | [`packages/plugin/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/package.json#L14-L25) | 14-25 |
-| `@opencode/plugin/gui-experimental/*` 的用途说明 | [`packages/plugin/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/README.md#L9-L32) | 9-32 |
-| 生成声明文件的同步来源 | [`packages/plugin/script/sync-gui-types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/script/sync-gui-types.ts#L6-L10) | 6-10 |
-| Promise 插件 `Context` 与 `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
-| Effect 插件 `Context` 与 `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
-| `opencode plugin add`：安装、入口判定与旧 GUI 警告 | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/plugin/add.ts#L14-L68) | 14-68 |
-| `writePluginConfig`：同名旧版本原地替换 | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/handlers/plugin/add.ts#L70-L115) | 70-115 |
-| CLI `opencode plugin` 子命令定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L302-L348) | 302-348 |
-| `--print-logs` 与 `--standalone` 全局标志 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/cli/src/commands/commands.ts#L8-L20) | 8-20 |
-| 包插件 24 小时检查与更新服务 | [`packages/core/src/plugin/update.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/core/src/plugin/update.ts#L9-L89) | 9-89 |
-| Psychoscript 插件编写指南（结构、热重载、安装、信任） | [`packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L217) | 1-217 |
-| 贡献点清单（19 种 `ctx.Add*`） | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L112-L137) | 112-137 |
-| `SlotName` 命名插槽（15 个） | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L1016-L1036) | 1016-1036 |
-| `plugin.toml` 字段说明 | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L5376-L5403) | 5376-5403 |
-| `defineWindow` / `defineApp` 与 `PluginLibrary` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/opencode.d.ts#L11615-L11623) | 11615-11623 |
-| `WindowContext` 的 `Add*` 方法 | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/plugins/opencode.d.ts#L11112-L11284) | 11112-11284 |
-| `Plugin.GuiBundle` 与 `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
-| `GET /api/plugin/gui` 端点定义 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
-| 桌面端：仅本地 sidecar 发现包 GUI 插件 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
-| 桌面端：远程服务器不拉取 `/api/plugin/gui` | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L283-L312) | 283-312 |
-| 桌面端：经 `/api/plugin/gui` 读取本地插件目录 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L155-L245) | 155-245 |
-| 桌面端 `--plugin-hot` 热重载开关 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs#L760-L764) | 760-764 |
-| 桌面端热重载启动参数示例 | [`packages/desktop/docs/fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/docs/fast-builds.md#L9-L18) | 9-18 |
-| Settings › Extensions › Plugins 的 Reload、开关与 Inspect 按钮 | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L176-L237) | 176-237 |
-| Inspect 按钮只在开发态显示（stable 构建需先开调试面板） | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L12-L23) | 12-23 |
-| Plugin Inspector 与内联 JS REPL | [`packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs#L1-L99) | 1-99 |
-| View › Toggle Developer Tools 菜单项 | [`packages/desktop/apps/desktop/src/shell/menus/menubar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/menus/menubar.rs#L305-L321) | 305-321 |
-| 该菜单项切换的是调试面板 | [`packages/desktop/apps/desktop/src/shell/menus/app_menu.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/shell/menus/app_menu.rs#L398-L400) | 398-400 |
-| 桌面端内置 `Plugins` 服务（检查与安装包插件更新） | [`packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs`](https://github.com/anomalyco/opencode/blob/v2.6.2/packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs#L51-L83) | 51-83 |
+| `plugin.use` 安全策略校验与 `matches` 逻辑 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L48-L76) | 48-76 |
+| v2 插件默认导出 Schema（`{ id, effect }` / `{ id, setup }`）与 `LoadError` | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L96-L116) | 96-116 |
+| 插件加载：服务端入口与 `./gui-experimental` 描述符 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L118-L188) | 118-188 |
+| `loadGui`：旧 `.cjs` 仅警告、`plugin.toml` 校验与监听 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L190-L251) | 190-251 |
+| `loadServer` 与默认导出校验 | [`packages/core/src/plugin/module.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/module.ts#L253-L271) | 253-271 |
+| `Npm.installs()` 实际安装包名与别名解析 | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/npm.ts#L76-L89) | 76-89 |
+| npm 插件缓存目录（`<cache>/npm/`） | [`packages/util/src/npm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/util/src/npm.ts#L200-L200) | 200 |
+| `plugins` 配置项 Schema（字符串或 `{ package, options }`） | [`packages/schema/src/config/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/plugin.ts#L6-L14) | 6-14 |
+| 旧 `plugin` 到新 `plugins` 配置归一化 | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L207-L212) | 207-212 |
+| `policies` 配置归一化（兼容 `experimental.policies`） | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L449-L494) | 449-494 |
+| `plugin.use` 策略 Action 定义 | [`packages/schema/src/config/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/policy.ts#L24-L37) | 24-37 |
+| 本地插件目录扫描（`plugin/` 与 `plugins/`） | [`packages/core/src/plugin/source-directory.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/source-directory.ts#L7-L33) | 7-33 |
+| 配置本地插件必须为目录、`-target` 与仅有 GUI 的目录仍列出 | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L118-L207) | 118-207 |
+| 嵌套 Git worktree 遮蔽（优先 worktree 本地插件） | [`packages/core/src/config/plugin/source.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/source.ts#L209-L249) | 209-249 |
+| 四入口解析与 `GuiEntrypoint` 类型 | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/host.ts#L14-L74) | 14-74 |
+| `resolveGui` / `classifyGui`（`plugin.toml` 与 legacy-cjs 判定） | [`packages/plugin/src/host.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/host.ts#L95-L149) | 95-149 |
+| `@opencode/plugin` 导出路径清单（含 `./gui-experimental/*`） | [`packages/plugin/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/package.json#L14-L25) | 14-25 |
+| `@opencode/plugin/gui-experimental/*` 的用途说明 | [`packages/plugin/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/README.md#L9-L32) | 9-32 |
+| 生成声明文件的同步来源 | [`packages/plugin/script/sync-gui-types.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/script/sync-gui-types.ts#L6-L10) | 6-10 |
+| Promise 插件 `Context` 与 `Plugin.define` | [`packages/plugin/src/promise/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/promise/plugin.ts#L28-L79) | 28-79 |
+| Effect 插件 `Context` 与 `Plugin.define` | [`packages/plugin/src/effect/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/plugin/src/effect/plugin.ts#L28-L77) | 28-77 |
+| `opencode plugin add`：安装、入口判定与旧 GUI 警告 | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/plugin/add.ts#L14-L68) | 14-68 |
+| `writePluginConfig`：同名旧版本原地替换 | [`packages/cli/src/commands/handlers/plugin/add.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/plugin/add.ts#L70-L115) | 70-115 |
+| CLI `opencode plugin` 子命令定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L302-L348) | 302-348 |
+| `--print-logs` 与 `--standalone` 全局标志 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L8-L20) | 8-20 |
+| 包插件 24 小时检查与更新服务 | [`packages/core/src/plugin/update.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/update.ts#L9-L89) | 9-89 |
+| Psychoscript 插件编写指南（结构、热重载、安装、信任） | [`packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#L1-L217) | 1-217 |
+| 贡献点清单（19 种 `ctx.Add*`） | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L112-L137) | 112-137 |
+| `SlotName` 命名插槽（15 个） | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L1016-L1036) | 1016-1036 |
+| `plugin.toml` 字段说明 | [`packages/desktop/crates/opencode-plugin-spec/docs/api.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-plugin-spec/docs/api.md#L5376-L5403) | 5376-5403 |
+| `defineWindow` / `defineApp` 与 `PluginLibrary` | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/opencode.d.ts#L11615-L11623) | 11615-11623 |
+| `WindowContext` 的 `Add*` 方法 | [`packages/desktop/plugins/opencode.d.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/opencode.d.ts#L11112-L11284) | 11112-11284 |
+| `Plugin.GuiBundle` 与 `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
+| `GET /api/plugin/gui` 端点定义 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
+| 桌面端：仅本地 sidecar 发现包 GUI 插件 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
+| 桌面端：远程服务器不拉取 `/api/plugin/gui` | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L283-L312) | 283-312 |
+| 桌面端：经 `/api/plugin/gui` 读取本地插件目录 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L155-L245) | 155-245 |
+| 桌面端 `--plugin-hot` 热重载开关 | [`packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/runtime/boot.rs#L760-L764) | 760-764 |
+| 桌面端热重载启动参数示例 | [`packages/desktop/docs/fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/docs/fast-builds.md#L9-L18) | 9-18 |
+| Settings › Extensions › Plugins 的 Reload、开关与 Inspect 按钮 | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L176-L237) | 176-237 |
+| Inspect 按钮只在开发态显示（stable 构建需先开调试面板） | [`packages/desktop/apps/desktop/src/plugin_host/ui/view.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/view.rs#L12-L23) | 12-23 |
+| Plugin Inspector 与内联 JS REPL | [`packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/ui/inspector.rs#L1-L99) | 1-99 |
+| View › Toggle Developer Tools 菜单项 | [`packages/desktop/apps/desktop/src/shell/menus/menubar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/menus/menubar.rs#L305-L321) | 305-321 |
+| 该菜单项切换的是调试面板 | [`packages/desktop/apps/desktop/src/shell/menus/app_menu.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/menus/app_menu.rs#L398-L400) | 398-400 |
+| 桌面端内置 `Plugins` 服务（检查与安装包插件更新） | [`packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/plugin_host/services/plugins.rs#L51-L83) | 51-83 |
 
 **关键常量与函数**：
 - `PluginModule.make()`：执行 `plugin.use` 策略检查并加载服务端/GUI 插件

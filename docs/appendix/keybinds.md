@@ -1,11 +1,11 @@
 ---
-title: 快捷键速查表
-description: OpenCode v2.5.1 TUI、Desktop 桌面端与 IDE 扩展快捷键完整参考，含 cli.json 点号键名配置与旧版 tui.json 迁移说明
+title: "快捷键速查表"
+description: "OpenCode v2.6.3 TUI、Desktop 桌面端与 IDE 扩展快捷键完整参考，含 cli.json 点号键名配置与旧版 tui.json 迁移说明"
 ---
 
 # 快捷键速查表
 
-> 打印这页贴在显示器旁边，三天就能肌肉记忆（已对齐 OpenCode `v2.5.1`）
+> 打印这页贴在显示器旁边，三天就能肌肉记忆（已对齐 OpenCode `v2.6.3`）
 
 ---
 
@@ -15,7 +15,7 @@ description: OpenCode v2.5.1 TUI、Desktop 桌面端与 IDE 扩展快捷键完�
 
 <img src="/images/appendix/keybinds-notes.mini.webp"
      alt="快捷键速查表学霸笔记"
-     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+     data-zoom-src="/images/appendix/keybinds-notes.webp" width="1200" height="675" decoding="async" fetchpriority="high" />
 
 ---
 
@@ -39,16 +39,18 @@ OpenCode TUI 使用 **Leader 键** 避免与终端快捷键冲突。
 | `Shift+Enter` / `Ctrl+J` | 换行 | 在输入框中换行（也支持 `Ctrl+Enter`、`Alt+Enter`） |
 | `Shift+Tab` | 切换 Agent | 在主 Agent 间循环切换（v2 默认键；旧版 `Tab` 现仅用于自动补全） |
 | `Tab` | 自动补全 | 采纳输入框的补全候选项 |
-| `Escape` | 中断 | 停止当前 AI 响应 |
+| `Escape` | 中断 | 停止当前 AI 响应（AI 生成中需 5 秒内连按两次） |
 | `Ctrl+B` | 转入后台 | 将阻塞中的 Shell 命令、子 Agent 或脚本等工具转入后台运行 |
 | `Ctrl+C` | 清空输入 / 退出 | 输入框有内容时清空，为空时退出 OpenCode |
 | `Ctrl+D` | 退出 / 删除字符 | 输入框为空时关闭 OpenCode；有内容时删除光标处字符 |
-| `Ctrl+P` | 命令面板 | 打开命令列表 |
+| `Ctrl+P` / `Ctrl+Shift+P` / `Super+K` | 命令面板 | 打开命令列表；v2.6.3 起三键等效（`Super` 在 macOS 为 `Cmd`，Linux / Windows 为 `Win`） |
 | `Ctrl+O` | 最近会话与项目 | 打开最近会话和项目切换菜单 |
 | `Ctrl+Alt+K` | 快捷键提示面板 | 开关 which-key 快捷键速查面板 |
 
 ::: tip 注意 v2 默认键变更
 OpenCode v2 将切换 Agent（`agent.cycle`）的默认快捷键从旧版 `Tab` 改为了 **`Shift+Tab`**，避免和输入区自动补全冲突；反向切换（`agent.cycle.reverse`）默认未绑定（`none`），需要时可在 `cli.json` 自行指定。
+
+v2.6.3 还给命令面板（`command.palette.show`）新增了 `Ctrl+Shift+P` 与 `Super+K` 两个默认键，并启用了 `Super+Alt+[` / `Super+Alt+]` 在用户消息之间前后跳转。
 :::
 
 ### Leader 键操作
@@ -92,7 +94,7 @@ OpenCode v2 将切换 Agent（`agent.cycle`）的默认快捷键从旧版 `Tab` 
 
 ### Diff viewer
 
-输入 `/diff` 或从命令面板打开 diff viewer；`diff.open` 默认未绑定按键，也可以自行配置。在 v2.5.1 中，键盘导航始终控制 diff 内容区，文件树由鼠标操作。
+输入 `/diff` 或从命令面板打开 diff viewer；`diff.open` 默认未绑定按键，也可以自行配置。在 v2.6.3 中，键盘导航始终控制 diff 内容区，文件树由鼠标操作。
 
 | 快捷键 | 功能 |
 |--------|------|
@@ -151,6 +153,7 @@ OpenCode v2 将切换 Agent（`agent.cycle`）的默认快捷键从旧版 `Tab` 
 | `Ctrl+G` / `Home` / `Alt+Home` | 跳到顶部 |
 | `Ctrl+Alt+G` / `End` | 跳到底部 |
 | `Alt+End` | 跳到最后一条用户消息 |
+| `Super+Alt+[` / `Super+Alt+]` | 跳到上一条 / 下一条用户消息（v2.6.3 新增默认键） |
 
 ### 输入区操作
 
@@ -196,7 +199,7 @@ OpenCode v2 将切换 Agent（`agent.cycle`）的默认快捷键从旧版 `Tab` 
 
 <AdInArticle />
 
-OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 `Cmd`，Windows / Linux 为 `Ctrl`），并且支持在 **Settings › Shortcuts** 里可视化重新录制所有快捷键。想深入了解内置浏览器、持久化终端与独立设置窗的完整玩法，可以继续看 [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app)。
+OpenCode Desktop 从 `v2.6.3` 的源码看已是原生 Rust 应用（代码位于 `packages/desktop/`），采用平台标准修饰键（macOS 为 `Cmd`，Windows / Linux 为 `Ctrl`），并且支持在 **Settings › Shortcuts** 里按分组搜索、可视化重新录制所有快捷键（最多 4 个键的和弦；`Esc` 停止录制，单独按 `Backspace` / `Delete` 解绑，Reset to defaults 一键还原）。想深入了解 Home 视图、内置浏览器、持久化终端与独立设置窗的完整玩法，可以继续看 [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app)。
 
 ### 全局工作台、Agent 与搜索
 
@@ -204,17 +207,25 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 |------|------|-------|-----------------|
 | **Agent / 模型** | 切换 Agent（Plan / Build 等） | `Cmd+.`（反向 `Cmd+Shift+.`） | `Ctrl+.`（反向 `Ctrl+Shift+.`） |
 | **Agent / 模型** | 选择模型 / 切换变体 | `Cmd+'` / `Cmd+Shift+D` | `Ctrl+'` / `Ctrl+Shift+D` |
-| **Agent / 模型** | 切换模型预设 1 ～ 9 | `Alt+1` ～ `Alt+9` | `Alt+1` ～ `Alt+9` |
+| **Agent / 模型** | 切换 MCP 面板 | `Cmd+;` | `Ctrl+;` |
 | **全局面板** | 命令面板（Search everything） | `Cmd+K` 或 `Cmd+Shift+P` | `Ctrl+K` 或 `Ctrl+Shift+P` |
+| **全局面板** | 全局搜索会话 | `Cmd+Shift+F` | `Ctrl+Shift+F` |
 | **全局面板** | 打开设置 / 弹出独立设置窗 | `Cmd+,` / `Cmd+Shift+,` | `Ctrl+,` / `Ctrl+Shift+,` |
-| **全局面板** | 全服会话标题搜索 | `Cmd+Shift+F` | `Ctrl+Shift+F` |
-| **全局面板** | 切换左侧边栏 / 右侧面板 | `Cmd+Shift+B` / `Cmd+Shift+R` | `Ctrl+Shift+B` / `Ctrl+Shift+R` |
+| **全局面板** | 切换 Home 视图 | `Cmd+B` | `Alt+Home` |
+| **全局面板** | 切换左侧边栏 / 右侧 Review 面板 | `Cmd+Shift+B` / `Cmd+Opt+B` 或 `Cmd+Shift+R` | `Ctrl+Shift+B` / `Ctrl+Shift+R` |
+| **全局面板** | 切换底部面板 | `Cmd+J` | `Ctrl+J` |
 | **全局面板** | 切换集成终端 / 新建终端 | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
+| **全局面板** | 放大 / 缩小 / 重置缩放 | `Cmd+=` / `Cmd+-` / `Cmd+0` | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` |
 | **搜索与跳转** | 快速打开项目文件 / 跳转历史消息 | `Cmd+P` / `Cmd+Opt+G` | `Ctrl+P` / `Ctrl+Alt+G` |
+| **搜索与跳转** | 上一条 / 下一条消息 | `Cmd+Opt+[` / `Cmd+Opt+]` | `Ctrl+Alt+[` / `Ctrl+Alt+]` |
 | **新建会话** | 选择 Worktree / 选择基础分支 | `Cmd+Opt+O` / `Cmd+Opt+B` | `Ctrl+Alt+O` / `Ctrl+Alt+B` |
+| **新建会话** | 循环切换会话位置 | `Cmd+Opt+L` | `Ctrl+Alt+L` |
 | **新建会话** | 搜索并切换项目 | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | **输入与运行** | 聚焦输入框 / 切换 Shell 模式 / 上传附件 | `Ctrl+L` / `Cmd+Shift+X` / `Cmd+U` | `Ctrl+L` / `Ctrl+Shift+X` / `Ctrl+U` |
-| **输入与运行** | 停止生成或取消弹窗 / 阻塞工具转后台 | `Esc`（或 `Ctrl+G`） / `Ctrl+B` | `Esc`（或 `Ctrl+G`） / `Ctrl+B` |
+| **输入与运行** | 把打开文件中选中的行加入输入框 | `Cmd+Shift+L` | `Ctrl+Shift+L` |
+| **输入与运行** | Hex 语音听写 | `Cmd+Shift+M` | `Ctrl+Shift+M` |
+| **输入与运行** | 停止生成 / 阻塞工具转后台 | `Esc`（或 `Ctrl+G`） / `Ctrl+B` | `Esc` / `Ctrl+B` |
+| **输入与运行** | 当前项目自动接受权限 | `Cmd+Shift+A` | `Ctrl+Shift+A` |
 
 ### 会话与侧栏标签页
 
@@ -224,9 +235,14 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | 分层关闭标签（右侧面板打开时优先关侧栏标签） | `Cmd+W` | `Ctrl+W` |
 | 直接关闭整个会话标签 | `Cmd+Opt+W` | `Ctrl+Alt+W` |
 | 恢复最近关闭的标签页 | `Cmd+Shift+T` | `Ctrl+Shift+T` |
-| 切换上 / 下一个标签页 | `Cmd+Opt+←` / `→` 或 `Ctrl+Shift+Tab` / `Ctrl+Tab` | `Ctrl+Alt+←` / `→` 或 `Ctrl+Shift+Tab` / `Ctrl+Tab` |
+| 搜索最近关闭的标签页 | 未绑定（避开系统 `Cmd+H`） | `Ctrl+H` |
+| 切换上 / 下一个标签页 | `Cmd+Opt+←` / `→`、`Cmd+Shift+[` / `]` 或 `Ctrl+Shift+Tab` / `Ctrl+Tab` | `Ctrl+Shift+Tab` / `Ctrl+Tab` 或 `Ctrl+Alt+←` / `→` |
+| 上一个 / 下一个会话 | `Alt+↑` / `Alt+↓` | `Alt+↑` / `Alt+↓` |
+| 上一个 / 下一个未读会话 | `Shift+Alt+↑` / `Shift+Alt+↓` | `Shift+Alt+↑` / `Shift+Alt+↓` |
+| 跳到下一个待处理事项（跳过未读行，只到审批 / 提问） | `Alt+J` | `Alt+J` |
 | 直达第 1 ～ 9 个标签页 | `Cmd+1` ～ `Cmd+9` | `Ctrl+1` ～ `Ctrl+9` |
 | 导航历史后退 / 前进 | `Cmd+[` / `Cmd+]` | `Ctrl+[` / `Ctrl+]` |
+| 重命名会话 / 归档会话 | `Ctrl+R` / `Cmd+Shift+S` | `Ctrl+R` / `Ctrl+Shift+S` |
 
 ### 内置浏览器（Built-in Browser）
 
@@ -237,7 +253,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | 打开内置浏览器 | `Ctrl+Cmd+B` | `Ctrl+Alt+B` |
 | 新建 / 关闭浏览器标签页 | `Cmd+T` / `Cmd+W` | `Ctrl+T` / `Ctrl+W` |
 | 聚焦地址栏 | `Cmd+L` | `Ctrl+L` |
-| 刷新页面 / 忽略缓存强刷 | `Cmd+R`（或 `F5`） / `Cmd+Opt+R` | `Ctrl+R`（或 `F5`） / `Ctrl+F5` |
+| 刷新页面 / 强刷（不保存页面已填内容） | `Cmd+R`（或 `F5`） / `Cmd+Opt+R` | `Ctrl+R`（或 `F5`） / `Ctrl+F5` |
 | 页内查找 / 下一个 / 上一个 | `Cmd+F` / `Cmd+G` / `Cmd+Shift+G` | `Ctrl+F` / `Ctrl+G`（`F3`） / `Ctrl+Shift+G`（`Shift+F3`） |
 | 圈选网页元素并批注到对话 | `Cmd+Shift+C` | `Ctrl+Shift+C` |
 
@@ -257,7 +273,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 
 ## 自定义 TUI 快捷键
 
-在 OpenCode v2.5.1 中，TUI 快捷键统一配置在 **`~/.config/opencode/cli.json`** 的 `keybinds` 字段下，键名采用**点号分隔**格式（如 `agent.cycle`、`session.new`），支持 JSONC 注释与尾逗号：
+在 OpenCode v2.6.3 中，TUI 快捷键统一配置在 **`~/.config/opencode/cli.json`** 的 `keybinds` 字段下，键名采用**点号分隔**格式（如 `agent.cycle`、`session.new`），支持 JSONC 注释与尾逗号：
 
 ```json
 {
@@ -313,7 +329,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 
 ## 常用可配置 TUI 键绑定（`cli.json`）
 
-以下键名与默认值均核对自 OpenCode `v2.5.1` 源码 `packages/tui/src/config/keybind.ts`。
+以下键名与默认值均核对自 OpenCode `v2.6.3` 源码 `packages/tui/src/config/keybind.ts`。
 
 ### 基础与全局
 
@@ -322,7 +338,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | `leader` | `ctrl+x` | Leader 键 |
 | `app.exit` | `ctrl+c,ctrl+d,<leader>q` | 退出应用 |
 | `app.clear` | `ctrl+l` | 清屏（Mini 模式） |
-| `command.palette.show` | `ctrl+p` | 打开命令面板 |
+| `command.palette.show` | `ctrl+p,ctrl+shift+p,super+k` | 打开命令面板（v2.6.3 新增 `ctrl+shift+p` 与 `super+k`） |
 | `diff.open` | `none` | 打开 diff viewer |
 | `which-key.toggle` | `ctrl+alt+k` | 开关 which-key 快捷键面板 |
 
@@ -359,7 +375,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | `session.tab.reopen` | `ctrl+shift+t` | 恢复最近关闭的会话标签 |
 | `session.tab.select.1` ～ `10` | `<leader>1,ctrl+1` ～ `<leader>0,ctrl+0` | 切换到第 1 ～ 10 个会话标签 |
 
-> 注：`session.share` 与 `session.unshare` 已在 v2.5.1 中废弃（会话分享功能已移除，键名仅保留配置兼容，默认 `none`）。
+> 注：`session.share` 与 `session.unshare` 已在 v2.6.3 中废弃（会话分享功能已移除，键名仅保留配置兼容，默认 `none`）。
 
 ### 模型、Agent 与扩展
 
@@ -401,7 +417,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | `diff.mark_reviewed` | `m` | 标记或取消标记已审阅 |
 | `diff.help` | `?,shift+?,shift+/` | 显示帮助 |
 
-> 注：旧版文件树键盘项（`diff.toggle`、`diff.expand`、`diff.expand_all`、`diff.collapse`、`diff.switch_focus`）在 v2.5.1 中已废弃，默认值均为 `none`。
+> 注：旧版文件树键盘项（`diff.toggle`、`diff.expand`、`diff.expand_all`、`diff.collapse`、`diff.switch_focus`）在 v2.6.3 中已废弃，默认值均为 `none`。
 
 ### 界面、面板与画中画
 
@@ -429,7 +445,7 @@ OpenCode Desktop（桌面端工作台）采用平台标准修饰键（macOS 为 
 | `session.redo` | `<leader>r` | 重做消息 |
 | `messages.copy` | `<leader>y` | 复制消息 |
 | `session.message.next` / `session.message.previous` | `none` | 下一条 / 上一条消息 |
-| `session.message.user.next` / `session.message.user.previous` | `none` | 下一条 / 上一条用户消息 |
+| `session.message.user.next` / `session.message.user.previous` | `super+alt+]` / `super+alt+[` | 下一条 / 上一条用户消息（v2.6.3 起默认启用） |
 | `session.messages_last_user` | `alt+end` | 跳到最后一条用户消息 |
 | `session.page.up` | `pageup,ctrl+alt+b,kppageup` | 向上翻页 |
 | `session.page.down` | `pagedown,ctrl+alt+f,kppagedown` | 向下翻页 |
@@ -526,7 +542,7 @@ u 撤销 r 重做不用愁
 
 ## 相关资源
 
-- [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app) - 内置浏览器、持久化终端、独立设置窗与桌面端快捷键详解
+- [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app) - Home 视图、内置浏览器、持久化终端、独立设置窗与桌面端快捷键详解
 - [配置选项参考](./config-ref) - 完整配置说明
 - [5.6b 快捷键](../5-advanced/06b-keybinds) - 快捷键定制教程
 - [5.6a 主题系统](../5-advanced/06a-themes) - 主题定制教程
@@ -538,35 +554,43 @@ u 撤销 r 重做不用愁
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`
+> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
 
 | 功能 | 文件路径 | 行号 |
 |------|---------|------|
-| TUI 默认快捷键与点号键名 Schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
-| 旧版下划线键名到 v2 点号键名映射 `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
-| `cli.json` 路径加载、环境变量覆盖与迁移入口 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/config.ts#L26-L81) | 26-81 |
-| `cli.json` JSON Schema 地址定义 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
-| `tui.json` / `kv.json` 自动迁移与旧键名原地重命名 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
-| `cursor`、`leader.timeout` 配置与 `terminal.suspend` 回退解析 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L61-L89) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/config/index.tsx#L295-L347) | 61-89, 295-347 |
-| TUI Diff viewer 快捷键注册 | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L590-L774) | 590-774 |
-| TUI 媒体查看器快捷键定义与绑定 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L32-L66) / [`#L247-L301`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/component/media/viewer.tsx#L247-L301) | 32-66, 247-301 |
-| TUI 权限确认弹窗快捷键 | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/tui/src/routes/session/permission.tsx#L454-L496) | 454-496 |
-| Desktop 命令面板默认快捷键 | [`packages/app/src/shell/commands/command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/commands/command.tsx#L18-L24) | 18-24 |
-| Desktop Agent（`mod+.`）、模型与变体快捷键 | [`packages/app/src/composer/commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/composer/commands.tsx#L137-L243) | 137-243 |
-| Desktop 输入区附件、Shell 模式与停止生成快捷键 | [`packages/app/src/composer/model.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/composer/model.ts#L716-L760) | 716-760 |
-| Desktop 页内设置（`mod+comma`）与独立设置窗（`mod+shift+comma`） | [`packages/app/src/settings/command.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/settings/command.tsx#L6-L58) | 6-58 |
-| Desktop 全服搜索（`mod+shift+f`）、标签页新建/关闭/恢复与前进后退 | [`packages/app/src/shell/titlebar/titlebar.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/titlebar.tsx#L69-L77) / [`#L540-L604`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/titlebar.tsx#L540-L604) | 69-77, 540-604 |
-| Desktop 标签页循环切换与数字直达 | [`packages/app/src/shell/titlebar/tab-strip.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/titlebar/tab-strip.tsx#L389-L448) | 389-448 |
-| Desktop 会话内文件、侧栏、后台工具与消息跳转快捷键 | [`packages/app/src/session/commands/use-session-commands.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/session/commands/use-session-commands.tsx#L577-L801) | 577-801 |
-| Desktop 新建会话 Worktree（`mod+alt+o`）与基础分支（`mod+alt+b`） | [`packages/app/src/new-session/view.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/new-session/view.tsx#L209-L218) / [`packages/app/src/new-session/workspace/selector.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/new-session/workspace/selector.tsx#L84-L92) | 209-218, 84-92 |
-| Desktop 内置浏览器快捷键注册 | [`packages/gui-plugins/src/browser/renderer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/browser/renderer.tsx#L49-L64) / [`#L247-L428`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/browser/renderer.tsx#L247-L428) | 49-64, 247-428 |
-| Desktop 集成终端快捷键注册 | [`packages/gui-plugins/src/terminal/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/terminal/index.ts#L6) / [`packages/gui-plugins/src/terminal/renderer.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/terminal/renderer.tsx#L123-L145) | 6, 123-145 |
-| VS Code / Cursor 扩展快捷键 | [`sdks/vscode/package.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/sdks/vscode/package.json#L56-L81) | 56-81 |
+| TUI 全部 253 个默认快捷键与点号键名 Schema | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L41-L313) | 41-313 |
+| 旧版下划线键名到 v2 点号键名映射 `CommandMap` | [`packages/tui/src/config/v1/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/v1/keybind.ts#L251-L414) | 251-414 |
+| `cli.json` 路径加载、环境变量覆盖与迁移入口 | [`packages/cli/src/config/config.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/config.ts#L26-L86) | 26-86 |
+| `cli.json` JSON Schema 地址定义 | [`packages/cli/src/config/schema.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/schema.ts#L4-L10) | 4-10 |
+| `tui.json` / `kv.json` 自动迁移与旧键名原地重命名 | [`packages/cli/src/config/migrate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/config/migrate.ts#L37-L117) | 37-117 |
+| `cursor`、`leader.timeout` 配置与 `terminal.suspend` 回退解析 | [`packages/tui/src/config/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L61-L89) / [`#L295-L347`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/index.tsx#L295-L347) | 61-89, 295-347 |
+| TUI `Escape` 5 秒连按两次中断与 Shell 模式退出 | [`packages/tui/src/component/prompt/index.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L595-L625) / [`#L1148-L1163`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/index.tsx#L1148-L1163) | 595-625, 1148-1163 |
+| TUI Diff viewer 快捷键注册 | [`packages/tui/src/feature-plugins/system/diff-viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/system/diff-viewer.tsx#L589-L774) | 589-774 |
+| TUI 媒体查看器快捷键定义与绑定 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`#L247-L302`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L247-L302) | 33-67, 247-302 |
+| TUI 权限确认弹窗快捷键 | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/permission.tsx#L441-L497) | 441-497 |
+| Desktop 全部默认键位表（`Bind` 枚举与 `TABLE`，`mod` 在 macOS 为 ⌘） | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L46-L134) / [`#L180-L339`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L180-L339) | 46-134, 180-339 |
+| Desktop 命令面板（`mod+k, mod+shift+p`）、设置与全局搜索 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L190-L206) | 190-206 |
+| Desktop Home 视图（`mod+b` / `alt+home`）、侧栏与 Review 面板切换 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L198-L201) | 198-201 |
+| Desktop 标签页新建 / 关闭 / 恢复 / 已关闭搜索（`ctrl+h`） | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L214-L221) | 214-221 |
+| Desktop 标签页循环切换（macOS 含 `mod+shift+[` / `]`）与数字直达 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L224-L261) | 224-261 |
+| Desktop 会话导航、消息跳转、后台、重命名与归档 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L244-L276) | 244-276 |
+| Desktop 会话视图级键位：Agent（`mod+.`）、模型、变体、附件、停止与缩放 | [`packages/desktop/crates/opencode-ui/src/keymap/base.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/base.rs#L150-L175) | 150-175 |
+| Desktop 输入框聚焦、Shell 模式、选中行加入输入框与 Hex 听写（`mod+shift+m`） | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L213) / [`#L280`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280) / [`#L328-L333`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L328-L333) | 213, 280, 328-333 |
+| Desktop 新建会话 Worktree / 基础分支 / 位置循环 | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L324-L326) | 324-326 |
+| Desktop 窗口级快捷键调度表（`shortcuts::TABLE` 与 `Phase`） | [`packages/desktop/apps/desktop/src/shell/input/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/shell/input/shortcuts.rs#L19-L185) | 19-185 |
+| Desktop Settings › Shortcuts 可视化录制（分组与录制规则） | [`packages/desktop/features/settings/src/pages/shortcuts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L1-L8) / [`#L71-L264`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/settings/src/pages/shortcuts.rs#L71-L264) | 1-8, 71-264 |
+| Desktop 终端插件 `terminal.toggle` / `terminal.new` 与 Rust 侧默认键常量 | [`packages/desktop/plugins/terminal/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/terminal/init.js#L119-L148) / [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L480-L490) | 119-148, 480-490 |
+| Desktop 内置浏览器快捷键注册（打开 / 刷新 / 查找 / 地址栏 / 圈选批注） | [`packages/desktop/plugins/browser/init.js`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1665-L1675) / [`#L1748-L1834`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/plugins/browser/init.js#L1748-L1834) | 1665-1675, 1748-1834 |
+| Desktop 网页聚焦时让给应用壳的快捷键规则 | [`packages/desktop/apps/desktop/src/surfaces/browser/keys.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/apps/desktop/src/surfaces/browser/keys.rs#L1-L56) | 1-56 |
+| Hex 语音听写行为说明（按一下开始、再按结束，长按为按住说话） | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L20) | 1-20 |
+| VS Code / Cursor 扩展快捷键 | [`sdks/vscode/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.3/sdks/vscode/package.json#L59-L84) | 59-84 |
 
 **关键常量与接口**：
 - `LeaderDefault = "ctrl+x"`：TUI 默认 Leader 键
 - `SchemaURL = "https://opencode.ai/v2/cli.json"`：v2 CLI 配置文件 Schema URL
+- `TuiKeybind.Definitions`：253 个点号命名 TUI 可配置键绑定全集
 - `TuiKeybind.CommandMap`：旧版下划线键名到 v2 点号键名的自动迁移映射表
-- `DEFAULT_PALETTE_KEYBIND = "mod+k,mod+shift+p"`：Desktop 命令面板默认快捷键
+- `keymap::TABLE`（Rust）：Desktop 全部命令的默认键位，按 `Bind` 枚举顺序排列；`mod` 在 macOS 为 ⌘、其他平台为 Ctrl
+- `TERMINAL_TOGGLE` / `TERMINAL_NEW` / `BROWSER_RELOAD_PAGE`（Rust `PluginBind`）：Desktop 终端与浏览器插件的默认键（`` Ctrl+` `` / `Ctrl+Alt+t` / `Cmd+R` 或 `Ctrl+R`）
 
 </details>
