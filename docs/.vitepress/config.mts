@@ -594,7 +594,8 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: '更新日志', link: '/changelog/' },
-          { text: 'v2.5 (最新)', link: '/changelog/v2.5' },
+          { text: 'v2.6 (最新)', link: '/changelog/v2.6' },
+          { text: 'v2.5', link: '/changelog/v2.5' },
           { text: 'v2.4', link: '/changelog/v2.4' },
           { text: 'v2.3', link: '/changelog/v2.3' },
           { text: 'v2.2', link: '/changelog/v2.2' },
