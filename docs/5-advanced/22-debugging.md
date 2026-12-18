@@ -127,11 +127,12 @@ opencode api get /api/info
 {
   "version": "2.5.1",
   "pid": 48213,
-  "urls": ["http://127.0.0.1:4096"],
+  "urls": ["http://127.0.0.1:49374"],
   "paths": { "tmp": "/tmp/opencode" }
 }
 ```
 
+- `urls` 里的端口随发布通道而定。`latest`、`beta`、`dev`、`next` 这些通道的后台服务默认用 `49374`，其他通道和 Windows 不一样，以实际输出为准。
 - `status` 打印 `stopped`：先 `opencode service start`，或者直接启动 `opencode`。
 - 服务在跑但卡住：`opencode service restart`。TUI 里对应 `/restart`。
 - `version` 和你的 CLI 不一致：下次启动 TUI 时客户端会提示 `Restarting background server (version mismatch)...` 并换成同版本的服务。不想等的话手动 `opencode service restart`。
@@ -293,7 +294,7 @@ opencode debug agents
 | `summary` | Summary | `primary` | 是 | 写会话总结 |
 
 - 列表按 `id` 排序，内容是**当前目录**的 Agent。
-- 命令会先等插件加载完再列，所以插件注册的 Agent 也在里面。最多会轮询约 5 秒（未配置任何插件时也会等满这一段轮询），这是正常的。
+- 命令会先等插件加载完再列，所以插件注册的 Agent 也在里面。这一步最多等约 5 秒，插件列表（含内置插件）一就绪就继续，这是正常的。
 - 它和上一个命令的分工：`debug config` 的 `info.agents` 告诉你“配置里声明了什么”，`debug agents` 告诉你“运行时实际注册了什么”。
 
 ### 5. 旧命令的 v2 替代
@@ -355,7 +356,7 @@ grep 'level=Error' "$LOG" | tail -n 50   # 只看出错
 
 - 机器上所有 opencode 进程共用同一个文件，只往后追加，不再按时间生成一堆小文件。
 - 文件超过 50 MiB 后，每小时检查一次，把最早的部分裁掉，只留大约 25 MiB。要留证据就趁早复制出来。
-- 安装版的文件名是 `opencode.log`。自己从源码构建的版本写成 `opencode-<通道>.log`。
+- 安装版的文件名是 `opencode.log`。只有通道为 `local` 的源码构建写成 `opencode-local.log`。
 
 ### 7. 调日志级别
 
@@ -398,7 +399,7 @@ opencode service start
 - 在 `opencode.json` 里写 `"logLevel": "DEBUG"`：v2 会忽略这个字段；日志里只有一条 Debug 级诊断，默认级别下看不到。
 - `--pure`：没有这个参数，终端回 `Unrecognized flag: --pure in command opencode`。
 - `OPENCODE_LOG`：没有这个变量，只有 `OPENCODE_LOG_LEVEL` 和 `OPENCODE_PRINT_LOGS`。
-- 用 `opencode --pure --version` 这类写法试探参数还在不在：`--version` 会直接打印版本号并退出，不会检查后面的参数。
+- 用 `opencode --pure --version` 这类写法试探参数还在不在：`--version` 会直接打印版本号并退出，同一行里其他参数写错了也不会报。
 :::
 
 ### 8. opencode debug heap-dump：抓一份堆快照
@@ -506,7 +507,7 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 | `debug agents` 要等一两秒 | 它在等插件加载完 | 正常现象 |
 | `debug heap-dump` 报 `No background server is running` | 它只抓已经在运行的服务 | 先 `opencode service start`，或者加 `--server <url>` |
 | 连着后台服务时 `--print-logs` 看不到服务端日志 | 服务是独立进程 | 加 `--standalone`，或者直接 `tail -f` 日志文件 |
-| 设了 `OPENCODE_LOG_LEVEL=DEBUG`，服务端日志没变 | 服务不继承你终端里的环境变量 | `opencode service set env OPENCODE_LOG_LEVEL DEBUG`，再 `opencode service start` |
+| 设了 `OPENCODE_LOG_LEVEL=DEBUG`，服务端日志没变 | 服务在你设置变量之前就已经启动，启动后环境变量不再变化 | `opencode service set env OPENCODE_LOG_LEVEL DEBUG`，再 `opencode service start` |
 | 很早的日志找不到了 | 日志超过 50 MiB 会自动裁剪，只留约 25 MiB | 复现之后尽快另存一份 |
 | `opencode api skill.list` 列出来的不像当前目录的 | 不带目录参数时查的是服务进程的工作目录 | 加上 `--param "location[directory]=$PWD"` |
 | `opencode db path` 用不了 | `db` 命令已移除 | `opencode debug paths db` |
@@ -547,7 +548,7 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 | `debug` 子命令到处理函数的映射 | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/index.ts#L69-L74) | 69-74 |
 | `debug` 的帮助输出（子命令列表） | [`debug.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/help/debug.txt#L1-L19) | 1-19 |
 | 未知子命令和无效 `name` 的报错原文 | [`errors.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/errors.json#L4) | 4、6、70 |
-| `debug agents`：等插件加载完再列，按 `id` 排序 | [`debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `debug agents`：等插件加载完再列，按 `id` 排序；最多等约 5 秒，插件列表非空就继续 | [`debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) / [`plugin-startup.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/plugin-startup.ts#L6-L13) | 10-25 / 6-13 |
 | `debug config`：取配置条目并脱敏后输出 | [`debug/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`debug/redact.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/redact.ts#L1-L20) | 10-18 / 1-20 |
 | 配置接口返回“从低到高优先级的配置文档和发现目录” | [`packages/protocol/src/groups/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/config.ts#L8-L21) | 8-21 |
 | 配置条目结构 `document` 与 `directory` | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L142-L156) | 142-156 |
@@ -569,13 +570,15 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 | 日志原地裁剪 | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L86-L124) | 86-124 |
 | 日志行格式 | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L16-L57) | 16-57 |
 | stderr 输出开关、`OPENCODE_LOG_LEVEL` 的四个取值 | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L159-L177) | 159-177 |
-| 安装版写 `opencode.log`，开发版写 `opencode-<通道>.log` | [`packages/util/src/observability.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability.ts#L20-L49) | 20-49 |
+| 安装版写 `opencode.log`，只有 `local` 通道写成 `opencode-local.log` | [`packages/util/src/observability.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability.ts#L20-L49) | 20-49 |
 | `--print-logs` 转成 `OPENCODE_PRINT_LOGS=1` | [`packages/cli/src/framework/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/framework/runtime.ts#L84-L104) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L13) | 84-104 / 8-13 |
 | 私有服务继承环境变量，`--print-logs` 时 stderr 接到终端 | [`packages/cli/src/services/standalone.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/standalone.ts#L17-L32) | 17-32 |
 | `--server` 与 `--standalone` 互斥 | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66 |
 | 框架内置的全局选项，含 `--log-level` 的取值 | [`help/opencode.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/help/opencode.txt#L18-L24) | 18-24 |
+| `--version` 先生效，同一行里其他参数的错误不再报告 | [`parse.rs`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/src/parse.rs#L54-L76) | 54-76 |
 | `service status`：运行中打印地址，否则 `stopped` | [`service/status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) | 8-14 |
 | `/api/info` 的字段 | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/server.ts#L5-L21) | 5-21 |
+| 后台服务的默认端口随发布通道而定，`latest` 等通道是 `49374` | [`service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L56-L70) / [`server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L72-L73) | 56-70 / 72-73 |
 | `opencode api` 的两种写法，多余的 `--param` 转成查询参数 | [`api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L18-L49) / [`api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L96-L106) | 18-49 / 96-106 |
 | 服务端怎么决定“哪个目录”：查询参数、请求头，最后才是服务进程的工作目录 | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/location.ts#L57-L65) | 57-65 |
 | `skill.list`、`agent.get`、`command.list` 接口 | [`skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/skill.ts#L10-L21) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/agent.ts#L24-L38) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/command.ts#L10) | 10-21 / 24-38 / 10 |
@@ -591,9 +594,9 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 | Desktop 的 **Export logs** 命令 | [`packages/app/src/shell/commands/desktop.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/commands/desktop.tsx#L5-L27) | 5-27 |
 | Desktop 日志目录、保留 7 天、导出压缩包 | [`packages/desktop/src/main/native/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/desktop/src/main/native/logging.ts#L239-L297) | 33-39、239-297 |
 | Desktop 导出的服务端日志目录 | [`packages/desktop/src/main/native/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/desktop/src/main/native/logging.ts#L350-L354) | 350-354 |
-| Desktop 的 **Capture heap snapshots** 命令 | [`en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/i18n/en.ts#L5-L9) / [`contract.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/contract.ts#L8-L25) | 5-9 / 8-25 |
+| Desktop 的 **Capture heap snapshots** 命令，以及下载目录下的 `opencode-heap-<时间戳>` 文件夹 | [`en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/i18n/en.ts#L5-L11) / [`contract.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/contract.ts#L8-L25) / [`main.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/main.ts#L73) | 5-11 / 8-25 / 73、226 |
 | v2 官方排障文档：日志、堆快照、信号、服务文件 | [`troubleshooting.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/troubleshooting.mdx#L93-L257) | 93-113、145-230、232-257 |
-| 后台服务不继承终端环境，用 `service set env` | [`commands.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/commands.mdx#L479-L483) | 479-483 |
+| 后台服务启动后读不到终端里后来 `export` 的变量，用 `service set env` 写进它的配置 | [`service-contender.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/service-contender.ts#L24-L29) / [`troubleshooting.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/troubleshooting.mdx#L136-L143) | 24-29 / 136-143 |
 | v1 的 `debug`、`db`、`github`、`pr` 和全局参数（历史对照） | [`v1/content/cli.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/cli.mdx#L585-L676) / [`同文件`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/cli.mdx#L733-L744) | 585-676 / 733-744 |
 
 **关键常量**：

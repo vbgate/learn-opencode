@@ -163,7 +163,7 @@ prerequisite:
 
 ### 调整全局输出截断阈值：`tool_output`
 
-当工具返回超长文本时，OpenCode 会把完整内容落盘到受管目录（`tool-output/`，默认保留 7 天），只把截断预览返回给模型。你可以在 `opencode.json` 中调整默认阈值（默认 2000 行 / 51200 字节即 50 KiB）：
+当工具返回超长文本时，OpenCode 会把完整内容落盘到受管目录（`tool-output/`，默认保留 7 天），只把截断预览返回给模型。`v2.6.4` 起，工具、Shell 与 Code Mode `execute` 的超长输出默认改为**从中间截断（同时保留头尾）**，并用统一标记标明省略范围与完整输出保存路径。你可以在 `opencode.json` 中调整默认阈值（默认 2000 行 / 51200 字节即 50 KiB）：
 
 ```jsonc
 {
@@ -208,8 +208,8 @@ prerequisite:
 **安全与运行机制**：
 - **内置可移植扫描器（Portable shell scanner）**：不再依赖 `tree-sitter-bash`，静态解析命令中的子命令前缀（例如 `git status`、`docker ps`、`npm run` 等二词前缀，避免误放行整个 `docker`）与目录参数。
 - **不可静态分析命令防护**：如果命令包含 `eval` 等动态执行写法导致扫描器无法分析，且当前策略配置了任何 `shell` 的 `deny` 规则，OpenCode 会直接报错拒绝执行；未配置 `deny` 规则时，也会触发通配 `external_directory` 检查且不允许保存为永久放行规则。
-- **环境变量注入**：自动注入 `OPENCODE_SESSION_ID`。
-- **大输出落盘**：完整输出写入后台文件，超限时返回截断尾部并附带 `fullOutputPath`。
+- **环境变量注入**：自动注入 `OPENCODE_SESSION_ID`；`v2.6.4` 起管道式非交互命令还会默认设置 `TERM=dumb`、`NO_COLOR=1`、`COLORTERM=""`、`cat` 分页器、`GIT_TERMINAL_PROMPT=0`、`GIT_EDITOR=false`、`GIT_SEQUENCE_EDITOR=false`、`DEBIAN_FRONTEND=noninteractive` 与安静模式 Cargo/pip 标志，避免交互提示卡住（交互式 PTY 不受影响，Hook 或行内变量仍可覆盖）。
+- **大输出落盘**：完整输出写入后台文件，超限时默认从中间截断（同时保留头尾）并附带 `fullOutputPath`。
 - **Code Mode 里是另一套规则**：开了 `full_codemode` 后，Code Mode 里的 `shell` 默认没有 `timeout` 和 `background` 参数，命令一直运行到退出，也从不转入后台，所以返回结果里没有 `shellID` 和 `pid`。开了 `codemode_shell_timeout` 才会多出 `timeout`（默认 10 分钟，最长 2 小时），到点直接停止命令并让调用抛出错误，错误信息里带上已经输出的内容。开了 `subagent_join` 则会多出 `persistent` 参数。
 
 :::

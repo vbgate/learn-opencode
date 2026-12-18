@@ -453,7 +453,7 @@ For when the native client ships, here's how the `/automations` keys work—just
 ### Step 4: Open the Cross-Server Automations Workbench in Desktop
 
 **Why**  
-In OpenCode Desktop, the **Automations** page automatically aggregates every automation task in non-disabled directories across **all connected servers** (local + remote), making it the most effortless control tower. `v2.6.0` upgraded it into a full-width workbench: the list on the left, details on the right, with long scripts, long arguments, and long output all displayed inline in full—no more truncation (for more desktop features, see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app)).
+In OpenCode Desktop, the **Automations** page automatically aggregates every automation task in non-disabled directories across **all connected servers** (local + remote), making it the most effortless control tower. `v2.6.0` upgraded it into a full-width workbench: the list on the left, details on the right, with long scripts, long arguments, and long output all displayed inline in full—no more truncation; `v2.6.4` also adds an **Edit** button right on the workbench to update the name, schedule, prompt/script/command, and end date (for more desktop features, see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app)).
 
 There are 3 ways to open the workbench:
 
@@ -465,7 +465,7 @@ In addition, since `v2.6.0` the **Details** popover in the session header (click
 
 ```text
 ┌────────────────────────────────────────┬────────────────────────────────────────────────┐
-│ Automations                        [+] │ Workspace Check    [Run now] [Pause] [Delete]  │
+│ Automations                        [+] │ Workspace Check [Edit] [Run now] [Pause] [Delete] │
 │ [🔍 Search                           ] │ Active · Every 30 minutes · my-project         │
 │                                        │ ────────────────────────────────────────────── │
 │  >_ ● Workspace Check (red dot)        │ Action     shell: "git status --short"         │

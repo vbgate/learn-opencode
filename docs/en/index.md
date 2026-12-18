@@ -2,7 +2,7 @@
 layout: home
 title: OpenCode Tutorial
 titleTemplate: AI Coding Assistant Practical Guide (Updated for v2.6)
-description: OpenCode Official Tutorial (updated for v2.6.3). Master the native Rust OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, DeepSeek, and Ollama.
+description: OpenCode Official Tutorial (updated for v2.6.4). Master the native Rust OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, DeepSeek, and Ollama.
 
 hero:
   name: OpenCode
@@ -65,7 +65,7 @@ features:
   <a href="/en/appendix/migration" class="path-card">
     <span class="path-icon">🔄</span>
     <h3>v1 → v2 Migration Guide</h3>
-    <p class="path-duration">Essential · v2.6.3</p>
+    <p class="path-duration">Essential · v2.6.4</p>
     <p class="path-desc">Five major leaps, safe upgrade channels, plugin & MCP breaking changes, and a 3-minute checklist.</p>
     <span class="path-cta">Read Migration Guide →</span>
   </a>

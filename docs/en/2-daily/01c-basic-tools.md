@@ -140,7 +140,7 @@ Take a look at what's in package.json and then show me which files are in the sr
 - `limit`: the maximum number of lines or entries to read (`2000` is both the default and the cap)
 
 **Per-page and overlong-line protection**:
-- A single read returns at most **`2000` lines** or **`50 KiB`** (it truncates at whichever limit is hit first). Each text line is prefixed with `<line number>: `, and when the output is too long the end carries the note `[Output truncated. Continue reading with offset: ...]`; AI turns the page automatically.
+- A single read returns at most **`2000` lines** or **`50 KiB`** (it truncates at whichever limit is hit first). Each text line is prefixed with `<line number>: `, and when the output is too long the end carries the note `[Output truncated. Continue reading with offset: ...]`; AI fetches the next page automatically.
 - If one line by itself exceeds `50 KiB` (minified JSON or JS on a single line, for example), `read` won't blow up the context with the whole line; it shows only an excerpt of the first **`2000` characters**.
 
 **Directory reads**:
@@ -219,7 +219,7 @@ Add more surrounding context to make oldString unique, or set replaceAll to true
 No need to panic when you see this. AI usually corrects itself right away: either it includes a few more lines of context to pin down a unique location, or, when a bulk rename is truly intended, it adds `replaceAll: true`.
 
 ::: info 🤔 What About Changing Many Files at Once? `patch` and the Removed `multiedit`
-The `multiedit` tool from OpenCode v1 is gone in v2. Besides calling `edit` several times or using `replaceAll: true`, OpenCode now ships a built-in **`patch`** tool (parameter: `patchText`) that can add, modify, delete, and move files across multiple files.
+The `multiedit` tool from OpenCode v1 is gone in v2. Besides calling `edit` several times or using `replaceAll: true`, OpenCode now ships a built-in **`patch`** tool (parameter: `patchText`) that applies add, modify, delete, and move operations across multiple files.
 
 In `v2.5.1`, OpenCode switches automatically based on the model, so there's nothing to manage by hand:
 - With **GPT-5+ series models**, OpenCode automatically enables `patch` and hides `edit`/`write`;
@@ -301,7 +301,7 @@ Find every place console.log is used under the src directory
 | --- | --- | --- |
 | Find where a function is called | `grep` | "Search for every place that calls `getUserData`" |
 | Find where files of a certain kind live | `glob` | "Find all the config files in the project" |
-| Exactly find a string that contains special symbols | `grep` (`literal: true`) | "Search for the literal string `process.env.API_URL`" |
+| Find an exact match for a string containing special symbols | `grep` (`literal: true`) | "Search for the literal string `process.env.API_URL`" |
 | List a directory's structure | `read` (directory mode) or `glob` | "List all the `.tsx` files under `src/components`" |
 
 ::: details 📦 glob and grep: Parameters, Ordering, and Limits
@@ -369,7 +369,7 @@ You: Rename every getUserData in the project to fetchUserInfo, and run the tests
 
 AI's workflow:
 1. grep searches for "getUserData" → finds every occurrence
-2. read pulls in the context of the affected files to rule out same-name interference
+2. read pulls in the context of the affected files to check for name collisions
 3. edit (with replaceAll: true) or patch performs the replacement, and formatting is triggered automatically
 4. shell runs the test command to verify the change passes
 ```

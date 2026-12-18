@@ -182,19 +182,20 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 - **频繁审 Diff、做文字/文档批注**：图形化 Diff 里划选几行代码就能写批注，比纯命令行舒服得多。
 - **喜欢鼠标 + 快捷键混合操作**：搜索主题、管理工作区、检查插件更新、导入浏览器登录态都能可视化完成。
 
-### 导航：Tabs、Sidebar 与回归的 Home
+### 导航：Tabs、整合版 Sidebar 与回归的 Home
 
-`v2.6.0` 删掉了旧版侧栏和 Inbox（收件箱）布局，导航收敛成 **Settings › Preferences（偏好设置）** 里的两个选项：**Layout** 和 **Tab position**。
+`v2.6.0` 删掉了旧版侧栏和 Inbox 布局，**`v2.6.4`** 进一步将分散的导航设置收拢到 **Settings › Preferences › Navigation**：直接在顶部 **Tabs** 和左侧 **Sidebar** 之间切换。
 
-| 布局 | 界面形态 | 适合场景 |
+| 导航模式 | 界面形态 | 适合场景 |
 | --- | --- | --- |
-| **Tabs · Top（默认）** | 像浏览器一样在顶部横排展示会话标签，没有左侧栏 | 常规宽屏、习惯浏览器多标签操作 |
-| **Tabs · Side** | 把打开的会话标签竖排收进左侧栏 | 超宽屏、习惯 Arc / VS Code 侧边栏工作流 |
-| **Sidebar** | 不显示标签，左侧栏是一个会话列表，分 **Pinned（置顶）** 和 **Recent（最近）** 两段 | 常开几十个会话、只想按「置顶 + 最近」找 |
+| **Tabs（默认，顶部）** | 像浏览器一样在顶部横排展示会话标签，没有左侧栏 | 常规宽屏、习惯浏览器多标签操作 |
+| **Sidebar（整合版侧栏）** | 默认是干净平铺的会话列表；可通过不关闭菜单的 **List options** 按需切换 **Manual**（手动排序，可选按 **Project** 分组）或 **Recent**（按最新排序，可选按 **Unread / Running / Recent** 状态分组），并支持跨窗口共享的自定义 **sections** | 常开几十个会话、需要按项目或状态管理 |
+
+另外，`v2.6.4` 用 **Hide**（1 小时 / 4 小时 / 1 天 / 1 周 / 直到回复 / 永久）取代了原来的 **Archive**（保留 **Hide all** 清理 Recent，并移除自动归档）；统一模型选择器（收藏 + 最近 + 完整目录）也已转正为默认，无需再开实验开关。
 
 `v2.6.3` 还把 **Home** 视图带了回来（`v2.6.0` 曾短暂拿掉）：
 
-- 顶部标签布局下，Home 按钮在标题栏；侧边标签和 Sidebar 布局下，Home 在侧栏里。
+- 顶部标签布局下，Home 按钮在标题栏；Sidebar 布局下，Home 在侧栏里。
 - Home 按天列出**每台服务器上所有项目的会话**，连了多台服务器时按服务器分组，点一下服务器就只看它的会话。
 - **Settings 搬到了 Home**：侧栏和标题栏不再有设置按钮，但 `Cmd+,` / `Ctrl+,` 照常直接打开设置。
 - `Cmd+B`（macOS）或 `Alt+Home`（Windows / Linux）随时回到 Home。
@@ -326,16 +327,16 @@ Settings › Browser（浏览器）
 
 这是老用户最容易踩的一个变化：
 
-| 操作 | `v2.6.3` 的结果 |
+| 操作 | `v2.6.4` 的默认结果 |
 | --- | --- |
-| 普通点击对话里的网页链接 | 打开**系统默认浏览器** |
+| 普通点击对话里的网页链接 | 打开**系统默认浏览器**（可在 **Settings › Browser › Open links in** 调整） |
 | 按住 <kbd>Shift</kbd> 点击 | 在 **OpenCode 内置浏览器**打开 |
 | 右键链接，选 **Open in OpenCode's browser** | 在 **OpenCode 内置浏览器**打开 |
 | 右键链接，选 **Open link** 或 **Copy link** | 系统浏览器打开 / 复制链接 |
 | 按住 `Ctrl` / `Cmd` / `Alt` 点击，或中键点击 | 系统默认浏览器 |
 | Agent 或插件打开的链接 | 仍然走内置浏览器 |
 
-以前的 **Settings › Browser › Open links in** 开关已经移除，没有「改回默认用内置浏览器」的设置项。内置浏览器只能打开网页：当前是会话页面（不是 Home 或窄窗口布局）、浏览器引擎可用时，Shift 点击才会进内置浏览器。
+注：`v2.6.0` ～ `v2.6.3` 曾移除 **Settings › Browser › Open links in**，**`v2.6.4` 已恢复该设置项**（默认值仍为系统默认浏览器）。内置浏览器只能打开网页：当前是会话页面（不是 Home 或窄窗口布局）、浏览器引擎可用时，Shift 点击才会进内置浏览器。
 
 ### 内置浏览器快捷键
 
@@ -621,8 +622,8 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 
 | 要点 | 内容 |
 | --- | --- |
-| 写法 | 一个 `./gui-experimental` 目录：`plugin.toml` 清单 + 纯 `.js`（CommonJS）源码，不需要编译，保存即热重载 |
-| 能力 | 契约 `1.21`：19 个贡献点（命令、面板、设置页、菜单项、主题、文件查看器、服务器源、弹窗、客户端 MCP 工具、独立窗口等）、15 个命名插槽（如 `sidebar.footer`、`session.header`、`home.main`）、43 个宿主服务 |
+| 写法 | 一个 `./gui-experimental` 目录：`plugin.toml` 清单 + 零构建源码（`v2.6.0` 支持纯 `.js`，`v2.6.4` 扩展支持 `.js`/`.jsx`/`.ts`/`.tsx` 及嵌套 SVG/HTML/CSS/WGSL 资源），保存即热重载 |
+| 能力 | 基础提供 19 个贡献点、15+ 命名插槽与 43+ 宿主服务；`v2.6.4` 进一步新增 `ui.canvas` / `ui.chart` / `ui.shader`（WGSL 着色器与颜色滤镜）等 9 种 UI 节点、跨插件注册表（`Contracts`）、64 MiB 隔离存储与受限命令执行 |
 | 安装与授权 | `opencode plugin add` 安装；第三方插件默认拒绝一切特权能力，清单里声明 `capabilities` 后逐项审批 |
 | 调试 | 开发构建加 `--plugin-hot` 热重载；**View › Toggle Developer Tools** 打开 **Plugin Inspector** 和内联 JS REPL |
 | 兼容性 | 旧的 Electron / 旧版 GUI 插件需要改写后才能用；导入路径从 `@opencode/plugin/gui*` 改为 `@opencode/plugin/gui-experimental/*`。`server` 和 `tui` 入口不受影响 |
@@ -650,8 +651,8 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | 第一次打开内置浏览器，面板一直在下载 | `v2.6` 起浏览器引擎不随安装包分发，首次使用要下载约 134–186 MB | 等下载完成即可；流量紧张可以错开，或按上文「内置浏览器的 4 道安全护栏」禁用 `browser` 插件 |
-| 点击对话里的网页链接，跳到了系统浏览器 | `v2.6` 起默认用系统浏览器打开，旧开关已移除 | 按住 `Shift` 点击，或右键选 **Open in OpenCode's browser** |
-| 升级后找不到 Inbox 布局或旧侧栏 | `v2.6.0` 移除了旧版侧栏、Inbox 布局和旧标签分组 | 在 **Settings › Preferences** 选 Tabs 或 Sidebar；看全部会话用 Home（`v2.6.3` 回归） |
+| 点击对话里的网页链接，跳到了系统浏览器 | `v2.6` 起默认用系统浏览器打开 | 按住 `Shift` 点击、右键选 **Open in OpenCode's browser**，或在 `v2.6.4+` 的 **Settings › Browser › Open links in** 里切换 |
+| 升级后找不到 Inbox 布局或旧侧栏 | `v2.6.0` 移除了旧版侧栏、Inbox 布局和旧标签分组 | 在 `v2.6.4+` 的 **Settings › Preferences › Navigation** 选 **Tabs** 或 **Sidebar**（可用 **List options** 按项目/状态分组）；看全部会话用 Home |
 | 启动脚本里的 `OPENCODE_DISABLE_EMBEDDED_WEB_UI` 等变量不生效 | 这 6 个变量（4 个 `OPENCODE_DESKTOP_*`、`OPENCODE_DISABLE_EMBEDDED_WEB_UI`、`OPENCODE_TEST_ONBOARDING`）在 `v2.6.0` 已删除 | 关更新用 `OPENCODE_DISABLE_AUTOUPDATE`，只用远程服务器用 `OPENCODE_NO_LOCAL_SERVER` 或 `--no-local-server` |
 | 升级后内置浏览器里网站都是未登录 | Electron Cookie 迁移是惰性的：引擎第一次就绪且新 Profile 为空时才执行，系统钥匙串拒绝静默读取时不会弹窗 | 在 **Settings › Browser** 手动点一次 **Import**（列表里能看到旧版 OpenCode） |
 | macOS 导入 Safari 登录态报 `Access was denied` | macOS 系统保护了 Safari Cookie 目录 | 在「系统设置 › 隐私与安全性 › 完全磁盘访问权限」勾选 OpenCode，重启后再导 |

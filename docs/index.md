@@ -2,7 +2,7 @@
 layout: home
 title: OpenCode 中文教程
 titleTemplate: AI 编程助手实战指南（已更新至 v2.6）
-description: OpenCode 中文教程官网（已全面更新至 v2.6.3）。从零基础到进阶，手把手教你用原生 Rust 版 OpenCode Desktop、内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
+description: OpenCode 中文教程官网（已全面更新至 v2.6.4）。从零基础到进阶，手把手教你用原生 Rust 版 OpenCode Desktop、内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
 
 hero:
   name: OpenCode
@@ -65,7 +65,7 @@ features:
   <a href="/appendix/migration" class="path-card">
     <span class="path-icon">🔄</span>
     <h3>v1 → v2 升级迁移指南</h3>
-    <p class="path-duration">必看 · 截至 v2.6.3</p>
+    <p class="path-duration">必看 · 截至 v2.6.4</p>
     <p class="path-desc">五大核心跃迁、通道隔离升级命令、插件/MCP 破坏性变更避坑与 3 分钟自检</p>
     <span class="path-cta">查看迁移指南 →</span>
   </a>

@@ -581,6 +581,34 @@ CLI automation is a good fit for tasks where you "explain it once, and it runs a
 
 ---
 
+## Practice Exercise: Separating Script Verification from AI Summarization
+
+When wiring AI into an automation pipeline, draw one clear boundary: **deterministic scripts verify the rules and own the exit code, while the AI only summarizes failures for humans—never letting an AI explanation turn a failing check into a pass**.
+
+Try this read-only exercise against any public static site you maintain (for example, `https://example.com/feed.xml` and `https://example.com/sitemap.xml`):
+
+1. **Deterministic script check**: Use any XML parser (Python, PowerShell, or Node) to fetch the public RSS feed and sitemap, verifying that every RSS entry has a non-empty, unique `guid` and `link`, and that every RSS link appears in the sitemap (the sitemap may contain more URLs than the RSS feed). Print structured counts and any failing URLs, and return a **non-zero exit code** on failure.
+2. **Read-only AI summary**: Pipe the report and exit code into `opencode run` (**without `--auto`**, so write/shell permission prompts are denied by default, and with `--archived` so sessions don't clutter your list), then exit with the script's original exit code:
+
+```bash
+#!/bin/bash
+set -u
+
+report=$(python3 scripts/check-rss-sitemap.py https://example.com/feed.xml https://example.com/sitemap.xml)
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  printf 'exit_code=%d\n%s\n' "$status" "$report" \
+    | opencode run --archived "Summarize the failures and suggested triage order from the check output below. Do not modify any files."
+fi
+
+exit "$status"
+```
+
+This combines human-friendly AI triage with a CI gate that stays 100% governed by deterministic exit codes.
+
+---
+
 ## Checkpoint ✅
 
 - [ ] Run a one-off task with `opencode run` and extract results with `--format json`

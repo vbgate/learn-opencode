@@ -55,7 +55,7 @@ Key takeaways from this lesson:
 
 - [ ] Completed [5.1a Configuration Basics](/en/5-advanced/01a-config-basics), with `opencode` running normally on your machine
 - [ ] Familiar with basic terminal commands and environment variables (`export`, `ssh`)
-- [ ] For browser access: have Chrome / Edge 137+, Firefox 153+, or Safari 27+ ready (iPhone / iPad require iOS / iPadOS 27+)
+- [ ] For browser access: with `v2.6.4+`, Chrome / Edge 114+, Firefox 112+, or Safari / iOS 17.4+ is enough (if still on `v2.6.0`–`v2.6.3`, JSPI-capable Chrome / Edge 137+, Firefox 153+, or Safari 27+ is required)
 
 ---
 
@@ -91,12 +91,12 @@ From `v2.5.1` through `v2.6.3`, the OpenCode server exposes two capabilities on 
 | Change | Details |
 | --- | --- |
 | Rendering engine | The Web UI embedded in `opencode serve` is now WebAssembly compiled from the same Rust codebase as Desktop (Rune), with `app.js` + `app_bg.wasm` + `boot.js` as the entry point; desktop and browser run the very same application |
-| Browser requirements | Requires a browser with WebAssembly JSPI support: Chrome / Edge 137+, Firefox 153+, or Safari 27+; on iPhone and iPad, every browser requires iOS / iPadOS 27+. WebGPU is optional—without it, rendering falls back to the CPU |
+| Browser requirements | **`v2.6.4+` switches to standard async WebAssembly**, broadening support to **Chrome / Edge 114+, Firefox 112+, and Safari / iOS 17.4+** (no longer requiring JSPI, which `v2.6.0`–`v2.6.3` required). WebGPU is optional—without it, rendering falls back to the CPU |
 | Mobile | On narrow phone screens, the terminal panel gains a touch bar along the bottom with keys such as `Esc`, `Tab`, `Ctrl`, and the arrow keys (tapping `Ctrl` locks it once; double-tapping within 350 ms keeps it locked), so you can operate Shell and TUI without a physical keyboard |
 | Not yet supported | Office document previews and inline PDF previews are not yet available in the Web UI; the native Desktop app retains full support |
 
 ::: warning ⚠️ An Outdated Browser Stops at the Boot Page
-On startup, `boot.js` first checks for `WebAssembly.Suspending`. If JSPI is missing, the main program never loads and the page shows only one line: "Update your browser to use OpenCode: Chrome or Edge 137, Firefox 153, Safari 27 or newer…". If you see this message, upgrade the browser first—there is no need to dig through the server logs.
+In `v2.6.4+`, `boot.js` checks WebAssembly reference-types, fixed-width SIMD, and extended-const support via `WebAssembly.validate` (matching Chrome / Edge 114+, Firefox 112+, and Safari / iOS 17.4+), with the unsupported-browser notice localized across all 62 locales; earlier `v2.6.0`–`v2.6.3` builds checked `WebAssembly.Suspending` (JSPI). If you see this notice, upgrade the server to `v2.6.4+` or update your browser first—there is no need to dig through the server logs.
 :::
 
 ### Choosing Among the Three Running Modes
@@ -571,12 +571,12 @@ opencode service restart
 | `opencode --server 192.168.1.100:4096` fails with TLS/connection errors | Omitting the scheme on non-loopback hosts defaults to `https://` | Write `http://192.168.1.100:4096` explicitly for plaintext HTTP servers |
 | Editing the `server` field in `opencode.json` has no effect | The top-level `server` block has been removed | Use `opencode serve` flags for foreground runs or `opencode service set` for the background service |
 | Responses hang instead of streaming through a reverse proxy | Proxy response buffering is enabled or timeouts are too short | Set `proxy_buffering off;` and increase `proxy_read_timeout` in Nginx |
-| The Web UI is stuck on "Update your browser to use OpenCode" | The browser doesn't support WebAssembly JSPI (a hard requirement since `v2.6`) | Upgrade to Chrome / Edge 137+, Firefox 153+, or Safari 27+; iOS / iPadOS 27+ |
+| The Web UI is stuck on "Update your browser to use OpenCode" | Browser is too old (or the server is still on JSPI-only `v2.6.0`–`v2.6.3`) | Upgrade the server to `v2.6.4+` and use Chrome / Edge 114+, Firefox 112+, or Safari / iOS 17.4+ |
 | After upgrading to `v2.6`, a previously paired phone or browser is back at the login page | The `opencode_session` cookie is no longer accepted, so the device must pair again | Run `opencode pair` again, or enter the server password on the login page |
 | Your own script calling the API with the old cookie gets `401` | The server accepts only `Authorization: Basic` or `?auth_token=`, and the username must be `opencode` | Switch to `-u "opencode:<password-or-pairing-token>"` |
 | A script requests the pairing link but gets `302` to `/#pair=...` and no token | The request's `Accept` header contains `text/html`, so it is treated as a browser | Request again with `-H "Accept: application/json"` |
 | The Web UI goes blank after an upgrade, or old and new UI are mixed | The reverse proxy forces `immutable` caching on `app.js` / `app_bg.wasm`, or strips `ETag` | Remove the forced caching rules and keep the server's `Cache-Control: no-cache` and `ETag` |
-| Behind a forward-auth reverse proxy, the Web UI keeps failing to authenticate | The `v2.6.0` / `v2.6.1` Web UI sends requests without same-origin credentials | Upgrade to `v2.6.3` (requests carry `credentials: 'same-origin'`) |
+| Behind a forward-auth / SSO reverse proxy, the Web UI fails to authenticate or gets stuck on reconnect | `v2.6.0`–`v2.6.1` omit same-origin credentials; `v2.6.3` and earlier can get stuck when a proxy session expires mid-use | Upgrade to `v2.6.4+` (sends `credentials: 'same-origin'` and prompts **Sign in / Reload** without discarding saved OpenCode credentials) |
 | Stuck on `v2.6.0`: the Web UI version shows `0.0.1` / `dev` and "Add project" doesn't work | Known regression in `v2.6.0` | Upgrade to `v2.6.1` or later |
 | A CLI installed from the Nix flake serves a 404 for the Web UI | The Nix flake's `opencode` package is temporarily built with `--skip-web-ui`, keeping only the API | Use the standard builds from npm, Homebrew, AUR, or the install script |
 | Phone or browser gets logged out after a password change | Pairing tokens are signed with the server password, so rotating it revokes all existing sessions | Sign in again or run `opencode pair` to re-pair |
@@ -591,7 +591,7 @@ opencode service restart
 You learned:
 
 1. **`opencode serve`**: Runs a foreground server hosting both `/api/*` and the built-in Web UI on the same port, auto-incrementing from `4096` by default
-2. **The `v2.6` Web UI**: Rust (Rune) compiled to WebAssembly, requiring a JSPI-capable browser; the mobile terminal has a touch bar; Office and inline PDF previews are Desktop-only for now
+2. **The `v2.6` Web UI**: Rust (Rune) compiled to WebAssembly—`v2.6.4+` uses standard async Wasm supporting Safari/iOS 17.4+, Firefox 112+, and Chrome/Edge 114+; the mobile terminal has a touch bar; Office and inline PDF previews are Desktop-only for now
 3. **Mandatory authentication and cookie-free pairing**: Fixed username `opencode`, primary variable `OPENCODE_PASSWORD` (with `OPENCODE_SERVER_PASSWORD` fallback); `GET /auth/connect/:code` only redirects browsers to `/#pair=<code>`, and the Web UI redeems the token with `Accept: application/json` and sends it via Basic Auth
 4. **`opencode service`**: Full lifecycle and config management (`start`/`stop`/`restart`/`status`/`get`/`set`/`unset`) persisted in `service.json`
 5. **Remote connections and isolation**: Unified `--server <url>` for CLI clients, with TUI tabs isolated per server address; Desktop supports `--no-local-server` and `--read-only`; browsers/apps use `opencode pair`, and cross-machine workflows can enable the experimental `opencode machine`

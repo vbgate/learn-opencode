@@ -453,7 +453,7 @@ Created: aut_01JXYZ... "工作区巡检": every 30 minutes (Asia/Shanghai), acti
 ### 第 4 步：在 Desktop 打开跨服务器 Automations 工作台
 
 **为什么**  
-在 OpenCode Desktop 里，**Automations** 页面会自动汇总**所有已连接服务器**（本地 + 远程）上未禁用目录的全部自动化任务，是最省心的总控台。`v2.6.0` 把它升级成全宽工作台：左边是列表，右边是详情，长脚本、长参数和长输出都完整内联显示，不再被截断（更多桌面端功能见 [2.7 OpenCode Desktop 与内置浏览器](../2-daily/07-desktop-app)）。
+在 OpenCode Desktop 里，**Automations** 页面会自动汇总**所有已连接服务器**（本地 + 远程）上未禁用目录的全部自动化任务，是最省心的总控台。`v2.6.0` 把它升级成全宽工作台：左边是列表，右边是详情，长脚本、长参数和长输出都完整内联显示，不再被截断；`v2.6.4` 又新增了 **Edit** 按钮，可直接在工作台修改名称、调度、提示词/脚本/命令和截止日期（更多桌面端功能见 [2.7 OpenCode Desktop 与内置浏览器](../2-daily/07-desktop-app)）。
 
 打开工作台有 3 种方式：
 
@@ -465,7 +465,7 @@ Created: aut_01JXYZ... "工作区巡检": every 30 minutes (Asia/Shanghai), acti
 
 ```text
 ┌──────────────────────────────────┬──────────────────────────────────────────────┐
-│ Automations                   [+]│ 工作区巡检           [Run now] [Pause] [Delete] │
+│ Automations                   [+]│ 工作区巡检  [Edit] [Run now] [Pause] [Delete] │
 │ [🔍 Search                      ]│ Active · Every 30 minutes · my-project        │
 │                                  │ ──────────────────────────────────────────── │
 │  >_ ● 工作区巡检（红点）           │ 动作   shell: "git status --short"             │

@@ -160,7 +160,7 @@ gh pr diff 123 | opencode run "审查这个 diff" > review.md
 三条规则，都来自 `opencode run` 的实现：
 
 - 带了消息参数时，管道里的输入作为附加上下文接在消息后面。不带消息参数时，管道里的输入就是消息本身。
-- 助手的回答写到 stdout，工具调用、步骤标题这些过程信息写到 stderr。所以 `> review.md` 拿到的只有回答本身。
+- 重定向或者接管道时，助手的回答写到 stdout，工具调用、步骤标题这些过程信息写到 stderr，所以 `> review.md` 拿到的只有回答本身。直接在终端里运行时，回答和其他信息一起显示在屏幕上。
 - 没有人回答权限询问。非交互模式下权限请求默认被拒绝，模型会收到一句“请求被拒绝，请继续”。需要它改文件又不想被打断时加 `--auto`，它只批准不要求人工确认的那类请求。
 
 ::: details 想在脚本里调用 `/review` 命令本身？
@@ -404,7 +404,7 @@ opencode mcp list
 
 **你应该看到**：
 
-1. 第一条命令打印 `MCP server "github" added to <配置文件路径>`。它写进当前目录的 `opencode.json`，没有就新建；加 `--global` 则写进全局配置。
+1. 第一条命令打印 `MCP server "github" added to <配置文件路径>`。它优先写进当前目录已有的 `opencode.json` 或 `opencode.jsonc`（含 `.opencode/` 下的同名文件），都没有才新建 `opencode.json`；加 `--global` 则写进全局配置目录。
 2. 第二条命令里 `github` 这一行先是 `⚠ github  needs authentication`。远程 MCP 服务器默认走 OAuth 登录。
 
 完成登录：
@@ -556,7 +556,7 @@ Desktop 的内置浏览器会把会话里出现过的链接列在新标签页上
 | 管道输入和消息怎么合并 | [`run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L59-L78) | 59-78、148-152 |
 | 非交互下权限请求默认被拒绝，`--auto` 才批准 | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L97-L113) / [`handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L34) | 97-113 / 34 |
 | 非交互下问题被取消，其他输入请求让任务失败 | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L115-L141) | 115-141 |
-| 回答写 stdout，过程信息写 stderr | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L407-L411) / [`ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/ui.ts#L10-L12) | 407-411 / 10-12 |
+| stdout 不是终端时回答写 stdout，过程信息始终写 stderr | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L407-L411) / [`ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/ui.ts#L10-L12) | 407-411 / 10-12 |
 | `--format json` 的逐行事件 | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L367-L371) | 367-371 |
 | `run` 复用已在运行的服务，否则用私有的，不留新的后台服务 | [`handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L6-L14) / [`server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 6-14 / 27-66 |
 | 私有服务是子进程，继承环境变量 | [`standalone.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/standalone.ts#L17-L32) | 17-32 |

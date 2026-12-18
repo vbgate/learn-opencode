@@ -163,7 +163,7 @@ Yes. If you still have v1-era config such as `"tools": { "bash": false, "write":
 
 ### Adjusting the Global Output Truncation Threshold: `tool_output`
 
-When a tool returns overly long text, OpenCode writes the full content to a managed directory (`tool-output/`, retained for 7 days by default) and returns only a truncated preview to the model. You can adjust the default thresholds in `opencode.json` (by default 2000 lines / 51200 bytes, i.e. 50 KiB):
+When a tool returns overly long text, OpenCode writes the full content to a managed directory (`tool-output/`, retained for 7 days by default) and returns only a truncated preview to the model. Since `v2.6.4`, long outputs across tools, shell output, and Code Mode `execute` are truncated **from the middle (keeping both head and tail)** by default, with a unified marker showing the omitted range and saved path. You can adjust the default thresholds in `opencode.json` (by default 2000 lines / 51200 bytes, i.e. 50 KiB):
 
 ```jsonc
 {
@@ -208,8 +208,8 @@ Runs terminal commands in the project or a specified working directory and retur
 **Safety and Runtime Behavior**:
 - **Built-in portable shell scanner**: no longer relies on `tree-sitter-bash`; it statically parses the subcommand prefix in a command (two-word prefixes such as `git status`, `docker ps`, or `npm run`, so that the whole of `docker` is not allowed by mistake) and its directory arguments.
 - **Guard for commands that cannot be statically analyzed**: if a command contains dynamic constructs such as `eval` that leave the scanner unable to analyze it, and the current policy has any `deny` rule for `shell` configured, OpenCode refuses to run it outright with an error. With no `deny` rule configured, it still triggers the wildcard `external_directory` check, and the approval cannot be saved as a permanent allow rule.
-- **Environment variable injection**: `OPENCODE_SESSION_ID` is injected automatically.
-- **Large output spills to disk**: the full output is written to a background file; past the limit, a truncated tail is returned along with `fullOutputPath`.
+- **Environment variable injection**: `OPENCODE_SESSION_ID` is injected automatically; since `v2.6.4`, pipe-backed shell commands also receive non-interactive defaults (`TERM=dumb`, `NO_COLOR=1`, `COLORTERM=""`, `cat` pagers, `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=false`, `GIT_SEQUENCE_EDITOR=false`, `DEBIAN_FRONTEND=noninteractive`, and quiet Cargo/pip flags) so commands don't hang on prompts (interactive PTYs are unchanged, and hooks or inline variables still override them).
+- **Large output spills to disk**: the full output is written to a background file; past the limit, output is truncated from the middle (keeping both head and tail) along with `fullOutputPath`.
 - **Code Mode plays by different rules**: once `full_codemode` is on, the `shell` inside Code Mode has no `timeout` or `background` parameters by default; the command runs until it exits and never moves to the background, so the returned result has no `shellID` or `pid`. Only with `codemode_shell_timeout` on does it gain a `timeout` (10 minutes by default, 2 hours at most); when the time is up, the command is stopped outright and the call throws an error whose message includes the output produced so far. With `subagent_join` on, it gains a `persistent` parameter.
 
 :::

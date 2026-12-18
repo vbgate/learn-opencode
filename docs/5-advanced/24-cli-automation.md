@@ -581,6 +581,34 @@ CLI 自动化适合「一次说清、跑完就走」的任务。v2.5.1 另外三
 
 ---
 
+## 课后练习：区分「脚本验收」与「AI 只读汇总」
+
+把 AI 接入自动化流水线时，有一条非常重要的工程边界：**确定性规则交给脚本验收并决定退出码，AI 只负责把异常结果翻译成易读摘要，绝不让 AI 的文字把失败覆盖成成功**。
+
+你可以拿自己的公开静态站（如 `https://example.com/feed.xml` 和 `https://example.com/sitemap.xml`）做一个纯只读练习：
+
+1. **脚本做确定性验收**：用任意 XML 解析器（Python / PowerShell / Node）拉取公开 RSS 与 Sitemap，检查每条 RSS 的 `guid`、`link` 非空且不重复，且每个 RSS 链接都出现在 Sitemap 中（Sitemap 可以比 RSS 更大）。任何一项不满足时，脚本打印结构化计数与失败 URL，并返回**非零退出码**。
+2. **OpenCode 只读汇总**：将脚本输出与退出码通过 stdin 交给 `opencode run`（**不加 `--auto`**，默认拒绝一切写操作；加 `--archived` 不污染会话列表），最后显式以脚本原始退出码退出：
+
+```bash
+#!/bin/bash
+set -u
+
+report=$(python3 scripts/check-rss-sitemap.py https://example.com/feed.xml https://example.com/sitemap.xml)
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  printf 'exit_code=%d\n%s\n' "$status" "$report" \
+    | opencode run --archived "仅根据以下校验结果汇总异常项与优先排查顺序，不要修改任何文件。"
+fi
+
+exit "$status"
+```
+
+这样既能发挥 AI 汇总排错的优势，又能保证 CI 门禁 100% 由确定性脚本的退出码决定。
+
+---
+
 ## 检查点 ✅
 
 - [ ] 能用 `opencode run` 执行一次性任务，并用 `--format json` 取到结果

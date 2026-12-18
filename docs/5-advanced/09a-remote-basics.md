@@ -55,7 +55,7 @@ prerequisite:
 
 - [ ] 已经完成 [5.1a 配置基础](/5-advanced/01a-config-basics)，本机能正常运行 `opencode`
 - [ ] 熟悉基本终端命令和环境变量设置（`export`、`ssh`）
-- [ ] 要用浏览器访问：准备 Chrome / Edge 137+、Firefox 153+ 或 Safari 27+（iPhone / iPad 需 iOS / iPadOS 27+）
+- [ ] 要用浏览器访问：`v2.6.4+` 仅需 Chrome / Edge 114+、Firefox 112+ 或 Safari / iOS 17.4+（若停留在 `v2.6.0`～`v2.6.3` 则需支持 JSPI 的 Chrome / Edge 137+、Firefox 153+ 或 Safari 27+）
 
 ---
 
@@ -91,12 +91,12 @@ OpenCode v2 采用「服务端 + 多客户端」架构。你平时直接敲 `ope
 | 变化 | 说明 |
 | --- | --- |
 | 渲染引擎 | `opencode serve` 内嵌的 Web 界面改为和 Desktop 同一份 Rust 代码（Rune）编译出的 WebAssembly，入口是 `app.js` + `app_bg.wasm` + `boot.js`；桌面端和浏览器里跑的是同一个应用 |
-| 浏览器要求 | 需要支持 WebAssembly JSPI 的浏览器：Chrome / Edge 137+、Firefox 153+、Safari 27+；iPhone 和 iPad 上所有浏览器都需要 iOS / iPadOS 27+。WebGPU 可选，没有就用 CPU 渲染 |
+| 浏览器要求 | **`v2.6.4+` 改用标准异步 WebAssembly**，要求大幅放宽至 **Chrome / Edge 114+、Firefox 112+、Safari / iOS 17.4+**（不再强依赖 JSPI；旧的 `v2.6.0`～`v2.6.3` 曾要求 Chrome 137+ / Safari 27+）。WebGPU 可选，没有就用 CPU 渲染 |
 | 移动端 | 手机窄屏下的终端面板底部多出一条触控栏，提供 `Esc`、`Tab`、`Ctrl`、方向键等按键（`Ctrl` 点按锁一次，350 毫秒内双击保持锁定），没有实体键盘也能操作 Shell 和 TUI |
 | 暂不支持 | Web 界面里 Office 文档和内联 PDF 预览暂不可用，Desktop 原生版保留完整支持 |
 
 ::: warning ⚠️ 浏览器太旧会停在启动页
-`boot.js` 启动时先检测 `WebAssembly.Suspending`。检测不到 JSPI 就不会加载主程序，页面只显示一句「Update your browser to use OpenCode: Chrome or Edge 137, Firefox 153, Safari 27 or newer…」。看到这个提示先升级浏览器，不用去翻服务端日志。
+`v2.6.4+` 的 `boot.js` 启动时通过 `WebAssembly.validate` 检测参考类型、定宽 SIMD 与扩展常量支持（对应 Chrome / Edge 114+、Firefox 112+、Safari / iOS 17.4+），且不支持提示已本地化覆盖 62 种语言；若停留在 `v2.6.0`～`v2.6.3`，则会强校验 `WebAssembly.Suspending`（JSPI）。看到浏览器版本不足提示时，优先升级 OpenCode 到 `v2.6.4+` 或升级浏览器，不用去翻服务端日志。
 :::
 
 ### 三种运行方式怎么选
@@ -571,12 +571,12 @@ opencode service restart
 | `opencode --server 192.168.1.100:4096` 报 TLS/连接错 | 非回环地址省略协议时默认补 `https://` | 连明文 HTTP 服务时显式写 `http://192.168.1.100:4096` |
 | 改了 `opencode.json` 里的 `server` 字段不生效 | 顶层 `server` 配置块已移除 | 前台用 `opencode serve` 选项，后台用 `opencode service set` |
 | 浏览器访问反代后的界面，回复卡住不出流 | 反代开启了响应缓冲或超时太短 | Nginx 关闭 `proxy_buffering off;` 并增大 `proxy_read_timeout` |
-| Web 界面停在「Update your browser to use OpenCode」 | 浏览器不支持 WebAssembly JSPI（`v2.6` 起的硬性要求） | 升级到 Chrome / Edge 137+、Firefox 153+、Safari 27+，iOS / iPadOS 27+ |
+| Web 界面停在「Update your browser to use OpenCode」 | 浏览器版本过旧（或停留在依赖 JSPI 的 `v2.6.0`～`v2.6.3`） | 升级服务端到 `v2.6.4+` 并使用 Chrome / Edge 114+、Firefox 112+ 或 Safari / iOS 17.4+ |
 | 升级 `v2.6` 后，之前配对的手机或浏览器回到登录页 | `opencode_session` Cookie 已停止接受，需要重新配对 | 重新运行 `opencode pair`，或在登录页输入服务器密码 |
 | 自己写的脚本带着旧 Cookie 调 API 返回 `401` | 服务端只认 `Authorization: Basic` 或 `?auth_token=`，且用户名必须是 `opencode` | 改用 `-u "opencode:<密码或配对Token>"` |
 | 脚本请求配对链接却被 `302` 到 `/#pair=...`，拿不到 Token | 请求的 `Accept` 头里带了 `text/html`，被当成浏览器 | 改用 `-H "Accept: application/json"` 再请求 |
 | Web 界面升级后白屏，或新旧界面混杂 | 反代给 `app.js` / `app_bg.wasm` 强加了 `immutable` 缓存，或删掉了 `ETag` | 去掉强制缓存规则，保留服务端的 `Cache-Control: no-cache` 与 `ETag` |
-| 挂在带 forward-auth 的反代后，Web 界面一直认证失败 | `v2.6.0` / `v2.6.1` 的 Web 界面请求不带同源凭据 | 升级到 `v2.6.3`（请求带 `credentials: 'same-origin'`） |
+| 挂在带 forward-auth / SSO 的反代后，Web 界面认证失败或会话过期卡住 | `v2.6.0`～`v2.6.1` 不带同源凭据；`v2.6.3` 及更早版本在反代会话中途过期时易卡在连接页 | 升级到 `v2.6.4+`（带 `credentials: 'same-origin'`，且会话过期时提示 **Sign in / Reload** 而不丢已保存凭据） |
 | 停在 `v2.6.0` 时 Web 界面版本显示 `0.0.1` / `dev`、「添加项目」失效 | `v2.6.0` 的已知回归 | 升级到 `v2.6.1` 及以上 |
 | Nix flake 安装的 CLI 打开 Web 界面是 404 | Nix flake 的 `opencode` 包暂时以 `--skip-web-ui` 构建，只保留 API | 改用 npm、Homebrew、AUR 或安装脚本的标准构建 |
 | 换了密码后手机/浏览器掉线 | 配对 Token 用服务器密码签名，改密会吊销全部旧会话 | 重新登录或运行 `opencode pair` 重新配对 |
@@ -591,7 +591,7 @@ opencode service restart
 你学会了：
 
 1. **`opencode serve`**：前台启动服务器，同端口同时提供 `/api/*` 和内置 Web 界面，端口默认从 `4096` 顺延
-2. **`v2.6` Web 界面**：Rust（Rune）编译成 WebAssembly，需要支持 JSPI 的新版浏览器；移动端终端有触控栏；Office 与内联 PDF 预览暂仅 Desktop 支持
+2. **`v2.6` Web 界面**：Rust（Rune）编译成 WebAssembly，`v2.6.4+` 改用标准异步 Wasm 兼容 Safari/iOS 17.4+、Firefox 112+、Chrome/Edge 114+；移动端终端有触控栏；Office 与内联 PDF 预览暂仅 Desktop 支持
 3. **强制鉴权与无 Cookie 配对**：用户名固定 `opencode`，主变量 `OPENCODE_PASSWORD`（兼容 `OPENCODE_SERVER_PASSWORD`）；`GET /auth/connect/:code` 对浏览器只重定向到 `/#pair=<code>`，由 Web 界面用 `Accept: application/json` 兑换 Token 并以 Basic Auth 携带
 4. **`opencode service`**：管理常驻后台服务（`start`/`stop`/`restart`/`status`/`get`/`set`/`unset`），持久化配置在 `service.json`
 5. **远程连接与隔离**：CLI 统一用 `--server <url>`，TUI 按服务器地址隔离标签页；Desktop 支持 `--no-local-server` 与 `--read-only`；浏览器/App 用 `opencode pair`，跨机器工作流可开启实验性 `opencode machine`

@@ -183,19 +183,20 @@ The desktop app is the recommended choice in these cases:
 - **Reviewing diffs frequently, or annotating text/documents**: in the graphical Diff, select a few lines of code and write a comment, far more comfortable than the plain command line.
 - **You like mixing the mouse with keyboard shortcuts**: searching themes, managing worktrees, checking for plugin updates, and importing browser sign-ins can all be done visually.
 
-### Navigation: Tabs, Sidebar, and the Return of Home
+### Navigation: Tabs, the Consolidated Sidebar, and the Return of Home
 
-`v2.6.0` removed the old sidebar and the Inbox layout, and navigation has converged into two options under **Settings › Preferences**: **Layout** and **Tab position**.
+`v2.6.0` removed the old sidebar and the Inbox layout, and **`v2.6.4`** consolidates navigation into **Settings › Preferences › Navigation**, where you pick top **Tabs** or the left **Sidebar**.
 
-| Layout | What it looks like | Best for |
+| Navigation mode | What it looks like | Best for |
 | --- | --- | --- |
-| **Tabs · Top** (default) | Session tabs laid out horizontally across the top, like a browser, with no left sidebar | Standard widescreen setups and people used to browser-style multi-tabbing |
-| **Tabs · Side** | Open session tabs stacked vertically in the left sidebar | Ultrawide screens and Arc / VS Code sidebar workflows |
-| **Sidebar** | No tabs shown; the left sidebar is a session list split into two sections, **Pinned** and **Recent** | Keeping dozens of sessions open and wanting to find things by "pinned + recent" only |
+| **Tabs** (default, top) | Session tabs laid out horizontally across the top, like a browser, with no left sidebar | Standard widescreen setups and people used to browser-style multi-tabbing |
+| **Sidebar** (consolidated) | A clean flat session list by default; open **List options** (stays open while you tweak) to switch **Sort** between **Manual** (optionally grouped by **Project**) and **Recent** (optionally grouped by **Unread / Running / Recent** status), plus cross-window shared **sections** | Keeping dozens of sessions open and organizing by project, status, or custom sections |
+
+In addition, `v2.6.4` replaces **Archive** with **Hide** (1 hour, 4 hours, 1 day, 1 week, until reply, or forever—plus **Hide all** on Recent, removing auto-archive), and makes the unified model picker (Favorites, Recent, and catalog) the default, retiring the experimental **Model favorites** toggle.
 
 `v2.6.3` also brought the **Home** view back (it was briefly removed in `v2.6.0`):
 
-- With the top-tabs layout, the Home button is in the title bar; with side tabs or the Sidebar layout, Home is in the sidebar.
+- With the top-tabs layout, the Home button is in the title bar; with the Sidebar layout, Home is in the sidebar.
 - Home lists **sessions from every project on every server** by day; when you're connected to several servers, they're grouped by server, and clicking a server shows only its sessions.
 - **Settings moved into Home**: the sidebar and title bar no longer have a settings button, but `Cmd+,` / `Ctrl+,` still opens Settings directly.
 - `Cmd+B` (macOS) or `Alt+Home` (Windows / Linux) takes you back to Home at any time.
@@ -327,16 +328,16 @@ Open http://localhost:5173 in the built-in browser, check whether the Console ha
 
 This is the change that catches existing users off guard most easily:
 
-| Action | Result in `v2.6.3` |
+| Action | Default result in `v2.6.4` |
 | --- | --- |
-| Plain click on a web link in the conversation | Opens in the **system default browser** |
+| Plain click on a web link in the conversation | Opens in the **system default browser** (configurable via **Settings › Browser › Open links in**) |
 | <kbd>Shift</kbd> + click | Opens in the **OpenCode built-in browser** |
 | Right-click the link and choose **Open in OpenCode's browser** | Opens in the **OpenCode built-in browser** |
 | Right-click the link and choose **Open link** or **Copy link** | Opens in the system browser / copies the link |
 | `Ctrl` / `Cmd` / `Alt` + click, or middle-click | System default browser |
 | Links opened by the agent or a plugin | Still go to the built-in browser |
 
-The old **Settings › Browser › Open links in** switch has been removed, and there is no setting to "switch back to the built-in browser by default". The built-in browser can only open web pages: Shift-click lands in the built-in browser only when you're on a session page (not Home or a narrow-window layout) and the browser engine is available.
+Note: **Settings › Browser › Open links in** was removed in `v2.6.0`–`v2.6.3` and **restored in `v2.6.4`** (still defaulting to your system default browser). The built-in browser can only open web pages: Shift-click lands in the built-in browser only when you're on a session page (not Home or a narrow-window layout) and the browser engine is available.
 
 ### Built-in Browser Shortcuts
 
@@ -622,8 +623,8 @@ That means the desktop app's extensibility isn't a patch applied after the fact 
 
 | Point | Details |
 | --- | --- |
-| How to write one | A single `./gui-experimental` directory: a `plugin.toml` manifest + plain `.js` (CommonJS) source. No compilation needed; saving hot-reloads |
-| Capabilities | Contract `1.21`: 19 contribution points (commands, panels, settings pages, menu items, themes, file viewers, server sources, popups, client MCP tools, standalone windows, and more), 15 named slots (such as `sidebar.footer`, `session.header`, and `home.main`), and 43 host services |
+| How to write one | A single `./gui-experimental` directory: a `plugin.toml` manifest + zero-build source (`.js` in `v2.6.0`, expanded in `v2.6.4` to `.js`/`.jsx`/`.ts`/`.tsx` plus nested SVG/HTML/CSS/WGSL assets); saving hot-reloads |
+| Capabilities | Starts with 19 contribution points, 15+ named slots, and 43+ host services; `v2.6.4` adds 9 new UI nodes (including `ui.canvas`, `ui.chart`, and `ui.shader` for WGSL shaders and color filters), cross-plugin registries (`Contracts`), confined 64 MiB storage, and scoped command permissions |
 | Installation & authorization | Install with `opencode plugin add`; third-party plugins are denied all privileged capabilities by default, and each one is approved individually after being declared under `capabilities` in the manifest |
 | Debugging | Add `--plugin-hot` to a development build for hot reload; **View › Toggle Developer Tools** opens the **Plugin Inspector** and an inline JS REPL |
 | Compatibility | Old Electron / legacy GUI plugins must be rewritten before they work; import paths change from `@opencode/plugin/gui*` to `@opencode/plugin/gui-experimental/*`. The `server` and `tui` entry points are unaffected |
@@ -651,8 +652,8 @@ That means the desktop app's extensibility isn't a patch applied after the fact 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | The panel keeps downloading the first time you open the built-in browser | Since `v2.6` the browser engine no longer ships with the installer; the first use downloads about 134–186 MB | Just wait for the download to finish; if you're tight on data, do it at another time, or disable the `browser` plugin as described in "The 4 security guardrails of the built-in browser" above |
-| Clicking a web link in the conversation jumps to the system browser | Since `v2.6` links open in the system browser by default, and the old switch has been removed | Hold `Shift` while clicking, or right-click and choose **Open in OpenCode's browser** |
-| After upgrading, the Inbox layout or the old sidebar is gone | `v2.6.0` removed the old sidebar, the Inbox layout, and the old tab groups | Choose Tabs or Sidebar under **Settings › Preferences**; use Home (back in `v2.6.3`) to see all sessions |
+| Clicking a web link in the conversation jumps to the system browser | Since `v2.6` links open in the system browser by default | Hold `Shift` while clicking, right-click and choose **Open in OpenCode's browser**, or adjust **Settings › Browser › Open links in** in `v2.6.4+` |
+| After upgrading, the Inbox layout or the old sidebar is gone | `v2.6.0` removed the old sidebar, the Inbox layout, and the old tab groups | Pick **Tabs** or **Sidebar** under **Settings › Preferences › Navigation** in `v2.6.4+` (use **List options** for project/status grouping); use Home to see all sessions |
 | Variables like `OPENCODE_DISABLE_EMBEDDED_WEB_UI` in your launch scripts no longer work | These 6 variables (4 `OPENCODE_DESKTOP_*`, `OPENCODE_DISABLE_EMBEDDED_WEB_UI`, `OPENCODE_TEST_ONBOARDING`) were removed in `v2.6.0` | Use `OPENCODE_DISABLE_AUTOUPDATE` to turn off updates, and `OPENCODE_NO_LOCAL_SERVER` or `--no-local-server` to use remote servers only |
 | After upgrading, sites in the built-in browser are all logged out | The Electron cookie migration is lazy: it only runs the first time the engine is ready and the new profile is empty, and if the system keychain refuses silent access, no dialog appears | Click **Import** once manually under **Settings › Browser** (the old OpenCode appears in the list) |
 | Importing Safari sign-ins on macOS fails with `Access was denied` | macOS system protection covers Safari's cookie directory | Enable OpenCode under "System Settings › Privacy & Security › Full Disk Access", restart, and import again |

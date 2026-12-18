@@ -260,7 +260,7 @@ A few practical details:
 
 The CI pipeline is the last gate: expensive, and slow to give feedback. Work the following three moves into your daily development, and most problems get eliminated before you ever push:
 
-#### 1. Before Committing and When Reviewing PRs: Local `/review`
+#### 1. Before Pushing and When Reviewing PRs: Local `/review`
 
 Start `opencode` in the repository root and use the built-in slash command `/review` right in the TUI input box:
 
