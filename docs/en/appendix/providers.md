@@ -676,7 +676,7 @@ In `v2.5.1`, LiteLLM required the `litellm` experimental flag, and Kong, Portkey
 
 ### Custom Gateways: Dynamic Model Discovery with `discovery`
 
-Other OpenAI-compatible gateways keep using a custom provider. `v2.6.3` adds `providers.<id>.discovery`, which lets OpenCode read models straight from the gateway's model list:
+Other OpenAI-compatible gateways keep using a custom provider. In `v2.6.3`, use `providers.<id>.discovery` to let OpenCode read models straight from the gateway's model list:
 
 ```jsonc
 {
@@ -697,6 +697,12 @@ Other OpenAI-compatible gateways keep using a custom provider. `v2.6.3` adds `pr
 | `discovery.path` | Optional. The path of the list on the `settings.baseURL` host (starting with `/`); it is not appended to the baseURL path. Defaults to the baseURL path plus `/models`; for `litellm`, the path with a trailing `/v1` removed plus `/v1/model/info` |
 
 Discovered models carry the limits, capabilities, and prices reported by the gateway, and names and families are filled in when the model ID has an entry in models.dev. The list refreshes about every 10 minutes, and immediately as well when the configuration or the login state changes. The four built-in gateways `litellm`, `kong`, `portkey`, and `bifrost` discover their models in their own plugins and do not use `discovery`.
+
+::: tip When a gateway lists both chat and image models
+The `openai` format reads only IDs. Suppose the gateway returns two custom IDs, `demo-chat` and `demo-painter`. Even if the latter reports `"output_modalities": ["image"]` and you put only `demo-chat` in `models`, `opencode models --standalone` can still list both.
+
+To keep discovery, set `"models": { "demo-painter": { "disabled": true } }` under that provider to exclude just that known ID. For a fixed list, remove `discovery` for this custom provider from every config layer and list the models you want in `models`. See [OpenCode #72222](https://github.com/anomalyco/opencode/issues/72222).
+:::
 
 ---
 
