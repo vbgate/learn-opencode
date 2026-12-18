@@ -676,7 +676,7 @@ LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当
 
 ### 自定义网关：动态模型发现 `discovery`
 
-其它 OpenAI 兼容网关继续用自定义 Provider。`v2.6.3` 新增 `providers.<id>.discovery`，让 OpenCode 直接从网关的模型列表读取模型：
+其它 OpenAI 兼容网关继续用自定义 Provider。在 `v2.6.3` 中，可配置 `providers.<id>.discovery`，让 OpenCode 直接从网关的模型列表读取模型：
 
 ```jsonc
 {
@@ -697,6 +697,12 @@ LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当
 | `discovery.path` | 可选。列表在 `settings.baseURL` 主机上的路径（以 `/` 开头），不是拼在 baseURL 路径后面。默认是 baseURL 路径加 `/models`，`litellm` 为去掉末尾 `/v1` 的路径加 `/v1/model/info` |
 
 发现到的模型会带上网关报告的限制、能力和价格，模型 ID 在 models.dev 有记录时再补上名称和系列。清单约每 10 分钟刷新一次，配置或登录状态变化时也会立即刷新。`litellm`、`kong`、`portkey`、`bifrost` 这四个内置网关在各自的插件里发现模型，不使用 `discovery`。
+
+::: tip 网关同时提供对话和图片模型时
+`openai` 格式只读 ID。假设网关返回两个自定义 ID，`demo-chat` 和 `demo-painter`。即使后者标了 `"output_modalities": ["image"]`，只在 `models` 中写入 `demo-chat`，`opencode models --standalone` 仍可能列出两者。
+
+要保留动态发现，可在该 Provider 下设置 `"models": { "demo-painter": { "disabled": true } }`，只排除这个已知 ID。要固定列表，移除各层配置中该自定义 Provider 的 `discovery`，再在 `models` 中列出需要的模型。参见 [OpenCode #72222](https://github.com/anomalyco/opencode/issues/72222)。
+:::
 
 ---
 
