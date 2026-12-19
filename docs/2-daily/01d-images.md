@@ -7,7 +7,7 @@ lesson: "2.1d"
 duration: "28 分钟"
 practice: "15 分钟"
 level: "新手"
-description: "学会在 OpenCode 中粘贴截图与引用本地图片、用 Gemini 原生 API 读取音视频、理解自动媒体防超限恢复与加密 PDF 拦截、掌握 TUI 媒体查看器快捷键、调用原生 generate_image 生图（16 张参考图、宽高比与分辨率）并在 Jobs 面板看实时进度，以及开启交互式 Artifacts 一键发布可浏览网页。"
+description: "学会在 OpenCode 中粘贴截图与引用本地图片、用 Gemini 原生 API 读取音视频、理解媒体防超限恢复与加密 PDF 拦截、掌握 TUI 媒体查看器快捷键、用 generate_image 生图（含 v2.6.4 的 Copilot 图像模型）、调用语音转写接口，以及开启 Artifacts 发布网页。"
 tags:
   - "多模态"
   - "图片"
@@ -41,8 +41,9 @@ prerequisite:
 - 了解 OpenCode 的媒体预算机制、超限自动恢复机制，以及发送前的加密 PDF 拦截
 - 用 TUI 媒体查看器快捷键缩放图片、逐帧看视频，并理解粘贴图片落盘的历史优化
 - 调用原生图片生成工具 `generate_image`（文生图与图生图，最多 16 张参考图，可指定宽高比与分辨率）及自定义默认生图模型
+- 复用 GitHub Copilot 订阅里的图像模型来生图或改图（`v2.6.4` 新增），并知道它们不会出现在聊天模型选择器里
 - 在 TUI 的 Jobs 面板和 Desktop 活动胶囊里查看生图、生视频任务的实时进度并取消
-- 知道语音合成、转写 API 与 Desktop 语音听写的入口
+- 知道语音合成、转写 API 与 Desktop 语音听写的入口；`v2.6.4` 起转写接口还能用带音频输入的对话模型，支持 `model.variant` 和可选的图片上下文
 - 开启交互式 Artifacts，理解 `experimental.artifacts` 开关与 `artifact_publish` 显式发布权限
 
 ---
@@ -66,6 +67,7 @@ prerequisite:
 | OCR 与文档解析 | 截图网页或引用本地 PDF，提取表格与文字 |
 | 音视频理解 | 用 Gemini 原生 API 直接读取录音或录屏，总结问题与复现步骤 |
 | 原生生图与改图 | 在对话里直接调用 `generate_image` 生成封面、图标或基于参考图修改 |
+| 复用 Copilot 订阅生图 | 已连接 GitHub Copilot 且账号带图像模型时，让 AI 用 Copilot 的图像模型出图（`v2.6.4`） |
 | 精细控制生图 | 一次给十几张参考图、指定 `16:9` 画幅或 `4K` 分辨率，返回的多张图全部保留 |
 | 盯着长任务 | 在 Jobs 面板看生图、生视频的实时进度，不满意直接取消 |
 | 交互式发布 | 开启 Artifacts，把 HTML / 图表 / 小工具一键发布成可点击预览的页面 |
@@ -83,7 +85,7 @@ prerequisite:
 不是所有模型都能看懂图片，更不是所有接口都支持音视频：
 
 - **图片理解**：国际模型如 GPT-5.2、Claude 4.6、Gemini 3.1 支持图片；国内模型中 **Kimi K2.5** 支持图片，GLM-5、MiniMax 2.5、DeepSeek、豆包、通义千问等文本模型不支持。如果模型不支持，OpenCode 会在发送前拦截并提示错误。
-- **音频与视频理解**：在 OpenCode `v2.6.3` 中，视频输入仍只支持 **Gemini 原生协议**（`generate-content` / `interactions`）；音频输入额外放行 `responses` 类协议（如 OpenAI Responses）。两种情况都要求模型本身声明了对应模态。经过 OpenAI Chat 兼容中转路由的 Gemini 模型无法直接发送音视频。
+- **音频与视频理解**：在 OpenCode `v2.6.4` 中，视频输入仍只支持 **Gemini 原生协议**（`generate-content` / `interactions`）；音频输入额外放行 `responses` 类协议（如 OpenAI Responses）。两种情况都要求模型本身声明了对应模态。经过 OpenAI Chat 兼容中转路由的 Gemini 模型无法直接发送音视频。
 :::
 
 ---
@@ -240,7 +242,7 @@ AI：这个错误表示模块找不到。从截图看，问题出在...
 
 ## 音频与视频文件直接读取
 
-除了截图和本地图片，OpenCode `v2.6.3` 的内置 `read` 工具还能按文件内容魔数（magic bytes）直接识别并读取 **PDF、音频和视频文件**，不再只能靠外部转文字工具中转。
+除了截图和本地图片，OpenCode `v2.6.4` 的内置 `read` 工具还能按文件内容魔数（magic bytes）直接识别并读取 **PDF、音频和视频文件**，不再只能靠外部转文字工具中转。
 
 ### 支持的音视频格式与单文件限制
 
@@ -254,10 +256,12 @@ AI：这个错误表示模块找不到。从截图看，问题出在...
 
 超过 **20 MiB**（`MAX_MEDIA_INGEST_BYTES`）的媒体文件会被 `read` 工具直接拒绝并提示超出读取上限，避免内存与请求体失控。
 
+`v2.6.4` 起，`read` 交给模型的媒体结果会在文字标签里带上路径和 MIME 类型，例如 `Audio read successfully: recordings/standup.mp3 [audio/mpeg]`，一次并行读取多个媒体文件时也分得清谁是谁。
+
 ### 协议白名单：哪些接口能传音视频
 
 ::: warning 为什么同样叫 Gemini，换个中转站就读不了音视频？
-OpenCode 在发送请求前会检查当前模型使用的底层协议。在 `v2.6.3` 中，能不能带上音视频由两张白名单决定：
+OpenCode 在发送请求前会检查当前模型使用的底层协议。在 `v2.6.4` 中，能不能带上音视频由两张白名单决定：
 
 | 输入类型 | 允许携带的协议 | 说明 |
 | --- | --- | --- |
@@ -269,7 +273,7 @@ OpenCode 在发送请求前会检查当前模型使用的底层协议。在 `v2.
 所以，如果你通过 OpenAI Chat 兼容接口（如某些聚合中转站）调用 Gemini，哪怕模型列表里标着支持音频或视频，也发不过去。
 :::
 
-`v2.6` 的官方更新日志还提到，底层 `@opencode/ai` 协议库为 OpenAI、Chat Completions、Mistral、Meta、Amazon Bedrock、Cohere 扩展了内联音视频的编码能力。注意那是协议库层面的事：在 OpenCode 会话里，真正决定发不发的是上面这张白名单。例如挂在 `chat-completions` 路由上的模型，即使声明了音频输入，`v2.6.3` 仍会把音频替换成错误提示。
+`v2.6` 的官方更新日志还提到，底层 `@opencode/ai` 协议库为 OpenAI、Chat Completions、Mistral、Meta、Amazon Bedrock、Cohere 扩展了内联音视频的编码能力。注意那是协议库层面的事：在 OpenCode 会话里，真正决定发不发的是上面这张白名单。例如挂在 `chat-completions` 路由上的模型，即使声明了音频输入，`v2.6.4` 仍会把音频替换成错误提示。
 
 另外，如果使用的是 **xAI** 模型，图片格式也只放行 `image/png`、`image/jpeg`、`image/webp`（不支持 GIF 等格式），避免被上游直接拒收。
 
@@ -393,6 +397,11 @@ OpenCode 在发送请求前会用内置的 `Pdf.needsPassword` 检查 PDF 的 `/
 3. **翻历史无缝重发**：当你按 `↑` / `↓` 找回历史提问并重新发送时，TUI 会自动从磁盘读回对应的媒体文件并编码发送。
 4. **24 小时保护期自动清理**：TUI 启动或历史记录滚动淘汰旧条目时，会自动扫描 `prompt-media/`，清理掉不再被历史或草稿引用的孤儿文件；同时保留 **24 小时**修改时间保护期，避免误删另一个终端窗口正在编辑的草稿图片。
 
+**桌面端在 `v2.6.4` 修的两个粘贴细节**（和上面 TUI 的落盘机制是两回事）：
+
+- **粘贴图片不再吃掉选中的文字**：以前输入框里有选区时粘贴截图，选区会被图片引用替换掉。现在 `@` 图片引用插在选区末尾，选中的文字原样保留，键盘 `Ctrl+V` 和右键粘贴都一样。
+- **大于 4 KiB 的图片附件重载后不再丢失**：桌面端的消息预览只内联 4 KiB 以内的附件字节，更大的附件放在预览之外；`v2.6.4` 给每个会话的附件算了指纹，数据补齐时会刷新界面缓存，重新加载后这些图片能正常刷新出来。
+
 ---
 
 ## 原生图片生成工具：`generate_image`
@@ -420,11 +429,34 @@ OpenCode 在发送请求前会用内置的 `Pdf.needsPassword` 检查 PDF 的 `/
 - 如果配置的模型不可用或不支持图生图，会自动回退到可用的生图模型并在返回信息里说明；
 - 需要关闭该工具时，官方推荐通过 [5.5 权限管控](/5-advanced/05-permissions) 拒绝 `generate_image` 动作，同时也兼容设置 `"experimental": { "image_generate": false }`。
 
+### 用 GitHub Copilot 的图像模型生图（`v2.6.4` 新增）
+
+如果你按 [1.4j 连接 GitHub Copilot](/1-start/04j-github-copilot) 登录过 Copilot，`v2.6.4` 起账号里带有的图像模型也能直接给 `generate_image` 用，不需要再做任何配置：
+
+- **哪些模型算数**：只认你账号 `/models` 实时返回里 `capabilities.type` 为 `image`、策略没被禁用、并且 `supported_endpoints` 含 `/v1/images/generations` 的模型。`v2.6.4` 内置目录里的 33 个 Copilot 模型全是聊天模型，所以这里没有「内置默认图像模型」，账号没有就是没有。
+- **文生图还是图生图**：`supported_endpoints` 里同时含 `/v1/images/edits` 的模型才声明图片输入，才能传参考图（`images`）；否则只能文生图。
+- **走哪条线**：按 OpenAI 兼容的 Images 协议实现（`@opencode/ai/providers/openai-compatible/images`）。Copilot 把 Images 接口挂在 `/v1` 下，所以插件给图像模型的 `baseURL` 是 `<根地址>/v1`；又因为 `generate_image` 在会话之外运行、不经过 `http.request` 钩子，插件会把 `User-Agent` 和 `X-GitHub-Api-Version` 两个请求头直接放在图像模型上，Bearer Token 由模型解析器补上。
+- **不会串到聊天里**：这些模型被标成 `type: "image"`，聊天模型选择器按类型隔离，看不到它们；Copilot Auto 的路由池和免费会话标题模型也都用 `isChat` 过滤，只会挑聊天模型。
+
+用法和平时一样：对 AI 说「用 Copilot 画一张 16:9 的…」，或者在配置里固定默认模型。不指定模型时 Copilot 的图像模型也在自动挑选的候选池里：当前会话所属 Provider 没有生图模型，就会落到其他可用的图像模型上。
+
+```json
+{
+  "experimental": {
+    "image_generate": {
+      "model": "github-copilot/<你的图像模型 ID>"
+    }
+  }
+}
+```
+
+图像模型不会出现在聊天用的 `/models` 列表里。想确认账号有没有、模型 ID 是什么，可以让 AI「列出可用的生图模型」（它用 `models` 工具按 `type: "image"` 查），或者直接调用 `GET /api/model?types=image`。
+
 ### 参数、大小与格式限制
 
 在对话里直接用自然语言提要求即可（例如：「帮我画一张 16:9 的 4K 扁平风终端图标，保存到 `assets/icon.png`」或「参考 `draft.png` 把背景改成深色」）。AI 调用 `generate_image` 时的核心参数与硬性限制如下：
 
-| 项目 | 源码实测规格（v2.6.3） |
+| 项目 | 源码实测规格（v2.6.4） |
 | --- | --- |
 | **工具名** | `generate_image` |
 | **必填参数** | `prompt`（描述画面主题、风格、构图或修改要求） |
@@ -501,9 +533,19 @@ Desktop 顶部的活动胶囊同样会计入正在运行的生图和生视频任
 | 端点 | 作用 | 关键参数 |
 | --- | --- | --- |
 | `POST /api/experimental/generate/speech` | 把文字合成语音，边生成边流式返回音频字节（`mp3` 为 `audio/mpeg`） | `model`（必填，`speech` 类型）、`text`、`voice?`、`format?`、`speed?`、`language?`、`instructions?` |
-| `POST /api/experimental/generate/transcription` | 把 base64 音频转成文字，返回 `{ data: { text, language?, duration?, segments?, words? } }` | `model`（必填，`transcription` 类型）、`audio: { data, mime }`、`language?`、`prompt?`、`timestamps?: "segment" \| "word"` |
+| `POST /api/experimental/generate/transcription` | 把 base64 音频转成文字，返回 `{ data: { text, language?, duration?, segments?, words?, cost?, tokens? } }` | `model`（必填，可带 `variant`）、`audio: { data, mime }`、`images?`（`v2.6.4` 新增）、`language?`、`prompt?`、`timestamps?: "segment" \| "word"` |
 
 用 `GET /api/model?types=speech`（或 `types=transcription`）可以查到当前连接了哪些语音模型；官方 `v2.6` 更新日志列出的语音合成接入方是 xAI 和 OpenCode。完整的请求示例见 [5.9b HTTP API 参考](/5-advanced/09b-remote-api)。
+
+**转写接口在 `v2.6.4` 的扩展**：除了专用转写模型，现在还能用走 `chat-completions` 的转写模型，以及任何带音频输入的对话模型（`model` 可以带 `variant`）。三类模型的差别：
+
+| 模型 | 源码里的判定 | `timestamps` | `images`（图片上下文） |
+| --- | --- | --- | --- |
+| 专用转写模型 | 类型是 `transcription`，实现包是 `@opencode/ai/protocols/*` 或以 `/transcriptions` 结尾 | 支持（模型不支持时直接报错） | 不支持，带了一律 `400` |
+| 走 `chat-completions` 的转写模型 | 类型是 `transcription`，但实现包不是上面两类 | 不支持（`400`） | 不支持（`400`） |
+| 带音频输入的对话模型 | 不是转写模型，但已启用且声明了音频输入 | 不支持（`400`） | 模型同时支持图片输入时可以 |
+
+发请求前服务端会先校验：音频数据不能为空、`audio.mime` 必须是 `audio/…`、图片数据不能为空。走对话模型时，服务端会加一条「只逐字转写、不要回答音频里的问题」的系统提示；如果提供商以 `content-filter` 结束，接口直接报错，不会再试一次。
 
 如果你用的是 Desktop 原生版，还有更省事的入口：**Hex 本地语音听写**。
 
@@ -520,7 +562,7 @@ Desktop 顶部的活动胶囊同样会计入正在运行的生图和生视频任
 
 ### 如何开启 Artifacts
 
-在 OpenCode `v2.6.3` 的正式发布版中，Artifacts 属于实验功能，默认关闭（本地 / dev 构建默认开启）。开启方式二选一：
+在 OpenCode `v2.6.4` 的正式发布版中，Artifacts 属于实验功能，默认关闭（本地 / dev 构建默认开启）。开启方式二选一：
 
 ::: code-group
 
@@ -574,6 +616,7 @@ Artifacts 采用可插拔的 Provider 架构：
 - [ ] 了解媒体超限时 OpenCode 会自动裁剪最旧内联媒体并拦截加密 PDF
 - [ ] 记住用 `<leader>i` 打开媒体预览，以及 `f` / `+` / `-` / `Space` / `,` / `.` 等常用查看器快捷键
 - [ ] 知道原生生图工具名叫 `generate_image`，支持最多 16 张参考图、`aspect` 与 `resolution`，返回多张图时会全部保存
+- [ ] 知道 GitHub Copilot 账号里的图像模型也能直接给 `generate_image` 用（`v2.6.4`）
 - [ ] 能在底栏看到 `image` / `video` 计数，按 `↓` 打开 Jobs 面板并用 `ctrl+d` 取消任务
 - [ ] 知道开启 Artifacts 需要 `experimental.artifacts: true`
 
@@ -742,7 +785,11 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 | 一次生成了多张图，只找到一张 | `v2.6` 起会保存全部返回图片，第 2 张起文件名带 `-1`、`-2` | 到同一目录找 `名字-1.png` 这类文件，完成通知里会列出全部路径 |
 | 音频或视频被替换成「this model does not support audio input」 | 协议不在白名单，或模型未声明该模态 | 视频改用 Gemini 原生 Provider；音频换 Gemini 原生协议或 `responses` 类协议的模型 |
 | Desktop 按 `Ctrl+Shift+M` 没反应 | 本机没有安装 Hex，或用的是 Web 界面 | 安装并启动 Hex；Web 界面暂不支持听写 |
-| 调语音 API 报模型不存在 | `model` 必填，且必须是 `speech` / `transcription` 类型的模型 | 先用 `GET /api/model?types=speech` 查到真实模型 ID 再调用 |
+| 调语音 API 报模型不存在 | `model` 必填；合成只认 `speech` 类型，转写只认 `transcription` 类型或带音频输入的对话模型 | 先用 `GET /api/model?types=speech`（或 `transcription`）查到真实模型 ID 再调用 |
+| 转写接口报 `does not support image context` 或 `does not support ... timestamps` | 给不支持的模型传了 `images` 或 `timestamps` | `timestamps` 只给专用转写模型；`images` 只给同时支持图片输入的对话模型 |
+| 转写接口报 `is a chat model without audio input, not a transcription model` | 把不支持音频输入的对话模型当成转写模型 | 换成声明了音频输入的对话模型，或用 `transcription` 类型的模型 |
+| Copilot 已登录，AI 却说没有可用的生图模型 | 账号 `/models` 里没有图像模型，或该模型策略被禁用；图像模型也不会出现在聊天用的 `/models` 列表里 | 让 AI「列出可用的生图模型」（按 `type: "image"` 查），或调 `GET /api/model?types=image` 确认 |
+| 桌面端粘贴截图后选中的文字被替换 | `v2.6.4` 之前的旧行为 | 升级到 `v2.6.4`：图片引用改为插在选区末尾，选区保留 |
 
 ---
 
@@ -750,11 +797,11 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 
 你学会了：
 1. **图片输入与跨平台排障**：各平台截图快捷键、`Ctrl+V` 粘贴、`@` 引用本地文件、Linux 安装 `xclip` / `wl-clipboard` 及 6 关排障法。
-2. **音视频直接读取与媒体预算**：`read` 工具支持 7 种音频 + 8 种视频（单文件 ≤ 20 MiB）；v2.6.3 视频仅通过 Gemini 原生协议发送，音频还放行 `responses` 类协议；内置图片（25 MiB → 15 MiB）与音视频（60 MiB / 4 个 → 30 MiB / 2 个）双阈值预算保护 Prompt Cache。
+2. **音视频直接读取与媒体预算**：`read` 工具支持 7 种音频 + 8 种视频（单文件 ≤ 20 MiB）；v2.6.4 视频仅通过 Gemini 原生协议发送，音频还放行 `responses` 类协议；内置图片（25 MiB → 15 MiB）与音视频（60 MiB / 4 个 → 30 MiB / 2 个）双阈值预算保护 Prompt Cache。
 3. **自动超限恢复与安全拦截**：触发 `media-limit` / `payload-too-large` 时单步自动裁剪重试最多 4 次，发包前自动拦截需要打开密码的加密 PDF。
 4. **TUI 媒体查看器与历史瘦身**：`<leader>i` 预览媒体，支持缩放、逐帧播放和画中画；粘贴的媒体按 SHA-256 落盘到 `prompt-media/`，历史文件只留路径引用，孤儿文件超 24 小时自动清理。
-5. **原生生图与实时进度**：接入生图模型自动提供 `generate_image`（后台异步、最多 16 张参考图、`aspect` 与 `resolution`、返回多图全部保存、单张参考图 ≤ 20 MiB）；TUI 底栏计数 + Jobs 面板（`ctrl+d` 取消）与 Desktop 活动胶囊同步展示进度。
-6. **v2.6 媒体扩展与 Artifacts**：新增 Meta Muse Video 2、Google Interactions 与 DeepInfra 生图、xAI 视频取消；实验性语音合成/转写端点与 Desktop 的 Hex 本地听写（`⇧⌘M` / `Ctrl+Shift+M`）；配置 `experimental.artifacts: true` 解锁 4 个 Artifact 工具，外发受 `artifact_publish` 显式权限保护。
+5. **原生生图与实时进度**：接入生图模型自动提供 `generate_image`（后台异步、最多 16 张参考图、`aspect` 与 `resolution`、返回多图全部保存、单张参考图 ≤ 20 MiB）；`v2.6.4` 起 GitHub Copilot 账号里的图像模型也能用；TUI 底栏计数 + Jobs 面板（`ctrl+d` 取消）与 Desktop 活动胶囊同步展示进度。
+6. **v2.6 媒体扩展与 Artifacts**：新增 Meta Muse Video 2、Google Interactions 与 DeepInfra 生图、xAI 视频取消；实验性语音合成/转写端点（`v2.6.4` 的转写还支持带音频输入的对话模型、`model.variant` 与可选 `images`）与 Desktop 的 Hex 本地听写（`⇧⌘M` / `Ctrl+Shift+M`）；配置 `experimental.artifacts: true` 解锁 4 个 Artifact 工具，外发受 `artifact_publish` 显式权限保护。
 
 ---
 
@@ -785,59 +832,75 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
+> 基准版本：OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| 音视频 MIME 支持清单（7 音频 + 8 视频） | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/mime.ts#L58-L76) | 58-76 |
-| `read` 工具媒体识别与 20 MiB 读取上限 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L14-L21) / [`134-146`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L134-L146) | 14-21, 134-146 |
-| `read` 工具媒体返回模型内容封装 | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L376-L397) | 376-397 |
-| 媒体预算双阈值常量 | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L53-L58) | 53-58 |
-| 音视频协议白名单（`AUDIO_APIS` / `VIDEO_APIS`）、xAI 图片格式与加密 PDF 拦截 | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L166-L223) | 166-223 |
-| 白名单行为测试：`chat-completions` 拒收音视频，`responses` 可传音频不可传视频 | [`packages/core/test/session-model-request.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/session-model-request.test.ts#L332-L361) | 332-361 |
-| 内联媒体双阈值裁剪（留白保缓存） | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/model-request.ts#L376-L445) | 376-445 |
-| 自动媒体数量/载荷上限学习与路由记忆 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/media-limit.ts#L44-L164) | 44-164 |
-| 单步最多 4 次媒体恢复与压缩清理上限 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L46-L46) / [`320`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L320-L320) / [`433-444`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L433-L444) / [`511-514`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/llm.ts#L511-L514) | 46, 320, 433-444, 511-514 |
-| 流启动前 `media-limit` / `payload-too-large` 拦截重试 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/runner/step.ts#L253-L267) | 253-267 |
-| 加密 PDF 打开密码检测（R2–R6 与公钥） | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/pdf.ts#L12-L48) | 12-48 |
-| TUI 剪贴板图片与文本读取适配 | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/clipboard.ts#L13-L53) | 13-53 |
-| TUI 媒体查看器快捷键与播放/缩放实现 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`248-302`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/media/viewer.tsx#L248-L302) | 33-67, 248-302 |
-| 媒体查看器与画中画默认快捷键定义 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L123-L123) / [`204`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L204-L204) / [`211`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L211-L211) / [`310-312`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L310-L312) | 123, 204, 211, 310-312 |
-| 粘贴图片/视频 SHA-256 落盘与 24h 自动清理 | [`packages/tui/src/prompt/history.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/prompt/history.tsx#L138-L239) | 138-239 |
-| 本地粘贴附件 20 MiB 上限与回读发送 | [`packages/tui/src/component/prompt/local-attachment.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/local-attachment.ts#L6-L7) / [`110-131`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/component/prompt/local-attachment.ts#L110-L131) | 6-7, 110-131 |
-| 原生图片生成工具 `generate_image`：输入输出格式与参数 Schema（`images` 1–16、`aspect`、`resolution`） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L31-L93) | 31-93 |
-| `aspect` / `resolution` 校验、生成请求与返回图片全部落盘 | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L286-L305) / [`341-437`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L341-L437) / [`442-463`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/image-generate.ts#L442-L463) | 286-305, 341-437, 442-463 |
-| 宽高比与分辨率档位 Schema（`1K` / `2K` / `4K`） | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L46-L72) | 46-72 |
-| 原生视频生成工具 `generate_video` 参数、100 MiB 上限与取消 | [`packages/core/src/tool/plugin/video-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/video-generate.ts#L27-L86) | 27-86, 202 |
-| `experimental.image_generate` 与 `video_generate`（含 `duration`）配置 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L32-L67) | 32-67 |
-| 后台视频生成服务（轮询间隔、截止、保留期、多输出命名与实时进度） | [`packages/core/src/video-generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L38-L67) / [`124-177`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L124-L177) / [`295-298`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/video-generation.ts#L295-L298) | 38-67, 124-177, 295-298 |
-| 后台 Job 类型（`image` / `video` / `codemode`）与进度字段 | [`packages/schema/src/job.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/job.ts#L9-L47) / [`76-89`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/job.ts#L76-L89) | 9-47, 76-89 |
-| TUI 底栏的任务计数（脚本 / 生图 / 生视频 / 子代理 / Shell） | [`packages/tui/src/routes/session/composer/tabs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/composer/tabs.ts#L14-L46) | 14-46 |
-| TUI Jobs 面板：Scripts → Jobs 改名、进度展示与取消 | [`packages/tui/src/routes/session/composer/jobs-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/routes/session/composer/jobs-tab.tsx#L19-L123) | 19-123 |
-| TUI 任务标签（`Script` / `Image` / `Video`）与进度格式化 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/util/session.ts#L121-L145) | 121-145 |
-| TUI 底栏实时计数与打开面板的快捷键 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/feature-plugins/prompt/footer.tsx#L26-L100) | 26-59, 84-100 |
-| 打开面板（`↓`）与 Jobs 面板 `↑` / `↓` 选择、`ctrl+d` 取消的默认键位 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L140-L140) / [`259-261`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/keybind.ts#L259-L261) | 140, 259-261 |
-| Desktop 活动胶囊的媒体任务计数与进度 | [`packages/desktop/features/subagents/src/jobs.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/subagents/src/jobs.rs#L240-L261) | 240-261；[`activity.rs:17-61`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/subagents/src/activity.rs#L17-L61) |
-| Meta Muse Video 2（`muse-video-2.0`）视频协议 | [`packages/ai/src/protocols/meta-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/meta-video.ts#L9-L27) | 9-27 |
-| Google Interactions 生图入口 | [`packages/ai/src/protocols/google-interactions-images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/google-interactions-images.ts#L13-L19) | 13-19 |
-| DeepInfra 生图入口 | [`packages/ai/src/providers/deepinfra/images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/providers/deepinfra/images.ts#L1-L4) | 1-4 |
-| xAI 视频任务取消接口 | [`packages/ai/src/protocols/xai-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/src/protocols/xai-video.ts#L259-L266) | 259-266 |
-| `@opencode/ai` 层的音视频编码扩展说明 | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/ai/CHANGELOG.md#L13-L28) | 13-18, 22-23, 26, 28 |
-| 实验性语音合成与转写：路由契约 | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
-| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` Schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L172-L235) | 172-235 |
-| 语音合成与转写的服务端实现 | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L302-L370) | 76-83, 302-370 |
-| Desktop Hex 语音听写（快捷键、按住说话、依赖 Hex） | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/features/dictation/src/lib.rs#L1-L46) | 1-17, 46 |
-| 听写默认快捷键 `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280-L280) | 280 |
-| `artifacts` 与 `rich_media` 特性开关注册表 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
-| TUI 特性开关读取（`OPENCODE_FLAGS` 与 TUI 配置） | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |
-| Artifacts 核心服务、本地 Provider 与内联限制 | [`packages/core/src/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L40-L87) / [`255-306`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L255-L306) / [`653-668`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L653-L668) / [`876-878`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/artifact.ts#L876-L878) | 40-87, 255-306, 653-668, 876-878 |
-| 4 个 Artifact 内置工具与目录体积上限 | [`packages/core/src/tool/plugin/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/artifact.ts#L188-L301) / [`325-326`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/artifact.ts#L325-L326) | 188-301, 325-326 |
-| `artifact_publish` 显式权限白名单 | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L58-L67) | 58-67 |
-| OpenCode Console Artifact Provider 实现 | [`packages/core/src/plugin/provider/opencode-artifacts.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/provider/opencode-artifacts.ts#L89-L143) | 89-143 |
+| 音视频 MIME 支持清单（7 音频 + 8 视频） | [`packages/core/src/mime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/mime.ts#L58-L76) | 58-76 |
+| `read` 工具媒体识别与 20 MiB 读取上限 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/read-filesystem.ts#L14-L21) / [`134-146`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/read-filesystem.ts#L134-L146) | 14-21, 134-146 |
+| `read` 工具媒体返回模型内容封装（`v2.6.4` 起文字标签带路径与 MIME） | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/read.ts#L376-L397) | 376-397 |
+| 媒体预算双阈值常量 | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/model-request.ts#L53-L58) | 53-58 |
+| 音视频协议白名单（`AUDIO_APIS` / `VIDEO_APIS`）、xAI 图片格式与加密 PDF 拦截 | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/model-request.ts#L166-L223) | 166-223 |
+| 白名单行为测试：`chat-completions` 拒收音视频，`responses` 可传音频不可传视频 | [`packages/core/test/session-model-request.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/test/session-model-request.test.ts#L332-L361) | 332-361 |
+| 内联媒体双阈值裁剪（留白保缓存） | [`packages/core/src/session/model-request.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/model-request.ts#L376-L445) | 376-445 |
+| 自动媒体数量/载荷上限学习与路由记忆 | [`packages/core/src/session/media-limit.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/media-limit.ts#L44-L164) | 44-164 |
+| 单步最多 4 次媒体恢复与压缩清理上限 | [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/runner/llm.ts#L46) / [`320`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/runner/llm.ts#L320) / [`433-444`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/runner/llm.ts#L433-L444) / [`511-514`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/runner/llm.ts#L511-L514) | 46, 320, 433-444, 511-514 |
+| 流启动前 `media-limit` / `payload-too-large` 拦截重试 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/session/runner/step.ts#L253-L267) | 253-267 |
+| 加密 PDF 打开密码检测（R2–R6 与公钥） | [`packages/core/src/pdf.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/pdf.ts#L12-L48) | 12-48 |
+| TUI 剪贴板图片与文本读取适配 | [`packages/tui/src/clipboard.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/clipboard.ts#L13-L53) | 13-53 |
+| TUI 媒体查看器快捷键与播放/缩放实现 | [`packages/tui/src/component/media/viewer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/component/media/viewer.tsx#L33-L67) / [`248-302`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/component/media/viewer.tsx#L248-L302) | 33-67, 248-302 |
+| 媒体查看器与画中画默认快捷键定义 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L123) / [`204`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L204) / [`211`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L211) / [`310-312`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L310-L312) | 123, 204, 211, 310-312 |
+| 粘贴图片/视频 SHA-256 落盘与 24h 自动清理 | [`packages/tui/src/prompt/history.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/prompt/history.tsx#L138-L239) | 138-239 |
+| 本地粘贴附件 20 MiB 上限与回读发送 | [`packages/tui/src/component/prompt/local-attachment.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/component/prompt/local-attachment.ts#L6-L7) / [`110-131`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/component/prompt/local-attachment.ts#L110-L131) | 6-7, 110-131 |
+| 原生图片生成工具 `generate_image`：输入输出格式与参数 Schema（`images` 1–16、`aspect`、`resolution`） | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L31-L93) | 31-93 |
+| `aspect` / `resolution` 校验、生成请求与返回图片全部落盘 | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L286-L305) / [`341-437`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L341-L437) / [`442-463`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L442-L463) | 286-305, 341-437, 442-463 |
+| Copilot 图像模型判定：`usableImage()`（类型 `image`、含 `/v1/images/generations`、策略未禁用）与 `usableChat()` | [`packages/core/src/github-copilot/models.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/github-copilot/models.ts#L199-L216) | 199-216 |
+| Copilot 图像模型的构造：`type: "image"`、按 `/v1/images/edits` 声明图片输入、不进聊天选择器 | [`packages/core/src/github-copilot/models.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/github-copilot/models.ts#L256-L276) | 256-276 |
+| `images` 路由：`@opencode/ai/providers/openai-compatible/images`，`baseURL` 为 `<root>/v1` | [`packages/core/src/github-copilot/models.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/github-copilot/models.ts#L314-L332) | 314-332 |
+| 图像模型直接携带 `User-Agent` / `X-GitHub-Api-Version`（`Generate.image` 在会话外运行，不经过 `http.request` 钩子） | [`github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/plugin/provider/github-copilot.ts#L311-L323) / [`L332-L350`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/plugin/provider/github-copilot.ts#L332-L350) | 311-323, 332-350 |
+| Auto 路由与免费标题模型用 `isChat` 排除图像模型 | [`github-copilot.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/plugin/provider/github-copilot.ts#L419-L444) / [`L484-L508`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/plugin/provider/github-copilot.ts#L484-L508) | 419-444, 484-508 |
+| `generate_image` 的工具注册条件、模型查找、「按 `type: "image"` 查模型」提示与参考图支持判定 | [`packages/core/src/tool/plugin/image-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L85-L88) / [`L118`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L118) / [`L156-L159`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L156-L159) / [`L268-L271`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L268-L271) / [`L492-L494`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/image-generate.ts#L492-L494) | 85-88, 118, 156-159, 268-271, 492-494 |
+| 内置 models.dev 目录的 `github-copilot` 条目：33 个模型全部是聊天模型，没有内置图像模型 | [`packages/core/src/models-dev/snapshot.txt`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/models-dev/snapshot.txt#L1) | 1（单行 JSON） |
+| `v2.6.4` 更新日志：Copilot 图像模型支持、`read` 媒体结果带路径与 MIME | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L29) / [`L27`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L27) | 29, 27 |
+| 宽高比与分辨率档位 Schema（`1K` / `2K` / `4K`） | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/generate.ts#L46-L72) | 46-72 |
+| 原生视频生成工具 `generate_video` 参数、100 MiB 上限与取消 | [`packages/core/src/tool/plugin/video-generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/video-generate.ts#L27-L86) | 27-86, 202 |
+| `experimental.image_generate` 与 `video_generate`（含 `duration`）配置 Schema | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/config/experimental.ts#L32-L67) | 32-67 |
+| 后台视频生成服务（轮询间隔、截止、保留期、多输出命名与实时进度） | [`packages/core/src/video-generation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/video-generation.ts#L38-L67) / [`124-177`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/video-generation.ts#L124-L177) / [`295-298`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/video-generation.ts#L295-L298) | 38-67, 124-177, 295-298 |
+| 后台 Job 类型（`image` / `video` / `codemode`）与进度字段 | [`packages/schema/src/job.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/job.ts#L9-L47) / [`76-89`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/job.ts#L76-L89) | 9-47, 76-89 |
+| TUI 底栏的任务计数（脚本 / 生图 / 生视频 / 子代理 / Shell） | [`packages/tui/src/routes/session/composer/tabs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/routes/session/composer/tabs.ts#L14-L46) | 14-46 |
+| TUI Jobs 面板：Scripts → Jobs 改名、进度展示与取消 | [`packages/tui/src/routes/session/composer/jobs-tab.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/routes/session/composer/jobs-tab.tsx#L19-L123) | 19-123 |
+| TUI 任务标签（`Script` / `Image` / `Video`）与进度格式化 | [`packages/tui/src/util/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/util/session.ts#L121-L145) | 121-145 |
+| TUI 底栏实时计数与打开面板的快捷键 | [`packages/tui/src/feature-plugins/prompt/footer.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/feature-plugins/prompt/footer.tsx#L26-L100) | 26-59, 84-100 |
+| 打开面板（`↓`）与 Jobs 面板 `↑` / `↓` 选择、`ctrl+d` 取消的默认键位 | [`packages/tui/src/config/keybind.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L140) / [`259-261`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/keybind.ts#L259-L261) | 140, 259-261 |
+| Desktop 活动胶囊的媒体任务计数与进度 | [`packages/desktop/features/subagents/src/jobs.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/features/subagents/src/jobs.rs#L241-L262) | 240-261；[`activity.rs:17-61`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/features/subagents/src/activity.rs#L17-L61) |
+| Meta Muse Video 2（`muse-video-2.0`）视频协议 | [`packages/ai/src/protocols/meta-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/ai/src/protocols/meta-video.ts#L9-L27) | 9-27 |
+| Google Interactions 生图入口 | [`packages/ai/src/protocols/google-interactions-images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/ai/src/protocols/google-interactions-images.ts#L13-L19) | 13-19 |
+| DeepInfra 生图入口 | [`packages/ai/src/providers/deepinfra/images.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/ai/src/providers/deepinfra/images.ts#L1-L4) | 1-4 |
+| xAI 视频任务取消接口 | [`packages/ai/src/protocols/xai-video.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/ai/src/protocols/xai-video.ts#L259-L266) | 259-266 |
+| `@opencode/ai` 层的音视频编码扩展说明 | [`packages/ai/CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/ai/CHANGELOG.md#L13-L28) | 13-18, 22-23, 26, 28 |
+| 实验性语音合成与转写：路由契约（`v2.6.4` 更新了转写端点说明） | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
+| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` Schema（`v2.6.4` 起转写请求多一个可选 `images`） | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/generate.ts#L172-L242) | 172-242 |
+| 对话模型转写路径 `transcribeWithLanguageModel`（`timestamps` / `images` 校验、系统提示、`content-filter` 报错） | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L304-L400) | 304-400 |
+| `transcription` 入口：音频 / 图片前置校验与三类模型分流 | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L402-L470) | 402-470 |
+| 语音合成（流式音频）与音频格式映射 `speechTypes` | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L472-L506) / [`L78-L85`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L78-L85) | 472-506, 78-85 |
+| `Model.supportsAudio()` / `Model.supportsImage()` | [`packages/core/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/model.ts#L430-L436) | 430-436 |
+| `Model.Ref`（含 `variant`）与模型类型枚举 | [`packages/schema/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/model.ts#L20-L44) / [`L67`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/model.ts#L67) | 20-44, 67 |
+| `v2.6.4` 更新日志：转写端点扩展 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L22) | 22 |
+| Desktop Hex 语音听写（快捷键、按住说话、依赖 Hex） | [`packages/desktop/features/dictation/src/lib.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/features/dictation/src/lib.rs#L1-L47) | 1-21, 47 |
+| 桌面端：粘贴图片时在选区末尾插入 `@` 引用，不覆盖选中文字 | [`packages/desktop/apps/desktop/src/shell/view/composer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/composer.rs#L63-L73) | 63-73 |
+| 桌面端：消息预览内联上限 `INLINE_MAX = 4 * 1024` 与用户附件指纹刷新 | [`preview.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-kit/src/model/preview.rs#L42) / [`stamps.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/session/stamps.rs#L610-L634) | 42, 610-634 |
+| `v2.6.4` 更新日志：粘贴不覆盖选区、大于 4 KiB 的图片附件跨重载保留 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L86) / [`L89`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L89) | 86, 89 |
+| 听写默认快捷键 `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280) | 280 |
+| `artifacts` 与 `rich_media` 特性开关注册表 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
+| TUI 特性开关读取（`OPENCODE_FLAGS` 与 TUI 配置） | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |
+| Artifacts 核心服务、本地 Provider 与内联限制 | [`packages/core/src/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/artifact.ts#L40-L87) / [`255-306`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/artifact.ts#L255-L306) / [`653-668`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/artifact.ts#L653-L668) / [`876-878`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/artifact.ts#L876-L878) | 40-87, 255-306, 653-668, 876-878 |
+| 4 个 Artifact 内置工具与目录体积上限 | [`packages/core/src/tool/plugin/artifact.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/artifact.ts#L188-L301) / [`325-326`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/tool/plugin/artifact.ts#L325-L326) | 188-301, 325-326 |
+| `artifact_publish` 显式权限白名单 | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/permission/policy.ts#L58-L67) | 58-67 |
+| OpenCode Console Artifact Provider 实现 | [`packages/core/src/plugin/provider/opencode-artifacts.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/plugin/provider/opencode-artifacts.ts#L89-L143) | 89-143 |
 
 **关键常量**：
 - `MAX_MEDIA_INGEST_BYTES = 20 * 1024 * 1024`：`read` 工具读取单个媒体文件的体积上限（20 MiB）
-- `AUDIO_APIS = Set(["generate-content", "interactions", "responses"])` / `VIDEO_APIS = Set(["generate-content", "interactions"])`：v2.6.3 允许传输音频 / 视频的协议白名单
+- `AUDIO_APIS = Set(["generate-content", "interactions", "responses"])` / `VIDEO_APIS = Set(["generate-content", "interactions"])`：v2.6.4 允许传输音频 / 视频的协议白名单
 - `IMAGE_BYTES_TRIGGER = 25 MiB` / `IMAGE_BYTES_TARGET = 15 MiB`：图片内联预算双阈值
 - `AUDIO_VIDEO_TRIGGER = { bytes: 60 MiB, count: 4 }` / `AUDIO_VIDEO_TARGET = { bytes: 30 MiB, count: 2 }`：音视频合并内联预算双阈值
 - `MAX_MEDIA_RECOVERIES = 4`：单步自动裁剪媒体重试次数上限
@@ -856,6 +919,10 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 - `persistablePrompt()` / `prunePromptMedia()`：将粘贴的图片/视频按 SHA-256 落盘到 `prompt-media/` 并自动回收孤儿文件
 - `ImageGenerateTool.Input`：`generate_image` 的入参 Schema，含 `images`（1–16）、`aspect`、`resolution`
 - `VideoGeneration.videoPath()`：多输出文件的命名规则（第 1 个用原路径，其后加 `-1`、`-2`…）
+- `usableImage()` / `usableChat()` / `isChat()`：Copilot 插件把账号 `/models` 里的图像模型与聊天模型分开判定，Auto 路由和标题生成只用 `isChat` 过滤后的聊天模型
+- `routeFor(modelID, advertised, root)`：Copilot 的协议路由；`images` 端点使用 `openai-compatible/images` 包，`baseURL` 为 `<root>/v1`
+- `transcribeWithLanguageModel()`：`v2.6.4` 的对话模型转写路径，负责 `timestamps` / `images` 校验、系统提示与 `content-filter` 报错
+- `insert_pasted_image_mention()`：桌面端粘贴图片时在选区末尾插入 `@` 引用，保留选中的文字
 - `VideoGeneration.toJobProgress()` / `formatVideoMessage()`：把视频任务状态转成 Job 进度与阶段文字
 - `listedJobs()` / `jobLabel()` / `jobProgress()` / `busyCounts()`：TUI 对脚本与媒体任务的筛选、标签、进度与计数
 

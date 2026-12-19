@@ -160,7 +160,7 @@ gh pr diff 123 | opencode run "Review this diff" > review.md
 Three rules from `opencode run`'s implementation to keep in mind:
 
 - When you pass a message argument, piped stdin is appended after the message as extra context. When you omit the message argument, piped stdin becomes the message itself.
-- The assistant's reply goes to stdout, while progress output such as tool calls and step headers goes to stderr—so `> review.md` captures only the reply itself.
+- When output is redirected or piped, the assistant's reply goes to stdout while progress output such as tool calls and step headers goes to stderr—so `> review.md` captures only the reply itself. When you run it directly in a terminal, the reply and the other output are all displayed on screen together.
 - Nobody is there to answer permission prompts. In non-interactive mode, permission requests are denied by default and the model receives a message that the request was rejected and to proceed. If you want it to edit files without stopping, pass `--auto`, which approves only requests that don't require manual confirmation.
 
 ::: details Want to Invoke `/review` Itself from a Script?
@@ -404,7 +404,7 @@ opencode mcp list
 
 **You should see**:
 
-1. The first command prints `MCP server "github" added to <config-file-path>`. It writes into `opencode.json` in the current directory (creating it if needed), or into your global config if you pass `--global`.
+1. The first command prints `MCP server "github" added to <config-file-path>`. It prefers an existing `opencode.json` or `opencode.jsonc` in the current directory (including the same-named files under `.opencode/`) and only creates a new `opencode.json` if neither exists; with `--global`, it writes into the global config directory.
 2. In the second command's output, the `github` row starts out as `⚠ github  needs authentication`. Remote MCP servers default to OAuth login.
 
 Complete authentication:
@@ -556,7 +556,7 @@ Because it queries GitHub's public API without sending your credentials, this on
 | How piped stdin and message arguments are merged | [`run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/run.ts#L59-L78) | 59-78, 148-152 |
 | Non-interactive permission requests denied by default; `--auto` approves | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L97-L113) / [`handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L34) | 97-113 / 34 |
 | Non-interactive questions are canceled; other input requests fail the run | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L115-L141) | 115-141 |
-| Replies go to stdout; progress output goes to stderr | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L407-L411) / [`ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/ui.ts#L10-L12) | 407-411 / 10-12 |
+| Replies go to stdout only when stdout is not a terminal; progress output always goes to stderr | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L407-L411) / [`ui.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/ui.ts#L10-L12) | 407-411 / 10-12 |
 | Newline-delimited events for `--format json` | [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/run/noninteractive.ts#L367-L371) | 367-371 |
 | `run` reuses a running server or spawns a private one without leaving a daemon | [`handlers/run.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/run.ts#L6-L14) / [`server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 6-14 / 27-66 |
 | Private server runs as a child process inheriting environment variables | [`standalone.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/standalone.ts#L17-L32) | 17-32 |

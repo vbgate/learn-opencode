@@ -1,12 +1,12 @@
 ---
 title: "5.9b HTTP API 参考：端点、认证、SSE 事件流与 RPC | OpenCode 教程"
-subtitle: "OpenCode v2.6.3 服务端 HTTP API、SSE 事件流与 opencode api 直调"
+subtitle: "OpenCode v2.6.4 服务端 HTTP API、SSE 事件流与 opencode api 直调"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
 lesson: "5.9b"
 duration: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 服务端 /api/* HTTP API、/openapi.json 文档入口、Basic Auth 与无 Cookie 配对 Token 认证、location[directory] 与 x-opencode-directory 目录传递、会话与权限端点、SSE 事件流、语音合成与转写端点、插件 RPC 及 opencode api CLI 直调。"
+description: "学习 OpenCode v2.6.4 服务端 /api/* HTTP API、/openapi.json 入口、Basic Auth 与无 Cookie 配对 Token、目录传递、目录接口 ETag/304、SSE gzip、语音合成与转写端点、插件 RPC 及 opencode api 直调。"
 tags:
   - "API"
   - "HTTP"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9b HTTP API 参考
 
-> 💡 **一句话总结**：OpenCode `v2.6.3` 服务端通过 Effect `HttpApi` 统一暴露 `/api/*` HTTP 契约，OpenAPI 3.1 规范位于 `/openapi.json`，配合 Basic Auth（`v2.6` 起不再有配对 Cookie）、工作目录参数、`GET /api/event` SSE 事件流与 `opencode api` CLI 即可完成各类系统集成。
+> 💡 **一句话总结**：OpenCode `v2.6.4` 服务端通过 Effect `HttpApi` 统一暴露 `/api/*` HTTP 契约，OpenAPI 3.1 规范位于 `/openapi.json`，配合 Basic Auth（`v2.6` 起不再有配对 Cookie）、工作目录参数、`GET /api/event` SSE 事件流与 `opencode api` CLI 即可完成各类系统集成；`v2.6.4` 又把 keep-alive 提到 60 秒，并给 SSE 流和 8 个 JSON 目录接口加了 gzip 与 `ETag` / `304`。
 
 ## 📝 课程笔记
 
@@ -32,19 +32,21 @@ prerequisite:
 
 ## 学完你能做什么
 
-- 读懂 OpenCode `v2.6.3` 的 `/api/*` 路由体系、响应结构与 `/openapi.json` 规范入口
+- 读懂 OpenCode `v2.6.4` 的 `/api/*` 路由体系、响应结构与 `/openapi.json` 规范入口
 - 正确传递认证凭据（Basic Auth / `auth_token` / 配对 Token）与工作目录（`location[directory]` / `x-opencode-directory`）
 - 用 `Accept: application/json` 把配对码兑换成 Token，接上 `v2.6` 的无 Cookie 配对流程
 - 调用会话、消息、权限、Agent/Model/Skill/MCP/Config、文件、VCS、插件 RPC 等核心接口
 - 订阅 `GET /api/event` 全局 SSE 事件流，并了解背压与会话级持久化日志的区别
-- 用上 `v2.6` 的服务端更新：终端 WebSocket 保活、Blob 删除 `409`、语音合成与转写端点
+- 用上 `v2.6` 的服务端更新：终端 WebSocket 保活、Blob 删除 `409`、语音合成与转写端点（`v2.6.4` 转写还能用带音频输入的对话模型）
+- 用 `If-None-Match` 配合弱 `ETag`，让 8 个 JSON 目录接口在内容没变时返回 `304`，不再重传响应体
+- 知道 `v2.6.4` 的连接层改进：HTTP keep-alive 60 秒、`/api/event` 在客户端显式要求时按帧 gzip
 - 用 `opencode api` 免手拼鉴权头直接测试任意端点，并合理衔接 `@opencode/client` 与 CLI 自动化
 
 ---
 
 ## API 概览与 OpenAPI 文档入口
 
-OpenCode `v2.6.3` 已经移除了早期 `v1` 的根路径接口（如 `/global/health`、`/session`、`/file`、`/event`、`/tui/*`、`/doc`），所有对外接口统一由 `packages/protocol` 定义并挂载在 `/api/*` 下（仅一次性配对兑换路径 `/auth/connect/:code` 与规范文件 `/openapi.json` 位于顶层）。
+OpenCode `v2.6.4` 已经移除了早期 `v1` 的根路径接口（如 `/global/health`、`/session`、`/file`、`/event`、`/tui/*`、`/doc`），所有对外接口统一由 `packages/protocol` 定义并挂载在 `/api/*` 下（仅一次性配对兑换路径 `/auth/connect/:code` 与规范文件 `/openapi.json` 位于顶层）。
 
 ### OpenAPI 规范入口：`/openapi.json`
 
@@ -54,7 +56,7 @@ OpenCode `v2.6.3` 已经移除了早期 `v1` 的根路径接口（如 `/global/h
 GET http://<hostname>:<port>/openapi.json
 ```
 
-旧版的 `/doc` 页面已经移除；在 `v2.6.3` 访问 `/doc` 会由内置 Web 界面接管（返回它的 `index.html`），而不是 Swagger 页面。你可以直接拉取 `/openapi.json` 导入 Postman / Scalar / Swagger Editor，或用它生成任意语言的强类型客户端：
+旧版的 `/doc` 页面已经移除；在 `v2.6.4` 访问 `/doc` 会由内置 Web 界面接管（返回它的 `index.html`），而不是 Swagger 页面。你可以直接拉取 `/openapi.json` 导入 Postman / Scalar / Swagger Editor，或用它生成任意语言的强类型客户端：
 
 ```bash
 # 用 opencode api 拉取完整 OpenAPI 文档（自动带本机服务鉴权）
@@ -77,6 +79,7 @@ curl -u "opencode:${OPENCODE_PASSWORD}" http://127.0.0.1:4096/openapi.json > ope
   - `404`：`SessionNotFoundError` / `LocationNotFoundError` / `PermissionNotFoundError` / `AgentNotFoundError`
   - `409`：`ConflictError` / `SessionBusyError`（`v2.6` 起，删除仍被会话引用的 Blob 也返回 `409`）
   - `503`：`ServiceUnavailableError`（服务启动中还会带 `Retry-After: 1`）
+- **目录接口的条件请求（`v2.6.4` 起）**：`/api/config`、`/api/config/shell`、`/api/model`、`/api/provider`、`/api/agent`、`/api/skill`、`/api/project`、`/api/location` 的 `GET` / `HEAD` JSON 响应会带弱 `ETag`；带着上次的 `ETag` 用 `If-None-Match` 重访，内容没变就返回 `304 Not Modified`（详见下文第 3 节）。
 
 ---
 
@@ -84,7 +87,7 @@ curl -u "opencode:${OPENCODE_PASSWORD}" http://127.0.0.1:4096/openapi.json > ope
 
 ### 1. 认证方式
 
-`v2.6.3` 服务器始终开启鉴权（用户名固定为 `opencode`，密码来自 `OPENCODE_PASSWORD`、`OPENCODE_SERVER_PASSWORD`、启动打印的随机密码或 `opencode service get password`）。HTTP 请求支持两种凭据：
+`v2.6.4` 服务器始终开启鉴权（用户名固定为 `opencode`，密码来自 `OPENCODE_PASSWORD`、`OPENCODE_SERVER_PASSWORD`、启动打印的随机密码或 `opencode service get password`）。HTTP 请求支持两种凭据：
 
 | 方式 | 写法 | 适用场景 |
 | --- | --- | --- |
@@ -100,7 +103,7 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" http://127.0.0.1:4096/api/info | jq .
 
 ```json
 {
-  "version": "2.6.3",
+  "version": "2.6.4",
   "pid": 12345,
   "hostname": "dev-box",
   "urls": ["http://127.0.0.1:4096"],
@@ -191,7 +194,7 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `POST` | `/api/experimental/location/scratch` | `experimental.location.scratch` | `v2.6` 新增：为无项目的会话创建一个持久草稿目录，返回 `Location.PublicRef`；需要 `no_project` 开关，关闭时返回 `403` |
 
 ::: details `/openapi.json` 里 `server.connect` 的描述还没跟上
-`v2.6.3` 的规范文件里，`server.connect` 的说明文字仍写着「Browsers receive a session cookie and a redirect to the web app」。这是没同步更新的注释，实际行为以服务端处理函数为准：浏览器只被重定向，不再有任何 Cookie。
+`v2.6.4` 的规范文件里，`server.connect` 的说明文字仍写着「Browsers receive a session cookie and a redirect to the web app」。这是没同步更新的注释，实际行为以服务端处理函数为准：浏览器只被重定向，不再有任何 Cookie。
 :::
 
 ---
@@ -230,7 +233,7 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `GET` / `PATCH` / `DELETE` | `/api/session/:sessionID/inbox[/:inboxID]` | `session.inbox.*` | 查看尚未投递到模型的收件箱消息、切换 `steer`/`queue` 或取消待发消息 |
 
 ::: warning ⚠️ `POST /api/session/:sessionID/prompt` 是异步入队接口
-和早期 `v1` 的同步 `/session/:id/message` 不同，`v2.6.3` 的 `POST /api/session/:sessionID/prompt` 把消息写入收件箱并拉起 Agent 后就会**立刻返回**，不会等到 AI 生成结束。想拿最终回复，需要配合下面两种方式之一：
+和早期 `v1` 的同步 `/session/:id/message` 不同，`v2.6.4` 的 `POST /api/session/:sessionID/prompt` 把消息写入收件箱并拉起 Agent 后就会**立刻返回**，不会等到 AI 生成结束。想拿最终回复，需要配合下面两种方式之一：
 1. 调用实验性等待接口 `POST /api/experimental/session/:sessionID/wait` 阻塞到会话空闲，再查 `GET /api/session/:sessionID/message`；
 2. 订阅 `GET /api/event` SSE 流，实时接收 `session.text.delta` 与 `session.execution.succeeded` / `failed` / `interrupted` 事件。
 :::
@@ -304,6 +307,35 @@ curl -sS -u "$AUTH" \
 `v2.5.x` 的响应里带 `code`（预编译的 CommonJS GUI 包源码）。`v2.6` 起 GUI 插件改用 Psychoscript（`plugin.toml` + 零构建的 `.js`），这个接口改为返回 `{ directory, manifest, revision, options }`：`directory` 是含 `plugin.toml` 的插件目录绝对路径，`manifest` 是 `plugin.toml` 的绝对路径，`revision` 在插件、选项或 manifest 变化时改变，`options` 是该插件在 `opencode.json` 里的配置。因此 GUI 插件只能从本地 sidecar 加载，远程服务器上的 GUI 插件不再可用。
 :::
 
+### `v2.6.4`：目录接口的弱 `ETag` 与 `304 Not Modified`
+
+上面这类「查一遍就可能被反复刷新」的 JSON 目录接口，`v2.6.4` 起都支持条件请求。服务端在压缩中间件之前计算校验值，所以 `ETag` 不受 gzip 影响：
+
+| 项目 | `v2.6.4` 规则 |
+| --- | --- |
+| 覆盖的端点 | `GET` / `HEAD` `/api/config`、`/api/config/shell`、`/api/model`、`/api/provider`、`/api/agent`、`/api/skill`、`/api/project`、`/api/location` |
+| 生成条件 | 响应状态 `200`、内容类型是 JSON（`application/json` 或 `+json`）、响应体已缓冲且不超过 **2 MiB**；响应自己已带 `ETag`、已压缩或声明 `no-store` 的不处理 |
+| 响应头 | `ETag: W/"<sha256 的 base64url>"`（弱校验值）、`Cache-Control: no-cache`、`Vary: Accept-Encoding, Authorization, X-OpenCode-Directory` |
+| 命中条件 | 请求带 `If-None-Match`，按 RFC 9110 弱比较匹配（弱/强写法、`*`、逗号列表都认）；命中返回 `304`，响应体为空，`ETag` / `Cache-Control` / `Vary` 原样带回，并且不再做压缩 |
+| 跨域 | CORS 通过 `Access-Control-Expose-Headers` 暴露 `ETag` 与 `Vary`，浏览器端脚本才读得到 |
+| 作用域 | `ETag` 跟着工作目录走：不同 `x-opencode-directory` 下同一接口的校验值不同 |
+
+```bash
+BASE="http://127.0.0.1:4096"
+AUTH="opencode:${OPENCODE_PASSWORD}"
+
+# 第一次请求：把响应头存下来，从里面取出弱 ETag
+curl -sS -u "$AUTH" -D headers.txt -o /dev/null "$BASE/api/agent"
+ETAG=$(grep -i '^etag:' headers.txt | cut -d' ' -f2 | tr -d '\r')
+
+# 之后带着 If-None-Match 重访：没变化就是 304，没有响应体
+curl -sS -u "$AUTH" -o /dev/null -w '%{http_code}\n' \
+  -H "If-None-Match: $ETAG" "$BASE/api/agent"
+# 你应该看到：304
+```
+
+客户端省流量的做法：第一次存下响应体和 `ETag`，之后每次带 `If-None-Match`，拿到 `304` 就继续用本地那份，拿到 `200` 才替换。`v2.6.4` 的桌面端自己就是这么做的（原生条件请求缓存最多 64 条、合计 4 MiB），OpenCode Web 则交给浏览器 HTTP 缓存。
+
 ---
 
 ## 4. 权限审批与表单 API
@@ -357,6 +389,7 @@ curl -sS -u "opencode:${OPENCODE_PASSWORD}" \
 - **按事件类型过滤**：可通过重复的 `types` 查询参数只订阅关心的事件（例如 `?types=permission.asked&types=session.execution.succeeded`）；省略时接收全部事件。
 - **首帧与格式**：连接建立后会立刻收到一条 `server.connected`（附带本次流的随机 `data.stream` ID）。每条消息按标准 `data: <JSON>\n\n` 帧输出，具体事件名位于 JSON 对象的 `type` 字段中（不额外发 `event:` 行）。
 - **保活心跳与缓冲头**：服务端每 15 秒发送 `: heartbeat\n\n` 注释行，并默认返回 `Cache-Control: no-cache, no-transform` 与 `X-Accel-Buffering: no`。
+- **gzip 压缩（`v2.6.4` 起）**：客户端在 `Accept-Encoding` 里**显式**写了 `gzip`（只写 `*`、只有 `br`、或 `gzip;q=0` 都不算）时，事件流按 gzip 压缩传输（`Content-Encoding: gzip`），每一帧都即时刷新，不会为了凑压缩块而缓冲事件；`Vary: Accept-Encoding` 和 `Cache-Control: no-transform` 照常保留。没声明 gzip 的客户端拿到的仍是不压缩的文本流。
 - **易失契约（重要）**：每个订阅者内存队列容量上限为 `4096` 条，消费过慢会导致溢出断流，且断线期间的事件**不会**补发。如果需要对单个会话做可回放的持久化事件读取，请使用 `GET /api/experimental/session/:sessionID/log?after=<seq>&follow=true`。
 
 ```bash
@@ -374,6 +407,13 @@ data: {"id":"evt_01...","type":"server.connected","data":{"stream":"550e8400-...
 
 data: {"id":"evt_01...","type":"permission.asked","data":{"id":"per_01...","sessionID":"ses_01...","action":"bash","resources":["npm test"]}}
 ```
+
+上面这条 `curl -N` 默认不带 `Accept-Encoding`，所以拿到的仍是明文帧；想看压缩后的流，加 `--compressed` 让 curl 边收边解压。
+
+::: tip 💡 `v2.6.4` 的两个连接层改进
+- **keep-alive 更久**：HTTP 空闲连接的超时从 5 秒提高到 **60 秒**（请求头超时 65 秒），响应头里会带 `Connection: keep-alive` 和 `Keep-Alive: timeout=60`。Bun 和 Node 的默认值都是 5 秒，经中继或 TLS 的链路会频繁重新握手；现在脚本里复用连接（同一个 HTTP 客户端开 keep-alive）就能少很多重连。
+- **实时流也能压缩**：`/api/event` 的 `no-transform` 本来会让通用压缩中间件跳过它，`v2.6.4` 改为在客户端显式要求 gzip 时单独用 `Z_SYNC_FLUSH` 逐帧压缩（见源码注释），既省带宽又不缓冲事件。
+:::
 
 常见高频事件类型速查：
 
@@ -405,7 +445,7 @@ curl -sS -u "opencode:${OPENCODE_PASSWORD}" \
 
 插件业务错误会返回 HTTP `400`（`_tag: "RpcError"`），插件内部异常或输出校验失败返回 HTTP `500`（`_tag: "RpcInternalError"`）。
 
-### v2.6 新增：实验性语音合成与转写
+### v2.6 新增：实验性语音合成与转写（`v2.6.4` 扩展转写）
 
 `v2.6` 在无状态生成分组里加了两个端点。它们都用服务端的**基础配置**（全局配置目录）解析模型和凭据，所以不受 `x-opencode-directory` 影响，并且 `model` 是必填项（这一点和 `/generate/text` 不同）。先查可用模型：
 
@@ -444,11 +484,12 @@ curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/speech" \
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `model` | 是 | `{ providerID, id, variant? }`，类型为 `transcription` 的模型 |
-| `audio` | 是 | `{ data: <base64>, mime, name? }`，如 `audio/wav`、`audio/mpeg`、`audio/webm` |
+| `model` | 是 | `{ providerID, id, variant? }`，类型为 `transcription` 的模型；`v2.6.4` 起也可以是带音频输入的对话模型（同样可带 `variant`） |
+| `audio` | 是 | `{ data: <base64>, mime, name? }`，如 `audio/wav`、`audio/mpeg`、`audio/webm`；`mime` 必须是 `audio/…` |
+| `images` | 否 | `v2.6.4` 新增：`[{ data: <base64>, mime }]` 数组（`mime` 必须是 `image/…`），给转写提供视觉上下文；模型不支持图片输入时直接 `400`（字段 `images`） |
 | `language` | 否 | 音频语言（如 `en`），不传由模型自动检测 |
 | `prompt` | 否 | 帮助识别的上下文，如人名、术语 |
-| `timestamps` | 否 | `segment` 或 `word`，返回分段/逐词时间戳；模型不支持时直接报错 |
+| `timestamps` | 否 | `segment` 或 `word`，返回分段/逐词时间戳；只有专用转写模型支持，对话模型路径传了直接 `400`（字段 `timestamps`） |
 
 ```bash
 # 音频转 base64 后内联传入；返回 { data: { text, language?, duration?, segments?, words?, cost?, tokens? } }
@@ -459,6 +500,28 @@ curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/transcription" \
     "audio": { "data": "<base64 音频>", "mime": "audio/wav" },
     "language": "zh",
     "timestamps": "segment"
+  }' | jq .
+```
+
+**`v2.6.4` 的扩展：三类模型都能转写**
+
+| 模型 | 源码里的判定 | `timestamps` | `images` |
+| --- | --- | --- | --- |
+| 专用转写模型 | 类型是 `transcription`，实现包是 `@opencode/ai/protocols/*` 或以 `/transcriptions` 结尾 | 支持（模型不支持时直接报错） | 不支持（`400`） |
+| 走 `chat-completions` 的转写模型 | 类型是 `transcription`，但实现包不是上面两类 | 不支持（`400`） | 不支持（`400`） |
+| 带音频输入的对话模型 | 不是转写模型，但已启用且声明了音频输入 | 不支持（`400`） | 模型同时支持图片输入时可以 |
+
+请求进来的第一步是前置校验：音频数据不能为空、`audio.mime` 必须是 `audio/…`、图片数据不能为空，不满足直接返回 `InvalidRequestError`（`400`）。走对话模型时，服务端会加一条「只逐字转写、不要回答音频里的问题」的系统提示；如果提供商以 `content-filter` 结束，接口返回 `ProviderRequestError`（`reason` 为 `content_filter`），不会再次请求。
+
+```bash
+# v2.6.4：用带音频输入的对话模型转写，带 variant，并附一张截图作视觉上下文
+curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/transcription" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": { "providerID": "<providerID>", "id": "<对话模型ID>", "variant": "<变体ID>" },
+    "audio": { "data": "<base64 音频>", "mime": "audio/webm" },
+    "images": [{ "data": "<base64 图片>", "mime": "image/png" }],
+    "prompt": "录音里提到了 Fjord 和 Lumen"
   }' | jq .
 ```
 
@@ -477,7 +540,7 @@ curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/transcription" \
 
 ## 7. 用 `opencode api` 在命令行直接调 API
 
-日常调试或写轻量 Shell 脚本时，其实**不用每次都手拼 `curl -u` 和服务器地址**。`v2.6.3` 内置了 `opencode api` 子命令，会自动发现本机后台服务（或配合 `--server <url>` 连远端服务）并自动附带鉴权头。
+日常调试或写轻量 Shell 脚本时，其实**不用每次都手拼 `curl -u` 和服务器地址**。`v2.6.4` 内置了 `opencode api` 子命令，会自动发现本机后台服务（或配合 `--server <url>` 连远端服务）并自动附带鉴权头。
 
 ### 两种调用语法
 
@@ -536,6 +599,7 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 - [ ] 知道权限审批使用 `POST /api/session/:sessionID/permission/:requestID/reply` 且字段是 `decision`
 - [ ] 能用 `opencode api get /api/event | head -1` 验证 SSE 事件流连通性
 - [ ] 知道 `v2.6` 的三个小变化：持久终端每 20 秒保活、删除被引用的 Blob 返回 `409`、`plugin.gui` 返回本地路径
+- [ ] 能用 `If-None-Match` 让目录接口在没变化时返回 `304`，并知道 SSE 流在显式要求 `gzip` 时会被压缩
 
 ---
 
@@ -557,6 +621,11 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 | 调 `generate/speech` 或 `generate/transcription` 报模型不存在 | 两个端点的 `model` 必填，且只认 `speech` / `transcription` 类型的模型 | 用 `/api/model?types=speech`（或 `transcription`）查出真实 ID 后再调用 |
 | 桌面端 GUI 插件在 `v2.6` 后加载不了 | `plugin.gui` 不再返回 `code`，旧 Electron/legacy GUI 插件需要迁移到 Psychoscript | 按官方指引把插件改为 `plugin.toml` + `.js`，或等插件作者更新 |
 | `opencode api session.get` 报 `Missing path parameter: sessionID` | 使用 `operationId` 时缺少路径占位符参数 | 补上 `--param sessionID=ses_...` |
+| 带上 `If-None-Match` 请求 `/api/model` 得到 `304`，却取不到数据 | `304` 按约定没有响应体，这是命中缓存的正常结果 | 继续用上次缓存的响应体；需要新数据就去掉 `If-None-Match` |
+| SSE 流的输出是一堆乱码 | 客户端显式要求了 `gzip`，服务端按 `v2.6.4` 的新行为压缩了事件流 | 用支持 SSE 的客户端让它自动解压；用 `curl` 调试时加 `--compressed` |
+| 浏览器脚本读不到 `ETag` 响应头 | CORS 默认不暴露自定义头 | `v2.6.4` 起 CORS 已暴露 `ETag` 与 `Vary`；确认服务端已升级，并且请求带上了允许的跨域来源 |
+| 转写接口报 `does not support image context` 或 `does not support ... timestamps` | 给不支持的模型传了 `images` 或 `timestamps` | `timestamps` 只给专用转写模型；`images` 只给同时支持图片输入的对话模型 |
+| 转写接口报 `is a chat model without audio input, not a transcription model` | 把不支持音频输入的对话模型当成转写模型 | 换成声明了音频输入的对话模型，或用 `transcription` 类型的模型 |
 
 ---
 
@@ -564,11 +633,12 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 
 你学会了：
 
-1. **统一契约与规范**：`v2.6.3` 全部 HTTP 接口统一在 `/api/*`，OpenAPI 3.1 文档位于 `GET /openapi.json`
+1. **统一契约与规范**：`v2.6.4` 全部 HTTP 接口统一在 `/api/*`，OpenAPI 3.1 文档位于 `GET /openapi.json`
 2. **认证与目录**：Basic Auth 用户名固定 `opencode`（也支持 `auth_token`）；`v2.6` 起配对不再下发 Cookie，改为 `Accept: application/json` 兑换 Token 后以 Basic Auth 携带；Location 路由优先读取 `location[directory]`，其次 `x-opencode-directory`
 3. **核心端点闭环**：掌握会话（异步 `prompt` + `wait` + `message` 分页 + 三段式 `revert`）、权限（`decision`）、表单、能力目录（Agent/Model/Skill/MCP/Config）与插件 RPC
-4. **`v2.6` 服务端更新**：持久终端 WebSocket 20 秒保活、Blob 删除 `409`、`plugin.gui` 返回本地路径，以及实验性语音合成/转写端点
+4. **`v2.6` 服务端更新**：持久终端 WebSocket 20 秒保活、Blob 删除 `409`、`plugin.gui` 返回本地路径，以及实验性语音合成/转写端点（`v2.6.4` 转写支持带音频输入的对话模型、`model.variant` 与可选 `images`）
 5. **事件流与调试**：订阅 `GET /api/event` 接收实时 SSE（15 秒心跳、4096 队列上限），日常直接用 `opencode api` 省去拼鉴权头
+6. **`v2.6.4` 连接层与缓存**：HTTP keep-alive 从 5 秒提到 60 秒（请求头超时 65 秒）；`/api/event` 在客户端显式要求时按帧 gzip；8 个 JSON 目录接口的 `GET` / `HEAD` 带弱 `ETag`，`If-None-Match` 命中返回 `304`（上限 2 MiB，CORS 暴露 `ETag` / `Vary`）
 
 ---
 
@@ -597,38 +667,49 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.3`（commit `af61279cc079a90a911258eea4d20790a4ad2ac7`）
+> 基准版本：OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
-| OpenAPI 路径 `/openapi.json` 与路由组装 | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/routes.ts#L260-L285) | 260-285 |
-| 全量 HTTP API 分组注册表 | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/api.ts#L169-L211) | 169-211 |
-| Basic Auth、`auth_token` 与非浏览器挑战头（`v2.6` 起不再读取 Cookie） | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
-| 严格校验 `config.username` 与配对 Token 的签发、校验 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/auth.ts#L43-L65) | 43-65 |
-| URL 敏感参数日志脱敏（`auth_token`、`ticket`） | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
-| 工作目录解析优先级（`location[directory]` > `x-opencode-directory` > `cwd`） | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/location.ts#L73-L86) | 73-86 |
-| 按 `sessionID` 自动解析会话目录的中间件 | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
-| Server（`/api/info`、`/api/pair`、`/auth/connect/:code`）契约 | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
-| `/auth/connect/:code` 处理：浏览器 `302` 到 `/#pair=<code>`，API 返回 `{ token }` | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
-| Location（`/api/location`、`/api/location/reload`、`location.scratch`）契约 | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
-| 会话全量路由（列表、创建、Prompt、Command、Fork、Revert、Wait、Export/Import、Asset、Form） | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015（`session.asset`：626-668） |
-| 会话消息游标分页路由 | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
-| Prompt 输入 Schema（`text`、`files`、`agents`、`skills`） | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
-| 权限请求、审批回复（`decision`）与白名单路由 | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
-| `Permission.Reply` 枚举（`once`/`always`/`reject`） | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/permission.ts#L42-L43) | 42-43 |
-| Agent / Model / Provider / Skill / MCP / Config / Command 路由 | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39（及同目录 `model.ts`、`provider.ts`、`skill.ts`、`mcp.ts`、`config.ts`、`command.ts`） |
-| `GET /api/plugin/gui` 改为返回 manifest 描述符 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41；[`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/plugin.ts#L33-L44) |
-| 文件系统（`/api/fs/*`）与 VCS / Worktree / PTY / Shell 路由 | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138（及同目录 `vcs.ts`、`worktree.ts`、`pty.ts`、`shell.ts`） |
-| 持久终端 WebSocket 的 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/pty-socket.ts#L7-L27) |
-| Blob 删除在被会话引用时返回 `409 Conflict` | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131；[`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/blob.ts#L103-L113) |
-| 实验性语音合成与转写契约 | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
-| 语音合成（流式音频）与转写处理函数 | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L66-L85) | 66-85；[`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L30-L35) |
-| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` Schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L172-L235) | 172-235 |
-| 语音与转写的模型解析、音频格式映射 | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L302-L370) | 302-370；[`76-83`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L76-L83) |
-| SSE 事件流（`/api/event`）契约、15 秒心跳与 4096 队列上限 | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/event.ts#L63-L83) | 63-83；[`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/event.ts#L8-L43)；[`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/event-feed.ts#L8-L70) |
-| 插件 RPC（`/api/rpc/:rpcID/:method`）契约与处理 | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30；[`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/rpc.ts#L7-L31) |
-| `opencode api` CLI 命令定义与请求解析/流式输出实现 | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106；[`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L133-L149) |
-| 标准 HTTP 错误类型定义 | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
+| OpenAPI 路径 `/openapi.json` 与路由组装 | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/routes.ts#L260-L285) | 260-285 |
+| 全量 HTTP API 分组注册表 | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/api.ts#L169-L211) | 169-211 |
+| Basic Auth、`auth_token` 与非浏览器挑战头（`v2.6` 起不再读取 Cookie） | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
+| 严格校验 `config.username` 与配对 Token 的签发、校验 | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/auth.ts#L43-L65) | 43-65 |
+| URL 敏感参数日志脱敏（`auth_token`、`ticket`） | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
+| 工作目录解析优先级（`location[directory]` > `x-opencode-directory` > `cwd`） | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/location.ts#L73-L86) | 73-86 |
+| 按 `sessionID` 自动解析会话目录的中间件 | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
+| Server（`/api/info`、`/api/pair`、`/auth/connect/:code`）契约 | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
+| `/auth/connect/:code` 处理：浏览器 `302` 到 `/#pair=<code>`，API 返回 `{ token }` | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
+| Location（`/api/location`、`/api/location/reload`、`location.scratch`）契约 | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
+| 会话全量路由（列表、创建、Prompt、Command、Fork、Revert、Wait、Export/Import、Asset、Form） | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015（`session.asset`：626-668） |
+| 会话消息游标分页路由 | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
+| Prompt 输入 Schema（`text`、`files`、`agents`、`skills`） | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
+| 权限请求、审批回复（`decision`）与白名单路由 | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
+| `Permission.Reply` 枚举（`once`/`always`/`reject`） | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/permission.ts#L42-L43) | 42-43 |
+| Agent / Model / Provider / Skill / MCP / Config / Command 路由 | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39（及同目录 `model.ts`、`provider.ts`、`skill.ts`、`mcp.ts`、`config.ts`、`command.ts`） |
+| `GET /api/plugin/gui` 改为返回 manifest 描述符 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41；[`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/plugin.ts#L33-L44) |
+| 文件系统（`/api/fs/*`）与 VCS / Worktree / PTY / Shell 路由 | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138（及同目录 `vcs.ts`、`worktree.ts`、`pty.ts`、`shell.ts`） |
+| 持久终端 WebSocket 的 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/pty-socket.ts#L7-L27) |
+| Blob 删除在被会话引用时返回 `409 Conflict` | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131；[`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/blob.ts#L103-L113) |
+| 实验性语音合成与转写契约（`v2.6.4` 更新了转写端点说明） | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
+| 语音合成（流式音频）与转写处理函数 | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/generate.ts#L66-L85) | 66-85；[`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/generate.ts#L30-L35) |
+| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` Schema（`v2.6.4` 起转写请求多一个可选 `images`） | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/generate.ts#L172-L242) | 172-242 |
+| `v2.6.4` 对话模型转写路径 `transcribeWithLanguageModel`（`timestamps` / `images` 校验、系统提示、`content-filter` 报错） | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L304-L400) | 304-400 |
+| `transcription` 入口：音频 / 图片前置校验与三类模型分流 | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L402-L470) | 402-470 |
+| 语音合成的模型解析与音频格式映射 `speechTypes` | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L472-L506) / [`L78-L85`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L78-L85) | 472-506, 78-85 |
+| `Model.supportsAudio()` / `Model.supportsImage()`（转写路径的能力判定） | [`packages/core/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/model.ts#L430-L436) | 430-436 |
+| SSE 事件流（`/api/event`）契约、15 秒心跳、`no-cache, no-transform` 与 4096 队列上限 | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/event.ts#L63-L83) | 63-83；[`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/event.ts#L8-L43)；[`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/event-feed.ts#L8-L70) |
+| `/api/event` 逐帧 gzip：`acceptsExplicitGzip()` 与 `compressEventStream` 中间件（源码注释写明 `Z_SYNC_FLUSH`） | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L58-L116) | 58-116 |
+| HTTP keep-alive 60 秒与请求头超时 65 秒（`server.keepAliveTimeout` / `server.headersTimeout`） | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L257-L274) | 257-274 |
+| 中间件挂载顺序：`compressEventStream` → `etagMiddleware` → `compression()` → `cors({ exposedHeaders: ["etag", "vary"] })` | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L151-L165) | 151-165 |
+| JSON 目录接口的弱 `ETag` / `304`：`CACHEABLE_PATHS`（8 个端点）、`MAX_ETAG_BYTES = 2 MiB`、`Vary` 合并与 `If-None-Match` 弱比较 | [`packages/server/src/middleware/etag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L5-L18) / [`L37-L60`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L37-L60) / [`L80-L115`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L80-L115) | 5-18, 37-60, 80-115 |
+| ETag 行为测试：弱匹配、`HEAD`、跳过条件、区分目录、跨 gzip 保持校验值、CORS 暴露头 | [`packages/server/test/etag.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/etag.test.ts#L27-L116) / [`L118-L207`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/etag.test.ts#L118-L207) | 27-116, 118-207 |
+| SSE gzip 断言（显式 `gzip` 才压缩、保留 `no-transform`）与 `Keep-Alive: timeout=60` 测试 | [`packages/server/test/process.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/process.test.ts#L94-L149) / [`L371-L410`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/process.test.ts#L371-L410) | 94-149, 371-410 |
+| 桌面端原生条件请求缓存（`MAX_ENTRIES = 64`、`MAX_TOTAL_BYTES = 4 << 20`） | [`packages/desktop/crates/opencode-kit/src/client/etag_cache.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-kit/src/client/etag_cache.rs#L14-L15) | 14-15 |
+| `v2.6.4` 更新日志：转写端点扩展、keep-alive、SSE gzip、目录接口 `ETag` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L22-L25) | 22-25 |
+| 插件 RPC（`/api/rpc/:rpcID/:method`）契约与处理 | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30；[`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/rpc.ts#L7-L31) |
+| `opencode api` CLI 命令定义与请求解析/流式输出实现 | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106；[`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/cli/src/commands/commands.ts#L133-L149) |
+| 标准 HTTP 错误类型定义 | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
 
 **关键常量与函数**：
 - `AUTH_TOKEN_QUERY = "auth_token"`：URL 查询参数认证字段名
@@ -638,5 +719,11 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 - `EventFeed.frame()`：将事件编码为 `data: <JSON>\n\n` SSE 帧
 - `keepalive: { frame: '{"type":"keepalive"}', interval: "20 seconds" }`：持久终端空闲时的 WebSocket 保活
 - `resolveOperation()` / `rawRequest()`：`opencode api` 对 `operationId` 与 `method path` 两种写法的解析入口
+- `MAX_ETAG_BYTES = 2 * 1024 * 1024`：参与弱 `ETag` / `304` 的 JSON 目录响应体上限（2 MiB）
+- `CACHEABLE_PATHS`：带弱 `ETag` 的 8 个目录端点（`/api/config`、`/api/config/shell`、`/api/model`、`/api/provider`、`/api/agent`、`/api/skill`、`/api/project`、`/api/location`）
+- `VARY_HEADERS = ["Accept-Encoding", "Authorization", "X-OpenCode-Directory"]`：目录接口响应合并进 `Vary` 的三个请求头
+- `server.keepAliveTimeout = 60_000` / `server.headersTimeout = 65_000`：`v2.6.4` 的 HTTP 空闲连接与请求头超时
+- `acceptsExplicitGzip()` / `compressEventStream`：只有客户端显式写 `gzip`（q 大于 0）时才压缩 `/api/event`
+- `transcribeWithLanguageModel()`：`v2.6.4` 的对话模型转写路径，负责 `timestamps` / `images` 校验、系统提示与 `content-filter` 报错
 
 </details>

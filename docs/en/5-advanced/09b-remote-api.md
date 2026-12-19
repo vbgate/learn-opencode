@@ -1,12 +1,12 @@
 ---
 title: "5.9b HTTP API Reference: Endpoints, Auth, SSE & RPC | OpenCode Tutorial"
-subtitle: "OpenCode v2.6.3 server HTTP API, SSE event stream, and opencode api CLI"
+subtitle: "OpenCode v2.6.4 server HTTP API, SSE event stream, and opencode api CLI"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.9b"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 HTTP API: /openapi.json, Basic Auth, cookie-free pairing, location[directory], sessions, permissions, SSE, speech APIs, RPC, opencode api."
+description: "Learn OpenCode v2.6.4 HTTP API: /openapi.json, Basic Auth, cookie-free pairing, location[directory], catalog ETag/304, SSE gzip, speech API, RPC, opencode api."
 tags:
   - "API"
   - "HTTP"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9b HTTP API Reference
 
-> 💡 **In one sentence**: The OpenCode `v2.6.3` server exposes a unified `/api/*` HTTP contract built on Effect `HttpApi`, publishes its OpenAPI 3.1 spec at `/openapi.json`, and pairs Basic Auth (no pairing cookies since `v2.6`), working-directory parameters, the `GET /api/event` SSE stream, and the `opencode api` CLI for end-to-end integration.
+> 💡 **In one sentence**: The OpenCode `v2.6.4` server exposes a unified `/api/*` HTTP contract built on Effect `HttpApi`, publishes its OpenAPI 3.1 spec at `/openapi.json`, and pairs Basic Auth (no pairing cookies since `v2.6`), working-directory parameters, the `GET /api/event` SSE stream, and the `opencode api` CLI for end-to-end integration; `v2.6.4` additionally raises the HTTP keep-alive timeout to 60 seconds and brings gzip compression to the SSE stream and weak `ETag` / `304` handling to the 8 JSON catalog endpoints.
 
 ## 📝 Course Notes
 
@@ -32,19 +32,21 @@ Key takeaways from this lesson:
 
 ## What You'll Learn
 
-- Navigate the OpenCode `v2.6.3` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
+- Navigate the OpenCode `v2.6.4` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
 - Pass authentication credentials (Basic Auth / `auth_token` / pairing token) and working directories (`location[directory]` / `x-opencode-directory`) accurately
 - Redeem a pairing code for a token with `Accept: application/json` to plug into the cookie-free pairing flow introduced in `v2.6`
 - Call core endpoints for sessions, messages, permissions, Agents/Models/Skills/MCP/Config, files, VCS, and plugin RPC
 - Subscribe to the global `GET /api/event` SSE stream and understand backpressure limits versus per-session persistent event logs
-- Take advantage of the `v2.6` server updates: terminal WebSocket keepalives, `409` on Blob deletion, and the speech synthesis and transcription endpoints
+- Take advantage of the `v2.6` server updates: terminal WebSocket keepalives, `409` on Blob deletion, and the speech synthesis and transcription endpoints (`v2.6.4` transcription also works with chat models that accept audio input)
+- Use `If-None-Match` with weak `ETag`s so the 8 JSON catalog endpoints return `304` when nothing has changed, instead of re-sending the response body
+- Know the `v2.6.4` connection-layer improvements: a 60-second HTTP keep-alive, and per-frame gzip on `/api/event` when the client explicitly asks for it
 - Test any endpoint directly with `opencode api` without hand-crafting auth headers, and know when to step up to `@opencode/client` or CLI automation
 
 ---
 
 ## API Overview and OpenAPI Documentation
 
-OpenCode `v2.6.3` removes the legacy `v1` root routes (such as `/global/health`, `/session`, `/file`, `/event`, `/tui/*`, and `/doc`). Every public endpoint is defined in `packages/protocol` and mounted under `/api/*`—only the one-time pairing redemption path (`/auth/connect/:code`) and the spec file (`/openapi.json`) sit at the root.
+OpenCode `v2.6.4` removes the legacy `v1` root routes (such as `/global/health`, `/session`, `/file`, `/event`, `/tui/*`, and `/doc`). Every public endpoint is defined in `packages/protocol` and mounted under `/api/*`—only the one-time pairing redemption path (`/auth/connect/:code`) and the spec file (`/openapi.json`) sit at the root.
 
 ### OpenAPI Specification Endpoint: `/openapi.json`
 
@@ -54,7 +56,7 @@ The server automatically exports its complete OpenAPI 3.1 JSON specification at 
 GET http://<hostname>:<port>/openapi.json
 ```
 
-The legacy `/doc` page has been removed; requesting `/doc` in `v2.6.3` is handled by the built-in Web UI (which returns its `index.html`) rather than a Swagger page. You can download `/openapi.json` directly into Postman, Scalar, or Swagger Editor, or use it to generate strongly typed clients in any language:
+The legacy `/doc` page has been removed; requesting `/doc` in `v2.6.4` is handled by the built-in Web UI (which returns its `index.html`) rather than a Swagger page. You can download `/openapi.json` directly into Postman, Scalar, or Swagger Editor, or use it to generate strongly typed clients in any language:
 
 ```bash
 # Fetch the full OpenAPI spec with opencode api (automatically authenticates to the local service)
@@ -77,6 +79,7 @@ Responses across `/api/*` follow these fixed conventions:
   - `404`: `SessionNotFoundError` / `LocationNotFoundError` / `PermissionNotFoundError` / `AgentNotFoundError`
   - `409`: `ConflictError` / `SessionBusyError` (since `v2.6`, deleting a Blob that is still referenced by a session also returns `409`)
   - `503`: `ServiceUnavailableError` (also includes `Retry-After: 1` while the server is still starting up)
+- **Conditional requests on catalog endpoints (since `v2.6.4`)**: `GET` / `HEAD` JSON responses from `/api/config`, `/api/config/shell`, `/api/model`, `/api/provider`, `/api/agent`, `/api/skill`, `/api/project`, and `/api/location` carry a weak `ETag`; send it back with `If-None-Match` on subsequent requests and an unchanged payload returns `304 Not Modified` (see section 3 below).
 
 ---
 
@@ -84,7 +87,7 @@ Responses across `/api/*` follow these fixed conventions:
 
 ### 1. Authentication Methods
 
-In `v2.6.3`, authentication is always enabled (the username is fixed to `opencode`; the password comes from `OPENCODE_PASSWORD`, `OPENCODE_SERVER_PASSWORD`, the random password printed at startup, or `opencode service get password`). HTTP requests support two kinds of credentials:
+In `v2.6.4`, authentication is always enabled (the username is fixed to `opencode`; the password comes from `OPENCODE_PASSWORD`, `OPENCODE_SERVER_PASSWORD`, the random password printed at startup, or `opencode service get password`). HTTP requests support two kinds of credentials:
 
 | Method | Format | Best For |
 | --- | --- | --- |
@@ -100,7 +103,7 @@ Example response:
 
 ```json
 {
-  "version": "2.6.3",
+  "version": "2.6.4",
   "pid": 12345,
   "hostname": "dev-box",
   "urls": ["http://127.0.0.1:4096"],
@@ -191,7 +194,7 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `POST` | `/api/experimental/location/scratch` | `experimental.location.scratch` | New in `v2.6`: creates a persistent scratch directory for project-less sessions and returns a `Location.PublicRef`; requires the `no_project` flag and returns `403` when it is off |
 
 ::: details The `server.connect` Description in `/openapi.json` Hasn't Caught Up
-In the `v2.6.3` spec file, the `server.connect` description still reads "Browsers receive a session cookie and a redirect to the web app". This is a stale comment; the actual behavior is defined by the server handler: browsers are only redirected—no cookie is involved anymore.
+In the `v2.6.4` spec file, the `server.connect` description still reads "Browsers receive a session cookie and a redirect to the web app". This is a stale comment; the actual behavior is defined by the server handler: browsers are only redirected—no cookie is involved anymore.
 :::
 
 ---
@@ -230,7 +233,7 @@ In the `v2.6.3` spec file, the `server.connect` description still reads "Browser
 | `GET` / `PATCH` / `DELETE` | `/api/session/:sessionID/inbox[/:inboxID]` | `session.inbox.*` | Inspects queued inbox messages not yet delivered to the model, toggles `steer`/`queue`, or cancels pending items |
 
 ::: warning ⚠️ `POST /api/session/:sessionID/prompt` Enqueues Asynchronously
-Unlike the legacy `v1` synchronous `/session/:id/message` endpoint, `v2.6.3`'s `POST /api/session/:sessionID/prompt` writes the message to the inbox, triggers the Agent, and **returns immediately** without waiting for completion. To collect the final response, use one of two patterns:
+Unlike the legacy `v1` synchronous `/session/:id/message` endpoint, `v2.6.4`'s `POST /api/session/:sessionID/prompt` writes the message to the inbox, triggers the Agent, and **returns immediately** without waiting for completion. To collect the final response, use one of two patterns:
 1. Call the experimental wait endpoint `POST /api/experimental/session/:sessionID/wait` to block until the session becomes idle, then read `GET /api/session/:sessionID/message`;
 2. Subscribe to the `GET /api/event` SSE stream to receive `session.text.delta` chunks and `session.execution.succeeded` / `failed` / `interrupted` terminal events in real time.
 :::
@@ -304,6 +307,35 @@ All read and management endpoints below run through `LocationMiddleware` and acc
 The `v2.5.x` response included `code` (the source of a precompiled CommonJS GUI package). Since `v2.6`, GUI plugins use Psychoscript (`plugin.toml` + zero-build `.js`), and this endpoint instead returns `{ directory, manifest, revision, options }`: `directory` is the absolute path of the plugin directory containing `plugin.toml`, `manifest` is the absolute path of `plugin.toml`, `revision` changes whenever the plugin, its options, or the manifest change, and `options` is the plugin's configuration in `opencode.json`. As a result, GUI plugins can only be loaded from a local sidecar, and GUI plugins on a remote server are no longer available.
 :::
 
+### `v2.6.4`: Weak `ETag` and `304 Not Modified` on Catalog Endpoints
+
+The JSON catalog endpoints above—the kind you fetch once and then keep refreshing—all support conditional requests as of `v2.6.4`. The server computes the validator before the compression middleware runs, so the `ETag` is unaffected by gzip:
+
+| Item | `v2.6.4` Rule |
+| --- | --- |
+| Endpoints covered | `GET` / `HEAD` on `/api/config`, `/api/config/shell`, `/api/model`, `/api/provider`, `/api/agent`, `/api/skill`, `/api/project`, `/api/location` |
+| When it is generated | Status `200`, a JSON content type (`application/json` or `+json`), and a buffered body no larger than **2 MiB**; responses that already carry their own `ETag`, are already compressed, or declare `no-store` are left alone |
+| Response headers | `ETag: W/"<base64url sha256>"` (a weak validator), `Cache-Control: no-cache`, `Vary: Accept-Encoding, Authorization, X-OpenCode-Directory` |
+| Cache hit | The request carries `If-None-Match` and matches under RFC 9110 weak comparison (weak or strong syntax, `*`, and comma-separated lists are all accepted); a hit returns `304` with an empty body, echoes `ETag` / `Cache-Control` / `Vary` back as-is, and skips compression |
+| Cross-origin | CORS exposes `ETag` and `Vary` through `Access-Control-Expose-Headers` so browser-side scripts can read them |
+| Scope | The `ETag` follows the working directory: the same endpoint under a different `x-opencode-directory` yields a different validator |
+
+```bash
+BASE="http://127.0.0.1:4096"
+AUTH="opencode:${OPENCODE_PASSWORD}"
+
+# First request: save the response headers and extract the weak ETag from them
+curl -sS -u "$AUTH" -D headers.txt -o /dev/null "$BASE/api/agent"
+ETAG=$(grep -i '^etag:' headers.txt | cut -d' ' -f2 | tr -d '\r')
+
+# Revisit with If-None-Match: 304 with no response body if nothing changed
+curl -sS -u "$AUTH" -o /dev/null -w '%{http_code}\n' \
+  -H "If-None-Match: $ETAG" "$BASE/api/agent"
+# You should see: 304
+```
+
+The bandwidth-saving client pattern: store the response body and `ETag` the first time, send `If-None-Match` on every later request, keep using the local copy on `304`, and replace it only on `200`. The `v2.6.4` desktop app does exactly this itself (its native conditional-request cache holds up to 64 entries and 4 MiB in total), while OpenCode Web leaves the job to the browser's HTTP cache.
+
 ---
 
 ## 4. Permission Approvals and Forms API
@@ -357,6 +389,7 @@ curl -sS -u "opencode:${OPENCODE_PASSWORD}" \
 - **Filter by event type**: Pass repeated `types` query parameters to subscribe only to events you care about (for example, `?types=permission.asked&types=session.execution.succeeded`); omit `types` to receive all events.
 - **Initial frame and wire format**: Immediately upon connecting, the server sends a `server.connected` event carrying a random `data.stream` ID. Every event is emitted as a standard `data: <JSON>\n\n` SSE frame with the event name in the JSON object's `type` field (no separate `event:` line is sent).
 - **Keepalive heartbeats and buffering headers**: The server sends a `: heartbeat\n\n` comment every 15 seconds and sets `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` by default.
+- **gzip compression (since `v2.6.4`)**: When the client lists `gzip` **explicitly** in `Accept-Encoding` (`*` on its own, `br` only, or `gzip;q=0` don't count), the event stream is transmitted gzip-compressed (`Content-Encoding: gzip`) and every frame is flushed immediately—events are never buffered to pad out a compression block; `Vary: Accept-Encoding` and `Cache-Control: no-transform` are kept as usual. Clients that don't declare gzip still receive an uncompressed text stream.
 - **Ephemeral delivery contract (Important)**: Each subscriber has an in-memory buffer of `4096` events; slow consumers overflow and disconnect, and events missed while disconnected are **not** replayed. If you need replayable, persisted events for a single session, use `GET /api/experimental/session/:sessionID/log?after=<seq>&follow=true` instead.
 
 ```bash
@@ -374,6 +407,13 @@ data: {"id":"evt_01...","type":"server.connected","data":{"stream":"550e8400-...
 
 data: {"id":"evt_01...","type":"permission.asked","data":{"id":"per_01...","sessionID":"ses_01...","action":"bash","resources":["npm test"]}}
 ```
+
+The `curl -N` command above sends no `Accept-Encoding` by default, so it still receives plain-text frames; add `--compressed` to have curl decompress the stream as it arrives.
+
+::: tip 💡 Two `v2.6.4` Connection-Layer Improvements
+- **Longer keep-alive**: The idle HTTP connection timeout rises from 5 seconds to **60 seconds** (request-header timeout: 65 seconds), and responses carry `Connection: keep-alive` and `Keep-Alive: timeout=60`. Bun and Node both default to 5 seconds, so connections passing through a relay or TLS used to re-handshake constantly; now that scripts can reuse connections (a single HTTP client with keep-alive enabled), most reconnects disappear.
+- **Real-time streams can be compressed too**: `/api/event`'s `no-transform` used to make the generic compression middleware skip it; `v2.6.4` instead compresses each frame individually with `Z_SYNC_FLUSH` when the client explicitly asks for gzip (see the source comments), saving bandwidth without buffering events.
+:::
 
 Common high-frequency event types:
 
@@ -405,7 +445,7 @@ curl -sS -u "opencode:${OPENCODE_PASSWORD}" \
 
 Plugin business errors return HTTP `400` (`_tag: "RpcError"`), while internal plugin exceptions or output validation failures return HTTP `500` (`_tag: "RpcInternalError"`).
 
-### New in v2.6: Experimental Speech Synthesis and Transcription
+### New in v2.6: Experimental Speech Synthesis and Transcription (`v2.6.4` Extends Transcription)
 
 `v2.6` adds two endpoints to the stateless generation group. Both resolve models and credentials from the server's **base configuration** (the global config directory), so they are unaffected by `x-opencode-directory`, and `model` is required (unlike `/generate/text`). Start by looking up the available models:
 
@@ -444,11 +484,12 @@ curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/speech" \
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `model` | Yes | `{ providerID, id, variant? }`, a model of type `transcription` |
-| `audio` | Yes | `{ data: <base64>, mime, name? }`, e.g. `audio/wav`, `audio/mpeg`, `audio/webm` |
+| `model` | Yes | `{ providerID, id, variant? }`, a model of type `transcription`; since `v2.6.4` it can also be a chat model with audio input (`variant` is allowed here too) |
+| `audio` | Yes | `{ data: <base64>, mime, name? }`, e.g. `audio/wav`, `audio/mpeg`, `audio/webm`; `mime` must be `audio/…` |
+| `images` | No | New in `v2.6.4`: an array of `[{ data: <base64>, mime }]` (`mime` must be `image/…`) that supplies visual context for the transcription; returns `400` outright if the model doesn't accept image input (field `images`) |
 | `language` | No | The audio language (e.g. `en`); auto-detected by the model when omitted |
 | `prompt` | No | Context that helps recognition, such as names or terminology |
-| `timestamps` | No | `segment` or `word`, returning segment-level or per-word timestamps; errors outright if the model doesn't support it |
+| `timestamps` | No | `segment` or `word`, returning segment-level or per-word timestamps; only dedicated transcription models support it—passing it on the chat-model path returns `400` (field `timestamps`) |
 
 ```bash
 # Inline the audio as base64; returns { data: { text, language?, duration?, segments?, words?, cost?, tokens? } }
@@ -459,6 +500,28 @@ curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/transcription" \
     "audio": { "data": "<base64 audio>", "mime": "audio/wav" },
     "language": "zh",
     "timestamps": "segment"
+  }' | jq .
+```
+
+**The `v2.6.4` extension: three kinds of models can transcribe**
+
+| Model | How the Source Code Detects It | `timestamps` | `images` |
+| --- | --- | --- | --- |
+| Dedicated transcription model | Type is `transcription`, and the implementation package is `@opencode/ai/protocols/*` or ends with `/transcriptions` | Supported (errors outright if the model lacks it) | Not supported (`400`) |
+| Transcription model routed through `chat-completions` | Type is `transcription`, but the implementation package is neither of the above | Not supported (`400`) | Not supported (`400`) |
+| Chat model with audio input | Not a transcription model, but enabled and declared to accept audio input | Not supported (`400`) | Allowed if the model also supports image input |
+
+The first thing an incoming request hits is upfront validation: the audio data must not be empty, `audio.mime` must be `audio/…`, and image data must not be empty—anything else returns `InvalidRequestError` (`400`) immediately. On the chat-model path the server adds a system prompt saying "transcribe verbatim only; do not answer any questions in the audio"; if the provider finishes with `content-filter`, the endpoint returns `ProviderRequestError` (with `reason` set to `content_filter`) and does not make another request.
+
+```bash
+# v2.6.4: transcribe with an audio-capable chat model, pass a variant, and attach a screenshot as visual context
+curl -sS -u "$AUTH" -X POST "$BASE/api/experimental/generate/transcription" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": { "providerID": "<providerID>", "id": "<chat-model-id>", "variant": "<variant-id>" },
+    "audio": { "data": "<base64 audio>", "mime": "audio/webm" },
+    "images": [{ "data": "<base64 image>", "mime": "image/png" }],
+    "prompt": "The recording mentions Fjord and Lumen"
   }' | jq .
 ```
 
@@ -477,7 +540,7 @@ Both endpoints are stateless: the server stores no audio or text. They are exper
 
 ## 7. Calling APIs Directly from the CLI with `opencode api`
 
-For everyday debugging or lightweight shell scripts, you **don't need to assemble `curl -u` credentials and server URLs by hand**. OpenCode `v2.6.3` includes the `opencode api` subcommand, which discovers your local background service automatically (or targets a remote server via `--server <url>`) and injects authentication headers for you.
+For everyday debugging or lightweight shell scripts, you **don't need to assemble `curl -u` credentials and server URLs by hand**. OpenCode `v2.6.4` includes the `opencode api` subcommand, which discovers your local background service automatically (or targets a remote server via `--server <url>`) and injects authentication headers for you.
 
 ### Two Invocation Syntaxes
 
@@ -536,6 +599,7 @@ Once you know the server contract, you don't always have to write raw `fetch` or
 - [ ] Know that permission approvals use `POST /api/session/:sessionID/permission/:requestID/reply` with the `decision` field
 - [ ] Verify SSE connectivity with `opencode api get /api/event | head -1`
 - [ ] Know the three small `v2.6` changes: persistent terminals send a keepalive every 20 seconds, deleting a referenced Blob returns `409`, and `plugin.gui` returns local paths
+- [ ] Use `If-None-Match` to get a `304` from catalog endpoints when nothing has changed, and know that the SSE stream is compressed when `gzip` is explicitly requested
 
 ---
 
@@ -557,6 +621,11 @@ Once you know the server contract, you don't always have to write raw `fetch` or
 | `generate/speech` or `generate/transcription` reports that the model doesn't exist | `model` is required on both endpoints, and only models of type `speech` / `transcription` are accepted | Look up the real ID with `/api/model?types=speech` (or `transcription`) before calling |
 | Desktop GUI plugins fail to load after `v2.6` | `plugin.gui` no longer returns `code`; old Electron / legacy GUI plugins must migrate to Psychoscript | Convert the plugin to `plugin.toml` + `.js` per the official guide, or wait for the plugin author to update |
 | `opencode api session.get` fails with `Missing path parameter: sessionID` | Required path placeholder omitted when invoking by `operationId` | Add `--param sessionID=ses_...` |
+| Requesting `/api/model` with `If-None-Match` returns `304` but no data | By convention, `304` has no response body—this is the normal result of a cache hit | Keep using the previously cached body; drop `If-None-Match` when you need fresh data |
+| The SSE stream output is a pile of gibberish | The client explicitly requested `gzip`, so the server compressed the event stream per the new `v2.6.4` behavior | Use an SSE-capable client that decompresses automatically; add `--compressed` when debugging with `curl` |
+| A browser script can't read the `ETag` response header | CORS doesn't expose custom headers by default | Since `v2.6.4`, CORS exposes `ETag` and `Vary`; confirm the server has been upgraded and the request carries an allowed cross-origin origin |
+| Transcription endpoint reports `does not support image context` or `does not support ... timestamps` | `images` or `timestamps` was passed to a model that doesn't support it | Only pass `timestamps` to dedicated transcription models; only pass `images` to chat models that also support image input |
+| Transcription endpoint reports `is a chat model without audio input, not a transcription model` | A chat model without audio input was used as a transcription model | Switch to a chat model that declares audio input, or use a model of type `transcription` |
 
 ---
 
@@ -564,11 +633,12 @@ Once you know the server contract, you don't always have to write raw `fetch` or
 
 You learned:
 
-1. **Unified contract and spec**: Every `v2.6.3` HTTP endpoint lives under `/api/*`, with the OpenAPI 3.1 specification published at `GET /openapi.json`
+1. **Unified contract and spec**: Every `v2.6.4` HTTP endpoint lives under `/api/*`, with the OpenAPI 3.1 specification published at `GET /openapi.json`
 2. **Auth and directory scoping**: Basic Auth uses the fixed username `opencode` (`auth_token` is also supported); since `v2.6`, pairing no longer issues a cookie—instead you redeem a token with `Accept: application/json` and send it via Basic Auth; location-scoped routes check `location[directory]` first, then `x-opencode-directory`
 3. **Core endpoint workflows**: Sessions (async `prompt` + `wait` + cursor-paginated `message` + three-stage `revert`), permissions (`decision`), forms, capability catalogs (Agent/Model/Skill/MCP/Config), and plugin RPC
-4. **`v2.6` server updates**: 20-second keepalives on persistent terminal WebSockets, `409` on Blob deletion, local paths from `plugin.gui`, and the experimental speech synthesis/transcription endpoints
+4. **`v2.6` server updates**: 20-second keepalives on persistent terminal WebSockets, `409` on Blob deletion, local paths from `plugin.gui`, and the experimental speech synthesis/transcription endpoints (`v2.6.4` transcription supports audio-capable chat models, `model.variant`, and optional `images`)
 5. **Event streams and CLI debugging**: Subscribing to `GET /api/event` for live SSE updates (15-second heartbeats, 4096-event queue limit), and using `opencode api` to skip manual auth header assembly
+6. **`v2.6.4` connection layer and caching**: HTTP keep-alive raised from 5 seconds to 60 seconds (request-header timeout 65 seconds); per-frame gzip on `/api/event` when the client explicitly asks for it; `GET` / `HEAD` on the 8 JSON catalog endpoints carry a weak `ETag`, and an `If-None-Match` hit returns `304` (2 MiB cap, CORS exposes `ETag` / `Vary`)
 
 ---
 
@@ -597,38 +667,49 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
+> Baseline version: OpenCode `v2.6.4` (commit `a448ad5c1c124f63b3395a2099a9f19269282247`)
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
-| OpenAPI `/openapi.json` route and server router assembly | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/routes.ts#L260-L285) | 260-285 |
-| Complete HTTP API group registry | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/api.ts#L169-L211) | 169-211 |
-| Basic Auth, `auth_token`, and the non-browser challenge header (no cookie reads since `v2.6`) | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
-| Strict `config.username` validation and pairing token signing and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/auth.ts#L43-L65) | 43-65 |
-| URL sensitive query parameter redaction (`auth_token`, `ticket`) | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
-| Working directory resolution precedence (`location[directory]` > `x-opencode-directory` > `cwd`) | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/location.ts#L73-L86) | 73-86 |
-| Middleware resolving session working directory by `sessionID` | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
-| Server (`/api/info`, `/api/pair`, `/auth/connect/:code`) contract | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
-| `/auth/connect/:code` handling: `302` to `/#pair=<code>` for browsers, `{ token }` for APIs | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
-| Location (`/api/location`, `/api/location/reload`, `location.scratch`) contract | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
-| Full Session routes (list, create, Prompt, Command, Fork, Revert, Wait, Export/Import, Asset, Form) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015 (`session.asset`: 626-668) |
-| Cursor-paginated session message routes | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
-| Prompt input schema (`text`, `files`, `agents`, `skills`) | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
-| Permission requests, approval reply (`decision`), and saved rules routes | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
-| `Permission.Reply` enum (`once`/`always`/`reject`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/permission.ts#L42-L43) | 42-43 |
-| Agent / Model / Provider / Skill / MCP / Config / Command routes | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39 (plus sibling `model.ts`, `provider.ts`, `skill.ts`, `mcp.ts`, `config.ts`, `command.ts`) |
-| `GET /api/plugin/gui` switched to returning a manifest descriptor | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41; [`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/plugin.ts#L33-L44) |
-| FileSystem (`/api/fs/*`) and VCS / Worktree / PTY / Shell routes | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138 (plus sibling `vcs.ts`, `worktree.ts`, `pty.ts`, `shell.ts`) |
-| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/pty-socket.ts#L7-L27) |
-| Blob deletion returning `409 Conflict` while referenced by a session | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131; [`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/blob.ts#L103-L113) |
-| Experimental speech synthesis and transcription contract | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
-| Speech synthesis (streaming audio) and transcription handlers | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L66-L85) | 66-85; [`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/generate.ts#L30-L35) |
-| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/generate.ts#L172-L235) | 172-235 |
-| Model resolution and audio format mapping for speech and transcription | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L302-L370) | 302-370; [`76-83`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/generate.ts#L76-L83) |
-| SSE event stream (`/api/event`) contract, 15-second heartbeat, and 4096 queue cap | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/event.ts#L63-L83) | 63-83; [`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/event.ts#L8-L43); [`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/event-feed.ts#L8-L70) |
-| Plugin RPC (`/api/rpc/:rpcID/:method`) contract and handler | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30; [`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/rpc.ts#L7-L31) |
-| `opencode api` CLI command definition and request parsing / streaming output implementation | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106; [`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/commands/commands.ts#L133-L149) |
-| Standard HTTP error type definitions | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
+| OpenAPI `/openapi.json` route and server router assembly | [`packages/server/src/routes.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/routes.ts#L260-L285) | 260-285 |
+| Complete HTTP API group registry | [`packages/protocol/src/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/api.ts#L169-L211) | 169-211 |
+| Basic Auth, `auth_token`, and the non-browser challenge header (no cookie reads since `v2.6`) | [`packages/server/src/middleware/authorization.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/authorization.ts#L56-L147) | 20-21, 56-83, 96-147 |
+| Strict `config.username` validation and pairing token signing and verification | [`packages/server/src/auth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/auth.ts#L43-L65) | 43-65 |
+| URL sensitive query parameter redaction (`auth_token`, `ticket`) | [`packages/server/src/request-tracing.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/request-tracing.ts#L11-L15) | 11-15 |
+| Working directory resolution precedence (`location[directory]` > `x-opencode-directory` > `cwd`) | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/location.ts#L73-L86) | 73-86 |
+| Middleware resolving session working directory by `sessionID` | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
+| Server (`/api/info`, `/api/pair`, `/auth/connect/:code`) contract | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
+| `/auth/connect/:code` handling: `302` to `/#pair=<code>` for browsers, `{ token }` for APIs | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
+| Location (`/api/location`, `/api/location/reload`, `location.scratch`) contract | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
+| Full Session routes (list, create, Prompt, Command, Fork, Revert, Wait, Export/Import, Asset, Form) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015 (`session.asset`: 626-668) |
+| Cursor-paginated session message routes | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
+| Prompt input schema (`text`, `files`, `agents`, `skills`) | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |
+| Permission requests, approval reply (`decision`), and saved rules routes | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
+| `Permission.Reply` enum (`once`/`always`/`reject`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/permission.ts#L42-L43) | 42-43 |
+| Agent / Model / Provider / Skill / MCP / Config / Command routes | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39 (plus sibling `model.ts`, `provider.ts`, `skill.ts`, `mcp.ts`, `config.ts`, `command.ts`) |
+| `GET /api/plugin/gui` switched to returning a manifest descriptor | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41; [`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/plugin.ts#L33-L44) |
+| FileSystem (`/api/fs/*`) and VCS / Worktree / PTY / Shell routes | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138 (plus sibling `vcs.ts`, `worktree.ts`, `pty.ts`, `shell.ts`) |
+| Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/pty-socket.ts#L7-L27) |
+| Blob deletion returning `409 Conflict` while referenced by a session | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131; [`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/blob.ts#L103-L113) |
+| Experimental speech synthesis and transcription contract (`v2.6.4` updated the transcription endpoint description) | [`packages/protocol/src/groups/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/generate.ts#L73-L103) | 73-103 |
+| Speech synthesis (streaming audio) and transcription handlers | [`packages/server/src/handlers/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/generate.ts#L66-L85) | 66-85; [`30-35`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/generate.ts#L30-L35) |
+| `SpeechRequest` / `TranscriptionRequest` / `TranscriptionResult` schema (transcription requests gain an optional `images` in `v2.6.4`) | [`packages/schema/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/generate.ts#L172-L242) | 172-242 |
+| `v2.6.4` chat-model transcription path `transcribeWithLanguageModel` (`timestamps` / `images` validation, system prompt, `content-filter` error) | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L304-L400) | 304-400 |
+| `transcription` entry point: upfront audio / image validation and the three-way model dispatch | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L402-L470) | 402-470 |
+| Model resolution and audio format mapping `speechTypes` for speech synthesis | [`packages/core/src/generate.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L472-L506) / [`L78-L85`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/generate.ts#L78-L85) | 472-506, 78-85 |
+| `Model.supportsAudio()` / `Model.supportsImage()` (capability checks on the transcription path) | [`packages/core/src/model.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/core/src/model.ts#L430-L436) | 430-436 |
+| SSE event stream (`/api/event`) contract, 15-second heartbeat, `no-cache, no-transform`, and 4096 queue cap | [`packages/protocol/src/groups/event.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/event.ts#L63-L83) | 63-83; [`handlers/event.ts:8-43`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/event.ts#L8-L43); [`event-feed.ts:8-70`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/event-feed.ts#L8-L70) |
+| Per-frame gzip on `/api/event`: `acceptsExplicitGzip()` and the `compressEventStream` middleware (source comments cite `Z_SYNC_FLUSH`) | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L58-L116) | 58-116 |
+| HTTP keep-alive of 60 seconds and request-header timeout of 65 seconds (`server.keepAliveTimeout` / `server.headersTimeout`) | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L257-L274) | 257-274 |
+| Middleware mount order: `compressEventStream` → `etagMiddleware` → `compression()` → `cors({ exposedHeaders: ["etag", "vary"] })` | [`packages/server/src/process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/process.ts#L151-L165) | 151-165 |
+| Weak `ETag` / `304` for JSON catalog endpoints: `CACHEABLE_PATHS` (8 endpoints), `MAX_ETAG_BYTES = 2 MiB`, `Vary` merging, and `If-None-Match` weak comparison | [`packages/server/src/middleware/etag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L5-L18) / [`L37-L60`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L37-L60) / [`L80-L115`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/etag.ts#L80-L115) | 5-18, 37-60, 80-115 |
+| ETag behavior tests: weak matching, `HEAD`, skip conditions, directory isolation, validator stability across gzip, CORS exposed headers | [`packages/server/test/etag.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/etag.test.ts#L27-L116) / [`L118-L207`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/etag.test.ts#L118-L207) | 27-116, 118-207 |
+| SSE gzip assertions (compress only on explicit `gzip`, `no-transform` preserved) and the `Keep-Alive: timeout=60` test | [`packages/server/test/process.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/process.test.ts#L94-L149) / [`L371-L410`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/test/process.test.ts#L371-L410) | 94-149, 371-410 |
+| Desktop native conditional-request cache (`MAX_ENTRIES = 64`, `MAX_TOTAL_BYTES = 4 << 20`) | [`packages/desktop/crates/opencode-kit/src/client/etag_cache.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-kit/src/client/etag_cache.rs#L14-L15) | 14-15 |
+| `v2.6.4` changelog: transcription endpoint extension, keep-alive, SSE gzip, catalog endpoint `ETag` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L22-L25) | 22-25 |
+| Plugin RPC (`/api/rpc/:rpcID/:method`) contract and handler | [`packages/protocol/src/groups/rpc.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/rpc.ts#L12-L30) | 12-30; [`handlers/rpc.ts:7-31`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/rpc.ts#L7-L31) |
+| `opencode api` CLI command definition and request parsing / streaming output implementation | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/cli/src/commands/handlers/api.ts#L18-L106) | 18-106; [`commands.ts:133-149`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/cli/src/commands/commands.ts#L133-L149) |
+| Standard HTTP error type definitions | [`packages/protocol/src/errors.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/errors.ts#L5-L120) | 5-120 |
 
 **Key Constants and Functions**:
 - `AUTH_TOKEN_QUERY = "auth_token"`: Name of the URL query parameter used for authentication
@@ -638,5 +719,11 @@ You learned:
 - `EventFeed.frame()`: Encodes an event as a `data: <JSON>\n\n` SSE frame
 - `keepalive: { frame: '{"type":"keepalive"}', interval: "20 seconds" }`: WebSocket keepalive sent while a persistent terminal is idle
 - `resolveOperation()` / `rawRequest()`: `opencode api` entry points that resolve the two request forms, `operationId` and `method path`
+- `MAX_ETAG_BYTES = 2 * 1024 * 1024`: Size cap (2 MiB) for JSON catalog response bodies eligible for weak `ETag` / `304`
+- `CACHEABLE_PATHS`: The 8 catalog endpoints that carry a weak `ETag` (`/api/config`, `/api/config/shell`, `/api/model`, `/api/provider`, `/api/agent`, `/api/skill`, `/api/project`, `/api/location`)
+- `VARY_HEADERS = ["Accept-Encoding", "Authorization", "X-OpenCode-Directory"]`: The three request headers merged into `Vary` on catalog endpoint responses
+- `server.keepAliveTimeout = 60_000` / `server.headersTimeout = 65_000`: The `v2.6.4` HTTP idle-connection and request-header timeouts
+- `acceptsExplicitGzip()` / `compressEventStream`: Compress `/api/event` only when the client explicitly lists `gzip` (q greater than 0)
+- `transcribeWithLanguageModel()`: The `v2.6.4` chat-model transcription path, responsible for `timestamps` / `images` validation, the system prompt, and the `content-filter` error
 
 </details>

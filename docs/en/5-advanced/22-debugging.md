@@ -127,11 +127,12 @@ opencode api get /api/info
 {
   "version": "2.5.1",
   "pid": 48213,
-  "urls": ["http://127.0.0.1:4096"],
+  "urls": ["http://127.0.0.1:49374"],
   "paths": { "tmp": "/tmp/opencode" }
 }
 ```
 
+- The port in `urls` depends on the release channel. Background servers on the `latest`, `beta`, `dev`, and `next` channels default to `49374`; other channels and Windows differ, so go by the actual output.
 - `status` prints `stopped`: run `opencode service start`, or simply launch `opencode`.
 - Server is running but stuck: run `opencode service restart` (or `/restart` inside the TUI).
 - `version` doesn't match your CLI: the next time you open the TUI, the client prints `Restarting background server (version mismatch)...` and swaps in a matching version. If you don't want to wait, run `opencode service restart` manually.
@@ -293,7 +294,7 @@ opencode debug agents
 | `summary` | Summary | `primary` | Yes | Writes session summaries |
 
 - Results are sorted by `id` and reflect the Agents active in the **current directory**.
-- The command waits for plugins to finish loading before listing Agents, so plugin-registered Agents appear too. It polls for up to ~5 seconds (even when no plugins are configured), which is normal.
+- The command waits for plugins to finish loading before listing Agents, so plugin-registered Agents appear too. This step waits for at most about 5 seconds and proceeds as soon as the plugin list (including built-in plugins) is ready—this is normal.
 - Division of labor with `debug config`: `info.agents` in `debug config` shows what your config files *declared*; `debug agents` shows what is actually *registered at runtime*.
 
 ### 5. v2 Replacements for Removed Commands
@@ -318,7 +319,7 @@ All three endpoints wrap their response one level deeper than `opencode debug ag
 opencode api skill.list --param "location[directory]=$PWD" | jq -r '.data[] | [.name, .path] | @tsv'
 ```
 
-**You should see**: One Skill per line. File-based Skills show the absolute path to `SKILL.md`, while built-in Skills use a `skill://<name>/SKILL.md` URI.
+**You should see**: One Skill per line. For file-based Skills, `path` is the absolute path to `SKILL.md`; built-in Skills use a `skill://<name>/SKILL.md` URI.
 
 There is no `v2.5.1` replacement for v1's `--tool` flag (manually executing one of an Agent's tools).
 
@@ -355,7 +356,7 @@ Three rules govern the log file itself:
 
 - Every `opencode` process on the machine appends to the same single file—OpenCode no longer creates dozens of timestamped files.
 - Once the file exceeds 50 MiB, an hourly check trims the oldest entries in place down to roughly 25 MiB. Copy out evidence early if you need to keep it.
-- Installed builds write to `opencode.log`; builds compiled from source write to `opencode-<channel>.log`.
+- Installed builds write to `opencode.log`. Only source builds on the `local` channel write to `opencode-local.log`.
 
 ### 7. Adjusting Log Levels
 
@@ -398,7 +399,7 @@ opencode service start
 - Putting `"logLevel": "DEBUG"` in `opencode.json`: v2 ignores this field; only a Debug-level diagnostic is logged, which isn't visible at the default log level.
 - `--pure`: removed—the CLI rejects it with `Unrecognized flag: --pure in command opencode`.
 - `OPENCODE_LOG`: does not exist—only `OPENCODE_LOG_LEVEL` and `OPENCODE_PRINT_LOGS` are recognized.
-- Testing whether a flag still exists with `opencode --pure --version`: `--version` prints the version and exits immediately without validating other flags.
+- Probing whether a flag still exists with `opencode --pure --version`: `--version` prints the version and exits immediately, so mistakes in any other arguments on the same line go unreported.
 :::
 
 ### 8. opencode debug heap-dump: Capture a Heap Snapshot
@@ -490,7 +491,7 @@ Each individual file is capped at its last 50 MiB; any truncated files are recor
 | `opencode service status` | Print the background service URL | Prints `stopped` if not running |
 | `opencode api get /api/info` | Show server version and PID | May start the background service |
 | `opencode api skill.list --param "location[directory]=$PWD"` | List Skills loaded for the current directory | Items are under `data`; omitting directory queries the server's cwd |
-| `opencode api agent.get --param agentID=<id>` | Inspect one Agent's definition | e.g., `plan`; also pass `location[directory]` for project-scoped Agents |
+| `opencode api agent.get --param agentID=<id>` | Inspect one Agent's definition | `id` such as `plan`; when querying Agents for the current directory, pass `location[directory]` as well |
 | `OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone` | Reproduce an issue with a private server and live logs | `--server` and `--standalone` are mutually exclusive |
 | `opencode service set env OPENCODE_LOG_LEVEL DEBUG` | Enable `DEBUG` logging on the background service | Follow with `opencode service start` |
 
@@ -506,7 +507,7 @@ Each individual file is capped at its last 50 MiB; any truncated files are recor
 | `debug agents` pauses for a second or two | It waits for plugins to finish loading | Normal behavior |
 | `debug heap-dump` fails with `No background server is running` | It only captures an already-running server | Run `opencode service start` first, or pass `--server <url>` |
 | `--print-logs` doesn't show server logs when using the background service | The server is a separate process | Add `--standalone`, or `tail -f` the log file directly |
-| Setting `OPENCODE_LOG_LEVEL=DEBUG` didn't change server log verbosity | The background service doesn't inherit your shell's env vars | Run `opencode service set env OPENCODE_LOG_LEVEL DEBUG`, then `opencode service start` |
+| Setting `OPENCODE_LOG_LEVEL=DEBUG` didn't change server log verbosity | The service was already running before you set the variable, and its environment variables no longer change once it has started | Run `opencode service set env OPENCODE_LOG_LEVEL DEBUG`, then `opencode service start` |
 | Older log entries disappeared | Logs exceeding 50 MiB are trimmed down to ~25 MiB | Copy the log file out promptly after reproducing an issue |
 | `opencode api skill.list` doesn't match your current directory | Without a directory parameter, it queries the server process's cwd | Add `--param "location[directory]=$PWD"` |
 | `opencode db path` doesn't work | The `db` command was removed | Use `opencode debug paths db` |
@@ -547,7 +548,7 @@ When something goes wrong, run through this checklist in order: `opencode servic
 | `debug` subcommand-to-handler dispatch map | [`packages/cli/src/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/index.ts#L69-L74) | 69-74 |
 | `debug` help output (subcommands list) | [`debug.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/help/debug.txt#L1-L19) | 1-19 |
 | Exact error messages for unknown subcommands and invalid `name` | [`errors.json`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/errors.json#L4) | 4, 6, 70 |
-| `debug agents`: waits for plugins to load, sorted by `id` | [`debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) | 10-25 |
+| `debug agents`: waits for plugins to finish loading, sorted by `id`; waits at most ~5 seconds and proceeds once the plugin list is non-empty | [`debug/agents.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/agents.ts#L10-L25) / [`plugin-startup.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/plugin-startup.ts#L6-L13) | 10-25 / 6-13 |
 | `debug config`: fetches config entries and redacts secrets | [`debug/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`debug/redact.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/redact.ts#L1-L20) | 10-18 / 1-20 |
 | Config endpoint returns documents and discovery directories from lowest to highest precedence | [`packages/protocol/src/groups/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/config.ts#L8-L21) | 8-21 |
 | Config entry schema: `document` and `directory` | [`packages/schema/src/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts#L142-L156) | 142-156 |
@@ -569,13 +570,15 @@ When something goes wrong, run through this checklist in order: `opencode servic
 | In-place log trimming | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L86-L124) | 86-124 |
 | Log line format | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L16-L57) | 16-57 |
 | stderr logging switch and four `OPENCODE_LOG_LEVEL` values | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L159-L177) | 159-177 |
-| Installed builds write `opencode.log`; dev builds write `opencode-<channel>.log` | [`packages/util/src/observability.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability.ts#L20-L49) | 20-49 |
+| Installed builds write `opencode.log`; only the `local` channel writes `opencode-local.log` | [`packages/util/src/observability.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability.ts#L20-L49) | 20-49 |
 | `--print-logs` sets `OPENCODE_PRINT_LOGS=1` | [`packages/cli/src/framework/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/framework/runtime.ts#L84-L104) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L13) | 84-104 / 8-13 |
 | Standalone server inherits env vars and pipes stderr with `--print-logs` | [`packages/cli/src/services/standalone.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/standalone.ts#L17-L32) | 17-32 |
 | `--server` and `--standalone` mutual exclusion | [`packages/cli/src/services/server-connection.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/server-connection.ts#L27-L66) | 27-66 |
 | Framework global options, including `--log-level` values | [`help/opencode.txt`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/tests/fixtures/cli/help/opencode.txt#L18-L24) | 18-24 |
+| `--version` takes effect first; errors in other arguments on the same line are no longer reported | [`parse.rs`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/cli/src/parse.rs#L54-L76) | 54-76 |
 | `service status`: prints URL when running, or `stopped` | [`service/status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) | 8-14 |
 | `/api/info` response fields | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/server.ts#L5-L21) | 5-21 |
+| The background server's default port depends on the release channel; `latest` and other such channels use `49374` | [`service-config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/services/service-config.ts#L56-L70) / [`server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/server-process.ts#L72-L73) | 56-70 / 72-73 |
 | Two `opencode api` invocation styles; extra `--param` flags become query params | [`api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L18-L49) / [`api.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/api.ts#L96-L106) | 18-49 / 96-106 |
 | How the server resolves target directory: query param, header, then server cwd | [`packages/server/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/server/src/location.ts#L57-L65) | 57-65 |
 | `skill.list`, `agent.get`, and `command.list` endpoints | [`skill.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/skill.ts#L10-L21) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/agent.ts#L24-L38) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/protocol/src/groups/command.ts#L10) | 10-21 / 24-38 / 10 |
@@ -591,9 +594,9 @@ When something goes wrong, run through this checklist in order: `opencode servic
 | Desktop **Export logs** command | [`packages/app/src/shell/commands/desktop.tsx`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/app/src/shell/commands/desktop.tsx#L5-L27) | 5-27 |
 | Desktop log directory, 7-day retention, and zip export | [`packages/desktop/src/main/native/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/desktop/src/main/native/logging.ts#L239-L297) | 33-39, 239-297 |
 | Server log folders inside Desktop export | [`packages/desktop/src/main/native/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/desktop/src/main/native/logging.ts#L350-L354) | 350-354 |
-| Desktop **Capture heap snapshots** command | [`en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/i18n/en.ts#L5-L9) / [`contract.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/contract.ts#L8-L25) | 5-9 / 8-25 |
+| Desktop **Capture heap snapshots** command, plus the `opencode-heap-<timestamp>` folder in your Downloads directory | [`en.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/i18n/en.ts#L5-L11) / [`contract.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/contract.ts#L8-L25) / [`main.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/gui-plugins/src/debug/main.ts#L73) | 5-11 / 8-25 / 73, 226 |
 | Official v2 troubleshooting docs: logs, heap snapshots, signals, service files | [`troubleshooting.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/troubleshooting.mdx#L93-L257) | 93-113, 145-230, 232-257 |
-| Background service does not inherit shell env; use `service set env` | [`commands.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/cli/commands.mdx#L479-L483) | 479-483 |
+| Once the background service has started, it cannot see variables you `export` in your terminal afterward; write them into its config with `service set env` | [`service-contender.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/client/src/service-contender.ts#L24-L29) / [`troubleshooting.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/content/troubleshooting.mdx#L136-L143) | 24-29 / 136-143 |
 | Legacy v1 `debug`, `db`, `github`, `pr`, and global flags (historical comparison) | [`v1/content/cli.mdx`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/cli.mdx#L585-L676) / [`same file`](https://github.com/anomalyco/opencode/blob/v2.5.1/services/site/src/docs/v1/content/cli.mdx#L733-L744) | 585-676 / 733-744 |
 
 **Key Constants**:

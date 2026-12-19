@@ -1,0 +1,2 @@
+# Fallback for missing English changelog pages (Cloudflare Pages serves existing static /en/changelog/v1.1.x–v1.3.0 files first)
+/en/changelog/* /changelog/:splat 301
