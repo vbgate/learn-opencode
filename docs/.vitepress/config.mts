@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+import { generateAgentAssets } from './agentAssets'
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SITE_ORIGIN = 'https://learnopencode.com'
@@ -323,7 +324,37 @@ export default defineConfig({
       head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: pair.zhUrl }])
     }
 
+    // Agent-Ready & GEO 发现标签：指向当前页纯净 Markdown 镜像与站点 llms.txt 索引
+    if (relativePath && relativePath.endsWith('.md')) {
+      head.push([
+        'link',
+        {
+          rel: 'alternate',
+          type: 'text/markdown',
+          href: `${SITE_ORIGIN}/${relativePath}`,
+          title: isEn ? 'Markdown version (Agent-ready)' : '纯净 Markdown 版本（Agent 友好）',
+        },
+      ])
+    }
+    head.push([
+      'link',
+      {
+        rel: 'alternate',
+        type: 'text/plain',
+        href: `${SITE_ORIGIN}${isEn ? '/en/llms.txt' : '/llms.txt'}`,
+        title: isEn ? 'LLMs.txt site index' : 'LLMs.txt 全站索引',
+      },
+    ])
+
     return head
+  },
+
+  buildEnd(siteConfig) {
+    generateAgentAssets({
+      docsRoot,
+      outDir: siteConfig.outDir,
+      siteOrigin: SITE_ORIGIN,
+    })
   },
 
   markdown: {

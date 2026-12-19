@@ -1,14 +1,49 @@
-# OpenCode 中文教程 - robots.txt
+# OpenCode 中文教程 - robots.txt (SEO + GEO + Agent-Ready)
 # https://learnopencode.com
+# LLMs.txt (ZH): https://learnopencode.com/llms.txt
+# LLMs.txt (EN): https://learnopencode.com/en/llms.txt
+# Clean Markdown mirrors: append .md to any page path (e.g. /1-start/01-intro.md)
 
 User-agent: *
 Allow: /
 Disallow: /.vitepress/
 
+# Google Ads & AdSense crawlers
 User-agent: Mediapartners-Google
 Allow: /
 
 User-agent: AdsBot-Google
+Allow: /
+
+# AI Search, GEO & Agent crawlers (explicitly welcome)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
 Allow: /
 
 # 站点地图

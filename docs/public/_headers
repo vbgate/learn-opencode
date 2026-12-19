@@ -1,0 +1,28 @@
+# Agent-Ready & GEO HTTP Headers for Cloudflare Pages
+# Serve per-page Markdown mirrors as UTF-8 text/markdown with noindex so canonical HTML preserves SEO equity
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+# Standard llmstxt.org indexes & bundles
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+/en/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+/en/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
