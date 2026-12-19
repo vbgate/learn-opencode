@@ -17,6 +17,7 @@ import AdSupport from './components/AdSupport.vue'
 import AdSlot from './components/AdSlot.vue'
 import AdInArticle from './components/AdInArticle.vue'
 import AiChat from './components/AiChat.vue'
+import CopyForAi from './components/CopyForAi.vue'
 
 const CustomLayout = defineComponent({
   name: 'CustomLayout',
@@ -27,6 +28,7 @@ const CustomLayout = defineComponent({
         // https://vitepress.dev/guide/extending-default-theme#layout-slots
         'not-found': () => h(NotFound),
         'home-hero-image': () => h(HeroCarousel),
+        'doc-before': () => h(CopyForAi, { key: route.path }),
         // 绑定 route.path 作为 key，确保 SPA 路由切换时重新挂载/清理底部广告位
         'doc-after': () => h(AdSlot, { key: route.path }),
         'layout-bottom': () => h(AiChat),

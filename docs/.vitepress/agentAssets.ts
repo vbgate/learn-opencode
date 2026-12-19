@@ -350,3 +350,122 @@ export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAsset
     `✓ Agent/GEO assets generated: ${pages.length} clean .md mirrors + llms.txt / en/llms.txt / llms-full.txt / en/llms-full.txt (latest: ${latestVersion})`,
   )
 }
+
+const stripMarkdownInline = (s: string) =>
+  s
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\\\|/g, '|')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const ensureQuestionMark = (q: string, isEn: boolean) => {
+  const cleaned = q
+    .replace(/^[🔴🟡🟢⚠️💡❓🚀✅❌💥🚑\s]+/, '')
+    .replace(/^(?:Q\d+[:：.\s]+|\d+[.)、]\s*)/i, '')
+    .replace(/[.。!！]+$/, '')
+    .trim()
+  if (!cleaned) return ''
+  if (/[?？]$/.test(cleaned)) return cleaned
+  return isEn ? `How to fix: ${cleaned}?` : `${cleaned} 怎么解决？`
+}
+
+const splitTableRow = (line: string) => {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  return trimmed.split(/(?<!\\)\|/).map(c => stripMarkdownInline(c))
+}
+
+const isTableSeparator = (line: string) => /^\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(line.trim())
+
+/**
+ * Extract real, visibly-rendered FAQ items from troubleshooting / FAQ sections of a Markdown lesson
+ * and build a Google-compliant FAQPage JSON-LD object (returns null if fewer than 2 valid Q&As).
+ */
+export const buildFaqJsonLd = (mdFilePath: string, isEn: boolean) => {
+  if (!fs.existsSync(mdFilePath)) return null
+  const raw = fs.readFileSync(mdFilePath, 'utf-8')
+  const { body } = splitFrontmatter(raw)
+
+  const faqHeadingRe = /^##\s+.*(?:常见问题|踩坑提醒|常见坑|故障排查|排障|FAQ|Common Pitfalls|Troubleshooting|Gotchas).*$/gim
+  const items: Array<{ q: string; a: string }> = []
+  const seen = new Set<string>()
+
+  const pushItem = (q: string, a: string) => {
+    const qClean = q.trim()
+    const aClean = a.trim().slice(0, 500)
+    if (qClean.length < 4 || qClean.length > 220 || aClean.length < 12) return
+    const key = qClean.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    items.push({ q: qClean, a: aClean })
+  }
+
+  let match: RegExpExecArray | null
+  while ((match = faqHeadingRe.exec(body)) !== null) {
+    const start = match.index + match[0].length
+    const rest = body.slice(start)
+    const nextH2 = rest.search(/^##\s+/m)
+    const section = nextH2 >= 0 ? rest.slice(0, nextH2) : rest
+
+    // 1. Parse visible troubleshooting/FAQ tables (2-column or 3-column)
+    const lines = section.split(/\r?\n/)
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (!lines[i].includes('|') || !isTableSeparator(lines[i + 1])) continue
+      const headerCols = splitTableRow(lines[i])
+      if (headerCols.length < 2) continue
+      let j = i + 2
+      while (j < lines.length && lines[j].trim().startsWith('|')) {
+        const cols = splitTableRow(lines[j])
+        if (cols.length >= 3 && cols[0] && cols[1] && cols[2]) {
+          const q = ensureQuestionMark(cols[0], isEn)
+          const a = isEn ? `Cause: ${cols[1]}. Solution: ${cols[2]}` : `原因：${cols[1]}。解决：${cols[2]}`
+          pushItem(q, a)
+        } else if (cols.length === 2 && cols[0] && cols[1]) {
+          const q = ensureQuestionMark(cols[0], isEn)
+          pushItem(q, cols[1])
+        }
+        j++
+      }
+      i = j - 1
+    }
+
+    // 2. Parse visible H3 Q&A subheadings inside the FAQ/troubleshooting section
+    const h3Parts = section.split(/^###\s+/m).slice(1)
+    for (const part of h3Parts) {
+      const nl = part.indexOf('\n')
+      if (nl < 0) continue
+      const heading = stripMarkdownInline(part.slice(0, nl))
+      const content = part
+        .slice(nl + 1)
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/^:::.*$/gm, '')
+      const paragraphs = content
+        .split(/\n\s*\n/)
+        .map(p => stripMarkdownInline(p.replace(/^[-*]\s+/gm, '')))
+        .filter(p => p.length >= 12 && !p.startsWith('|'))
+      if (heading && paragraphs.length > 0) {
+        const q = /[?？]$/.test(heading) ? heading : ensureQuestionMark(heading, isEn)
+        pushItem(q, paragraphs.slice(0, 2).join(' '))
+      }
+    }
+  }
+
+  if (items.length < 2) return null
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.slice(0, 6).map(item => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  }
+}

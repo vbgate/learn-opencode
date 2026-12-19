@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
-import { generateAgentAssets } from './agentAssets'
+import { buildFaqJsonLd, generateAgentAssets } from './agentAssets'
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SITE_ORIGIN = 'https://learnopencode.com'
@@ -299,6 +299,15 @@ export default defineConfig({
         }
 
         head.push(['script', { type: 'application/ld+json' }, JSON.stringify(articleSchema)])
+
+        // 对包含真实可见「常见问题 / 踩坑提醒 / Troubleshooting / FAQ」章节的教程页自动补充 FAQPage JSON-LD
+        const isChangelog = relativePath.startsWith('changelog/') || relativePath.startsWith('en/changelog/')
+        if (!isChangelog) {
+          const faqSchema = buildFaqJsonLd(path.join(docsRoot, relativePath), isEn)
+          if (faqSchema) {
+            head.push(['script', { type: 'application/ld+json' }, JSON.stringify(faqSchema)])
+          }
+        }
       }
     }
 

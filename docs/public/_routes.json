@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*",
+    "/images/*",
+    "/icons/*",
+    "/hero/*",
+    "/favicon.ico",
+    "/favicon.png",
+    "/favicon.svg",
+    "/apple-touch-icon.png",
+    "/apple-touch-icon-precomposed.png",
+    "/og-image.png",
+    "/logo.svg",
+    "/logo-light.png",
+    "/logo-dark.png",
+    "/robots.txt",
+    "/ads.txt",
+    "/sitemap.xml",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/en/llms.txt",
+    "/en/llms-full.txt",
+    "/baidu_verify_codeva-qR8GGzehNh.html"
+  ]
+}

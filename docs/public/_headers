@@ -1,4 +1,12 @@
 # Agent-Ready & GEO HTTP Headers for Cloudflare Pages
+# Global Agent discovery header on static HTML / fallback responses
+/*
+  Link: <https://learnopencode.com/llms.txt>; rel="describedby"; type="text/plain"
+
+/en/*
+  ! Link
+  Link: <https://learnopencode.com/en/llms.txt>; rel="describedby"; type="text/plain"
+
 # Serve per-page Markdown mirrors as UTF-8 text/markdown with noindex so canonical HTML preserves SEO equity
 /*.md
   Content-Type: text/markdown; charset=utf-8
