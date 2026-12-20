@@ -64,7 +64,7 @@ const getScalar = (fm: string, key: string) => {
   return unquote(v)
 }
 
-const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string) => {
+const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string, currentRel: string) => {
   const lines: string[] = []
   const heroBlock = fm.match(/^hero:\s*\n((?:[ \t]+.*\n?)*)/m)?.[1] || ''
   const name = unquote(heroBlock.match(/^\s+name:\s*(.+)$/m)?.[1] || '')
@@ -88,12 +88,73 @@ const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string) => {
     if (rendered.length > 0) lines.push('', '## Highlights', '', ...rendered)
   }
 
-  const extra = cleanMarkdownBody(body, siteOrigin).trim()
+  const extra = cleanMarkdownBody(body, siteOrigin, currentRel).trim()
   if (extra) lines.push('', extra)
   return lines.join('\n').trim()
 }
 
-const cleanProseChunk = (chunk: string, siteOrigin: string) => {
+const resolveInternalHref = (rawHref: string, currentRel: string, siteOrigin: string) => {
+  const trimmed = rawHref.trim()
+  if (!trimmed || trimmed.startsWith('#') || /^(?:https?:|mailto:|tel:|data:|javascript:|vbscript:)/i.test(trimmed)) {
+    return rawHref
+  }
+  const titleMatch = trimmed.match(/^(\S+)(\s+["'][\s\S]*["'])$/)
+  const urlPart = titleMatch ? titleMatch[1] : trimmed
+  const titlePart = titleMatch ? titleMatch[2] : ''
+  if (!urlPart || urlPart.startsWith('#') || /^(?:https?:|mailto:|tel:|data:|javascript:)/i.test(urlPart)) {
+    return rawHref
+  }
+
+  const suffixIdx = urlPart.search(/[?#]/)
+  const pathPart = suffixIdx >= 0 ? urlPart.slice(0, suffixIdx) : urlPart
+  const suffix = suffixIdx >= 0 ? urlPart.slice(suffixIdx) : ''
+  if (!pathPart) return rawHref
+
+  let resolvedPath: string
+  if (pathPart.startsWith('/')) {
+    resolvedPath = pathPart
+  } else {
+    const baseDir = path.posix.dirname(`/${currentRel}`)
+    const wantsTrailingSlash =
+      pathPart === '.' || pathPart === './' || pathPart === '..' || pathPart === '../' || pathPart.endsWith('/')
+    let joined = path.posix.resolve(baseDir, pathPart)
+    if (wantsTrailingSlash && !joined.endsWith('/')) joined += '/'
+    resolvedPath = joined
+  }
+
+  return `${siteOrigin}${resolvedPath}${suffix}${titlePart}`
+}
+
+const rewriteLinksOutsideInlineCode = (chunk: string, siteOrigin: string, currentRel: string) => {
+  // Single left-to-right pass: preserve standalone inline code while rewriting Markdown links
+  // (including labels containing inline code like [`/automation`](/3-workflow/05-automations)) and HTML <a> tags
+  const tokenRe = /(`[^`\n]+`)|(!?\[(?:[^\]`\n]|`[^`\n]+`)*\])\(([^)\n]+)\)|(<a\b[^>]*?\bhref=["'])([^"']+)(["'])/gi
+  return chunk.replace(
+    tokenRe,
+    (
+      full,
+      inlineCode?: string,
+      mdLabel?: string,
+      mdHref?: string,
+      aPre?: string,
+      aHref?: string,
+      aPost?: string,
+    ) => {
+      if (inlineCode) return full
+      if (mdLabel && mdHref) {
+        const nextHref = resolveInternalHref(mdHref, currentRel, siteOrigin)
+        return nextHref === mdHref ? full : `${mdLabel}(${nextHref})`
+      }
+      if (aPre && aHref && aPost) {
+        const nextHref = resolveInternalHref(aHref, currentRel, siteOrigin)
+        return nextHref === aHref ? full : `${aPre}${nextHref}${aPost}`
+      }
+      return full
+    },
+  )
+}
+
+const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) => {
   let out = chunk
   // Remove Vue script/style blocks and ad components
   out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
@@ -107,16 +168,18 @@ const cleanProseChunk = (chunk: string, siteOrigin: string) => {
     const alt = attrs.match(/\balt=["']([^"']*)["']/i)?.[1] || ''
     const url = zoom || src || ''
     if (!url) return ''
-    const abs = url.startsWith('/') ? `${siteOrigin}${url}` : url
+    const abs = resolveInternalHref(url, currentRel, siteOrigin)
     return `![${alt}](${abs})`
   })
+  // Convert all remaining relative / root-relative Markdown & HTML links to absolute URLs
+  out = rewriteLinksOutsideInlineCode(out, siteOrigin, currentRel)
   return out
 }
 
-const cleanMarkdownBody = (body: string, siteOrigin: string) => {
+const cleanMarkdownBody = (body: string, siteOrigin: string, currentRel: string) => {
   // Preserve fenced code blocks untouched while cleaning prose segments
   const parts = body.split(/(```[\s\S]*?```)/g)
-  const cleaned = parts.map((part, idx) => (idx % 2 === 1 ? part : cleanProseChunk(part, siteOrigin))).join('')
+  const cleaned = parts.map((part, idx) => (idx % 2 === 1 ? part : cleanProseChunk(part, siteOrigin, currentRel))).join('')
   return cleaned.replace(/\n{3,}/g, '\n\n').trim()
 }
 
@@ -298,7 +361,9 @@ export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAsset
     const lesson = getScalar(fm, 'lesson')
     const latestPatch = getScalar(fm, 'latest_patch')
 
-    const cleanBody = isHome ? extractHomeMarkdown(fm, body, siteOrigin) : cleanMarkdownBody(body, siteOrigin)
+    const cleanBody = isHome
+      ? extractHomeMarkdown(fm, body, siteOrigin, rel)
+      : cleanMarkdownBody(body, siteOrigin, rel)
     const cleanMarkdown = cleanBody.startsWith('# ') ? cleanBody : `# ${title}\n\n${cleanBody}`.trim()
 
     pages.push({
