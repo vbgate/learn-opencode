@@ -7,7 +7,7 @@ description: "Privacy policy for the OpenCode Chinese tutorial website, explaini
 
 # Privacy Policy
 
-Last updated: January 2026
+Last updated: December 2026
 
 This privacy policy explains how OpenCode Chinese Tutorial (learnopencode.com, hereinafter referred to as "this site") collects, uses, and protects your information.
 
@@ -42,7 +42,7 @@ This site uses Google AdSense to display advertisements. Google may use cookies 
 
 ### Google Analytics (if enabled)
 
-This site may use Google Analytics to analyze website traffic.
+We use Google Analytics to measure page views, referral sources, clicks on next-lesson, community and partner links, and whether an ad slot approaches the viewport on selected tutorials. We may receive rewards for referrals. A link click does not confirm a sale, and a nearby slot does not confirm an ad impression.
 
 - [Google Analytics Privacy Policy](https://policies.google.com/privacy)
 

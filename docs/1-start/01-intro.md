@@ -4,6 +4,7 @@ subtitle: 能调用工具的 AI 助手
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.1"
+adPlacement: article-only
 duration: 5 分钟
 level: 新手
 description: OpenCode 是什么？为什么用终端而不是 IDE？5分钟带你了解 AI 编程助手的核心概念和优势。
@@ -76,39 +77,21 @@ prerequisite: []
 
 **OpenCode 属于 TUI 类。**
 
+<AdInArticle />
+
 ---
 
 ## TUI 类工具对比
 
-在 TUI 类工具中，目前主要有三个选择：
+工具决定你怎样读写项目、检查修改和运行命令。模型负责理解问题和生成答案。先看看已有的账号、常用的工作方式和项目要求，再决定要装哪个工具。
 
-### Claude Code（Anthropic 官方）
+| 工具 | 适合先试的情况 |
+| --- | --- |
+| Claude Code | 已使用 Anthropic 的开发工具，希望沿用 Claude 工作流 |
+| Codex CLI | 已有支持 Codex 的 ChatGPT 账号，想在本地终端检查和修改代码 |
+| OpenCode | 希望在同一项目切换多家提供商、试用免费模型，或接入本地 Ollama |
 
-- **模型**：Claude 4.5 系列（Opus、Sonnet）
-- **价格**：$20/月 (包含在 Claude Pro 中)
-- **优点**：Anthropic 官方出品，体验完善，支持 VS Code/JetBrains 插件
-- **缺点**：绑定 Claude 模型，不支持国产模型，国内访问不便
-
-### Codex CLI（OpenAI 官方）
-
-- **模型**：GPT-5.2 / GPT-5-Codex
-- **价格**：$20/月 (包含在 ChatGPT Plus 中)
-- **优点**：云端异步执行，可并行多任务，自动跑测试
-- **缺点**：绑定 GPT 系列，不支持国产模型，国内访问不便
-
-### OpenCode（社区开源）
-
-- **模型**：75+ 模型自由切换
-- **价格**：免费 (配合[智谱 GLM-5 包月 ¥20 起](/1-start/04c-zhipu)等国内模型套餐)
-- **优点**：数据隐私（直连 API/本地）、开源、模型自由、原生支持智谱/DeepSeek/通义/MiniMax、中文完善、跨平台（macOS/Linux/Windows）
-
-### 怎么选？
-
-| 你的情况 | 推荐 |
-|---------|------|
-| 想用国产模型 | OpenCode |
-| 不差钱，追求官方体验 | Claude Code 或 Codex CLI |
-| 想要开源可控 | OpenCode |
+OpenCode 本身免费，模型可能按量或按套餐收费。可以先试[免费模型](./04a-free-models)，再[比较模型费用](./04k-model-comparison)。如果还没选好工具，按[三种编程工具对比](./01a-tool-comparison)里的任务清单试一次。
 
 ---
 

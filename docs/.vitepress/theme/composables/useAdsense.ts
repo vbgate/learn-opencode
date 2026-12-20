@@ -206,7 +206,7 @@ const enqueuePush = (element: HTMLElement) => {
  * 仅当广告容器接近可视区域（250px 内）且用户通过交互/停留校验后才加载脚本并触发展示，
  * 显著提升 Active View 可见度并消除未滚动到底部的无效广告请求。
  */
-export const observeAndScheduleAd = (element: HTMLElement): (() => void) => {
+export const observeAndScheduleAd = (element: HTMLElement, onNear?: () => void): (() => void) => {
   if (!isAdHostAllowed() || isLikelyAutomatedBrowser()) {
     return () => {}
   }
@@ -226,9 +226,11 @@ export const observeAndScheduleAd = (element: HTMLElement): (() => void) => {
   if (typeof IntersectionObserver !== 'undefined') {
     observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        observer?.disconnect()
+        if (!observer || !entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
         observer = null
+        // 只记录首次接近预加载区。未提供 IntersectionObserver 的浏览器无法测量这一事件。
+        if (document.contains(element)) onNear?.()
         void trigger()
       },
       { rootMargin: OBSERVER_ROOT_MARGIN, threshold: 0.01 },

@@ -25,7 +25,9 @@ Even without registering an account or entering an API key, OpenCode automatical
 
 ---
 
-## Active Free Models (OpenCode v2.5.1)
+## Which free models are available now?
+
+Open `/models` to check current availability and limits. The table shows examples from `v2.5.1`. The free pool can change. Before paying, [compare three providers with the same task](./04k-model-comparison).
 
 When you are not logged in, OpenCode automatically hides paid models, displays only free chat models, and pins reliable default free models to the top so newly added models do not disrupt your out-of-the-box experience:
 

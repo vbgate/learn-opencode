@@ -1,12 +1,12 @@
 ---
-title: "装不上怎么办？"
+title: "OpenCode 安装失败怎么办？排查 command not found、PATH 和下载超时"
 subtitle: "安装问题排查与卸载指南"
 course: "OpenCode 中文实战课"
 stage: "第一阶段"
 lesson: "1.2b"
 duration: "10 分钟"
 level: "新手"
-description: "OpenCode v2 安装常见问题排查与卸载指南：command not found、网络超时、postinstall 未执行、PATH 配置、opencode uninstall 与彻底清理目录。"
+description: "安装后找不到 opencode 命令？用 PowerShell 或终端确认实际执行路径，按症状排查 PATH、下载超时、postinstall 和旧版冲突。"
 tags:
   - "安装"
   - "排错"
@@ -16,11 +16,33 @@ prerequisite:
   - "1.2 安装"
 ---
 
-# 装不上怎么办？
+# OpenCode 安装失败怎么办？
 
 > 安装过程卡住了，或者想彻底卸掉重装？这里按常见症状整理了 OpenCode v2（基于 `v2.5.1`）的系统排查步骤。
 
 ---
+
+## 先确认终端找到的是哪一份 OpenCode
+
+在 macOS 或 Linux 的终端执行下面两条命令。
+
+```bash
+type -a opencode
+opencode --version
+```
+
+Windows 用户请打开 PowerShell。
+
+```powershell
+Get-Command opencode -All | Select-Object CommandType, Source
+opencode --version
+```
+
+| 结果 | 下一步 |
+| --- | --- |
+| 第一条找不到命令 | 先看下方的 PATH 排查。安装器若已报下载失败，直接查看[网络配置](./03-network) |
+| 列出多个位置，版本仍是 1.x | 记录路径和安装方式，按[迁移指南](../appendix/migration)检查升级通道，避免反复安装 |
+| 版本是 2.x，发送消息才失败 | 安装已可用。继续检查[模型连接](./04-connect)或[发送失败](../appendix/troubleshoot#prompt-failed) |
 
 ## 问题 1：`command not found` / `opencode 不是内部或外部命令`
 

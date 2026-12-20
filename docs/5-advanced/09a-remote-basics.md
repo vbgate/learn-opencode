@@ -1,12 +1,12 @@
 ---
-title: "5.9a 远程模式基础：服务器、后台服务与远程连接 | OpenCode 教程"
+title: "OpenCode 远程连接与 Web UI 配对排障指南"
 subtitle: "服务器启动、后台服务、远程连接与安全组网"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
 lesson: "5.9a"
 duration: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 远程与服务器模式：用 opencode serve 同端口托管 HTTP API 与 Rust WebAssembly Web 界面，opencode service 管理后台常驻服务，--server 连接远程实例，opencode pair 无 Cookie 配对，以及浏览器版本要求、反向代理缓存规则与安全组网。"
+description: "区分 opencode serve 与后台服务，查找实际监听地址，排查浏览器配对失败、远程会话和反向代理问题。"
 tags:
   - "服务器"
   - "远程"
@@ -19,6 +19,14 @@ prerequisite:
 # 5.9a 远程模式基础
 
 > 💡 **一句话总结**：在 OpenCode `v2.6.3` 中，前台运行用 `opencode serve`（同端口同时提供 HTTP API 和内置 Web 界面），后台常驻用 `opencode service`，远程连接加 `--server <url>`，密码统一通过 `OPENCODE_PASSWORD` 管理。`v2.6.0` 起 Web 界面换成 Rust/WebAssembly 引擎，浏览器配对不再依赖 Cookie。
+
+## 浏览器连不上，先确认连接的是哪个进程
+
+- **手动启动了 `opencode serve`**。使用该终端实际打印的地址和对应的服务器密码。端口可能与后台服务不同。
+- **通过后台服务工作**。用 `opencode service status` 查看地址。需要重新配对时，在服务端运行 `opencode pair`，在自己的浏览器中打开新生成的链接。它只能使用一次，有效期见命令输出。
+- **换设备后失败**。另一台设备的 `127.0.0.1` 指向它自己。先确认地址在你的授权网络内可达，再检查登录或配对。切勿把配对链接、二维码或服务密码发进群。
+
+可对照 [v2.6.6 配对命令](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/pair.ts#L14-L61)确认后台服务与前台实例的区别。
 
 ## 📝 课程笔记
 

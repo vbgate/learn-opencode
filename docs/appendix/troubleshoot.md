@@ -1,11 +1,21 @@
 ---
-title: "故障排除：快速定位和解决常见问题 | OpenCode 教程"
-description: "快速定位和解决 OpenCode v2.5.1 使用中的常见问题：思考与工具折叠、Failed to send prompt、请求体过大与加密 PDF、v1 升级 v2 失败、Ollama 不可见、MCP 断线卡顿、plugin.use 拦截与 Claude Agent 配额重置。"
+title: "OpenCode 常见报错排查：Failed to send prompt、Ollama 与 MCP"
+description: "从第一条错误定位 OpenCode 安装、模型权限、发送失败、空响应、附件和 MCP 断线问题，附日志位置及复查命令。"
 ---
 
 # 故障排除
 
 > 对齐 **OpenCode `v2.5.1`** 源码，系统性地诊断和解决日常排错与 v2 高频问题。
+
+## 按第一条报错选入口
+
+- `command not found` 或找不到命令，先[查实际安装路径](../1-start/02b-install-troubleshoot)。
+- 只有一个提供商超时或拒绝访问，先[区分连接与授权问题](../1-start/03-network)。
+- [`Failed to send prompt`](#prompt-failed) 先在新会话发一条不带附件的短消息，再对照日志里的错误编号。
+- [本地 Ollama 不显示](../1-start/04g-ollama#check-local)，从服务所在机器验证模型列表。
+- [Web UI 无法配对](../5-advanced/09a-remote-basics)，先分清前台实例和后台服务。
+
+仍然卡住时，记录系统、版本、复现步骤和脱敏后的第一条报错，可到[中文学习群](../community#wechat)提问。
 
 ## 📝 课程笔记
 
@@ -101,6 +111,8 @@ OpenCode v2 把历史会话、项目索引和已保存的登录凭证统一存�
 > 如果你使用的是极简模式 `opencode mini`，对应配置项在 `cli.json` 的 `mini.thinking`（`"show" | "hide"`）与 `mini.tools`（`"show" | "hide"`），同样可在 `/settings` 中调整。
 
 ---
+
+<span id="prompt-failed"></span>
 
 ### 2. `Failed to send prompt` / `Unexpected server error` / 请求体过大或附件超限
 

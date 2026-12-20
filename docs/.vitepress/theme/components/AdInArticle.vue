@@ -19,6 +19,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vitepress'
 import { isAdEligiblePath, isAdHostAllowed, observeAndScheduleAd } from '../composables/useAdsense'
+import { trackSiteEvent } from '../composables/siteEvents'
 
 const route = useRoute()
 const isEnabled = ref(false)
@@ -36,7 +37,10 @@ onMounted(async () => {
   await nextTick()
 
   if (adRef.value) {
-    cleanup = observeAndScheduleAd(adRef.value)
+    const onNear = route.data.frontmatter.adPlacement === 'article-only'
+      ? () => trackSiteEvent('ad_slot_near', { placement: 'article-only' })
+      : undefined
+    cleanup = observeAndScheduleAd(adRef.value, onNear)
   }
 })
 

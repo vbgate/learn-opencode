@@ -1,6 +1,6 @@
 ---
-title: 连接 DeepSeek（首选推荐）
-subtitle: 国内直连、便宜好用
+title: "OpenCode 接入 DeepSeek Flash 和 V4 Pro"
+subtitle: "验证按量 API 连接和实际用量"
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.4b"
@@ -16,11 +16,11 @@ prerequisite:
   - 1.2 安装
 ---
 
-# 连接 DeepSeek（首选推荐）
+# OpenCode 接入 DeepSeek Flash 和 V4 Pro
 
 > 预计时间：5-10 分钟
 
-DeepSeek 的特点很适合新手：国内直连、注册简单、价格极低、代码能力强。
+这条路线使用 DeepSeek API Key 按量计费。如果只想免费体验，请先看[内置免费模型](./04a-free-models)。
 
 如果你还没看过“API Key 是什么”，建议先回到 [1.4 总览](./04-connect) 把概念弄清楚，再继续。
 
@@ -45,7 +45,7 @@ DeepSeek 的特点很适合新手：国内直连、注册简单、价格极低�
 
 ### 第 1 步：注册 DeepSeek 账号
 
-访问：https://platform.deepseek.com
+访问 [DeepSeek 开放平台](https://platform.deepseek.com)。
 
 点击右上角的“登录/注册”，按提示用手机号/邮箱注册并登录。
 
@@ -53,9 +53,7 @@ DeepSeek 的特点很适合新手：国内直连、注册简单、价格极低�
 
 ### 第 2 步：获取 API Key
 
-进入 API Keys 页面：
-- 控制台左侧菜单：`API Keys`
-- 或直接访问：https://platform.deepseek.com/api_keys
+在控制台打开 [API Keys 页面](https://platform.deepseek.com/api_keys)。
 
 创建一个新的 Key，并**立刻复制保存**。
 
@@ -67,9 +65,9 @@ DeepSeek 的特点很适合新手：国内直连、注册简单、价格极低�
 
 ---
 
-### 第 3 步：（可选但推荐）充值
+### 第 3 步　核对 API 余额
 
-DeepSeek 对新用户通常会给少量额度，但很快会用完。充值 10 元左右就能用很久。
+先看控制台中的可用余额和[官方单价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。缓存命中和调用时段都可能影响费用。可先按[模型费用对比](./04k-model-comparison)估算，再决定充值金额。
 
 ---
 
@@ -83,13 +81,13 @@ opencode
 
 在输入框输入：
 
-```
+```text
 /connect
 ```
 
 在提供商列表里选择 `DeepSeek`，然后粘贴你的 API Key。
 
-成功后你会进入模型选择界面，显示 DeepSeek 的可用模型列表（如 `deepseek-chat`、`deepseek-reasoner`）。选择一个模型即可开始对话。
+连接后输入 `/models`，在 `DeepSeek` 下选择模型。[OpenCode v2.6.6 模型目录](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt)收录了 `deepseek/deepseek-flash` 和 `deepseek/deepseek-v4-pro`。在系统终端运行 `opencode models` 可以核对当前完整 ID。以 `opencode/` 开头的模型来自另一入口。
 
 ---
 
@@ -97,11 +95,11 @@ opencode
 
 在输入框输入：
 
-```
+```text
 你好，请介绍一下你自己
 ```
 
-能收到回复就说明连接成功。
+这次请求可能产生费用。收到回复后，再核对当前模型和 DeepSeek 控制台中的用量。
 
 ::: info 💡 环境变量自动检测
 如果你已经在系统环境变量里设置了 `DEEPSEEK_API_KEY`，OpenCode 启动时会自动识别并启用 DeepSeek 提供商，不需要运行 `/connect` 或编辑配置文件。输入 `/models` 即可看到 DeepSeek 的模型列表。
@@ -131,5 +129,5 @@ opencode
 - 回到 [1.4 总览](./04-connect) 选择下一条路线，或进入 [2.1 界面与基础操作](../2-daily/01-interface)
 
 ::: tip 遇到问题？
-配置过程中卡住了？[加入社群](/community)，和 2000+ 同路人一起交流，实时答疑。
+[加入社群](../community)求助时，只提供 OpenCode 版本、模型 ID 和脱敏后的错误摘要。不要发送 API Key 或请求头。
 :::

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+import { getPartner } from './partner'
 import { buildFaqJsonLd, generateAgentAssets } from './agentAssets'
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -368,6 +369,16 @@ export default defineConfig({
 
   markdown: {
     config(md) {
+      const originalLink = md.renderer.rules.link_open
+      md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+        const link = tokens[idx]
+        if (getPartner(link.attrGet('href') || '')) {
+          link.attrSet('target', '_blank')
+          link.attrSet('rel', 'sponsored noreferrer noopener')
+        }
+        return originalLink?.(tokens, idx, options, env, self) ?? self.renderToken(tokens, idx, options)
+      }
+
       const originalFence = md.renderer.rules.fence
       md.renderer.rules.fence = (...args) => {
         const html = originalFence ? originalFence(...args) : ''
@@ -405,6 +416,7 @@ export default defineConfig({
         items: [
           { text: '阶段导读', link: '/1-start/' },
           { text: '1.1 这是什么', link: '/1-start/01-intro' },
+          { text: '1.1a 编程工具对比', link: '/1-start/01a-tool-comparison' },
           {
             text: '1.2 安装',
             collapsed: true,
@@ -420,9 +432,10 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: '总览：第一次对话', link: '/1-start/04-connect' },
-              { text: '[推荐] MiniMax（M2.7）', link: '/1-start/04d-minimax' },
+              { text: '国内模型怎么选', link: '/1-start/04k-model-comparison' },
+              { text: 'MiniMax M Plan', link: '/1-start/04d-minimax' },
               { text: '免费模型（OpenCode Zen）', link: '/1-start/04a-free-models' },
-              { text: '智谱 GLM-5', link: '/1-start/04c-zhipu' },
+              { text: '智谱 GLM Coding Plan', link: '/1-start/04c-zhipu' },
               { text: 'DeepSeek', link: '/1-start/04b-deepseek' },
               { text: 'Claude（Anthropic）', link: '/1-start/04e-claude' },
               { text: 'Claude Code 中转', link: '/1-start/04f-claudecode-relay' },
@@ -742,6 +755,7 @@ export default defineConfig({
             items: [
               { text: 'Phase Guide', link: '/en/1-start/' },
               { text: '1.1 What is OpenCode', link: '/en/1-start/01-intro' },
+              { text: '1.1a Compare Coding Tools', link: '/en/1-start/01a-tool-comparison' },
               {
                 text: '1.2 Installation',
                 collapsed: true,
@@ -757,7 +771,8 @@ export default defineConfig({
                 collapsed: true,
                 items: [
                   { text: 'Overview: First Chat', link: '/en/1-start/04-connect' },
-                  { text: '[Recommended] MiniMax (M2.7)', link: '/en/1-start/04d-minimax' },
+                  { text: 'Compare models and costs', link: '/en/1-start/04k-model-comparison' },
+                  { text: 'MiniMax M Plan', link: '/en/1-start/04d-minimax' },
                   { text: 'Free Models (OpenCode Zen)', link: '/en/1-start/04a-free-models' },
                   { text: '[Recommended] Claude', link: '/en/1-start/04e-claude' },
                   { text: 'Claude Code Relay', link: '/en/1-start/04f-claudecode-relay' },

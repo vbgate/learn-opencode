@@ -1,5 +1,5 @@
 ---
-title: "Connect Ollama Local Models: Zero-Config & Offline Setup"
+title: "Use Ollama with OpenCode and fix missing local models"
 subtitle: "Fully offline, completely free"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
@@ -7,7 +7,7 @@ lesson: "1.4g"
 duration: "25 min"
 practice: "10 min"
 level: "Beginner"
-description: "Learn to connect local Ollama models offline in OpenCode v2.5.1 with zero-config auto-discovery, native opencode.json providers, and direct /models access."
+description: "Use ollama list and /api/tags to diagnose missing local models in OpenCode. Check port 11434, automatic discovery and custom providers."
 tags:
   - "Model"
   - "Ollama"
@@ -20,7 +20,7 @@ prerequisite:
 
 # Connect Ollama (Local Models)
 
-Ollama lets you run AI models directly on your own computer: **your data never leaves your machine, making it ideal for sensitive information and confidential projects**. No API key is needed, and it works completely offline.
+Ollama can run downloaded models on your machine. For an offline project, also check the selected endpoint, MCP servers and tools for network access.
 
 In **OpenCode v2.5.1**, connecting local Ollama is dramatically simpler than in earlier releases:
 
@@ -28,6 +28,21 @@ In **OpenCode v2.5.1**, connecting local Ollama is dramatically simpler than in 
 - **Config-only providers go straight to `/models` without `/connect` (v2.4.1+)**: If you connect to a LAN/remote Ollama host or customize model display names and context limits in `opencode.json`, simply save the file and open `/models` to select your models directly—no `/connect` login required.
 
 ---
+
+## Why is a downloaded Ollama model missing from /models? {#check-local}
+
+Run these commands **on the machine running the OpenCode service**. Use `curl.exe` in Windows PowerShell.
+
+```bash
+ollama list
+curl -fsS http://127.0.0.1:11434/api/tags
+```
+
+1. If neither list contains the model, check that you downloaded it on this host.
+2. If only the HTTP request fails, check the Ollama service and port. When OpenCode runs on a different machine, its loopback address refers to that machine.
+3. If the response includes the model, check its capabilities. OpenCode reads `/api/show` and keeps models with the `completion` capability. Wait for the next discovery cycle, reopen `/models` and select a local Ollama model.
+
+See the [Ollama list API](https://docs.ollama.com/api/tags) and [OpenCode v2.6.6 discovery logic](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/provider/ollama.ts#L48-L78).
 
 ## What You'll Learn
 

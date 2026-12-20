@@ -61,17 +61,17 @@ OpenCode v2 works out of the box, but budgets and network environments vary wide
 
 ::: tip 🎯 Two Hassle-Free Starting Paths
 1. **Try immediately at zero cost (no signup, no API key)**: Launch `opencode`, type `/models`, and choose a built-in free model (such as `opencode/deepseek-v4.1-flash-free` or `opencode/big-pickle`) to start chatting right away. When you hit free limits or want reliable long-term access, run `/connect` → **OpenCode** to upgrade to **OpenCode Go** ($10/month bundling GLM-5.4, MiniMax M4, DeepSeek V4 Pro, Qwen4 Max, and other popular coding models) or **OpenCode Zen** (pay-as-you-go access to flagship Claude / GPT / Gemini models). 👉 Go to [1.4a Free Models & OpenCode Go](/en/1-start/04a-free-models)
-2. **Direct-access Chinese providers (no proxy needed, RMB billing)**: Choose **Zhipu GLM Coding Plan** (supports `GLM-5` / `GLM-5.3` / `GLM-5.4`), **MiniMax Token Plan** (currently `MiniMax-M4` / `M3.1-Flash`, compatible with `M2.7` setup steps), or **DeepSeek** (`deepseek-v4-pro` / `deepseek-flash`, ultra-low pay-as-you-go pricing). 👉 Go to [1.4c Connect Zhipu GLM](/en/1-start/04c-zhipu) / [1.4d Connect MiniMax](/en/1-start/04d-minimax) / [1.4b Connect DeepSeek](/en/1-start/04b-deepseek)
+2. **Direct access in mainland China**. For subscriptions, try **Zhipu GLM Coding Plan** (`GLM-5.3-Flash`, `GLM-5.3`, `GLM-5.4`) or **MiniMax M Plan** (`MiniMax-M4`, `MiniMax-M3.1-Flash`). In OpenCode `v2.6.6`, search for `MiniMax Token Plan (minimax.cn)` to connect a mainland MiniMax subscription. For pay-as-you-go access, try DeepSeek.
 :::
 
-Quick reference for all covered model provider paths:
+To choose a provider, [compare DeepSeek, MiniMax and GLM on one task](./04k-model-comparison), then use the guide for your account type.
 
 | Option | Cost & Barrier | Network | Best For | Guide |
 | --- | --- | --- | --- | --- |
 | **Built-in Free Models / OpenCode Go & Zen** | Free trial / Go from $10/mo | Varies by region | Zero-config onboarding, all-in-one subscription | [1.4a Free Models & OpenCode Go](/en/1-start/04a-free-models) |
-| **MiniMax (Token Plan)** | Affordable plan | Direct in China | Top Chinese provider for coding & agent tasks (supports latest M4 / M3.1-Flash) | [1.4d Connect MiniMax](/en/1-start/04d-minimax) |
-| **Zhipu GLM (Coding Plan)** | Affordable plan | Direct in China | Balanced Chinese prose & coding (supports GLM-5 / GLM-5.3 / GLM-5.4) | [1.4c Connect Zhipu GLM](/en/1-start/04c-zhipu) |
-| **DeepSeek** | Ultra-cheap pay-as-you-go | Direct in China | High-value daily development (supports V4 Pro / Flash) | [1.4b Connect DeepSeek](/en/1-start/04b-deepseek) |
+| **MiniMax M Plan** | Subscription | Direct in China | Coding and agent tasks (M4, M3.1 Flash) | [1.4d Connect MiniMax](/en/1-start/04d-minimax) |
+| **Zhipu GLM (Coding Plan)** | Affordable plan | Direct in China | Balanced Chinese prose & coding (supports GLM-5.3-Flash / GLM-5.3 / GLM-5.4) | [1.4c Connect Zhipu GLM](/en/1-start/04c-zhipu) |
+| **DeepSeek** | Pay as you go | Direct in China | High-value daily development (supports V4 Pro / V4.1 Flash) | [1.4b Connect DeepSeek](/en/1-start/04b-deepseek) |
 | **Qwen (Alibaba Cloud Bailian)** | Moderate | Direct in China | Alibaba ecosystem, multimodal & Qwen3.8 series | [1.4i Connect Qwen](/en/1-start/04i-alibaba) |
 | **Claude (Claude Agent / Anthropic)** | Reuse subscription or pay-as-you-go | Proxy often needed in China | Complex engineering; v2 natively reuses local Claude Code login | [1.4e Connect Claude](/en/1-start/04e-claude) |
 | **OpenAI (ChatGPT / API)** | Reuse Plus/Pro or pay-as-you-go | Proxy often needed in China | GPT-5.x / GPT-6 / Codex series | [1.4h Connect OpenAI](/en/1-start/04h-openai) |

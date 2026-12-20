@@ -80,32 +80,15 @@ If speaking is enough, why do you need an IDE?
 
 ## TUI Tools Comparison
 
-Among TUI tools, there are three main choices:
+The tool determines how you work with files, review changes and run commands. The model interprets the request and generates the response. Start with the accounts you already have and the work you want to do.
 
-### Claude Code (by Anthropic)
+| Tool | When to try it |
+| --- | --- |
+| Claude Code | You already use Anthropic’s developer tools and want to keep your Claude workflow. |
+| Codex CLI | Your ChatGPT account includes Codex and you want to review and edit code in a local terminal. |
+| OpenCode | You want to switch providers, try free models or connect to a local Ollama server in the same project. |
 
-- **Models**: Claude 4.5 series (Opus, Sonnet)
-- **Pros**: Official Anthropic product, polished experience, VS Code/JetBrains plugins
-- **Cons**: Locked to Claude models, region restrictions
-
-### Codex CLI (by OpenAI)
-
-- **Models**: GPT-5.2 / GPT-5-Codex
-- **Pros**: Cloud async execution, parallel tasks, auto-run tests
-- **Cons**: Locked to GPT series, region restrictions
-
-### OpenCode (Open Source)
-
-- **Models**: **75+ models supported** — Claude, GPT, Gemini, Llama, DeepSeek, Qwen, and more
-- **Pros**: Data privacy (direct API/local), open source, model freedom, native support for Chinese AI providers, cross-platform (macOS/Linux/Windows)
-
-### Which to Choose?
-
-| Your Situation | Recommendation |
-|----------------|----------------|
-| Want official experience, budget OK | Claude Code or Codex CLI |
-| Want open source & control | OpenCode |
-| Want model flexibility | OpenCode |
+OpenCode itself is free. Model providers may charge for usage or subscriptions. Start with [free models](./04a-free-models), then [compare model costs](./04k-model-comparison). If you are still deciding, use the [three-tool comparison checklist](./01a-tool-comparison).
 
 ---
 

@@ -4,6 +4,7 @@ subtitle: "图片、音视频、原生生图与 Artifacts 一站掌握"
 course: "OpenCode 中文实战课"
 stage: "第二阶段"
 lesson: "2.1d"
+adPlacement: article-only
 duration: "28 分钟"
 practice: "15 分钟"
 level: "新手"
@@ -237,6 +238,8 @@ AI：这个错误表示模块找不到。从截图看，问题出在...
 
 **为什么**  
 删除虚拟标记就等同于取消这张图片的发送，图片数据不会随消息发出。
+
+<AdInArticle />
 
 ---
 

@@ -7,8 +7,8 @@
   
   <br>
   
-  <a href="https://learnopencode.com" target="_blank">🌐 在线阅读</a> · 
-  <a href="https://learnopencode.com/community" target="_blank">💬 加入社群</a> · 
+  <a href="https://learnopencode.com/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=home" target="_blank">🌐 在线阅读</a> ·
+  <a href="https://learnopencode.com/community?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=community" target="_blank">💬 加入社群</a> ·
   <a href="https://github.com/vbgate/learn-opencode">⭐ Star 支持</a>
 
   <br>
@@ -22,22 +22,17 @@
 
 ---
 
-<div align="center">
+## 先解决手头的问题
 
-### 💡 你是不是也有这些困扰？
+| 你想完成什么 | 从这里开始 |
+| --- | --- |
+| 第一次装好 OpenCode，发出第一条消息 | [安装与验证](https://learnopencode.com/1-start/02-install?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=install) · [命令找不到、下载失败](https://learnopencode.com/1-start/02b-install-troubleshoot?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=install_fix) |
+| 选一个适合自己的编程工具 | [OpenCode、Claude Code 与 Codex CLI 对比](https://learnopencode.com/1-start/01a-tool-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=tools) |
+| 算清写一次代码要花多少钱 | [DeepSeek、MiniMax、智谱费用对比与同题测试](https://learnopencode.com/1-start/04k-model-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=costs) |
+| 跑本地模型或连接另一台机器 | [Ollama 本地接入](https://learnopencode.com/1-start/04g-ollama?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=ollama) · [远程连接和配对](https://learnopencode.com/5-advanced/09a-remote-basics?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=remote) |
+| 解决消息发送失败或 MCP 断连 | [常见报错排查](https://learnopencode.com/appendix/troubleshoot?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=errors) |
 
-</div>
-
-> - 😵 听说 AI 编程很强，但不知道从哪开始
-> - 😤 用过 ChatGPT 写代码，但总觉得不够高效  
-> - 😩 想用 AI 写文章/做自媒体，但质量不稳定
-> - 😫 网上教程太零散，学完还是不会用
-
-<div align="center">
-
-**这门课就是为你准备的。**
-
-</div>
+**English** · [Quick start](https://learnopencode.com/en/1-start/?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_start) · [Compare coding tools](https://learnopencode.com/en/1-start/01a-tool-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_tools) · [Compare model costs](https://learnopencode.com/en/1-start/04k-model-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_costs)
 
 ---
 
@@ -54,11 +49,11 @@
 </tr>
 <tr>
 <td align="center">📖</td>
-<td><strong>13.8 万字深度教程</strong><br>不是快餐教程，每个功能都基于 OpenCode 源码深度解读</td>
+<td><strong>中英文实战教程</strong><br>结合 OpenCode 版本标签、命令示例和源码定位问题</td>
 </tr>
 <tr>
 <td align="center">🎯</td>
-<td><strong>实战导向</strong><br>18 个练习项目 + 20+ Prompt 模板 + 66 篇学霸笔记，拿来就能用</td>
+<td><strong>实战导向</strong><br>用练习项目、Prompt 模板和课程笔记练习真实任务</td>
 </tr>
 </table>
 
@@ -118,7 +113,7 @@
 
 ### 在线阅读（推荐）
 
-👉 **<a href="https://learnopencode.com" target="_blank">learnopencode.com</a>**
+👉 **<a href="https://learnopencode.com/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=home" target="_blank">learnopencode.com</a>**
 
 > 💡 在线版有少量广告用于维持服务器运营，介意可克隆到本地运行（无广告）
 
@@ -142,11 +137,11 @@ npm run dev
 
 <div align="center">
 
-**和 500+ 同路人一起学习交流**
+**加入 OpenCode 中文学习群**
 
-实时答疑 · 第一时间更新 · 独家资源 · 同路人交流
+普通群免费交流安装、模型接入和工作流。提问时请隐去密钥、配对码和项目隐私。
 
-👉 <a href="https://learnopencode.com/community" target="_blank">加入社群</a>
+👉 <a href="https://learnopencode.com/community?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=community" target="_blank">加入社群</a>
 
 </div>
 
@@ -175,7 +170,7 @@ npm run dev
 
 **如果这门课对你有帮助，请给个 ⭐ Star 支持一下！**
 
-  <a href="https://learnopencode.com" target="_blank">🌐 在线阅读</a> · 
-  <a href="https://learnopencode.com/community" target="_blank">💬 加入社群</a>
+  <a href="https://learnopencode.com/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=home" target="_blank">🌐 在线阅读</a> ·
+  <a href="https://learnopencode.com/community?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=community" target="_blank">💬 加入社群</a>
 
 </div>

@@ -28,11 +28,13 @@ description: "Complete OpenCode installation and setup in 30 minutes, configure 
 | Lesson | Content | Duration |
 |--------|---------|----------|
 | [1.1 What is OpenCode](./01-intro) | Understand what OpenCode can do | 3 min |
+| ↳ [1.1a Compare coding tools](./01a-tool-comparison) | OpenCode, Claude Code and Codex CLI | 5 min |
 | [1.2 Installation](./02-install) | One-click local installation | 5 min |
 | ↳ [1.2a Alternative Methods](./02a-install-alternatives) | npm, Homebrew, Docker, etc. | 5 min |
 | ↳ [1.2b Troubleshooting](./02b-install-troubleshoot) | Installation issue resolution | 10 min |
 | [1.3 Network Config](./03-network) | Essential for users in China | 10 min |
 | [1.4 Connect Models](./04-connect) | Send your first message | 10 min |
+| ↳ [1.4k Compare models and costs](./04k-model-comparison) | Compare DeepSeek, MiniMax and GLM on one task | 10 min |
 | [1.5 Auto Update](./05-update) | OpenCode updates automatically by default | 5 min |
 
 ## 🎒 What You'll Gain

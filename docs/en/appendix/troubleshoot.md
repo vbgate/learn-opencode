@@ -1,11 +1,21 @@
 ---
-title: "OpenCode Troubleshooting Guide (v2.5.1) | OpenCode Tutorial"
-description: "Diagnose and fix OpenCode v2.5.1 issues: collapse thinking, Failed to send prompt, payload limits, v1 upgrades, Ollama 11434, MCP pooling, and plugin.use."
+title: "Troubleshoot OpenCode errors, missing Ollama models and MCP"
+description: "Resolve Failed to send prompt, empty responses, missing local models and MCP disconnects. Find logs and verify each fix."
 ---
 
 # Troubleshooting
 
 > Aligned with **OpenCode `v2.5.1`** source code to systematically diagnose and resolve everyday errors and top v2 issues.
+
+## Start with the first error
+
+- `command not found` — [locate the executable](../1-start/02b-install-troubleshoot).
+- A single provider fails — [check connectivity and access](../1-start/03-network).
+- [`Failed to send prompt`](#prompt-failed) — send a short message without attachments in a new session and look up the error reference in the logs.
+- [Missing local Ollama models](../1-start/04g-ollama#check-local) — list models on the host running the service.
+- [Web UI pairing failed](../5-advanced/09a-remote-basics) — check whether you are using a foreground instance or the background service.
+
+For [community help](../community), include the operating system, version, reproduction steps and the first error with private details removed.
 
 ## 📝 Study Notes
 
@@ -101,6 +111,8 @@ Saving hot-reloads the TUI immediately—no restart needed:
 > If you use minimal mode (`opencode mini`), the corresponding settings are `mini.thinking` (`"show" | "hide"`) and `mini.tools` (`"show" | "hide"`) in `cli.json`, also editable via `/settings`.
 
 ---
+
+<span id="prompt-failed"></span>
 
 ### 2. `Failed to send prompt` / `Unexpected server error` / Payload Too Large or Attachment Limits
 

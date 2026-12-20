@@ -9,6 +9,8 @@ description: "Connect with other OpenCode users, get help, share tips, and contr
   <p class="community-tagline">Connect with developers using AI to build real products</p>
 </div>
 
+For the Chinese-language WeChat groups, see [Join the OpenCode community](../community#wechat).
+
 ## Get Connected
 
 <div class="links-section">

@@ -1,5 +1,5 @@
 ---
-title: "Network Configuration: Proxy & Environment Variables"
+title: "OpenCode network setup and connection timeouts"
 subtitle: "Getting OpenCode Connected"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
@@ -7,7 +7,7 @@ lesson: "1.3"
 duration: "10 min"
 practice: "10 min"
 level: "Beginner"
-description: "Configure OpenCode network connection for corporate proxy and firewall environments. Solve network access issues behind corporate networks."
+description: "Identify whether an OpenCode timeout comes from the installer, the model provider or a local Ollama service. Check proxy variables and service settings."
 tags:
   - Network
   - Proxy
@@ -17,11 +17,22 @@ prerequisite:
   - "1.2 Installation"
 ---
 
-# Network Configuration: Proxy & Environment Variables
+# OpenCode network setup and connection timeouts
 
 ::: tip Compliance Notice
 Please comply with your organization's network usage policies and local regulations. This course only covers configuration methods for proxy environment variables.
 :::
+
+## Identify which request failed
+
+| Symptom | Check first | Verify |
+| --- | --- | --- |
+| Download timed out before installation finished | The installer’s network and download source | Follow [installation troubleshooting](./02b-install-troubleshoot) until `opencode --version` prints a version. |
+| Chat returns 401 or 403 | Which service issued the error, which account is active and which models the plan allows | Check the provider prefix in `/models` against the [connection guide](./04-connect). |
+| Only Ollama fails | Can the OpenCode service reach Ollama? | [List local models](./04g-ollama#check-local) on the host running the service. |
+| The terminal works but Desktop times out | The background service may have a different environment | Check the address and environment in [remote and background services](../5-advanced/09a-remote-basics). |
+
+Change one setting at a time and retest the same project. When asking for help, omit API keys, proxy credentials and private network addresses.
 
 ## 📝 Course Notes
 

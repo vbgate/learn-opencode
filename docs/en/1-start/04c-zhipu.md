@@ -1,172 +1,87 @@
 ---
-title: "Connect to GLM-5"
-subtitle: "China's Top Coding Model, from ¥49/month"
+title: "Connect Zhipu GLM Coding Plan or its metered API to OpenCode"
+subtitle: "Check the provider, model and quota"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
 lesson: "1.4c"
 duration: "10 min"
 practice: "5 min"
 level: "Beginner"
-description: "Connect GLM-5 in 5 minutes. Strong Chinese capabilities, fast response, great value. Pro plan includes web search, image understanding, and more."
+description: "Connect GLM-5.4 or GLM-5.3-Flash to OpenCode using Zhipu AI Coding Plan or a metered API key. Check model IDs, quotas and billing."
 tags:
   - Model
   - Zhipu
-  - GLM-5
+  - GLM Coding Plan
   - API Key
 prerequisite:
   - "1.2 Installation"
 ---
 
-# Connect to GLM-5
+# Connect Zhipu GLM Coding Plan or its metered API to OpenCode
 
-## 📝 Course Notes
+If you have a coding subscription, look for **Zhipu AI Coding Plan** in `/connect`. For occasional metered use, [compare API costs](./04k-model-comparison) and choose **Zhipu AI**.
 
-Key takeaways from this lesson:
+## Step 1. Check where your key was issued
 
-<img src="/images/1-start/zhipu-notes.mini.webp" 
-     alt="GLM-5 Connection Notes" 
-     data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+This guide covers Zhipu’s mainland China platform. The international Z.AI platform has separate providers. The examples come from the [OpenCode v2.6.6 model catalog](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt).
 
----
+| Service | Provider | Example full model ID |
+| --- | --- | --- |
+| GLM Coding Plan | `Zhipu AI Coding Plan` | `zhipuai-coding-plan/glm-5.4` |
+| Metered API | `Zhipu AI` | `zhipuai/glm-5.3-flash` |
 
-> Estimated time: 5 minutes
+- **Existing subscribers.** Follow [Zhipu’s OpenCode setup guide](https://docs.bigmodel.cn/cn/coding-plan/tool/opencode). Individual users create a key under 个人编程套餐 → 套餐概览. Team members use 团队编程套餐 → 我的套餐.
+- **Choosing a subscription.** Read the [plan limits](https://docs.bigmodel.cn/cn/coding-plan/overview). Individual plans have both five-hour and weekly credit limits. Consumption depends on the model, time of day and cache hits. Confirm the final price at checkout.
+- **Metered API.** Create a standard key on the [Zhipu platform](https://open.bigmodel.cn) and check your balance and the [metered rates](https://docs.bigmodel.cn/cn/guide/start/pricing).
 
-Which Chinese AI model is worth buying? **GLM-5 offers the best value**:
+## Step 2. Connect the provider
 
-- **Excellent Chinese**: Top-tier comprehension and expression for writing, summarizing, and translation
-- **Strong Coding**: Reasoning, programming, and agent capabilities at SOTA level
-- **Stable Access**: Direct connection from China, no VPN needed, fast response
-- **Great Value**: Coding Plan starts at **¥49/month**, much cheaper than pay-per-use
+After [installation](./02-install), run `opencode` in a terminal. Enter `/connect` and select the matching provider from the table. Paste the API key only into the credential prompt.
 
-### 🎯 GLM-5 Key Advantages
-
-| Capability | Description |
-|------------|-------------|
-| Deep Reasoning | Complex logic analysis, multi-step task planning |
-| Code Generation | Correct syntax, consistent style, ready to run |
-| Agent Collaboration | Supports automatic tool calling, multi-turn tasks |
-| Chinese Expression | Writing polish, document summary, technical translation |
-
-**Pro Plan Additional Features** (highly recommended):
-- 🌐 **Web Search**: Real-time information retrieval
-- 🖼️ **Image/Video Understanding**: Drop screenshots and ask questions
-- 📄 **Web Page Reading**: Summarize content from URLs
-- 📦 **Open Source Analysis**: Read GitHub repositories directly
-
-If you haven't read "What is an API Key", we recommend going back to [1.4 Overview](./04-connect) first.
-
----
-
-## What You'll Learn
-
-- Get a Zhipu AI API Key
-- Connect Zhipu provider in OpenCode
-- Select GLM-5 model and complete your first conversation
-
----
-
-## 🎒 Prerequisites
-
-- [ ] Completed [1.2 Installation](./02-install), can run `opencode`
-- [ ] Can access Zhipu console and obtain an API Key
-
----
-
-## Follow Along
-
-### Step 1: Register and Get API Key
-
-Register/login through the following link:
-
-- **Official Link**: [https://open.bigmodel.cn](https://open.bigmodel.cn)
-
-> **Note for International Users**:
-> - Zhipu AI platform is accessible globally - international users can register and use the service
-> - We recommend the Pro plan to use GLM-5 and unlock advanced features like web search
-> - Save your Key securely (don't share in groups, don't commit to GitHub)
-
----
-
-### Step 2: Connect Zhipu in OpenCode
-
-Start OpenCode:
+Alternatively, sign in to the coding plan from your terminal. Skip this command if you used `/connect`.
 
 ```bash
-opencode
+opencode auth login zhipuai-coding-plan
 ```
 
-Enter:
+For metered use, replace the ID at the end with `zhipuai`. Once connected, list the available models in a terminal.
 
-```
-/connect
-```
-
-Search and select in the provider list:
-
-- `Zhipu AI Coding Plan`
-
-Then paste your API Key.
-
----
-
-### Step 3: Select GLM-5 Model
-
-Enter:
-
-```
-/models
+```bash
+opencode models
 ```
 
-Select `glm-5`.
+## Step 3. Pick a model and verify usage
 
----
+In OpenCode, enter `/models` and select a model under your provider. The `v2.6.6` plan catalog includes `glm-5.4`, `glm-5.3` and `glm-5.3-flash`. Older guides may mention `glm-5`, a different model. Check your local list and account permissions.
 
-### Step 4: Send Your First Message (Verify Success)
+Note your current usage in the provider console, then send a short message. This call consumes quota or credit.
 
+```text
+Reply only with the result of 17 plus 25.
 ```
-Hello, please introduce yourself
-```
 
-If you receive a response, the connection is successful.
-
----
-
-## Checklist ✅
-
-- [ ] Can see `glm-5` model in `/models`
-- [ ] Can receive AI responses when sending messages
-- [ ] Fast response with natural Chinese output
-
----
+After you receive `42`, check the console again. Subscribers should check credits, and metered users should check billing details. Allow time for the usage record to appear before drawing conclusions.
 
 ## Troubleshooting
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| No `Zhipu AI Coding Plan` option | OpenCode version too old | Upgrade: `opencode upgrade` |
-| `API key invalid` | Key format error | Confirm complete Key (format like `xxx.xxx`) |
-| Slow response or timeout | Network fluctuation | Check network, or try again later |
+| Symptom | First check |
+| --- | --- |
+| Your account balance drops despite a subscription | Look for the `zhipuai-coding-plan/` prefix. With a custom configuration, verify the coding endpoint against the official setup guide. |
+| `API key invalid` | Check whether the key came from an individual plan, a team plan or the standard platform. Sign in again under the matching provider. |
+| A GLM model is missing | Check `opencode --version` and `opencode models`, then verify plan permissions. |
+| Rate limits with credits remaining | Check both five-hour and weekly limits and the provider’s error details. |
 
----
+When asking for help, share the version, model ID and a sanitized error. Omit API keys, headers and full configuration files.
 
-## 💡 Plan Selection
+<details>
+<summary>Legacy GLM-5 study notes</summary>
 
-Coding Plan has three tiers (monthly subscription):
+The illustration shows an earlier interface. Check the current platform for models and prices.
 
-| Plan | Price | Best For |
-|------|-------|----------|
-| Lite | ¥49/month | Light usage |
-| **Pro** | ¥149/month | Daily use, best value (recommended) |
-| Max | ¥469/month | Heavy users, generous quota |
+<img src="/images/1-start/zhipu-notes.mini.webp" alt="Legacy GLM-5 setup notes" data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
-**We highly recommend Pro**:
-- ✅ Supports latest GLM-5 flagship model
-- ✅ Sufficient quota for daily development
-- ✅ Unlocks advanced features: web search, image understanding, repository analysis
-- ✅ Faster generation speed than Lite
+</details>
 
----
+## Next steps
 
-## Next Steps
-
-- Return to [1.4 Overview](./04-connect) to choose another path, or proceed to [2.1 Interface & Basic Operations](../2-daily/01-interface)
+[Compare model costs](./04k-model-comparison) or [set your default model](./04-connect). For the CLI implementation, see [sign-in](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/auth/login.ts#L43-L79) and [model listing](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/models.ts#L18-L23).

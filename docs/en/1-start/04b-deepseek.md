@@ -1,6 +1,6 @@
 ---
-title: "Connect to DeepSeek (Recommended)"
-subtitle: "Direct access, affordable, and powerful"
+title: "Connect DeepSeek Flash and V4 Pro to OpenCode"
+subtitle: "Verify a metered API connection and check usage"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
 lesson: "1.4b"
@@ -16,11 +16,11 @@ prerequisite:
   - "1.2 Installation"
 ---
 
-# Connect to DeepSeek (Recommended)
+# Connect DeepSeek Flash and V4 Pro to OpenCode
 
 > Estimated time: 5-10 minutes
 
-DeepSeek is great for beginners: direct access (no VPN needed in most regions), simple registration, extremely affordable, and strong coding capabilities.
+A DeepSeek API key lets you use metered models. To try a free model first, see [Built-in Free Models](./04a-free-models).
 
 If you haven't read "What is an API Key", we recommend going back to [1.4 Overview](./04-connect) to understand the concepts first.
 
@@ -45,7 +45,7 @@ If you haven't read "What is an API Key", we recommend going back to [1.4 Overvi
 
 ### Step 1: Register a DeepSeek Account
 
-Visit: https://platform.deepseek.com
+Visit the [DeepSeek platform](https://platform.deepseek.com).
 
 Click "Login/Register" in the top right corner, and follow the prompts to register with your phone number or email.
 
@@ -53,9 +53,7 @@ Click "Login/Register" in the top right corner, and follow the prompts to regist
 
 ### Step 2: Get Your API Key
 
-Go to the API Keys page:
-- Left menu in console: `API Keys`
-- Or visit directly: https://platform.deepseek.com/api_keys
+Open [API Keys](https://platform.deepseek.com/api_keys) in the console.
 
 Create a new Key and **copy and save it immediately**.
 
@@ -67,9 +65,9 @@ Please copy it to a safe place (password manager/notes) immediately. Don't share
 
 ---
 
-### Step 3: (Optional but Recommended) Add Credits
+### Step 3. Check your API balance
 
-DeepSeek usually gives new users a small amount of credits, but they run out quickly. Adding about 10 CNY worth of credits will last you a long time.
+Check the balance in your API console and review the [current prices](https://api-docs.deepseek.com/quick_start/pricing/). Cache hits and peak hours affect the bill. [Compare example costs](./04k-model-comparison) before deciding how much to spend.
 
 ---
 
@@ -83,13 +81,13 @@ opencode
 
 In the input box, enter:
 
-```
+```text
 /connect
 ```
 
 Select `DeepSeek` from the provider list, then paste your API Key.
 
-After success, you'll enter the model selection interface showing DeepSeek's available models (such as `deepseek-chat`, `deepseek-reasoner`). Select a model to start chatting.
+After connecting, enter `/models` and select a model under `DeepSeek`. The [OpenCode v2.6.6 catalog](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt) lists `deepseek/deepseek-flash` and `deepseek/deepseek-v4-pro`. Run `opencode models` in your terminal for current IDs. The `opencode/` prefix identifies a separate provider.
 
 ---
 
@@ -97,11 +95,11 @@ After success, you'll enter the model selection interface showing DeepSeek's ava
 
 In the input box, enter:
 
-```
+```text
 Hello, please introduce yourself
 ```
 
-If you receive a response, the connection is successful.
+This request may incur charges. After you receive a response, check the selected model and usage in your DeepSeek console.
 
 ---
 
@@ -127,5 +125,5 @@ If you receive a response, the connection is successful.
 - Go back to [1.4 Overview](./04-connect) to choose your next path, or proceed to [2.1 Interface & Basic Operations](../2-daily/01-interface)
 
 ::: tip Having issues?
-Stuck during configuration? [Join the community](/en/community) to connect with 2000+ fellow learners for real-time support.
+[Ask the community](../community) with your OpenCode version, model ID and a sanitized error summary. Omit API keys and headers.
 :::

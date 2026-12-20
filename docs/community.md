@@ -1,32 +1,51 @@
 ---
-title: 加入社群
-description: 加入 OpenCode 中文学习群，与 2000+ 同路人一起交流 AI 编程经验，获取最新教程更新和独家资源。
+title: "加入 OpenCode 中文学习群"
+description: "扫码加入 OpenCode 中文学习群，交流安装、模型选择、MCP 和日常工作流。群码失效时可添加微信联系入群。"
 ---
 
-# 加入社群
+<script setup>
+import GroupInvite from './.vitepress/theme/components/GroupInvite.vue'
+</script>
 
-<div class="community-hero">
-  <p class="community-tagline">和 2000+ 同路人一起，用 AI 干实际工作</p>
+# 加入 OpenCode 中文学习群
+
+普通交流群免费加入，1～10 群选一个就好。可以先看[安装排障](./1-start/02b-install-troubleshoot)、[模型怎么选](./1-start/04k-model-comparison)或 [MCP 连接指南](./5-advanced/07a-mcp-basics)。
+
+## 微信入群 {#wechat}
+
+用微信扫码，手机上也可以保存图片后在微信「扫一扫」里从相册识别。看不到群码或群已满时，请添加微信。备注可以写「OpenCode 安装」「OpenCode 模型」或「OpenCode MCP」。
+
+<div class="qrcode-section">
+  <GroupInvite />
+  <div class="qrcode-card" id="contact">
+    <h3>加微信，请我拉你入群</h3>
+    <img src="/images/wechat-qrcode.webp" alt="添加社群联系人微信" class="qrcode-image" width="1268" height="1729" decoding="async" fetchpriority="high" />
+    <p class="qrcode-hint">例如，备注「OpenCode 安装」。请勿发送 API Key 或配对码。</p>
+  </div>
 </div>
 
-## 扫码加入
+想了解付费答疑，可以查看 [VIP 群说明](#vip)。
+
+## 怎样更快得到帮助？
+
+发一条消息写清系统、`opencode --version` 的输出、你想完成的操作和第一条报错。截图前请遮住密钥、手机号、私人路径与项目内容。
+
+### VIP 深度交流群 {#vip}
+
+需要优先答疑、深入交流工作流或一对一沟通，可以[添加上方微信](#contact)，备注「OpenCode VIP」了解付费群的服务内容与费用。公开教程和普通群继续免费。
+
+## 公众号与 QQ 群
 
 <div class="qrcode-section">
   <div class="qrcode-card">
-    <img src="/images/official-account.webp" alt="公众号二维码" class="qrcode-image" width="1000" height="1000" decoding="async" fetchpriority="high" />
-    <p class="qrcode-hint">关注公众号，获取最新教程</p>
+    <h3>公众号</h3>
+    <img src="/images/official-account.webp" alt="公众号二维码" class="qrcode-image" width="1000" height="1000" decoding="async" loading="lazy" />
+    <p class="qrcode-hint">接收教程更新和实践案例</p>
   </div>
   <div class="qrcode-card">
-    <img src="/images/wechat-qrcode.webp" alt="微信二维码" class="qrcode-image" width="1268" height="1729" decoding="async" loading="lazy" />
-    <p class="qrcode-hint">微信扫码添加，备注「OpenCode」拉你入群</p>
-  </div>
-  <div class="qrcode-card">
-    <img src="/images/wechat-group-qrcode.webp" alt="微信群二维码" class="qrcode-image" width="1279" height="1788" decoding="async" loading="lazy" />
-    <p class="qrcode-hint">扫码入群</p>
-  </div>
-  <div class="qrcode-card">
-    <img src="/images/qq-group-qrcode.webp" alt="QQ群二维码" class="qrcode-image" width="1541" height="2740" decoding="async" loading="lazy" />
-    <p class="qrcode-hint">加入 QQ 群</p>
+    <h3>QQ 群</h3>
+    <img src="/images/qq-group-qrcode.webp" alt="QQ 群二维码" class="qrcode-image" width="1541" height="2740" decoding="async" loading="lazy" />
+    <p class="qrcode-hint">用 QQ 扫码参与讨论</p>
   </div>
 </div>
 
@@ -68,22 +87,11 @@ description: 加入 OpenCode 中文学习群，与 2000+ 同路人一起交流 A
 </div>
 
 <style>
-.community-hero {
-  text-align: center;
-  padding: 2rem 0 1rem;
-}
-
-.community-tagline {
-  font-size: 1.25rem;
-  color: var(--vp-c-text-2);
-  margin: 0;
-}
-
 .qrcode-section {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 2rem;
-  padding: 2rem 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 1rem;
+  padding: 0.5rem 0;
   max-width: 800px;
   margin: 0 auto;
 }
@@ -99,9 +107,11 @@ description: 加入 OpenCode 中文学习群，与 2000+ 同路人一起交流 A
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   border-radius: 16px;
-  padding: 2rem;
+  padding: 1.25rem;
   text-align: center;
-  max-width: 320px;
+  width: 100%;
+  max-width: 350px;
+  justify-self: center;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -110,8 +120,15 @@ description: 加入 OpenCode 中文学习群，与 2000+ 同路人一起交流 A
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
 }
 
+.qrcode-card h3 {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
 .qrcode-image {
-  width: 240px;
+  display: block;
+  margin: 0 auto;
+  width: min(100%, 240px);
   height: auto;
   border-radius: 8px;
 }

@@ -58,8 +58,6 @@ Following the story structure, each part includes:
 
 ### 5. Story Highlights (3-5 selling points)
 
-<AdInArticle />
-
 ## Example
 
 ### Input

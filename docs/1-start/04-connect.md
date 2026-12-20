@@ -4,6 +4,7 @@ subtitle: "发送你的第一句话"
 course: "OpenCode 中文实战课"
 stage: "第一阶段"
 lesson: "1.4"
+adPlacement: article-only
 duration: "15 分钟"
 practice: "10 分钟"
 level: "新手"
@@ -61,17 +62,17 @@ OpenCode v2 装好就能用，但不同用户的网络和预算差异很大。�
 
 ::: tip 🎯 两条最省心的上手路线
 1. **想 0 成本立刻体验（免注册、免 API Key）**：直接启动 `opencode`，输入 `/models` 选内置免费模型（如 `opencode/deepseek-v4.1-flash-free`、`opencode/big-pickle`）就能开聊；额度用完或想长期稳定使用，可以通过 `/connect` → **OpenCode** 升级 **OpenCode Go**（$10/月打包 GLM-5.4、MiniMax M4、DeepSeek V4 Pro、Qwen4 Max 等热门编码模型）或 **OpenCode Zen**（按量调用 Claude / GPT / Gemini 旗舰模型）。👉 前往 [1.4a 免费模型与 OpenCode Go](./04a-free-models)
-2. **国内直连日常主力（免代理、人民币直付）**：优先选 **智谱 GLM Coding Plan**（支持 `GLM-5` / `GLM-5.3` / `GLM-5.4`）、**MiniMax Token Plan**（当前最新 `MiniMax-M4` / `M3.1-Flash`，兼容 `M2.7` 接入步骤）或 **DeepSeek**（`deepseek-v4-pro` / `deepseek-flash`，按量极省）。👉 前往 [1.4c 连接智谱 GLM](./04c-zhipu) / [1.4d 连接 MiniMax](./04d-minimax) / [1.4b 连接 DeepSeek](./04b-deepseek)
+2. **国内直连**。按月订阅可选 **智谱 GLM Coding Plan**（`GLM-5.3-Flash`、`GLM-5.3`、`GLM-5.4`）或 **MiniMax M Plan**（如 `MiniMax-M4`、`MiniMax-M3.1-Flash`）。在 OpenCode `v2.6.6` 里连接 MiniMax 国内套餐时，搜索 `MiniMax Token Plan (minimax.cn)`。希望按用量付费，可以试试 **DeepSeek**（如 `deepseek-v4-pro`、`deepseek-flash`）。
 :::
 
-所有已整理的模型路线速查：
+如果你在几款国内模型之间犹豫，先看[智谱、MiniMax 与 DeepSeek 选型对比](./04k-model-comparison)，再按下表找到对应的连接步骤。
 
 | 路线 | 费用与门槛 | 网络要求 | 适合场景 | 去哪里 |
 | --- | --- | --- | --- | --- |
 | **内置免费模型 / OpenCode Go & Zen** | 免费体验 / Go $10/月起 | 视网络情况 | 0 配置跑通流程、海外一站式订阅 | [1.4a 免费模型与 OpenCode Go](./04a-free-models) |
-| **MiniMax（Token Plan）** | 套餐实惠 | 国内直连 | 国产首选、代码与 Agent 任务（支持最新 M4 / M3.1-Flash） | [1.4d 连接 MiniMax](./04d-minimax) |
-| **智谱 GLM（Coding Plan）** | 套餐实惠 | 国内直连 | 中文表达与编程均衡（支持 GLM-5 / GLM-5.3 / GLM-5.4） | [1.4c 连接智谱](./04c-zhipu) |
-| **DeepSeek** | 按量极便宜 | 国内直连 | 高性价比日常开发（支持 V4 Pro / Flash） | [1.4b 连接 DeepSeek](./04b-deepseek) |
+| **MiniMax M Plan** | 订阅套餐 | 国内直连 | 代码与 Agent 任务（如 M4、M3.1-Flash） | [1.4d 连接 MiniMax](./04d-minimax) |
+| **智谱 GLM（Coding Plan）** | 订阅套餐 | 国内直连 | 中文写作与编程（如 GLM-5.3-Flash、GLM-5.3、GLM-5.4） | [1.4c 连接智谱](./04c-zhipu) |
+| **DeepSeek** | 按量付费 | 国内直连 | 日常开发（如 V4 Pro、V4.1 Flash） | [1.4b 连接 DeepSeek](./04b-deepseek) |
 | **通义千问（阿里云百炼）** | 中等 | 国内直连 | 阿里生态、多模态与 Qwen3.8 系列 | [1.4i 连接通义千问](./04i-alibaba) |
 | **Claude（Claude Agent / Anthropic）** | 复用订阅或按量 | 常需代理 | 复杂工程任务；v2 原生支持复用本地 Claude Code 登录态 | [1.4e 连接 Claude](./04e-claude) |
 | **OpenAI（ChatGPT / API）** | 复用 Plus/Pro 或按量 | 常需代理 | GPT-5.x / GPT-6 / Codex 系列 | [1.4h 连接 OpenAI](./04h-openai) |
@@ -165,6 +166,8 @@ opencode auth login openai
 
 > 小贴士：如果你开通了 **OpenCode Go**，直接选择列表第一项 **OpenCode** 登录即可，无需单独再找 Go 入口。
 
+<AdInArticle />
+
 ---
 
 ## 管理已保存凭据：`opencode auth` 命令全家桶
@@ -235,7 +238,7 @@ OpenCode v2 已将所有通过 `/connect` 或 `opencode auth login` 保存的 AP
 | 提供商 | 支持的环境变量名 |
 | --- | --- |
 | OpenCode / OpenCode Go | `OPENCODE_API_KEY` |
-| MiniMax（Token Plan / API） | `MINIMAX_API_KEY` |
+| MiniMax（M Plan / API） | `MINIMAX_API_KEY` |
 | 智谱 AI（Coding Plan / API） | `ZHIPU_API_KEY` |
 | DeepSeek | `DEEPSEEK_API_KEY` |
 | 阿里云百炼（通义千问） | `DASHSCOPE_API_KEY` |

@@ -1,171 +1,87 @@
 ---
-title: 连接 GLM-5
-subtitle: 国产最强编程模型，49元/月起
+title: "OpenCode 接入智谱 GLM Coding Plan 与按量 API"
+subtitle: "认清两种入口，核对模型和套餐用量"
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.4c"
 duration: 10 分钟
 practice: 5 分钟
 level: 新手
-description: 5 分钟接入 GLM-5，国产模型中文强、响应快、价格香。Pro 套餐支持联网搜索、图像理解等高级能力。
+description: "在 OpenCode 中选择 Zhipu AI Coding Plan 或普通 API，连接 GLM-5.4、GLM-5.3-Flash，排查模型缺失、密钥错误和套餐扣费问题。"
 tags:
   - 模型
   - 智谱
-  - GLM-5
+  - GLM Coding Plan
   - API Key
 prerequisite:
   - 1.2 安装
 ---
 
-# 连接 GLM-5
+# OpenCode 接入智谱 GLM Coding Plan 与按量 API
 
-## 📝 课程笔记
+已经订阅了智谱编程套餐，先在 `/connect` 里找 **Zhipu AI Coding Plan**。如果你只想按量试几次，选 **Zhipu AI**，先看[模型费用对比](./04k-model-comparison)。
 
-本课核心知识点整理：
+## 第 1 步　确认密钥来自哪个入口
 
-<img src="/images/1-start/zhipu-notes.mini.webp" 
-     alt="连接 GLM-5 学霸笔记" 
-     data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" fetchpriority="high" />
+本文使用智谱中国大陆平台。下表按 [OpenCode v2.6.6 模型目录](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt)列出示例。Z.AI 国际平台有独立入口。
 
----
+| 你使用的服务 | 提供商 | 完整模型 ID 示例 |
+| --- | --- | --- |
+| GLM Coding Plan | `Zhipu AI Coding Plan` | `zhipuai-coding-plan/glm-5.4` |
+| 普通按量 API | `Zhipu AI` | `zhipuai/glm-5.3-flash` |
 
-> 预计时间：5 分钟
+- **已有套餐**。按照[智谱官方 OpenCode 接入指南](https://docs.bigmodel.cn/cn/coding-plan/tool/opencode)，个人版在「个人编程套餐 → 套餐概览」中创建 API Key，团队成员在「团队编程套餐 → 我的套餐」中创建。
+- **还在比较套餐**。先看[官方额度说明](https://docs.bigmodel.cn/cn/coding-plan/overview)。个人版有 5 小时和每周两种积分上限，模型、时段和缓存命中都会影响消耗。亦可使用[教程站推荐链接（含邀请码）](https://www.bigmodel.cn/glm-coding?ic=PNSI6JU6FP)，价格与优惠以结算页为准。
+- **按量付费**。在[智谱开放平台](https://open.bigmodel.cn)创建普通 API Key，核对[按量单价](https://docs.bigmodel.cn/cn/guide/start/pricing)和余额。
 
-国产模型里谁最值得买？**GLM-5 是目前性价比最高的选择**：
+## 第 2 步　连接提供商
 
-- **中文无敌**：写作、总结、翻译，理解力和表达力都是顶级
-- **代码能打**：推理、编程、智能体能力达到开源 SOTA 水平
-- **访问稳定**：国内直连，不用翻墙，响应速度快
-- **价格真香**：Coding Plan 套餐 **49 元/月起**，比按量付费省太多
+完成[安装](./02-install)后，在终端启动 `opencode`，输入 `/connect`，选择上表对应的提供商。只在密钥输入框粘贴 API Key。
 
-### 🎯 GLM-5 核心优势
-
-| 能力 | 说明 |
-|------|------|
-| 深度推理 | 复杂逻辑分析、多步骤任务规划 |
-| 代码生成 | 语法正确、风格统一、可直接运行 |
-| 智能体协作 | 支持 Agent 自动调用工具、完成多轮任务 |
-| 中文表达 | 写作润色、文档总结、技术翻译 |
-
-**Pro 套餐额外解锁**（强烈推荐）：
-- 🌐 **联网搜索**：实时查资料，不用自己找
-- 🖼️ **图像/视频理解**：截图丢进去直接问
-- 📄 **网页读取**：给链接就能总结内容
-- 📦 **开源仓库分析**：直接读 GitHub 代码库
-
-如果你还没看过"API Key 是什么"，建议先回到 [1.4 总览](./04-connect) 把概念弄清楚。
-
----
-
-## 学完你能做什么
-
-- 获取智谱 AI API Key
-- 在 OpenCode 里连接智谱提供商
-- 选择 GLM-5 模型并完成第一次对话
-
----
-
-## 🎒 开始前的准备
-
-- [ ] 完成了 [1.2 安装](./02-install)，能运行 `opencode`
-- [ ] 已能访问智谱控制台并拿到 API Key
-
----
-
-## 跟我做
-
-### 第 1 步：注册并获取 API Key
-
-推荐通过以下链接注册/登录：
-
-- **教程站专属链接（优惠 10%）**：[https://www.bigmodel.cn/glm-coding?ic=PNSI6JU6FP](https://www.bigmodel.cn/glm-coding?ic=PNSI6JU6FP)
-
-> **提示**：
-> - 建议选 Pro 套餐，能用 GLM-5 还能解锁联网搜索等高级能力
-> - 拿到 Key 后先保存好（不要发群、不要提交到 GitHub）
-
----
-
-### 第 2 步：在 OpenCode 中连接智谱
-
-启动 OpenCode：
+也可以直接在终端登录套餐入口。已通过 `/connect` 连接的读者可跳过这条命令。
 
 ```bash
-opencode
+opencode auth login zhipuai-coding-plan
 ```
 
-输入：
+按量用户把命令末尾的 ID 换成 `zhipuai`。登录后，在系统终端运行以下命令查看本机可选模型。
 
-```
-/connect
-```
-
-在提供商列表里搜索并选择：
-
-- `Zhipu AI Coding Plan`
-
-然后粘贴你的 API Key。
-
----
-
-### 第 3 步：选择 GLM-5 模型
-
-输入：
-
-```
-/models
+```bash
+opencode models
 ```
 
-选择 `glm-5` 即可。
+## 第 3 步　选择模型并验证用量
 
----
+回到 OpenCode，输入 `/models`，在目标提供商下选择模型。`v2.6.6` 的套餐清单列出 `glm-5.4`、`glm-5.3` 和 `glm-5.3-flash`。旧教程中的 `glm-5` 属于不同的型号，具体可用项以本机清单和账号权限为准。
 
-### 第 4 步：发送第一句话（验证成功）
+记录厂商后台的当前用量，然后发送一条短消息。这次调用会消耗积分或余额。
 
+```text
+只输出 17 加 25 的结果。
 ```
-你好，请介绍一下你自己
-```
 
-能收到回复就说明连接成功。
+收到 `42` 后再检查厂商后台。套餐用户看积分变化，按量用户看费用明细。账单可能延迟，等待记录更新后再判断是否走对入口。
 
----
+## 常见问题
 
-## 检查点 ✅
+| 现象 | 先做什么 |
+| --- | --- |
+| 订阅了套餐却消耗普通余额 | 核对所选模型是否以 `zhipuai-coding-plan/` 开头。自定义配置还需核对是否使用官方指南中的 Coding 专用端点 |
+| `API key invalid` | 核对个人版、团队版或普通 API 的密钥来源，在对应入口重新登录 |
+| 找不到某个 GLM 型号 | 用 `opencode --version` 和 `opencode models` 核对版本和完整 ID，再检查套餐权限 |
+| 积分还有剩余但请求受限 | 分别检查 5 小时和每周剩余额度，以及服务端返回的限流说明 |
 
-- [ ] `/models` 里能看到 `glm-5` 模型
-- [ ] 发送消息能收到 AI 回复
-- [ ] 响应速度快，中文回答流畅自然
+求助时提供版本、模型 ID 和脱敏报错即可。不要分享 API Key、请求头或完整配置。
 
----
+<details>
+<summary>旧版 GLM-5 课程笔记</summary>
 
-## 踩坑提醒
+这张图保留旧版操作示意。型号和价格请以当前平台页面为准。
 
-| 现象 | 原因 | 解决 |
-|-----|------|------|
-| 没有 `Zhipu AI Coding Plan` 选项 | OpenCode 版本太旧 | 升级：`opencode upgrade` |
-| `API key invalid` | Key 格式错误 | 确认是完整的 Key（格式类似 `xxx.xxx`） |
-| 响应慢或超时 | 网络波动 | 检查网络，或换个时间段 |
+<img src="/images/1-start/zhipu-notes.mini.webp" alt="旧版智谱 GLM-5 接入笔记" data-zoom-src="/images/1-start/zhipu-notes.webp" width="1200" height="669" decoding="async" loading="lazy" />
 
----
-
-## 💡 选购建议
-
-Coding Plan 有三个套餐（连续包月价格）：
-
-| 套餐 | 价格 | 适合谁 |
-|------|------|--------|
-| Lite | 49 元/月 | 轻度体验 |
-| **Pro** | 149 元/月 | 日常主力，性价比最高（推荐） |
-| Max | 469 元/月 | 重度用户，用量管饱 |
-
-**强烈建议选 Pro**：
-- ✅ 支持 GLM-5 最新旗舰模型
-- ✅ 用量足够日常开发
-- ✅ 解锁联网搜索、图像理解、开源仓库分析等高级能力
-- ✅ 生成速度比 Lite 更快
-
----
+</details>
 
 ## 下一步
 
-- 回到 [1.4 总览](./04-connect) 选择下一条路线，或进入 [2.1 界面与基础操作](../2-daily/01-interface)
+参照[国内模型对比](./04k-model-comparison)测试成本，或回到[模型连接总览](./04-connect)设置默认模型。需要核对命令时，查看 [OpenCode 登录实现](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/auth/login.ts#L43-L79)和[模型列表实现](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/models.ts#L18-L23)。

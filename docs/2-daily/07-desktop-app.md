@@ -4,6 +4,7 @@ subtitle: "从 Rust 原生工作台、内置浏览器到持久化终端，一套
 course: "OpenCode 中文实战课"
 stage: "第二阶段"
 lesson: "2.7"
+adPlacement: article-only
 duration: "25 分钟"
 practice: "25 分钟"
 level: "新手"
@@ -221,6 +222,8 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 
 - **文件预览**（`v2.6.5` 起）。打开 Markdown 或 HTML 文件，切到渲染预览，点击工具栏的 **Full width** 让内容铺满文件面板。所有文件共用这项设置，重启后仍然生效。
 - **Media 面板**（`v2.6.6` 起）。浏览整个会话时，向下滚动就能继续加载，每批最多 48 项，向上滚动会复用已加载的内容。面板只加载可见区域附近的缩略图，无需再点 **Newer** 或 **Older** 翻页。
+
+<AdInArticle />
 
 ---
 

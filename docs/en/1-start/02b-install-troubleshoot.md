@@ -1,12 +1,12 @@
 ---
-title: "Installation Troubleshooting & Uninstall Guide"
+title: "OpenCode install errors on Windows, macOS and Linux"
 subtitle: "Fix install errors and cleanly uninstall OpenCode v2"
 course: "OpenCode Practical Course"
 stage: "Stage 1"
 lesson: "1.2b"
 duration: "10 min"
 level: "Beginner"
-description: "Troubleshoot OpenCode v2 installation issues: command not found, network timeouts, postinstall errors, PATH setup, opencode uninstall, and full cleanup."
+description: "Check which OpenCode executable runs, fix PATH and command not found errors, and troubleshoot timeouts or skipped postinstall scripts."
 tags:
   - "Installation"
   - "Troubleshooting"
@@ -16,11 +16,33 @@ prerequisite:
   - "1.2 Installation"
 ---
 
-# Installation Troubleshooting & Uninstall Guide
+# How to troubleshoot an OpenCode installation
 
 > Stuck during installation, or want to wipe everything and reinstall cleanly? This guide walks through common OpenCode v2 issues by symptom (verified against `v2.5.1`).
 
 ---
+
+## Check which copy of OpenCode is running
+
+On macOS or Linux, run these commands in your terminal.
+
+```bash
+type -a opencode
+opencode --version
+```
+
+On Windows, use PowerShell.
+
+```powershell
+Get-Command opencode -All | Select-Object CommandType, Source
+opencode --version
+```
+
+| Result | Next step |
+| --- | --- |
+| No command found | Check PATH below. If the download failed, start with [network setup](./03-network). |
+| Several paths and a 1.x version | Note which installer owns each copy and check the [upgrade channel](../appendix/migration) before reinstalling. |
+| Version 2.x, but sending a message fails | The executable runs. Check [model access](./04-connect) and [prompt errors](../appendix/troubleshoot#prompt-failed). |
 
 ## Issue 1: `command not found` / `'opencode' is not recognized`
 

@@ -1,5 +1,5 @@
 ---
-title: "连接 Ollama 本地模型：零配置自动发现与离线接入指南 | OpenCode 教程"
+title: "OpenCode 连接 Ollama 本地模型与 /models 不显示排查"
 subtitle: 完全离线、完全免费
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -7,7 +7,7 @@ lesson: "1.4g"
 duration: 25 分钟
 practice: 10 分钟
 level: 新手
-description: 学习在 OpenCode v2.5.1 中离线接入本地 Ollama 模型：支持本机默认端口零配置自动发现，以及用 v2.5.1 原生配置键名在 opencode.json 中声明纯本地 Provider 并免 /connect 直接进入 /models 切换。
+description: "通过 ollama list 和 /api/tags 定位本地模型不显示的原因，核对 11434 端口、自动发现和自定义 Provider 配置。"
 tags:
   - 模型
   - Ollama
@@ -20,7 +20,7 @@ prerequisite:
 
 # 连接 Ollama（本地模型）
 
-Ollama 让你可以在自己电脑上运行本地模型：**数据完全不出本机，适合处理敏感信息和高保密项目**，不需要 API Key，也能完全离线使用。
+本地 Ollama 可以在自己的机器上运行已下载的模型。若项目有离线要求，还要核对实际模型端点、MCP 服务器和工具是否会访问外部服务。
 
 在 **OpenCode v2.5.1** 中，接入本地 Ollama 比早期版本简单得多：
 
@@ -28,6 +28,21 @@ Ollama 让你可以在自己电脑上运行本地模型：**数据完全不出�
 - **纯配置文件 Provider 免 `/connect` 直接进入 `/models`（v2.4.1+）**：如果你要连接局域网/远程 Ollama，或者在 `opencode.json` 里自定义模型名与上下文窗口，写好保存后无需执行 `/connect` 登录，打开 `/models` 就能直接看到并切换。
 
 ---
+
+## Ollama 下载好了，为什么 /models 看不到？ {#check-local}
+
+在**运行 OpenCode 服务的机器**执行下面两条命令。Windows PowerShell 可把 `curl` 换成 `curl.exe`。
+
+```bash
+ollama list
+curl -fsS http://127.0.0.1:11434/api/tags
+```
+
+1. 两边都没有目标模型时，先确认模型已下载到这台机器。
+2. 命令行能看到模型但 HTTP 请求失败时，检查 Ollama 服务和监听端口。若 OpenCode 连的是另一台机器，回环地址指向那台机器。
+3. 接口已返回模型时，再检查模型是否支持对话。OpenCode 会通过 `/api/show` 读取能力，只保留带 `completion` 能力的模型。等待下一轮发现，重新打开 `/models`，选择本地 Ollama 下的模型。
+
+参考 [Ollama 模型列表接口](https://docs.ollama.com/api/tags)和 [OpenCode v2.6.6 的筛选逻辑](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/provider/ollama.ts#L48-L78)。
 
 ## 学完你能做什么
 

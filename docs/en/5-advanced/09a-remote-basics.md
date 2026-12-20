@@ -1,12 +1,12 @@
 ---
-title: "5.9a Remote Mode Basics: Server, Service & Remote Connections | OpenCode Tutorial"
+title: "Connect to OpenCode remotely and troubleshoot Web UI pairing"
 subtitle: "Server startup, background service, remote connections, and secure networking"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.9a"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 remote mode: serve (API + Rust/Wasm Web UI), service, --server, cookie-free pairing, browser requirements, proxy cache, secure networking."
+description: "Choose opencode serve or the background service, confirm the listening address and resolve expired pairing links, browser and reverse proxy issues."
 tags:
   - "Server"
   - "Remote"
@@ -19,6 +19,14 @@ prerequisite:
 # 5.9a Remote Mode Basics
 
 > 💡 **In one sentence**: In OpenCode `v2.6.3`, run `opencode serve` in the foreground (serving both the HTTP API and the built-in Web UI on the same port), keep `opencode service` running in the background, add `--server <url>` for remote connections, and manage passwords through `OPENCODE_PASSWORD`. Since `v2.6.0`, the Web UI runs on a Rust/WebAssembly engine and browser pairing no longer depends on cookies.
+
+## Which process is the browser trying to reach?
+
+- **Foreground `opencode serve`**. Use the address printed by that terminal and the password for that instance. Its port can differ from the background service.
+- **Background service**. Find its address with `opencode service status`. To pair again, run `opencode pair` on the server and open the new link in your own browser. The link works once and the command prints its expiry.
+- **A second device**. Its `127.0.0.1` points to itself. Confirm that the server address is reachable on your authorized network before troubleshooting sign-in. Keep pairing links, QR codes and passwords private.
+
+The [v2.6.6 pairing implementation](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/cli/src/commands/handlers/pair.ts#L14-L61) shows how the command uses the background service.
 
 ## 📝 Course Notes
 

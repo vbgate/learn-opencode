@@ -7,7 +7,7 @@ description: OpenCode 中文教程网站的隐私政策，说明我们如何收�
 
 # 隐私政策
 
-最后更新：2026 年 1 月
+最后更新：2026 年 12 月
 
 本隐私政策说明 OpenCode 中文教程（learnopencode.com，以下简称"本站"）如何收集、使用和保护您的信息。
 
@@ -42,7 +42,7 @@ description: OpenCode 中文教程网站的隐私政策，说明我们如何收�
 
 ### Google Analytics（如启用）
 
-本站可能使用 Google Analytics 分析网站流量。
+本站通过 Google Analytics 统计页面浏览、来源渠道、下一课和社群入口的点击、推荐链接的出站点击，以及部分教程的广告位是否接近可视区域。推荐链接可能给站点带来奖励。点击不代表成交，接近广告位也不代表广告已展示。
 
 - [Google Analytics 隐私政策](https://policies.google.com/privacy)
 

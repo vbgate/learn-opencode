@@ -28,6 +28,8 @@ let cleanup: (() => void) | null = null
 const adLabel = computed(() => (route.path.startsWith('/en/') ? 'Advertisement' : '广告'))
 
 onMounted(async () => {
+  // 试点页用正文中的唯一广告位替代本组件，避免同页重复投放。
+  if (route.data.frontmatter.adPlacement === 'article-only') return
   if (!isAdHostAllowed() || !isAdEligiblePath(route.path)) {
     return
   }

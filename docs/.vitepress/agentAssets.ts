@@ -159,8 +159,8 @@ const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) 
   // Remove Vue script/style blocks and ad components
   out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot)\b[^>]*\/?>[ \t]*$/gim, '')
-  out = out.replace(/<(?:AdInArticle|AdSlot)\b[^>]*\/?>/gi, '')
+  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot|GroupInvite)\b[^>]*\/?>[ \t]*$/gim, '')
+  out = out.replace(/<(?:AdInArticle|AdSlot|GroupInvite)\b[^>]*\/?>/gi, '')
   // Convert HTML <img> tags to clean Markdown images with absolute URLs
   out = out.replace(/<img\b([^>]*?)\/?>/gi, (_full, attrs: string) => {
     const zoom = attrs.match(/\bdata-zoom-src=["']([^"']+)["']/i)?.[1]

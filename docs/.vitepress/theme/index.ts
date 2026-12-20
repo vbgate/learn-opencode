@@ -4,8 +4,9 @@ import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import './style.css'
 import mediumZoom from 'medium-zoom'
-import { onMounted, watch, nextTick } from 'vue'
+import { onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vitepress'
+import { listenForLinks } from './composables/siteEvents'
 
 // 自定义组件
 import PromptCard from './components/PromptCard.vue'
@@ -51,9 +52,12 @@ export default {
       })
     }
 
+    let stop: (() => void) | undefined
     onMounted(() => {
+      stop = listenForLinks()
       initZoom()
     })
+    onUnmounted(() => stop?.())
 
     // 监听路由变化，因为 VitePress 是 SPA，切换页面需要重新绑定
     watch(
