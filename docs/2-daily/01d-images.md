@@ -84,7 +84,7 @@ prerequisite:
 ::: warning 模型支持情况
 不是所有模型都能看懂图片，更不是所有接口都支持音视频：
 
-- **图片理解**：国际模型如 GPT-5.2、Claude 4.6、Gemini 3.1 支持图片；国内模型中 **Kimi K2.5** 支持图片，GLM-5、MiniMax 2.5、DeepSeek、豆包、通义千问等文本模型不支持。如果模型不支持，OpenCode 会在发送前拦截并提示错误。
+- **图片理解**取决于当前模型是否支持图片输入。要分析截图，可选 GPT-5.2、Claude 4.6、Gemini 3.1 或 Kimi K2.5 等支持视觉的模型。即使 Desktop 接受了粘贴的截图，纯文本模型也可能只收到文件路径。
 - **音频与视频理解**：在 OpenCode `v2.6.4` 中，视频输入仍只支持 **Gemini 原生协议**（`generate-content` / `interactions`）；音频输入额外放行 `responses` 类协议（如 OpenAI Responses）。两种情况都要求模型本身声明了对应模态。经过 OpenAI Chat 兼容中转路由的 Gemini 模型无法直接发送音视频。
 :::
 
@@ -397,7 +397,16 @@ OpenCode 在发送请求前会用内置的 `Pdf.needsPassword` 检查 PDF 的 `/
 3. **翻历史无缝重发**：当你按 `↑` / `↓` 找回历史提问并重新发送时，TUI 会自动从磁盘读回对应的媒体文件并编码发送。
 4. **24 小时保护期自动清理**：TUI 启动或历史记录滚动淘汰旧条目时，会自动扫描 `prompt-media/`，清理掉不再被历史或草稿引用的孤儿文件；同时保留 **24 小时**修改时间保护期，避免误删另一个终端窗口正在编辑的草稿图片。
 
-**桌面端在 `v2.6.4` 修的两个粘贴细节**（和上面 TUI 的落盘机制是两回事）：
+### 在 Desktop 中粘贴截图
+
+在桌面端粘贴截图前，先看当前模型能否接收图片。
+
+- **要让模型读图**，先选支持图片输入的模型，再粘贴并发送截图。内联图片上限为 20 MiB。
+- **只需要 Agent 操作图片文件**，例如把截图复制到项目里，从 `v2.6.5` 起也可以在纯文本模型下粘贴。若允许添加附件，Desktop 会在粘贴时尝试把截图上传到当前所连服务器的临时目录，成功后以文件路径作为附件。这个暂存步骤的上限是 32 MiB。连接远程服务时，粘贴前请先确认截图可以上传到该服务器。
+
+这项路径处理只针对 Desktop 直接粘贴的图片。上文的 `prompt-media/` 目录用于 TUI 的本地历史记录。
+
+桌面端还在 `v2.6.4` 修复了两个粘贴问题。
 
 - **粘贴图片不再吃掉选中的文字**：以前输入框里有选区时粘贴截图，选区会被图片引用替换掉。现在 `@` 图片引用插在选区末尾，选中的文字原样保留，键盘 `Ctrl+V` 和右键粘贴都一样。
 - **大于 4 KiB 的图片附件重载后不再丢失**：桌面端的消息预览只内联 4 KiB 以内的附件字节，更大的附件放在预览之外；`v2.6.4` 给每个会话的附件算了指纹，数据补齐时会刷新界面缓存，重新加载后这些图片能正常刷新出来。
@@ -675,7 +684,7 @@ which wl-paste
 
 **现象**：能粘贴出 `[Image 1]`，但 AI 说看不到图。
 
-**原因**：你用的模型不支持图片输入。
+**先检查当前模型**。如果它只接收文本，请切换到支持图片输入的模型，再重新粘贴截图。
 
 **支持图片的模型**：
 
@@ -686,12 +695,7 @@ which wl-paste
 | Google | Gemini 3.1 Pro / Flash（原生 API 还支持音频与视频） |
 | 月之暗面 | **Kimi K2.5**（国内首推） |
 
-::: warning 国内模型注意
-- **Kimi K2.5**：✅ 支持图片
-- **智谱 GLM-5、MiniMax 2.5、DeepSeek、豆包、通义千问**：❌ 不支持图片
-
-如果你用国产模型，建议选择 **Kimi K2.5**。
-:::
+同一提供商可能同时提供纯文本模型和视觉模型。请以所选模型和当前接口声明的输入类型为准。
 
 ---
 
@@ -832,7 +836,7 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）
+> 本节以 OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）为基准。Desktop 粘贴截图时的路径处理按 `v2.6.5` 核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
@@ -890,6 +894,7 @@ Azure 上的 `gpt-5.2-codex` 模型目前有图片粘贴问题：
 | 桌面端：粘贴图片时在选区末尾插入 `@` 引用，不覆盖选中文字 | [`packages/desktop/apps/desktop/src/shell/view/composer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/composer.rs#L63-L73) | 63-73 |
 | 桌面端：消息预览内联上限 `INLINE_MAX = 4 * 1024` 与用户附件指纹刷新 | [`preview.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-kit/src/model/preview.rs#L42) / [`stamps.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/session/stamps.rs#L610-L634) | 42, 610-634 |
 | `v2.6.4` 更新日志：粘贴不覆盖选区、大于 4 KiB 的图片附件跨重载保留 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L86) / [`L89`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L89) | 86, 89 |
+| Desktop `v2.6.5` 粘贴图片时的内联大小限制与路径暂存 | [`session-view/src/composer/attachments.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/crates/session-view/src/composer/attachments.rs#L225-L267) · [`session/composer/attachments.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/apps/desktop/src/session/composer/attachments.rs#L130-L176) | 225-267, 130-176 |
 | 听写默认快捷键 `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280) | 280 |
 | `artifacts` 与 `rich_media` 特性开关注册表 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
 | TUI 特性开关读取（`OPENCODE_FLAGS` 与 TUI 配置） | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |

@@ -179,7 +179,9 @@ When you use `gpt-6.3-astra` through an OpenAI API key or a ChatGPT / Codex logi
 
 ### Google Gemini
 
-Available via Google AI Studio (`google`) or Vertex AI (`google-vertex`).
+**Google AI Ultra subscribers** can choose **Google AI Ultra plan** in `/connect`. From `v2.6.5`, OpenCode uses `google-ai-plan/gemini-helium` for new sessions if the model is available and you haven't set a default. When you sign in through the TUI, it selects Gemini Helium if available and uses the `high` reasoning variant if supported.
+
+For **Google AI Studio**, choose **Gemini API key** (`google`). For **Vertex AI**, use `google-vertex`. The following are examples for these API providers.
 
 | Model | Description |
 | --- | --- |
@@ -932,10 +934,11 @@ Take Claude's 1M window as an example: when a session grows to 850k before compa
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). Every line number can be verified directly with `git -C opencode show v2.6.3:<path>`.
+> Baseline version: OpenCode `v2.6.3` (tag `v2.6.3`, released 2026-12-17). The Google AI Ultra sign-in and model defaults below use `v2.6.5`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
+| Google AI Ultra model defaults and TUI sign-in (`v2.6.5`) | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L167-L171) / [`packages/tui/src/component/dialog-model.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/tui/src/component/dialog-model.tsx#L19-L35) | 167-171 / 19-35 |
 | Provider config schema (`package` / `settings` / `headers` / `models` / `variants` / `identity` / `discovery` / `realtime`) | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L1-L145) | 1-145 |
 | Provider runtime options (`timeout` / `cache` / `transport` / `tls`) | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/provider.ts#L70-L103) | 70-103 |
 | Built-in `@opencode/ai/providers/*` adapter mapping | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/aisdk-native.ts#L117-L181) | 117-181 |

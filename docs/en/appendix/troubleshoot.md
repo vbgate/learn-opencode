@@ -547,7 +547,9 @@ opencode models
 
 ### Empty Model Response
 
-**Symptoms**: The AI returns no reply or an empty response.
+In `v2.6.5` and later, if the model finishes with `stop` and produces neither non-whitespace text nor a tool call, OpenCode automatically asks it to continue up to twice. Wait for those attempts to finish before resending your prompt.
+
+If all three responses are empty, OpenCode reports `empty-response` with the message `Response remained empty after two continuations`. Try `/models` to switch models and send a short test prompt.
 
 **Possible Causes**:
 1. Context approaching capacity or max output tokens reached
@@ -996,6 +998,7 @@ If none of the steps above resolve your issue:
 | Claude Agent quota reset time, `QuotaExceededError` & multi-account rotation | [`claude-agent-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts#L18-L57) / [`convert-claude-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts#L25-L37) / [`accounts.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/accounts.ts#L25-L67) | 18-57 / 25-37 / 25-67 |
 | Diagnostic commands (`debug paths` / `debug config` / `service status` / `--print-logs`) | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
 | Unified log append, 50 MiB in-place truncation & `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
+| Empty response detection and continuation limit (`v2.6.5`) | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
 | API exponential backoff retry, 1-hour unreachable window & timeout cap | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | Context overflow, payload-too-large & media-limit error patterns | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | Tool output truncation (2,000 lines / 50 KiB / 7-day retention) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

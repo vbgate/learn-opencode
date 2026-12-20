@@ -223,9 +223,15 @@ opencode mcp add my-server --url https://mcp.example.com/mcp
 ⚠ sentry           needs authentication
 ```
 
+### 网关请求头与 OAuth 同时使用
+
+如果网关要求额外的请求头，而 MCP 服务器仍需 OAuth 登录，请保持 OAuth 开启，把网关要求的请求头写入 `mcp.servers.<name>.headers`。从 `v2.6.5` 起，OpenCode 只在与 MCP 服务器同源（协议、主机和端口都相同）的 OAuth 请求中附加这些头。遇到同名请求头时，以 OAuth 请求自身的值为准。
+
+例如，服务器地址是 `https://mcp.example.com/mcp` 时，向 `https://mcp.example.com/token` 换取令牌会带上网关请求头，向 `https://auth.example.com/token` 发出的请求则不会。
+
 ### 禁用 OAuth
 
-如果远程服务器使用 API Key 或自定义 Header 认证，显式关闭 OAuth：
+如果远程服务器只用 API Key 或自定义请求头认证，无需 OAuth 登录，可以显式关闭 OAuth。
 
 ```jsonc
 {
@@ -727,6 +733,7 @@ opencode mcp auth sentry
 | `opencode.list_mcp_events` 工具与 `push` 事件过滤 | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/mcp-events.ts#L10-L72) | 10-72 |
 | `/automation` 事件监听创建校验与 `opencode_watch_mcp_event` 权限审批 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L857-L887) / [`L1204-L1228`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L1204-L1228) | 857-887, 1204-1228 |
 | OAuth 集成注册、静态/CIMD/DCR 选择与 30 秒提前刷新 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L589-L637) / [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L38-L48) / [`L624-L692`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L624-L692) | 589-637; 38-48, 624-692 |
+| 同源 OAuth 请求头合并规则（`v2.6.5`） | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |
 | 断线退避重试与 30 天工具列表缓存 | [`packages/core/src/mcp/resilience.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/resilience.ts#L24-L141) | 24-141 |
 | MCP 工具命名、默认 Code Mode 注册与权限校验 | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L28-L30) / [`L88-L111`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L88-L111) | 28-30, 88-111 |
 | Code Mode 默认启用与禁用 `execute` 时的直接暴露回退 | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L619-L645) / [`L912-L913`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L912-L913) | 619-645, 912-913 |

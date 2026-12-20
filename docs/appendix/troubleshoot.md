@@ -546,7 +546,9 @@ opencode models
 
 ### 模型响应空白
 
-**症状**：AI 没有回复或回复为空。
+从 `v2.6.5` 起，如果模型以 `stop` 结束，既没有输出非空白文本，也没有调用工具，OpenCode 会自动要求模型继续回答，最多再试 2 次。这时先等它完成，无需重复发送问题。
+
+如果连续 3 次回复都为空，OpenCode 会报 `empty-response`，提示 `Response remained empty after two continuations`。可以先用 `/models` 切换模型，再发一条简短的问题测试。
 
 **可能原因**：
 1. 上下文接近上限或输出长度触顶
@@ -995,6 +997,7 @@ opencode mcp list
 | Claude Agent 配额重置时间、`QuotaExceededError` 与多账号轮换 | [`claude-agent-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/claude-agent-error.ts#L18-L57) / [`convert-claude-stream.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/language-model/convert-claude-stream.ts#L25-L37) / [`accounts.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/plugin/provider/claude-agent/claude/accounts.ts#L25-L67) | 18-57 / 25-37 / 25-67 |
 | 诊断命令（`debug paths` / `debug config` / `service status` / `--print-logs`） | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
 | 日志统一追加、50 MiB 原地裁剪与 `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
+| 空回复判定与自动续答上限（`v2.6.5`） | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
 | API 指数退避重试、不可达 1 小时窗口与超时上限 | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | 上下文溢出、请求体过大与媒体限额错误模式 | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | 工具输出截断（2,000 行 / 50 KiB / 7 天保留） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

@@ -223,6 +223,12 @@ Status icons displayed by `opencode mcp list`:
 ⚠ sentry           needs authentication
 ```
 
+### Using gateway headers with OAuth
+
+If a gateway requires extra headers and the MCP server still requires OAuth, keep OAuth enabled and add the gateway headers to `mcp.servers.<name>.headers`. Starting in `v2.6.5`, OpenCode includes these headers on OAuth requests only when the scheme, host and port match the MCP server. If OAuth sets a header with the same name, its value takes precedence.
+
+For example, if your server is `https://mcp.example.com/mcp`, a token request to `https://mcp.example.com/token` gets the gateway headers. A request to `https://auth.example.com/token` does not.
+
 ### Disabling OAuth
 
 If a remote server authenticates with an API key or custom header instead of OAuth, explicitly set `"oauth": false`:
@@ -727,6 +733,7 @@ You learned:
 | `opencode.list_mcp_events` tool & `push` event filtering | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/mcp-events.ts#L10-L72) | 10-72 |
 | `/automation` event-trigger validation & `opencode_watch_mcp_event` permission approval | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L857-L887) / [`L1204-L1228`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L1204-L1228) | 857-887, 1204-1228 |
 | OAuth integration registration, static/CIMD/DCR selection & 30s proactive token refresh | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L589-L637) / [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L38-L48) / [`L624-L692`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L624-L692) | 589-637; 38-48, 624-692 |
+| Same-origin OAuth headers (`v2.6.5`) | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |
 | Disconnect backoff retries & 30-day tool-list cache | [`packages/core/src/mcp/resilience.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/resilience.ts#L24-L141) | 24-141 |
 | MCP tool naming, default Code Mode registration & permission enforcement | [`packages/core/src/tool/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L28-L30) / [`L88-L111`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/mcp.ts#L88-L111) | 28-30, 88-111 |
 | Code Mode default enablement & direct-exposure fallback when `execute` is denied | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L619-L645) / [`L912-L913`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool.ts#L912-L913) | 619-645, 912-913 |

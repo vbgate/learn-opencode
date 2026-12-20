@@ -1,9 +1,9 @@
 ---
-title: "OpenCode 迁移指南：v1 升级到 v2.5.1 完整攻略 | OpenCode 教程"
-description: "了解如何从 OpenCode v1 平滑升级到 v2（至 v2.5.1）。涵盖五大核心跃迁、opencode upgrade --major 与 /update 升级通道、无损保留项、插件与 MCP 等破坏性变更避坑及 3 分钟自检清单，并完整保留 0.x 到 1.0 历史迁移指南。"
+title: "OpenCode 迁移指南：v1 升级到 v2.6.6 完整攻略 | OpenCode 教程"
+description: "了解如何从 OpenCode v1 平滑升级到 v2（至 v2.6.6）。涵盖五大核心跃迁、opencode upgrade --major 与 /update 升级通道、无损保留项、插件与 MCP 等破坏性变更避坑及 3 分钟自检清单，并完整保留 0.x 到 1.0 历史迁移指南。"
 ---
 
-# 迁移指南：从 OpenCode v1 升级到 v2（至 v2.5.1）
+# 迁移指南：从 OpenCode v1 升级到 v2（至 v2.6.6）
 
 ## 📝 课程笔记
 
@@ -17,7 +17,7 @@ description: "了解如何从 OpenCode v1 平滑升级到 v2（至 v2.5.1）。�
 
 还在用 OpenCode 1.x，不确定该不该升到 **OpenCode v2**，又担心升级把历史会话、项目配置和插件弄坏？
 
-**OpenCode v2** 是一次面向多端协作、后台并发和桌面工作台的大版本跃迁。官方在 `v1.19` 系列里把 1.x 和 2.x 的更新通道做了彻底隔离：日常执行 `opencode upgrade` 不会误升 2.x，等你准备好之后，用一条显式命令或点击升级卡片就能平滑切到 **OpenCode v2.5.1**。你的历史会话、项目列表和基础配置都会无损保留。
+从 `v1.19.2` 起，1.x 和 2.x 分开更新。普通的 `opencode upgrade` 会留在 1.x。准备好升级到 2.x 后，按下方步骤执行 `opencode upgrade --major`。本指南覆盖至 `v2.6.6`，会带你检查历史会话、配置和插件。
 
 ::: info 本页导读
 - **正在用 OpenCode 1.x**：直接从下方的「为什么升级到 v2」开始读，跟着完成升级、避坑和 3 分钟自检。
@@ -26,17 +26,17 @@ description: "了解如何从 OpenCode v1 平滑升级到 v2（至 v2.5.1）。�
 
 ---
 
-## 为什么升级到 OpenCode v2（至 v2.5.1）：五大核心跃迁
+## 为什么升级到 OpenCode v2（至 v2.6.6）：五大核心跃迁
 
-相比 OpenCode 1.x，升级到 v2（截至 `v2.5.1`）能直接拿到五项高频提效能力：
+相比 OpenCode 1.x，升级到 v2（截至 `v2.6.6`）能直接拿到五项高频提效能力：
 
 ### 1. Desktop App 全面焕新 + 内置浏览器
 
 OpenCode v2 把桌面端做成了真正的一体化工作台，并通过统一的后台 Server 让 Desktop、TUI 和 Web 实时保持同步：
 
-- **内置桌面浏览器（`v2.4.0`）**：支持直接从 Chrome、Edge、Firefox 或 Safari 导入登录态与浏览历史，也能添加 Chromium 扩展（含 Chrome/Edge 商店扩展）。所有页面共享一个持久化桌面 Profile：对话里的链接点开直接保持登录状态，标签页跨重启保留，Agent 还能直接在同一个页面里读取和驱动操作，不用来回切窗口。
+- **内置浏览器**。桌面端可以导入浏览历史和登录状态，让 Agent 在内置浏览器中操作页面。从 `v2.6.0` 起，直接点击普通网页链接默认会打开系统浏览器。`v2.6.4` 起，可在 **Settings → Browser → Open links in** 中更改默认选项。按住 `Shift` 点击可临时切换到另一种浏览器。
 - **跨重启持久化终端（`v2.2.4`）**：桌面端终端归属于会话本身，重命名后的标题和滚动输出在服务重启后依然保留，且与 TUI 和其他窗口同步。
-- **独立设置窗与视觉升级（`v2.4.3` ～ `v2.5.1`）**：支持 Pop-out Settings 独立窗口跨窗同步、带 5 色色卡实时预览的主题选择器、新增 11 套主题并对既有 35 套主题做 WCAG 2.2 对比度校准、全服标题搜索以及多标签栏渲染提速。
+- **新版桌面端**。`v2.6.0` 起，Desktop 从 Electron 迁移到 Rust 和 Rune。升级前请核对[系统与处理器要求](../2-daily/07-desktop-app)。`v2.6.5` 起可在 **Settings → Shortcuts → Prompt** 自定义发送和换行键。默认仍是 `Enter` 发送、`Shift+Enter` 换行。
 
 ### 2. 目标驱动 `/goal` 与定时/事件自动化 `/automation`
 
@@ -63,6 +63,7 @@ v2 把「盯进度」和「跑巡检」这两件累活交给了引擎自己干�
 
 - **断线重连与工具列表缓存（`v2.4.5`）**：MCP 服务器意外断连后，工具依然保持可见，下次调用时自动重连；新会话直接读取持久化缓存的工具列表（最长缓存 30 天），不用再干等慢速 MCP 启动握手。
 - **远程 MCP 跨目录默认共享单连接（`v2.5.0`）**：采用 `2026-07-28` 协议且配置相同的远程 MCP 服务器，跨目录默认只维护一条共享连接，彻底告别同时开多个项目时冒出上百条重复连接的问题。
+- **网关登录**。从 `v2.6.5` 起，MCP 的自定义请求头也会随同源 OAuth 请求发送。如果登录仍然失败，先核对令牌端点与 MCP 服务是否同源，详见 [MCP 进阶](../5-advanced/07b-mcp-advanced)。
 
 <AdInArticle />
 
@@ -99,8 +100,8 @@ opencode upgrade --major
 | `brew`（Homebrew） | ✅ 支持 | `brew uninstall anomalyco/tap/opencode && brew install anomalyco/tap/opencode-v2`（注：Homebrew Core 的 `opencode` formula 已跟踪 2.x） |
 | `choco` / `scoop` | ❌ 需手动 | 不支持 `--major` 自动迁移，请按 [OpenCode v2 官方文档](https://opencode.ai/v2/docs) 手动安装 |
 
-::: warning 别用 `opencode upgrade 2.5.1`
-在 OpenCode `v1.19.2+` 中直接运行 `opencode upgrade 2.5.1` 会被主动拦截并报错，提示你改用 `opencode upgrade --major`。升级到 v2 之后，后续 `2.x` 小版本更新再恢复使用普通的 `opencode upgrade` 即可。
+::: warning 别用 `opencode upgrade 2.6.6`
+在 OpenCode `v1.19.2+` 中直接运行 `opencode upgrade 2.6.6` 会被主动拦截并报错，提示你改用 `opencode upgrade --major`。升级到 v2 之后，后续 `2.x` 小版本更新再恢复使用普通的 `opencode upgrade` 即可。
 :::
 
 ### 通道二：TUI 内置命令 `/update`
@@ -162,6 +163,7 @@ opencode upgrade --major
 - **现状**：OpenCode 2 重写了插件加载契约。服务端插件的 `default` 导出必须是 `{ id, effect }`（Effect 风格）或 `{ id, setup }`（Promise 风格，来自 `@opencode/plugin`）。为 OpenCode 1 编写的旧版插件无法原样加载，需要升级到插件作者发布的 v2 版本，或按新版 `@opencode/plugin` 改写。
 - **TUI 插件注意（`v2.2.3` 起）**：`@opencode/plugin` 现要求 `@opentui/core` 与 `@opentui/solid` `>= 0.8.0`。在 OpenTUI 0.8 中，`ScrollBox` 的 `wrapper`、`viewport`、`content` 和滚动条改为 facade 对象而非 renderable，自定义 `RenderContext` 需实现 `clock` 和 `onAnimationTick`。
 - **插件自动更新规则（`v2.4.0` 起）**：配置为 `name@latest`、semver 范围（如 `name@^1.2.0`）、Git 分支或 Git `semver:` 范围的插件，会在启动时及每 24 小时自动检查并重载更新（新版本加载失败时自动回退运行旧版）；裸包名、固定版本号、Git tag 或 commit hash 不会自动更新，可用 `opencode plugin update` 或 Desktop **Settings › Extensions** 手动更新。
+- **GUI 插件**。从 `v2.6.0` 起，旧版桌面 GUI 插件需要适配 Psychoscript。安装支持新版的插件包后，切到目标项目，在 **Settings → Extensions → Plugins** 中检查当前服务器的插件。要在 Web 或连接远程服务器的 Desktop 上使用，请把客户端和服务端都升级到 `v2.6.6` 或更高版本。详见[插件基础](../5-advanced/12a-plugins-basics)。
 
 ### 2. `@opencode/ai` 根导出改为 Promise，Effect 移至 `@opencode/ai/effect`
 
@@ -198,10 +200,12 @@ import { ai, AI, ToolFailure } from "@opencode/ai/effect"
 ```json
 {
   "mcp": {
-    "stateful-remote-mcp": {
-      "type": "remote",
-      "url": "https://mcp.example.com/sse",
-      "pool": false // 显式关闭连接池，恢复为每个目录独立建连
+    "servers": {
+      "stateful-remote-mcp": {
+        "type": "remote",
+        "url": "https://mcp.example.com/sse",
+        "pool": false
+      }
     }
   }
 }
@@ -235,6 +239,9 @@ import { ai, AI, ToolFailure } from "@opencode/ai/effect"
 
 | 变更项 | 引入版本 | 具体变化与应对 |
 |-------|---------|---------------|
+| Web 浏览器重新配对 | `v2.6.0` | 从 `v2.5.x` 升级后，原配对 Cookie 失效。在服务器上重新运行 `opencode pair`，按[远程模式教程](../5-advanced/09a-remote-basics)连接浏览器 |
+| 代码自动化超时 | `v2.6.0` | 旧的 30 秒上限已取消。若程序依赖它自动停止，在[自动化任务](../3-workflow/05-automations)中显式设置 `"timeout": "30 seconds"` |
+| Google AI 套餐 | `v2.6.5` | 未指定默认模型时，新会话优先使用可用的 Gemini Helium。若想保留其他模型，请检查[模型配置](../1-start/04-connect) |
 | 会话分享下线 | `v1.19.1` | 会话分享服务已停用，旧分享链接、分享命令和通过分享 URL 导入会话不再可用 |
 | GitHub Copilot Token | `v2.4.0` | 不再读取通用的 `GITHUB_TOKEN`，请改设 `COPILOT_GITHUB_TOKEN` 或通过 `/connect` 使用 OAuth 登录 |
 | 生图工具更名 | `v2.4.0` | `experimental_image_generate` 更名为 `generate_image`；配置中的权限规则会自动映射，但旧版「总是允许」审批不会继承，会再询问一次 |
@@ -251,7 +258,7 @@ import { ai, AI, ToolFailure } from "@opencode/ai/effect"
 ### 第 1 分钟：核验版本、后台服务与配置诊断
 
 ```bash
-# 1. 确认已升级到 OpenCode 2.x（例如 2.5.1）
+# 1. 确认已升级到 OpenCode 2.x（例如 2.6.6）
 opencode --version
 
 # 2. 检查 v2 统一后台服务状态
@@ -262,7 +269,7 @@ opencode debug config
 opencode debug paths log
 ```
 
-- [ ] `opencode --version` 输出 `2.5.1`（或最新 `2.x`）
+- [ ] `opencode --version` 输出 `2.6.6`（或最新 `2.x`）
 - [ ] `opencode service status` 显示后台服务正常（如未运行可执行 `opencode service start`）
 - [ ] `opencode debug config` 正常输出规范化后的生效配置来源（被跳过的旧键不会出现在输出里）；如需排查清理旧键，在 `opencode debug paths log` 对应的服务日志中查看 `configuration normalization diagnostic`
 
@@ -423,6 +430,7 @@ opencode upgrade 0.15.31
 
 ## 相关资源
 
+- [OpenCode v2.6 更新日志](../changelog/v2.6) - 桌面端、Web 与插件迁移要求
 - [OpenCode v2.5 更新日志](/changelog/v2.5) - 最新 v2.5.x 变更详情
 - [OpenCode v1.19 更新日志](/changelog/v1.19) - 1.x 到 2.0 过渡版本说明
 - [CLI 命令参考](./cli) - CLI 命令详解
@@ -440,10 +448,15 @@ opencode upgrade 0.15.31
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.5.1`（v1 升级通道参考 `v1.19.6`）
+> 1.x 升级命令按 `v1.19.6` 核对。下表保留 `v2.5.1` 的迁移依据，`v2.6` 新增行为按 `v2.6.6` 核对。
 
 | 功能 / 变更点 | 文件路径 | 行号 |
 |--------------|---------|------|
+| 链接打开方式 | [`packages/desktop/features/browser/src/links.rs`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/features/browser/src/links.rs#L105-L117) | 105-117 |
+| 远程 GUI 插件参数 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L24-L42) | 24-42 |
+| MCP 配置层级 | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| 同源 OAuth 请求头 | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |
+| Google AI 套餐默认模型 | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/provider/google-ai-plan.ts#L167-L171) | 167-171 |
 | `opencode upgrade --major` CLI 参数与逻辑 | [`packages/opencode/src/cli/cmd/upgrade.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/upgrade.ts#L22-L67) | 22-67 |
 | 1.x/2.x 更新线隔离与各包管理器切换/回滚逻辑 | [`packages/opencode/src/installation/index.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/installation/index.ts#L46-L101) | 46-101, 188-220, 306-382 |
 | TUI `/update` 弹窗与 2.0 升级目标选择 | [`packages/tui/src/component/dialog-update.tsx` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/tui/src/component/dialog-update.tsx#L15-L76) | 15-76 |

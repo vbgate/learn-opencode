@@ -1,10 +1,22 @@
+---
+title: "OpenCode Changelog"
+description: "What changed in OpenCode v2.6, including desktop shortcuts, remote GUI plugins, model defaults, and upgrade instructions."
+---
+
 # Changelog
 
-OpenCode version update records to help you understand new features and improvements in each release.
+## OpenCode v2.6 {#v2-6}
 
-> Upgrade command: `opencode upgrade`
+OpenCode v2.6 brings the native Rust desktop interface to browsers through WebAssembly. See the [migration guide](../appendix/migration) before upgrading from v1.
 
-## Latest Versions
+| Release | What changed |
+| --- | --- |
+| [v2.6.6](https://github.com/anomalyco/opencode/releases/tag/v2.6.6) · 2026-12-20 | Web and Desktop connected to a remote server can load [experimental GUI plugins](../5-advanced/12a-plugins-basics). The [GUI endpoint](../5-advanced/09b-remote-api#gui-bundle) can return files and skip unchanged downloads. **Pinned** and **Projects** now collapse, and **Media** loads up to 48 items at a time as you scroll. |
+| [v2.6.5](https://github.com/anomalyco/opencode/releases/tag/v2.6.5) · 2026-12-19 | [Desktop](../2-daily/07-desktop-app) adds configurable send and newline shortcuts, project group actions, and full-width previews. New [Google AI plan](../1-start/04-connect) sessions prefer Gemini Helium when available and respect your configured default. Code Mode `llm()` calls are stateless. |
+
+For the full patch history, see the [v2.6 overview in Chinese](../../changelog/v2.6) or the [upstream releases](https://github.com/anomalyco/opencode/releases).
+
+## Earlier versions
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
@@ -86,20 +98,14 @@ OpenCode version update records to help you understand new features and improvem
 ## How to Upgrade
 
 ```bash
-# Auto-upgrade to the latest version
+# Update an existing OpenCode 2 installation
 opencode upgrade
 
 # Check current version
 opencode --version
 ```
 
-OpenCode has auto-update enabled by default and usually requires no manual action. To disable auto-update, set in your config file:
-
-```json
-{
-  "autoupdate": false
-}
-```
+The OpenCode 2 CLI notifies you of updates by default (`notify`). See [Updates](../1-start/05-update) to enable automatic installation or turn off update checks.
 
 ## Version Notes
 

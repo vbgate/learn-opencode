@@ -7,7 +7,7 @@ description: "OpenCode 中文版本更新记录，汇总各版本发布日期、
 
 OpenCode 版本更新记录，帮助你了解每个版本的新功能和改进。
 
-> 升级命令：`opencode upgrade`（从 1.x 升级到 OpenCode 2 请运行 `opencode upgrade --major`）
+> 已在使用 OpenCode 2 的用户可运行 `opencode upgrade`。从 1.x 跨版本升级时，请先查看[迁移指南](../appendix/migration)。
 
 ## 最新版本
 
@@ -15,7 +15,7 @@ OpenCode 版本更新记录，帮助你了解每个版本的新功能和改进�
 
 | 版本 | 发布日期 | 更新亮点 |
 | --- | --- | --- |
-| [v2.6.x（至 v2.6.6）](/changelog/v2.6) | 2026-12-17 ～ 2026-12-20 | 告别 Electron 的 Rust/Rune 原生桌面与 Wasm Web UI（支持 Safari/iOS 17.4+）、Psychoscript GUI 插件登陆 Web 与远程服务器、可定制提示词发送快捷键、整合版可折叠分组侧栏、Media 无限滚动与 Gemini Helium 默认启用 |
+| [v2.6.x（至 v2.6.6）](/changelog/v2.6) | 2026-12-17 ～ 2026-12-20 | Rust 原生桌面与 Wasm 网页端、自定义发送与换行快捷键、侧栏项目分组、Media 无限滚动、Web 与远程 GUI 插件、Google AI 套餐默认模型调整 |
 | [v2.5.x（至 v2.5.1）](/changelog/v2.5) | 2026-12-09 | 远程 MCP 跨目录单连接池、Copilot Auto 三分级、Desktop 全服搜索与多标签提速、`plugin.use` 策略加固 |
 | [v2.4.x（至 v2.4.6）](/changelog/v2.4) | 2026-11-23 ～ 2026-12-08 | 内置桌面浏览器、Automations 自动化、视频生成与 Gemini 音视频直读、新 TUI 外观与 MCP 断线自愈 |
 | [v2.3.x（至 v2.3.2）](/changelog/v2.3) | 2026-11-13 ～ 2026-11-18 | 后台子代理与后台压缩默认开启、超时 Shell 转后台、重新兼容 `CLAUDE.md` 与 GPT-6.2 缓存修复 |
@@ -239,20 +239,14 @@ OpenCode 版本更新记录，帮助你了解每个版本的新功能和改进�
 ## 如何升级
 
 ```bash
-# 自动升级到最新版本
+# 更新已安装的 OpenCode 2
 opencode upgrade
 
 # 查看当前版本
 opencode --version
 ```
 
-OpenCode 默认开启自动更新，通常无需手动操作。如需关闭自动更新，可在配置文件中设置：
-
-```json
-{
-  "autoupdate": false
-}
-```
+OpenCode 2 的 CLI 默认在有更新时通知你（`notify`）。需要自动安装或关闭检查时，参见[版本更新](../1-start/05-update)。
 
 ## 版本说明
 

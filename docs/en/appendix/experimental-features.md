@@ -100,7 +100,7 @@ The table below follows the order of the registry (`ConfigFlag.registry`). "opt-
 | `subagent_join` | Lets subagent work join before it reports: a shell can be marked persistent so it keeps running after its session reports, and the `wait` tool is no longer offered | Added after `v2.5.1` |
 | `codemode_repl` | Keeps top-level Code Mode declarations across multiple `execute` calls in the same session, persisted to SQLite | Requires `full_codemode` |
 | `codemode_shell_timeout` | Gives the `shell` tool in Code Mode a `timeout` parameter (default 10 minutes, max 2 hours) that stops the command when time is up and returns the output so far (`timedOut: true`) instead of letting it run until it exits | Added after `v2.5.1` |
-| `codemode_agents` | Lets Code Mode scripts start subagents with `agent()` and make single model calls with `llm()` | |
+| `codemode_agents` | Use `agent()` for a subagent with tools or `llm()` to process text supplied by the script | Since `v2.6.5`, `llm()` is stateless. Include the context in the prompt. It creates no child session and records usage against the parent session. |
 | `machines` | Lets tool paths target another machine, e.g. `gpu:/work/train.py` | Required by `opencode machine` |
 | `home_memory` | Gives sessions a cross-project global `memory/`, `docs/`, and `scripts/` workspace, tidied by a daily maintenance session | |
 | `project_overlay` | Loads a personal project overlay from `~/.config/opencode/project/<project-id>/` that takes precedence over the repository's own `.opencode` | |
@@ -522,6 +522,7 @@ Experimental features may have issues:
 | Top-level `worktree.directory` | [`packages/schema/src/config/worktree.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/worktree.ts#L5-L9) | 5-9 |
 | MCP tools go through Code Mode by default | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L34-L36) | 34-36 |
 | The `codemode_agents` flag | [`packages/core/src/tool/plugin/codemode-agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/codemode-agents.ts#L60-L65) | 60-65 |
+| Stateless `llm()` and usage accounting (`v2.6.5`) | [`packages/core/src/tool/plugin/codemode-agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/tool/plugin/codemode-agents.ts#L819-L854) / [`packages/core/src/tool/plugin/codemode-agents.md`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/tool/plugin/codemode-agents.md#L70-L86) | 819-854 / 70-86 |
 | oxfmt is the built-in formatter | [`packages/core/src/formatter/builtins.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/formatter/builtins.ts#L92-L104) / [`217-220`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/formatter/builtins.ts#L217-L220) | 92-104, 217-220 |
 | The `shell` tool's default timeout of 120 seconds | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L36-L36) | 36 |
 | File watcher environment variables | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L146) | 146 |

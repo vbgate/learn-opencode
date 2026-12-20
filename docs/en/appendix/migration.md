@@ -1,9 +1,9 @@
 ---
-title: "OpenCode Migration Guide: v1 to v2.5.1 | OpenCode Tutorial"
-description: "Learn to migrate OpenCode v1 to v2.5.1: upgrade channels, lossless data migration, plugin and MCP breaking changes, a 3-minute checklist, plus 0.x to 1.0."
+title: "OpenCode Migration Guide: v1 to v2.6.6 | OpenCode Tutorial"
+description: "Learn to migrate OpenCode v1 to v2.6.6: upgrade channels, lossless data migration, plugin and MCP breaking changes, a 3-minute checklist, plus 0.x to 1.0."
 ---
 
-# Migration Guide: Upgrading from OpenCode v1 to v2 (through v2.5.1)
+# Migration Guide: Upgrading from OpenCode v1 to v2 (through v2.6.6)
 
 ## 📝 Study Notes
 
@@ -17,7 +17,7 @@ Core takeaways for this guide:
 
 Still running OpenCode 1.x, unsure whether it's time to move to **OpenCode v2**, and worried an upgrade might break your session history, project configs, or plugins?
 
-**OpenCode v2** is a major release built around multi-client collaboration, concurrent background execution, and a full-featured desktop workbench. Starting in the `v1.19` series, the OpenCode team completely isolated the 1.x and 2.x update channels: running a regular `opencode upgrade` will never silently push you to 2.x. When you're ready, a single explicit command or one click on the upgrade card transitions you smoothly to **OpenCode v2.5.1**—with your session history, project list, and base configuration preserved intact.
+Starting with `v1.19.2`, a regular `opencode upgrade` keeps you on the 1.x channel. When you are ready for 2.x, follow the steps below to run `opencode upgrade --major`. This guide covers releases through `v2.6.6` and shows how to check your sessions, configuration, and plugins.
 
 ::: info How to Use This Guide
 - **Currently on OpenCode 1.x**: Start right below with "Why Upgrade to OpenCode v2", then follow the upgrade steps, breaking-change checklist, and 3-minute verification.
@@ -26,17 +26,17 @@ Still running OpenCode 1.x, unsure whether it's time to move to **OpenCode v2**,
 
 ---
 
-## Why Upgrade to OpenCode v2 (through v2.5.1): Five Major Leaps
+## Why Upgrade to OpenCode v2 (through v2.6.6): Five Major Leaps
 
-Compared to OpenCode 1.x, upgrading to v2 (as of `v2.5.1`) delivers five high-impact productivity leaps right out of the box:
+Compared to OpenCode 1.x, upgrading to v2 (as of `v2.6.6`) delivers five high-impact productivity leaps right out of the box:
 
 ### 1. Reimagined Desktop App + Built-in Browser
 
 OpenCode v2 turns the desktop app into a unified workbench, backed by a shared background server that keeps Desktop, TUI, and Web in real-time sync:
 
-- **Built-in desktop browser (`v2.4.0`)**: Import signed-in sessions and browsing history directly from Chrome, Edge, Firefox, or Safari, and install Chromium extensions (including Chrome Web Store and Edge Add-ons extensions). All pages share a single persistent desktop profile: links opened from chat keep your login state, tabs survive restarts, and agents can read and drive the exact same page—eliminating constant window switching.
+- **Built-in browser**. Desktop can import browsing history and sign-in state so the agent can work in the built-in browser. Starting in `v2.6.0`, ordinary web links open in your system browser by default. From `v2.6.4`, change the default in **Settings → Browser → Open links in** or hold `Shift` while clicking to use the other browser once.
 - **Persistent terminals across restarts (`v2.2.4`)**: Desktop terminals belong to the session itself. Custom terminal titles and scrollback buffers survive server restarts and stay synced across TUI and other windows.
-- **Pop-out Settings & visual upgrades (`v2.4.3` – `v2.5.1`)**: Pop-out Settings windows stay synchronized across windows, the redesigned theme picker provides live 5-swatch previews, 11 new themes join the lineup alongside WCAG 2.2 contrast calibration across all 35 existing themes, and you get server-wide session title search plus noticeably faster multi-tab bar rendering.
+- **Native desktop app**. Desktop moved from Electron to Rust and Rune in `v2.6.0`. Check the [system and CPU requirements](../2-daily/07-desktop-app) before upgrading. Since `v2.6.5`, you can rebind the send and newline keys under **Settings → Shortcuts → Prompt**. The defaults remain `Enter` to send and `Shift+Enter` for a new line.
 
 ### 2. Goal-Driven `/goal` & Scheduled/Event-Driven `/automation`
 
@@ -63,6 +63,7 @@ Starting in `v2.3.0`, invoking a subagent (`subagent`) no longer blocks your mai
 
 - **Automatic reconnection & tool-list caching (`v2.4.5`)**: If an MCP server disconnects unexpectedly, its tools stay visible and OpenCode reconnects automatically on the next call. New sessions read from a persisted tool-list cache (retained for up to 30 days) instead of waiting on slow MCP startup handshakes.
 - **Single shared remote MCP connection across directories (`v2.5.0`)**: Remote MCP servers speaking the `2026-07-28` protocol with identical configuration now share a single connection across directories by default, eliminating hundreds of duplicate connections when working in multiple projects at once.
+- **Gateway sign-in**. Since `v2.6.5`, OAuth requests to the MCP server’s own origin also carry its custom headers. If sign-in fails, check whether the token endpoint shares that origin. See [Advanced MCP](../5-advanced/07b-mcp-advanced).
 
 <AdInArticle />
 
@@ -99,8 +100,8 @@ The underlying behavior and manual migration commands for each installation meth
 | `brew` (Homebrew) | ✅ Supported | `brew uninstall anomalyco/tap/opencode && brew install anomalyco/tap/opencode-v2` (Note: Homebrew Core's `opencode` formula already tracks 2.x) |
 | `choco` / `scoop` | ❌ Manual | Automatic `--major` migration is not supported; install manually via the [OpenCode v2 Official Docs](https://opencode.ai/v2/docs) |
 
-::: warning Do Not Run `opencode upgrade 2.5.1`
-On OpenCode `v1.19.2+`, running `opencode upgrade 2.5.1` directly is intentionally blocked with an error advising you to use `opencode upgrade --major`. Once you are on v2, subsequent `2.x` updates go back to using the regular `opencode upgrade` command.
+::: warning Do Not Run `opencode upgrade 2.6.6`
+On OpenCode `v1.19.2+`, running `opencode upgrade 2.6.6` directly is intentionally blocked with an error advising you to use `opencode upgrade --major`. Once you are on v2, subsequent `2.x` updates go back to using the regular `opencode upgrade` command.
 :::
 
 ### Channel 2: Built-in TUI Command `/update`
@@ -162,6 +163,7 @@ Although your data migrates cleanly, v2 adjusts several defaults across plugins,
 - **What changed**: OpenCode 2 rewrote its plugin loading contract. Server-side plugins must export `{ id, effect }` (Effect style) or `{ id, setup }` (Promise style, from `@opencode/plugin`) as their `default` export. Legacy plugins written for OpenCode 1 cannot load as-is; upgrade to a v2 release from the plugin author or rewrite them against the new `@opencode/plugin` API.
 - **TUI plugin requirement (`v2.2.3+`)**: `@opencode/plugin` now requires `@opentui/core` and `@opentui/solid` `>= 0.8.0`. In OpenTUI 0.8, `ScrollBox`'s `wrapper`, `viewport`, `content`, and scrollbars are facade objects rather than renderables, and custom `RenderContext` implementations must implement `clock` and `onAnimationTick`.
 - **Plugin auto-update rules (`v2.4.0+`)**: Plugins configured as `name@latest`, semver ranges (e.g., `name@^1.2.0`), Git branches, or Git `semver:` ranges are checked and reloaded automatically at startup and every 24 hours (automatically falling back to the previous working version if loading the update fails). Bare package names, pinned versions, Git tags, and commit hashes do not auto-update—update them manually via `opencode plugin update` or Desktop **Settings › Extensions**.
+- **GUI plugins**. From `v2.6.0`, legacy desktop GUI plugins need a Psychoscript-compatible release. Install that release, switch to the target project, and check the selected server under **Settings → Extensions → Plugins**. For Web or Desktop connected to a remote server, update both ends to `v2.6.6` or later. See [Plugin Basics](../5-advanced/12a-plugins-basics).
 
 ### 2. `@opencode/ai` Root Export Is Now Promise-First; Effect Moved to `@opencode/ai/effect`
 
@@ -198,10 +200,12 @@ If you use `plugin.use` under organization or project `policies` to govern plugi
 ```json
 {
   "mcp": {
-    "stateful-remote-mcp": {
-      "type": "remote",
-      "url": "https://mcp.example.com/sse",
-      "pool": false // Explicitly disable pooling to restore one connection per directory
+    "servers": {
+      "stateful-remote-mcp": {
+        "type": "remote",
+        "url": "https://mcp.example.com/sse",
+        "pool": false
+      }
     }
   }
 }
@@ -235,6 +239,9 @@ If you use `plugin.use` under organization or project `policies` to govern plugi
 
 | Change | Introduced In | Details & Recommended Action |
 | --- | --- | --- |
+| Browser pairing | `v2.6.0` | Pairing cookies from `v2.5.x` no longer work. Run `opencode pair` on the server and follow the [browser pairing steps](../5-advanced/09a-remote-basics). |
+| Code automations | `v2.6.0` | The 30-second limit is gone. If a script relied on it, explicitly set `"timeout": "30 seconds"` in the [automation](../3-workflow/05-automations). |
+| Google AI plan | `v2.6.5` | New sessions prefer Gemini Helium when it is available and you have no configured default. Check your [model settings](../1-start/04-connect) to keep another model. |
 | Session sharing retired | `v1.19.1` | The session-sharing service has been shut down; legacy share links, share commands, and importing sessions via share URLs are no longer available |
 | GitHub Copilot token | `v2.4.0` | Generic `GITHUB_TOKEN` is no longer read; switch to `COPILOT_GITHUB_TOKEN` or sign in via OAuth with `/connect` |
 | Image tool renamed | `v2.4.0` | `experimental_image_generate` was renamed to `generate_image`; config permission rules are mapped automatically, but legacy "Always allow" approvals do not carry over and will prompt once |
@@ -251,7 +258,7 @@ After upgrading, spend three minutes running through these three steps to verify
 ### Minute 1: Verify Version, Background Service & Config Diagnostics
 
 ```bash
-# 1. Confirm you've upgraded to OpenCode 2.x (e.g., 2.5.1)
+# 1. Confirm you've upgraded to OpenCode 2.x (e.g., 2.6.6)
 opencode --version
 
 # 2. Check the unified v2 background service status
@@ -263,7 +270,7 @@ opencode debug config
 opencode debug paths log
 ```
 
-- [ ] `opencode --version` outputs `2.5.1` (or the latest `2.x`)
+- [ ] `opencode --version` outputs `2.6.6` (or the latest `2.x`)
 - [ ] `opencode service status` shows the background service running normally (if not running, execute `opencode service start`)
 - [ ] `opencode debug config` cleanly prints normalized effective config sources (skipped legacy keys do not appear in its output); to audit and remove deprecated keys, inspect `configuration normalization diagnostic` entries in the service log directory returned by `opencode debug paths log`
 
@@ -424,6 +431,7 @@ opencode upgrade 0.15.31
 
 ## Related Resources
 
+- [OpenCode v2.6 highlights](../changelog/#v2-6) and [v2.6.0 migration notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.0)
 - [OpenCode v2.5 Release Notes (v2.5.1)](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) - Latest v2.5.x release details
 - [OpenCode v1.19 Release Notes (v1.19.6)](https://github.com/anomalyco/opencode/releases/tag/v1.19.6) - 1.x-to-2.0 transition release notes
 - [CLI Command Reference](/en/appendix/cli) - Detailed CLI commands and options
@@ -441,10 +449,15 @@ opencode upgrade 0.15.31
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.5.1` (v1 upgrade channels reference `v1.19.6`)
+> The upgrade commands reference `v1.19.6`. The table retains the `v2.5.1` migration references and uses `v2.6.6` for the new behavior in this series.
 
 | Feature / Change | File Path | Lines |
 | --- | --- | --- |
+| Browser link handling | [`packages/desktop/features/browser/src/links.rs`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/features/browser/src/links.rs#L105-L117) | 105-117 |
+| Remote GUI plugin parameters | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L24-L42) | 24-42 |
+| MCP server configuration | [`packages/schema/src/config/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/config/mcp.ts#L19-L22) | 19-22 |
+| Same-origin OAuth headers | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |
+| Google AI plan default model | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/provider/google-ai-plan.ts#L167-L171) | 167-171 |
 | `opencode upgrade --major` CLI flag & logic | [`packages/opencode/src/cli/cmd/upgrade.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/upgrade.ts#L22-L67) | 22-67 |
 | 1.x/2.x update channel isolation & per-package-manager switch/rollback logic | [`packages/opencode/src/installation/index.ts` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/installation/index.ts#L46-L101) | 46-101, 188-220, 306-382 |
 | TUI `/update` dialog & 2.0 upgrade target selection | [`packages/tui/src/component/dialog-update.tsx` (`v1.19.6`)](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/tui/src/component/dialog-update.tsx#L15-L76) | 15-76 |

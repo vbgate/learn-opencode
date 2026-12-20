@@ -1,12 +1,12 @@
 ---
 title: "5.9b HTTP API 参考：端点、认证、SSE 事件流与 RPC | OpenCode 教程"
-subtitle: "OpenCode v2.6.4 服务端 HTTP API、SSE 事件流与 opencode api 直调"
+subtitle: "OpenCode v2.6.6 服务端 HTTP API、SSE 事件流与 opencode api 直调"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
 lesson: "5.9b"
 duration: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.4 服务端 /api/* HTTP API、/openapi.json 入口、Basic Auth 与无 Cookie 配对 Token、目录传递、目录接口 ETag/304、SSE gzip、语音合成与转写端点、插件 RPC 及 opencode api 直调。"
+description: "学习 OpenCode v2.6.6 HTTP API、Basic Auth、无 Cookie 配对、工作目录、GUI 插件文件拉取、ETag、SSE、语音接口、插件 RPC 与 opencode api 命令。"
 tags:
   - "API"
   - "HTTP"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9b HTTP API 参考
 
-> 💡 **一句话总结**：OpenCode `v2.6.4` 服务端通过 Effect `HttpApi` 统一暴露 `/api/*` HTTP 契约，OpenAPI 3.1 规范位于 `/openapi.json`，配合 Basic Auth（`v2.6` 起不再有配对 Cookie）、工作目录参数、`GET /api/event` SSE 事件流与 `opencode api` CLI 即可完成各类系统集成；`v2.6.4` 又把 keep-alive 提到 60 秒，并给 SSE 流和 8 个 JSON 目录接口加了 gzip 与 `ETag` / `304`。
+> 💡 OpenCode 通过 `/api/*` 提供 HTTP 接口，通过 `/openapi.json` 发布 OpenAPI 3.1 规范。本课用 `curl` 和 `opencode api` 演示认证、指定工作目录、收发消息、订阅 SSE 事件，以及 `v2.6.6` 新增的 GUI 插件文件拉取。
 
 ## 📝 课程笔记
 
@@ -32,7 +32,7 @@ prerequisite:
 
 ## 学完你能做什么
 
-- 读懂 OpenCode `v2.6.4` 的 `/api/*` 路由体系、响应结构与 `/openapi.json` 规范入口
+- 读懂 OpenCode `v2.6.6` 的 `/api/*` 路由体系、响应结构与 `/openapi.json` 规范入口
 - 正确传递认证凭据（Basic Auth / `auth_token` / 配对 Token）与工作目录（`location[directory]` / `x-opencode-directory`）
 - 用 `Accept: application/json` 把配对码兑换成 Token，接上 `v2.6` 的无 Cookie 配对流程
 - 调用会话、消息、权限、Agent/Model/Skill/MCP/Config、文件、VCS、插件 RPC 等核心接口
@@ -300,16 +300,36 @@ curl -sS -u "$AUTH" \
 | MCP 运行时 | `PUT`/`DELETE /api/experimental/mcp/:server`、`POST .../connect`、`POST .../disconnect` | `experimental.mcp.*` | 运行时动态增删或启停 MCP 服务器 |
 | Config | `GET /api/config`、`GET /api/config/shell`、`PATCH /api/experimental/config` | `config.get`、`config.shells`、`experimental.config.update` | 按优先级列出配置来源、可用 Shell，或局部更新支持的全局配置字段 |
 | Command | `GET /api/command` | `command.list` | 列出当前目录所有已注册的斜杠命令 |
-| Plugin | `GET /api/plugin`、`GET /api/plugin/gui`、`POST /api/plugin/check`、`POST /api/plugin/update` | `plugin.list`、`plugin.gui`、`plugin.check`、`plugin.update` | 查看已启用插件，检查与更新包插件；`plugin.gui` 返回 GUI 插件 manifest 描述符（见下文） |
+| Plugin | `GET /api/plugin`、`GET /api/plugin/gui?id=…`、`POST /api/plugin/check`、`POST /api/plugin/update` | `plugin.list`、`plugin.gui`、`plugin.check`、`plugin.update` | 查看已启用插件，检查与更新包插件；`plugin.gui` 返回 GUI 插件 manifest 描述符（见下文） |
 | Integration / Credential | `GET /api/integration`、`POST /api/integration/:integrationID/connect/{key,oauth,external,command}`、`/api/credential` | `integration.*`、`credential.*` | 发现集成登录方式并管理已存储凭据 |
 
-::: info 🤔 `GET /api/plugin/gui` 描述符与 `v2.6.6` 远程/Web 文件拉取（`include=files`）
-`v2.5.x` 的响应里带 `code`（预编译的 CommonJS GUI 包源码）。`v2.6.0` 起 GUI 插件改用 Psychoscript（`plugin.toml` + 零构建源码），默认返回 `{ directory, manifest, revision, options }` 供本地 sidecar 直接读盘；**`v2.6.6` 新增可选 query 参数 `include=files` 与条件 `revision`（及响应字段 `files` / `filesError`、`@opencode/client` 绑定）**：远程桌面与 Web 客户端可一次性拉取 UTF-8 源码与资源文件（服务端执行扩展名、符号链接及 **512 个文件 / 单文件 2 MiB / 总计 16 MiB / 深度 16** 校验），并在 `revision`（含文件内容 SHA-256）未变化时跳过重传。
-:::
+### 用 `plugin.gui` 拉取 GUI 插件文件（v2.6.6） {#gui-bundle}
+
+`GET /api/plugin/gui?id=…` 的 `id` 必填。先在目标项目下请求 `GET /api/plugin`，从 `data[]` 中选一个 `state.status` 为 `active` 且 `features.gui` 为 `true` 的插件。两次请求使用同一个工作目录。若该目录下没有对应的活动 GUI 插件，服务端返回 `404 PluginNotFoundError`。
+
+从 `v2.6.0` 起，响应的 `data` 默认包含 `directory`、`manifest`、`revision` 和 `options`，本地 Desktop 从 `directory` 指向的目录读取文件。`v2.6.6` 起，Web 和连接远程服务器的 Desktop 可以加上 `include=files`，让服务端返回 `data.files` 数组。每一项都有相对于 `plugin.toml` 所在目录的 `path` 和 UTF-8 文本 `content`。
+
+以下示例沿用前面的 `BASE` 和 `AUTH`，假设项目和服务端都在本机，当前目录为项目根目录。连接远程服务器时，请把 `DIR` 改成服务端的项目绝对路径。
+
+```bash
+DIR=$(pwd)
+curl -fsS -u "$AUTH" -G "$BASE/api/plugin" --data-urlencode "location[directory]=$DIR" \
+  | jq -r '.data[] | select(.state.status == "active" and .features.gui == true) | .id'
+
+# 把 my-plugin 换成上一步输出的一个 ID
+PLUGIN_ID="my-plugin"
+curl -fsS -u "$AUTH" -G "$BASE/api/plugin/gui" \
+  --data-urlencode "location[directory]=$DIR" --data-urlencode "id=$PLUGIN_ID" \
+  --data-urlencode "include=files" \
+  | jq '.data | {revision, filesError, paths: [.files[]?.path]}'
+```
+
+- **再次请求**时，把首次成功拉取文件时得到的 `data.revision` 作为 `revision` 参数传回，同时保留 `include=files`。这个值包含文件内容的摘要，和只取描述符时的值不同。命中时仍返回 `200` 和描述符，只省略 `data.files`，客户端可复用缓存。
+- **排查文件缺失**时，先看 `data.filesError`。每个 GUI 插件目录合计最多 512 个文件，单文件最多 2 MiB，总计最多 16 MiB，超过任一限制都会返回这个字段。服务端从根目录（深度 0）扫描到深度 15，跳过更深的子目录、指向目录外的符号链接和非 UTF-8 文件。
 
 ### `v2.6.4`：目录接口的弱 `ETag` 与 `304 Not Modified`
 
-上面这类「查一遍就可能被反复刷新」的 JSON 目录接口，`v2.6.4` 起都支持条件请求。服务端在压缩中间件之前计算校验值，所以 `ETag` 不受 gzip 影响：
+`v2.6.4` 起，下表列出的 8 个 JSON 目录接口支持 `If-None-Match`。服务端在压缩中间件之前计算校验值，因此 `ETag` 不受 gzip 影响。
 
 | 项目 | `v2.6.4` 规则 |
 | --- | --- |
@@ -633,10 +653,10 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 
 你学会了：
 
-1. **统一契约与规范**：`v2.6.4` 全部 HTTP 接口统一在 `/api/*`，OpenAPI 3.1 文档位于 `GET /openapi.json`
+1. `/api/*` 下的主要 HTTP 接口与 `GET /openapi.json` 提供的 OpenAPI 3.1 规范
 2. **认证与目录**：Basic Auth 用户名固定 `opencode`（也支持 `auth_token`）；`v2.6` 起配对不再下发 Cookie，改为 `Accept: application/json` 兑换 Token 后以 Basic Auth 携带；Location 路由优先读取 `location[directory]`，其次 `x-opencode-directory`
 3. **核心端点闭环**：掌握会话（异步 `prompt` + `wait` + `message` 分页 + 三段式 `revert`）、权限（`decision`）、表单、能力目录（Agent/Model/Skill/MCP/Config）与插件 RPC
-4. **`v2.6` 服务端更新**：持久终端 WebSocket 20 秒保活、Blob 删除 `409`、`plugin.gui` 返回本地路径，以及实验性语音合成/转写端点（`v2.6.4` 转写支持带音频输入的对话模型、`model.variant` 与可选 `images`）
+4. **`v2.6` 服务端更新**：持久终端 WebSocket 20 秒保活、Blob 删除 `409`、`v2.6.6` 的 `plugin.gui` 支持按 `revision` 拉取文件，以及实验性语音合成/转写端点（`v2.6.4` 转写支持带音频输入的对话模型、`model.variant` 与可选 `images`）
 5. **事件流与调试**：订阅 `GET /api/event` 接收实时 SSE（15 秒心跳、4096 队列上限），日常直接用 `opencode api` 省去拼鉴权头
 6. **`v2.6.4` 连接层与缓存**：HTTP keep-alive 从 5 秒提到 60 秒（请求头超时 65 秒）；`/api/event` 在客户端显式要求时按帧 gzip；8 个 JSON 目录接口的 `GET` / `HEAD` 带弱 `ETag`，`If-None-Match` 命中返回 `304`（上限 2 MiB，CORS 暴露 `ETag` / `Vary`）
 
@@ -667,7 +687,7 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）
+> 基准版本：OpenCode `v2.6.4`（commit `a448ad5c1c124f63b3395a2099a9f19269282247`）。GUI 插件接口按 `v2.6.6` 核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
@@ -687,7 +707,12 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 | 权限请求、审批回复（`decision`）与白名单路由 | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
 | `Permission.Reply` 枚举（`once`/`always`/`reject`） | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/permission.ts#L42-L43) | 42-43 |
 | Agent / Model / Provider / Skill / MCP / Config / Command 路由 | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39（及同目录 `model.ts`、`provider.ts`、`skill.ts`、`mcp.ts`、`config.ts`、`command.ts`） |
-| `GET /api/plugin/gui` 返回 manifest 描述符，并在 `v2.6.6` 支持 `include=files` 与条件 `revision`（含 `files` / `filesError` 与 512 文件 / 2 MiB / 16 MiB 校验） | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L23-L45) | 23-45；[`packages/schema/src/plugin.ts:33-57`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L33-L57)；[`packages/core/src/plugin.ts:318-406`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L406) |
+| `plugin.list` 与 `plugin.gui` 请求参数 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L11-L44) | 11-44 |
+| `{ location, data }` 响应结构 | [`packages/schema/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/location.ts#L34-L36) | 34-36 |
+| GUI 文件、描述符与插件状态 | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L33-L71) | 33-71 |
+| `plugin.gui` 路由与 `PluginNotFoundError` | [`packages/server/src/handlers/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/server/src/handlers/plugin.ts#L16-L29) | 16-29 |
+| `include=files` 与条件 `revision` | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L55-L72) | 55-72 |
+| GUI 插件文件筛选和体积上限 | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L417) | 318-417 |
 | 文件系统（`/api/fs/*`）与 VCS / Worktree / PTY / Shell 路由 | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138（及同目录 `vcs.ts`、`worktree.ts`、`pty.ts`、`shell.ts`） |
 | 持久终端 WebSocket 的 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/pty-socket.ts#L7-L27) |
 | Blob 删除在被会话引用时返回 `409 Conflict` | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131；[`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/blob.ts#L103-L113) |

@@ -38,7 +38,7 @@ prerequisite:
 
 写代码或做运营时，你是不是经常在 4 个窗口之间来回切：终端里问 AI、Chrome 里看已登录的后台页面、另一个终端里盯构建日志、编辑器里翻 Diff？一不小心把服务重启了，终端日志全没了；想让 AI 帮你看一眼登录后的页面，还得手动截一堆图贴进去。
 
-**OpenCode Desktop** 就是为解决这个问题准备的图形化工作台。从 `v2.6.0` 起，它不再是 Electron 套壳，而是用 Rust 从头重写的原生应用（本文基于 `v2.6.3` 源码核对）。Desktop 与终端版 TUI 共享同一套本地或远程服务，但额外自带 **Built-in Browser（内置浏览器）**、**持久化同步终端**、**独立设置窗**、**47 款内置主题**，以及实验性的 **Psychoscript GUI 插件**体系。
+**OpenCode Desktop** 就是为解决这个问题准备的图形化工作台。从 `v2.6.0` 起，它改为用 Rust 从头重写的原生应用。Desktop 与终端版 TUI 共享同一套本地或远程服务，但额外自带 **Built-in Browser（内置浏览器）**、**持久化同步终端**、**独立设置窗**、**47 款内置主题**，以及实验性的 **Psychoscript GUI 插件**体系。
 
 本课会带你从零跑通桌面端高频工作流，老手也能挖到不少能省下切换成本的机制和快捷键。
 
@@ -74,7 +74,7 @@ prerequisite:
 ## 🎒 开始前的准备
 
 - [ ] 已安装 OpenCode Desktop（还没装请看 [1.2 安装](../1-start/02-install) 的桌面版章节）。`v2.6` 起的系统要求：**macOS 13.0+、Windows 10 1803+、Linux `glibc 2.31+`**
-- [ ] 已升级到 OpenCode `v2.6.3`（老版本升级请看 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
+- [ ] 要体验本课全部功能，建议将 Desktop 和所连接的服务端都升级到 `v2.6.6` 或更高版本（参见 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
 - [ ] 至少完成了一个模型的连接配置（参见 [1.4 连接模型](../1-start/04-connect)）
 - [ ] 熟悉基本对话与快捷键概念（参见 [2.1 界面与基础操作](./01-interface)、[2.3 常用快捷键推荐](./03-shortcuts)）
 
@@ -82,14 +82,12 @@ prerequisite:
 内置浏览器不再随安装包一起分发。只要启用了 `browser` 插件，Desktop 启动后不久会在后台下载约 **134–186 MB** 的浏览器引擎（Windows 和 macOS 在按流量计费或低电量连接下会暂停，Linux 不暂停）。不用干等：第一次按打开浏览器的快捷键时，面板会显示下载进度。完全用不到内置浏览器的话，看下文「内置浏览器的 4 道安全护栏」把它关掉。
 :::
 
-验证 CLI 与服务端版本是否为 `v2.6.3+`：
+在 **Settings › About（关于）** 查看桌面端版本。要检查 CLI 版本，在对应机器上运行以下命令。
 
 ```bash
 # 查看当前 OpenCode 版本
 opencode --version
 ```
-
-**你应该看到**：输出 `2.6.3` 或更高版本号。打开 OpenCode Desktop 后，也可以在 **Settings › About（关于）** 里确认桌面端版本。
 
 ---
 
@@ -189,9 +187,20 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 | 导航模式 | 界面形态 | 适合场景 |
 | --- | --- | --- |
 | **Tabs（默认，顶部）** | 像浏览器一样在顶部横排展示会话标签，没有左侧栏 | 常规宽屏、习惯浏览器多标签操作 |
-| **Sidebar（整合版侧栏）** | 默认是干净平铺的会话列表；可通过不关闭菜单的 **List options** 按需切换 **Manual**（手动排序，可选按 **Project** 分组）或 **Recent**（按最新排序，可选按 **Unread / Running / Recent** 状态分组），并支持跨窗口共享的自定义 **sections**。`v2.6.5`～`v2.6.6` 进一步新增可折叠的 **Pinned** / **Projects** 分组标题与缩进辅助线、悬浮项目标题快速新建会话、右键项目标题批量操作（标为已读 / 隐藏 / 关闭标签）、置顶拖拽排序与底部 **Hidden** 区块，并将 **Show on row** 精简为 **Show** | 常开几十个会话、需要按项目或状态管理 |
+| **Sidebar（整合版侧栏）** | 默认按最近活动平铺会话。通过 **List options** 调整排序和分组，也可以创建跨窗口共享的自定义分区（sections） | 常开几十个会话、需要按项目或状态管理 |
 
-另外，`v2.6.4` 用 **Hide**（1 小时 / 4 小时 / 1 天 / 1 周 / 直到回复 / 永久）取代了原来的 **Archive**（保留 **Hide all** 清理 Recent，并移除自动归档）；统一模型选择器（收藏 + 最近 + 完整目录）也已转正为默认，无需再开实验开关；`v2.6.5` 起渲染态的 Markdown / HTML 文件预览工具栏新增持久化的 **Full width** 全宽切换按钮；`v2.6.6` 起 **Media** 面板改用每页 48 项的无限滚动与窗口化缩略图（取代旧的 24 项 Newer/Older 翻页）。
+**按项目整理会话**（`v2.6.5` 起）。打开侧栏的 **List options**，先选 **Sort**，再选 **Group by › Project**。两种排序会影响右键菜单里的批量操作。
+
+| 排序 | 列表内容 | 右键点击项目标题 |
+| --- | --- | --- |
+| **Recent**（默认） | 按最近活动列出会话，也可改选 **Group by › Status**，按未读、运行中、最近分组 | 用 **Hide all** 批量隐藏会话，之后可展开侧栏底部的 **Hidden** 查看 |
+| **Manual** | 只列出打开的标签页，拖动即可排序 | 关闭该项目打开的标签页，保留会话历史 |
+
+两种模式下，把鼠标移到项目标题上，点击 **+** 就能在该项目新建会话。有未读会话时，右键菜单还会显示 **Mark all as read**。置顶的会话也可以拖动排序。
+
+从 `v2.6.6` 起，**Recent** 的 **List options** 移到了第一个自动分组的标题上，例如 **Projects**。**Pinned** 和 **Projects** 都可以折叠，缩进线指示分组层级，**Show on row** 更名为 **Show**。
+
+`v2.6.4` 用 **Hide** 取代了 **Archive**，并移除了自动归档。隐藏时长可选 1 小时、4 小时、1 天、1 周、直到回复或永久。统一模型选择器（收藏、最近、完整目录）也从这个版本起默认启用。
 
 `v2.6.3` 还把 **Home** 视图带了回来（`v2.6.0` 曾短暂拿掉）：
 
@@ -207,6 +216,11 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 
 你在 TUI 或另一台设备上切换当前会话的模型或 Agent 后，Desktop 输入框上的选择器都会跟着更新。
 :::
+
+### 查看宽表格和会话中的图片
+
+- **文件预览**（`v2.6.5` 起）。打开 Markdown 或 HTML 文件，切到渲染预览，点击工具栏的 **Full width** 让内容铺满文件面板。所有文件共用这项设置，重启后仍然生效。
+- **Media 面板**（`v2.6.6` 起）。浏览整个会话时，向下滚动就能继续加载，每批最多 48 项，向上滚动会复用已加载的内容。面板只加载可见区域附近的缩略图，无需再点 **Newer** 或 **Older** 翻页。
 
 ---
 
@@ -550,7 +564,16 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | **输入与环境** | 聚焦输入框 / 停止 | `Ctrl+L` / `Esc`（macOS 也可 `Ctrl+G`） | `Ctrl+L` / `Esc` |
 | **终端** | 切换终端 / 新建终端 | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
 
-> 💡 所有快捷键都能在 **Settings › Shortcuts（快捷键）** 里重新录制。`v2.6.3` 新增 **Record keys** 开关：打开后直接按下组合键，就能搜到它对应的命令，不用在列表里翻。**`v2.6.5`** 进一步在 **Settings › Shortcuts › Prompt** 中开放全部 5 项提示词发送与换行快捷键自定义（支持改为 `Mod+Enter` 发送、`Enter` 换行），并在 Linux 新增 **File › Quit** 与 `Ctrl+Q`。
+> 💡 从 `v2.6.3` 起，在 **Settings › Shortcuts** 打开 **Record keys**，按下组合键就能查到对应命令。`v2.6.5` 还为 Linux 增加了 **File › Quit** 和 `Ctrl+Q`。
+
+**如何改成按 Enter 换行？**
+
+桌面端提示词输入框默认按 `Enter` 发送、`Shift+Enter` 换行。从 `v2.6.5` 起，**Settings › Shortcuts › Prompt** 允许重绑 5 个动作，包括普通发送、切换发送方式、插到队首、发送后保留滚动位置和换行。
+
+1. 点击 **Send prompt** 旁的快捷键，按下 `Cmd+Enter`（macOS）或 `Ctrl+Enter`（Windows / Linux）。
+2. 默认情况下，这组键已分配给 **Send the other way (steer or queue)**。出现冲突提示时，选 **Replace** 将这组键转给普通发送。
+3. 点击 **Insert newline** 旁的快捷键，按下 `Enter`。
+4. 回到会话输入框，输入第一行后按 `Enter`。光标应该移到下一行，写完后用刚设置的组合键发送。
 
 ### 4.6 Hex 语音听写：按住说话，松手出字
 
@@ -622,10 +645,10 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 
 | 要点 | 内容 |
 | --- | --- |
-| 写法 | 一个 `./gui-experimental` 目录：`plugin.toml` 清单 + 零构建源码（`v2.6.0` 支持纯 `.js`，`v2.6.4` 扩展支持 `.js`/`.jsx`/`.ts`/`.tsx` 及嵌套 SVG/HTML/CSS/WGSL 资源），保存即热重载 |
+| 写法 | 打开 npm 包的 `package.json`，在 `exports` 中声明 `"./gui-experimental": "./gui/plugin.toml"`，其中 `gui/` 是示例目录名。本地目录未声明 `exports` 时，清单直接放在根目录。`v2.6.0` 支持免构建的 `.js`，`v2.6.4` 起还支持 `.jsx`、`.ts`、`.tsx` 及嵌套 SVG、HTML、CSS、WGSL 资源 |
 | 能力 | 基础提供 19 个贡献点、15+ 命名插槽与 43+ 宿主服务；`v2.6.4` 进一步新增 `ui.canvas` / `ui.chart` / `ui.shader`（WGSL 着色器与颜色滤镜）等 9 种 UI 节点、跨插件注册表（`Contracts`）、64 MiB 隔离存储与受限命令执行 |
 | 安装与授权 | `opencode plugin add` 安装；第三方插件默认拒绝一切特权能力，清单里声明 `capabilities` 后逐项审批；`v2.6.6` 起 OpenCode Web 与 Desktop 连接远程 `opencode serve` 同样支持运行第三方实验性 GUI 插件（按服务器隔离，**Settings › Extensions › Plugins** 按当前服务器过滤） |
-| 调试 | 开发构建加 `--plugin-hot` 热重载；**View › Toggle Developer Tools** 打开 **Plugin Inspector** 和内联 JS REPL |
+| 调试 | 以图形界面启动调试版时，Desktop 默认监听本地插件目录。正式版可用 `opencode-desktop --live --plugin-dir ./plugins --plugin-hot` 启动，保存本地插件时自动重载。用 **View › Toggle Developer Tools** 打开 **Plugin Inspector** 和内联 JS REPL |
 | 兼容性 | 旧的 Electron / 旧版 GUI 插件需要改写后才能用；导入路径从 `@opencode/plugin/gui*` 改为 `@opencode/plugin/gui-experimental/*`。`server` 和 `tui` 入口不受影响 |
 
 在 **Settings › Extensions（扩展）** 里仍然可以集中管理：**MCPs** 开关与登录、**Plugins** 的 **Check for updates** 与逐个 **Update**、**Skills** 清单。
@@ -711,13 +734,21 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.3`（所有链接均绑定至 `v2.6.3` tag 精确行号）
+> 本课以 OpenCode `v2.6.3` 为基准，后续功能的源码链接指向对应版本的标签。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
 | Rust / Rune 重写、资源占用、安装包缩小与 `v2.5.1` 自动迁移 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L119-L119) · [`#L233-L235`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L233-L235) | 119, 233-235 |
 | 系统要求、浏览器引擎后台下载、环境变量删除、`beta` 通道退役 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L136-L142) | 136-142 |
-| `v2.6.3`：Home 回归、自定义主题、实验开关恢复、Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L9-L14) · [`#L40-L43`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L40-L43) · [`#L57`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L65-L65) | 9-14, 40-43, 65 |
+| `v2.6.3`：Home 回归、自定义主题、实验开关恢复、Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L9-L14) · [`#L40-L43`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L40-L43) · [`#L65`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L65-L65) | 9-14, 40-43, 65 |
+| `v2.6.4` 整合版侧栏、隐藏会话与统一模型选择器 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L44-L48) | 44-48 |
+| `v2.6.5` 提示词快捷键、侧栏操作和 Linux 退出快捷键 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.5/CHANGELOG.md#L46-L52) | 46-52 |
+| `v2.6.5` 发送、换行的默认按键与快捷键冲突处理 | [`mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L353-L359) · [`conflicts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/settings/src/pages/shortcuts/conflicts.rs#L159-L194) | 353-359, 159-194 |
+| `v2.6.5` 侧栏分组与项目右键菜单 | [`new_navigation.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/settings/src/new_navigation.rs#L16-L57) · [`project_head.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/apps/desktop/src/shell/view/sidebar/project_head.rs#L83-L103) | 16-57, 83-103 |
+| `v2.6.5` Markdown 和 HTML 预览宽度偏好 | [`markdown.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/files/src/markdown.rs#L51-L85) | 51-85 |
+| `v2.6.6` 远程 GUI 插件、Media 与侧栏标题 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.6/CHANGELOG.md#L23-L25) | 23-25 |
+| `v2.6.6` GUI 插件导出与本地热重载 | [`host.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/plugin/test/host.test.ts#L156-L178) · [`fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/docs/fast-builds.md#L9-L17) | 156-178, 9-17 |
+| `v2.6.6` Media 分批加载和按需显示缩略图 | [`init.js`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/plugins/media/init.js#L63-L76) · [`panel.js`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/plugins/media/panel.js#L238-L270) | 63-76, 238-270 |
 | 启动不拉 Chromium、Ghostty-VT、按需浏览器引擎、`--plugin-hot` | [`packages/desktop/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/README.md#L33-L60) | 33-60 |
 | 四层架构与内置 Psychoscript 插件 | [`packages/desktop/ARCHITECTURE.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L5-L13) · [`#L50-L60`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L50-L60) · [`#L81-L99`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L81-L99) | 5-13, 50-60, 81-99 |
 | macOS 最低版本 13.0（`LSMinimumSystemVersion`） | [`packages/desktop/.cargo/config.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/.cargo/config.toml#L48-L53) | 48-53 |

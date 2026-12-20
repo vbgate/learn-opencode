@@ -143,7 +143,7 @@ opencode auth login anthropic --method key
 opencode auth login openai
 ```
 
-不带参数运行时，终端会打开带搜索框的交互选择器：
+不带参数运行时，终端会打开带搜索框的选择器。下面以 `v2.6.5` 为例。
 
 ```text
 ◆  Select integration
@@ -151,15 +151,17 @@ opencode auth login openai
 │
 │  Popular
 │  ● OpenCode
-│  ○ Google AI Plan
+│  ○ Google AI Ultra plan
 │  ○ OpenAI
 │  ○ Anthropic
 │  ○ Claude Agent
 │  ○ GitHub Copilot
-│  ○ Google
+│  ○ Gemini API key
 │  …
 │  ↑/↓ to select • Enter: confirm • Type: to search
 ```
+
+使用 **Google AI Ultra** 订阅时，选择 **Google AI Ultra plan**，也可以直接运行 `opencode auth login google-ai-plan`。如果你用的是 Google AI Studio 生成的密钥，选择 **Gemini API key**。登录后在 TUI 中输入 `/models` 查看可用模型。
 
 > 小贴士：如果你开通了 **OpenCode Go**，直接选择列表第一项 **OpenCode** 登录即可，无需单独再找 Go 入口。
 
@@ -331,7 +333,7 @@ opencode models
 ## 附录：源码参考
 
 <details>
-<summary><strong>点击展开查看源码位置（基于 OpenCode v2.5.1）</strong></summary>
+<summary><strong>点击展开查看源码位置（OpenCode v2.5.1、v2.6.5）</strong></summary>
 
 > 基准版本：OpenCode `v2.5.1`
 
@@ -340,6 +342,7 @@ opencode models
 | `opencode auth` 全部 6 个子命令（`list`/`login`/`logout`/`export`/`import`/`switch`）与 `opencode models` 定义 | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L189-L257) | 189-257 |
 | `opencode auth list` 真实输出格式（`stored` / `environment`、`--format json`） | [`packages/cli/src/commands/handlers/auth/list.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/list.ts#L19-L51) | 19-51 |
 | `opencode auth login` 交互流程与热门提供商排序 | [`packages/cli/src/commands/handlers/auth/login.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/login.ts#L21-L109) | 21-109 |
+| Google 订阅与 API Key 登录入口（`v2.6.5`） | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L17-L22) / [`L109-L130`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L109-L130) | 17-22 / 109-130 |
 | SQLite `credential` 表结构与多账号激活/切换实现 | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L5-L14) / [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential.ts#L191-L262) | 5-14 / 191-262 |
 | `opencode.db` 数据库路径与 `opencode debug paths db` | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L1-L13) / [`packages/cli/src/commands/handlers/debug/paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) | 1-13 / 8-23 |
 | v1 `auth.json` 自动迁移导入 SQLite 逻辑 | [`packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts#L34-L103) | 34-103 |

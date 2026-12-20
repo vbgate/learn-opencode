@@ -84,7 +84,7 @@ Key takeaways from this lesson:
 ::: warning Model Support
 Not every model can understand images, and even fewer endpoints support audio and video:
 
-- **Image understanding**: International models such as GPT-5.2, Claude 4.6, and Gemini 3.1 support images. Among Chinese models, **Kimi K2.5** supports images, whereas text-only models such as GLM-5, MiniMax 2.5, DeepSeek, Doubao, and Qwen do not. If your active model does not support images, OpenCode blocks the request before sending and reports an error.
+- **Image understanding** depends on whether the selected model accepts image input. To analyze a screenshot, choose a vision-capable model such as GPT-5.2, Claude 4.6, Gemini 3.1, or Kimi K2.5. Even if Desktop accepts your pasted screenshot, a text-only model may receive just a file path.
 - **Audio & video understanding**: In OpenCode `v2.6.4`, video input still requires the **Gemini native protocols** (`generate-content` / `interactions`); audio input additionally allows `responses`-style protocols (such as OpenAI Responses). In both cases the model itself must declare the corresponding modality. Gemini models routed through OpenAI Chat-compatible proxies cannot send audio or video directly.
 :::
 
@@ -397,7 +397,16 @@ OpenCode now includes dedicated disk persistence and cleanup:
 3. **Seamless history resend**: When you use `↑` / `↓` to recall an earlier prompt and resend it, the TUI automatically reads the media file back from disk and encodes it before sending.
 4. **Automatic cleanup with a 24-hour grace period**: On TUI startup or as old history entries roll off, OpenCode scans `prompt-media/` and removes orphaned files no longer referenced by history or drafts—while keeping a **24-hour** modification-time grace window to avoid deleting draft images currently open in another terminal window.
 
-**Two paste details fixed in Desktop `v2.6.4`** (these are separate from the TUI disk persistence mechanism above):
+### Paste a screenshot in Desktop
+
+Before pasting a screenshot from the clipboard into the Desktop prompt box, check whether your model accepts images.
+
+- **To analyze the screenshot**, choose a model that accepts image input, then paste and send the screenshot. The inline image limit is 20 MiB.
+- **To work with the file**, you can use a text-only model starting in `v2.6.5`. For example, ask the agent to copy a pasted screenshot into your project. If attachments are allowed, Desktop tries to upload the image to a temporary directory on the connected server as soon as you paste. On success, it attaches the file path. This upload step has a 32 MiB limit. If you use a remote server, make sure you can share the screenshot with it before pasting.
+
+This path handling applies specifically to images pasted directly into Desktop. The `prompt-media/` directory described above stores local TUI history.
+
+Desktop `v2.6.4` also fixed two paste issues.
 
 - **Pasting an image no longer swallows selected text**: Previously, pasting a screenshot while the input box had a selection replaced the selection with the image reference. Now the `@` image reference is inserted at the end of the selection and the selected text is left intact—for keyboard `Ctrl+V` and right-click paste alike.
 - **Image attachments larger than 4 KiB no longer disappear after a reload**: Desktop's message preview inlines only attachment bytes up to 4 KiB and keeps larger attachments outside the preview; `v2.6.4` computes a fingerprint for each session's attachments and refreshes the UI cache as the data is backfilled, so these images render properly again after a reload.
@@ -675,7 +684,7 @@ which wl-paste
 
 **Symptom**: `[Image 1]` pastes fine, but AI says it can't see the image.
 
-**Cause**: Your current model does not support image input.
+**Check the selected model first.** If it only accepts text, switch to a model that accepts images and paste your screenshot again.
 
 **Models that support images**:
 
@@ -686,12 +695,7 @@ which wl-paste
 | Google | Gemini 3.1 Pro / Flash (native API also supports audio & video) |
 | Moonshot AI | **Kimi K2.5** (top pick among Chinese models) |
 
-::: warning Note on Chinese Models
-- **Kimi K2.5**: ✅ Supports images
-- **Zhipu GLM-5, MiniMax 2.5, DeepSeek, Doubao, Qwen**: ❌ Do not support images
-
-If you use Chinese models, **Kimi K2.5** is recommended for vision tasks.
-:::
+The same provider may offer both text-only and vision-capable models. Check which input types the selected model and endpoint support.
 
 ---
 
@@ -832,7 +836,7 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.4` (commit `a448ad5c1c124f63b3395a2099a9f19269282247`)
+> The baseline is OpenCode `v2.6.4` (commit `a448ad5c1c124f63b3395a2099a9f19269282247`). The Desktop code for attaching pasted screenshots by path was checked against `v2.6.5`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
@@ -890,6 +894,7 @@ You learned:
 | Desktop: pasting an image inserts the `@` reference at the end of the selection instead of overwriting selected text | [`packages/desktop/apps/desktop/src/shell/view/composer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/composer.rs#L63-L73) | 63-73 |
 | Desktop: message preview inline cap `INLINE_MAX = 4 * 1024` and the user-attachment fingerprint refresh | [`preview.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-kit/src/model/preview.rs#L42) / [`stamps.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/shell/view/session/stamps.rs#L610-L634) | 42, 610-634 |
 | `v2.6.4` changelog: paste no longer overwrites the selection, and image attachments over 4 KiB survive reloads | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L86) / [`L89`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L89) | 86, 89 |
+| Desktop `v2.6.5` inline image limit and file path handling for pasted images | [`session-view/src/composer/attachments.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/crates/session-view/src/composer/attachments.rs#L225-L267) · [`session/composer/attachments.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/apps/desktop/src/session/composer/attachments.rs#L130-L176) | 225-267, 130-176 |
 | Default dictation shortcut `mod+shift+m` | [`packages/desktop/crates/opencode-ui/src/keymap/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L280) | 280 |
 | `artifacts` and `rich_media` feature flag registry | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/config/flag.ts#L10-L62) | 10-62 |
 | TUI feature flag reading (`OPENCODE_FLAGS` and the TUI config) | [`packages/tui/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/tui/src/config/flag.ts#L7-L29) | 7-29 |

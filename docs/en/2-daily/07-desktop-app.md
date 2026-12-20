@@ -38,7 +38,7 @@ Key takeaways from this lesson:
 
 When you're writing code or running day-to-day operations, do you constantly find yourself switching between 4 windows: asking the AI in a terminal, checking a signed-in admin page in Chrome, watching build logs in another terminal, and paging through diffs in your editor? One slip and the service restarts, taking every terminal log with it; and if you want the AI to take a look at a page behind login, you have to screenshot it and paste in a pile of images by hand.
 
-**OpenCode Desktop** is the graphical workbench built to solve exactly this problem. Since `v2.6.0`, it is no longer an Electron shell but a native application rewritten from scratch in Rust (this article is verified against the `v2.6.3` source code). Desktop and the terminal TUI share the same local or remote server, but Desktop additionally ships with a **Built-in Browser**, **persistent synced terminals**, a **pop-out Settings window**, **47 built-in themes**, and an experimental **Psychoscript GUI plugin** system.
+**OpenCode Desktop** is the graphical workbench built to solve exactly this problem. Starting with `v2.6.0`, it runs as a native application rewritten in Rust. Desktop and the terminal TUI share the same local or remote server, but Desktop additionally ships with a **Built-in Browser**, **persistent synced terminals**, a **pop-out Settings window**, **47 built-in themes**, and an experimental **Psychoscript GUI plugin** system.
 
 This lesson walks you through the desktop app's high-frequency workflows from scratch, and even seasoned users will discover plenty of mechanisms and shortcuts that cut down on switching costs.
 
@@ -74,7 +74,7 @@ This lesson walks you through the desktop app's high-frequency workflows from sc
 ## 🎒 Before You Start
 
 - [ ] OpenCode Desktop is installed (if you haven't yet, see the desktop section of [1.2 Installation: Done in 5 Minutes](/en/1-start/02-install)). System requirements since `v2.6`: **macOS 13.0+, Windows 10 1803+, Linux `glibc 2.31+`**
-- [ ] You have upgraded to OpenCode `v2.6.3` (upgrading from an older version? see [1.5 Updating & Upgrading OpenCode](/en/1-start/05-update)). Only two desktop update channels remain, **OpenCode** (`latest`) and **OpenCode Dev** (`dev`); the old `beta` channel has been retired
+- [ ] To try all the features in this lesson, upgrade both Desktop and your server to `v2.6.6` or later (see [1.5 Updating & Upgrading OpenCode](../1-start/05-update)). The two desktop update channels are **OpenCode** (`latest`) and **OpenCode Dev** (`dev`). The `beta` channel has been retired.
 - [ ] You have connected and configured at least one model (see [1.4 Connect a Model](/en/1-start/04-connect))
 - [ ] You are familiar with the basics of conversations and shortcuts (see [2.1 Interface & Basic Operations](/en/2-daily/01-interface) and [2.3 Essential Keyboard Shortcuts](/en/2-daily/03-shortcuts))
 
@@ -82,14 +82,12 @@ This lesson walks you through the desktop app's high-frequency workflows from sc
 The built-in browser no longer ships with the installer. As long as the `browser` plugin is enabled, Desktop starts downloading the roughly **134–186 MB** browser engine in the background shortly after launch (Windows and macOS pause the download on metered or low-battery connections; Linux does not). No need to sit and wait: the first time you press the shortcut that opens the browser, the panel shows the download progress. If you have no use at all for the built-in browser, see "The 4 security guardrails of the built-in browser" below to turn it off.
 :::
 
-Confirm that your CLI and server are both on `v2.6.3+`:
+Check your Desktop version under **Settings › About**. To check the CLI version on a given machine, run this command there.
 
 ```bash
 # Check the installed OpenCode version
 opencode --version
 ```
-
-**You should see**: `2.6.3` or a higher version number. Once OpenCode Desktop is open, you can also confirm the desktop app's version under **Settings › About**.
 
 ---
 
@@ -190,9 +188,20 @@ The desktop app is the recommended choice in these cases:
 | Navigation mode | What it looks like | Best for |
 | --- | --- | --- |
 | **Tabs** (default, top) | Session tabs laid out horizontally across the top, like a browser, with no left sidebar | Standard widescreen setups and people used to browser-style multi-tabbing |
-| **Sidebar** (consolidated) | A clean flat session list by default; open **List options** (stays open while you tweak) to switch **Sort** between **Manual** (optionally grouped by **Project**) and **Recent** (optionally grouped by **Unread / Running / Recent** status), plus cross-window shared **sections**. `v2.6.5`–`v2.6.6` add collapsible **Pinned** and **Projects** headers with a subtle vertical guide rail, hovering a project header to start a new session, right-clicking it for bulk actions (mark read / hide / close tabs), drag reordering for pinned chats, a bottom **Hidden** section, and **Show on row** shortened to **Show** | Keeping dozens of sessions open and organizing by project, status, or custom sections |
+| **Sidebar** | A flat list of sessions ordered by recent activity. Use **List options** to sort and group them, or create custom sections shared across windows | Keeping dozens of sessions open and organizing them by project or status |
 
-In addition, `v2.6.4` replaces **Archive** with **Hide** (1 hour, 4 hours, 1 day, 1 week, until reply, or forever—plus **Hide all** on Recent, removing auto-archive), and makes the unified model picker (Favorites, Recent, and catalog) the default, retiring the experimental **Model favorites** toggle; `v2.6.5` adds a persistent **Full width** toggle in rendered Markdown and HTML file previews; `v2.6.6` replaces the **Media** panel's 24-item Newer/Older pagination with infinite scroll (48 files at a time, cached when scrolling back up).
+**Group sessions by project** (`v2.6.5` and later). Open **List options** in the sidebar, choose a **Sort** order, then select **Group by › Project**. The sort order determines which bulk actions appear in the project menu.
+
+| Sort order | What you see | Project header context menu |
+| --- | --- | --- |
+| **Recent** (default) | Sessions by most recent activity. You can also use **Group by › Status** for Unread, Running, and Recent groups | Select **Hide all** to hide the sessions. Expand **Hidden** at the bottom of the sidebar to see them again |
+| **Manual** | Only open tabs, which you can drag to reorder | Close the project's open tabs and keep the session history |
+
+In either mode, hover over a project header and click **+** to start a session in that project. When the group has unread sessions, its context menu also offers **Mark all as read**. You can drag pinned sessions to reorder them.
+
+Starting in `v2.6.6`, look for **List options** on the first automatic group header, such as **Projects**, when sorting by **Recent**. You can collapse **Pinned** and **Projects**. A vertical line shows how rows are grouped, and **Show on row** is now called **Show**.
+
+`v2.6.4` replaced **Archive** with **Hide** and removed automatic archiving. Hide sessions for 1 hour, 4 hours, 1 day, 1 week, until a reply arrives, or forever. This release also enabled the unified model picker (Favorites, Recent, and the full catalog) by default.
 
 `v2.6.3` also brought the **Home** view back (it was briefly removed in `v2.6.0`):
 
@@ -208,6 +217,11 @@ You don't have to pick one. Both connect to the same OpenCode Server, so you can
 
 After you switch the current session's model or agent from the TUI or another device, the selector above the Desktop input box updates to match.
 :::
+
+### View wide tables and browse session images
+
+- **File previews** (`v2.6.5` and later). Open a Markdown or HTML file, switch to the rendered preview, and click **Full width** in the toolbar to fill the file panel. The setting applies to all files and persists across restarts.
+- **Media panel** (`v2.6.6` and later). When browsing a whole session, scroll down to load up to 48 items at a time. Scrolling back up reuses previously loaded pages. The panel loads thumbnails only near the visible area. Scrolling replaces the **Newer** and **Older** buttons.
 
 ---
 
@@ -551,7 +565,16 @@ Here is the most frequently used set of Desktop shortcuts as a cheat sheet (`v2.
 | **Input & environment** | Focus the input box / stop | `Ctrl+L` / `Esc` (`Ctrl+G` also works on macOS) | `Ctrl+L` / `Esc` |
 | **Terminal** | Toggle terminal / new terminal | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
 
-> 💡 Every shortcut can be re-recorded under **Settings › Shortcuts**. `v2.6.3` adds a **Record keys** toggle: turn it on, press a key combination, and you can look up the command it maps to, with no need to scroll through the list. **`v2.6.5`** also adds **Settings › Shortcuts › Prompt** to rebind all five send and newline actions (including `Mod+Enter` to send and `Enter` for a newline), plus **File › Quit** and `Ctrl+Q` on Linux.
+> 💡 Starting in `v2.6.3`, turn on **Record keys** under **Settings › Shortcuts** and press a key combination to look up its command. `v2.6.5` also added **File › Quit** and `Ctrl+Q` on Linux.
+
+**How can I use Enter for a new line?**
+
+In the Desktop prompt box, `Enter` sends the prompt and `Shift+Enter` inserts a new line by default. Starting in `v2.6.5`, you can rebind five actions under **Settings › Shortcuts › Prompt**. These cover sending, switching between steering and queuing, queuing first, sending without scrolling to the bottom, and inserting a new line.
+
+1. Click the shortcut next to **Send prompt**, then press `Cmd+Enter` on macOS or `Ctrl+Enter` on Windows or Linux.
+2. By default, **Send the other way (steer or queue)** already uses that combination. When the conflict appears, choose **Replace** to assign it to **Send prompt**.
+3. Click the shortcut next to **Insert newline** and press `Enter`.
+4. Return to the prompt box, type a line, and press `Enter`. The cursor should move to the next line. Use your new key combination to send the finished prompt.
 
 ### 4.6 Hex Voice Dictation: Hold to Speak, Release to Get Text
 
@@ -623,10 +646,10 @@ That means the desktop app's extensibility isn't a patch applied after the fact 
 
 | Point | Details |
 | --- | --- |
-| How to write one | A single `./gui-experimental` directory: a `plugin.toml` manifest + zero-build source (`.js` in `v2.6.0`, expanded in `v2.6.4` to `.js`/`.jsx`/`.ts`/`.tsx` plus nested SVG/HTML/CSS/WGSL assets); saving hot-reloads |
+| How to write one | In an npm package, add `"./gui-experimental": "./gui/plugin.toml"` to the `exports` map in `package.json`. The folder name `gui/` is an example. In a local directory without `exports`, place the manifest at the root. Version `v2.6.0` introduced `.js` support without a build step. Version `v2.6.4` added `.jsx`, `.ts`, `.tsx`, and nested SVG, HTML, CSS, and WGSL assets |
 | Capabilities | Starts with 19 contribution points, 15+ named slots, and 43+ host services; `v2.6.4` adds 9 new UI nodes (including `ui.canvas`, `ui.chart`, and `ui.shader` for WGSL shaders and color filters), cross-plugin registries (`Contracts`), confined 64 MiB storage, and scoped command permissions |
 | Installation & authorization | Install with `opencode plugin add`; third-party plugins are denied all privileged capabilities by default, and each one is approved individually after being declared under `capabilities` in the manifest; since `v2.6.6`, third-party experimental GUI plugins also run in OpenCode Web and against remote `opencode serve` servers in Desktop (isolated per server, with **Settings › Extensions › Plugins** filtered to the selected server) |
-| Debugging | Add `--plugin-hot` to a development build for hot reload; **View › Toggle Developer Tools** opens the **Plugin Inspector** and an inline JS REPL |
+| Debugging | Non-headless debug builds watch local plugin directories by default. With a release build, run `opencode-desktop --live --plugin-dir ./plugins --plugin-hot` to reload local plugins on save. Open **View › Toggle Developer Tools** for the **Plugin Inspector** and an inline JS REPL |
 | Compatibility | Old Electron / legacy GUI plugins must be rewritten before they work; import paths change from `@opencode/plugin/gui*` to `@opencode/plugin/gui-experimental/*`. The `server` and `tui` entry points are unaffected |
 
 **Settings › Extensions** is still the place to manage everything in one spot: **MCPs** toggles and sign-ins, **Check for updates** and per-plugin **Update** for **Plugins**, and the **Skills** list.
@@ -712,13 +735,21 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.3` (all links are pinned to exact line numbers on the `v2.6.3` tag)
+> This lesson uses OpenCode `v2.6.3` as a baseline. Links for later changes point to the corresponding release tags.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
 | Rust / Rune rewrite, resource usage, smaller installer, and automatic migration from `v2.5.1` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L119-L119) · [`#L233-L235`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L233-L235) | 119, 233-235 |
 | System requirements, background browser engine download, environment variable removal, and the `beta` channel retirement | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L136-L142) | 136-142 |
-| `v2.6.3`: Home returns, custom themes, experimental toggles restored, Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L9-L14) · [`#L40-L43`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L40-L43) · [`#L57`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L65-L65) | 9-14, 40-43, 65 |
+| `v2.6.3`: Home returns, custom themes, experimental toggles restored, Record keys | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L9-L14) · [`#L40-L43`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L40-L43) · [`#L65`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L65-L65) | 9-14, 40-43, 65 |
+| `v2.6.4` Sidebar, Hide, and the unified model picker | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.4/CHANGELOG.md#L44-L48) | 44-48 |
+| `v2.6.5` Prompt shortcuts, sidebar actions, and Quit on Linux | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.5/CHANGELOG.md#L46-L52) | 46-52 |
+| `v2.6.5` Prompt defaults and shortcut conflict resolution | [`mod.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/crates/opencode-ui/src/keymap/mod.rs#L353-L359) · [`conflicts.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/settings/src/pages/shortcuts/conflicts.rs#L159-L194) | 353-359, 159-194 |
+| `v2.6.5` Sidebar grouping and the project context menu | [`new_navigation.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/settings/src/new_navigation.rs#L16-L57) · [`project_head.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/apps/desktop/src/shell/view/sidebar/project_head.rs#L83-L103) | 16-57, 83-103 |
+| `v2.6.5` Preview width for Markdown and HTML | [`markdown.rs`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/desktop/features/files/src/markdown.rs#L51-L85) | 51-85 |
+| `v2.6.6` Remote GUI plugins, Media, and sidebar headers | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.6/CHANGELOG.md#L23-L25) | 23-25 |
+| `v2.6.6` GUI plugin export and local hot reload | [`host.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/plugin/test/host.test.ts#L156-L178) · [`fast-builds.md`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/docs/fast-builds.md#L9-L17) | 156-178, 9-17 |
+| `v2.6.6` Media pagination and on-demand thumbnail loading | [`init.js`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/plugins/media/init.js#L63-L76) · [`panel.js`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/plugins/media/panel.js#L238-L270) | 63-76, 238-270 |
 | No Chromium at startup, Ghostty-VT, on-demand browser engine, `--plugin-hot` | [`packages/desktop/README.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/README.md#L33-L60) | 33-60 |
 | Four-layer architecture and built-in Psychoscript plugins | [`packages/desktop/ARCHITECTURE.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L5-L13) · [`#L50-L60`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L50-L60) · [`#L81-L99`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/ARCHITECTURE.md#L81-L99) | 5-13, 50-60, 81-99 |
 | macOS minimum version 13.0 (`LSMinimumSystemVersion`) | [`packages/desktop/.cargo/config.toml`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/desktop/.cargo/config.toml#L48-L53) | 48-53 |

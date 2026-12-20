@@ -143,7 +143,7 @@ opencode auth login anthropic --method key
 opencode auth login openai
 ```
 
-Running it without arguments opens an interactive searchable selector:
+Running the command without arguments opens a searchable list. Here is an example from `v2.6.5`.
 
 ```text
 ◆  Select integration
@@ -151,15 +151,17 @@ Running it without arguments opens an interactive searchable selector:
 │
 │  Popular
 │  ● OpenCode
-│  ○ Google AI Plan
+│  ○ Google AI Ultra plan
 │  ○ OpenAI
 │  ○ Anthropic
 │  ○ Claude Agent
 │  ○ GitHub Copilot
-│  ○ Google
+│  ○ Gemini API key
 │  …
 │  ↑/↓ to select • Enter: confirm • Type: to search
 ```
+
+If you have a **Google AI Ultra** subscription, select **Google AI Ultra plan** or run `opencode auth login google-ai-plan`. If you have a key from Google AI Studio, select **Gemini API key**. After signing in, run `/models` in the TUI to check which models are available.
 
 > Tip: If you subscribe to **OpenCode Go**, select the first item—**OpenCode**—to sign in. There is no separate Go entry.
 
@@ -331,7 +333,7 @@ Stuck connecting a model? [Join the community](/en/community) to chat with 2,000
 ## Appendix: Source Code References
 
 <details>
-<summary><strong>Click to expand source locations (verified against OpenCode v2.5.1)</strong></summary>
+<summary><strong>Click to expand source locations (OpenCode v2.5.1 and v2.6.5)</strong></summary>
 
 > Baseline version: OpenCode `v2.5.1`
 
@@ -340,6 +342,7 @@ Stuck connecting a model? [Join the community](/en/community) to chat with 2,000
 | All 6 `opencode auth` subcommands (`list`/`login`/`logout`/`export`/`import`/`switch`) and `opencode models` definition | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L189-L257) | 189-257 |
 | `opencode auth list` output format (`stored` / `environment`, `--format json`) | [`packages/cli/src/commands/handlers/auth/list.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/list.ts#L19-L51) | 19-51 |
 | `opencode auth login` interactive flow and popular provider ordering | [`packages/cli/src/commands/handlers/auth/login.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/auth/login.ts#L21-L109) | 21-109 |
+| Google sign-in options (`v2.6.5`) | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L17-L22) / [`L109-L130`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L109-L130) | 17-22 / 109-130 |
 | SQLite `credential` table schema and multi-account activation/switching | [`packages/core/src/credential/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential/sql.ts#L5-L14) / [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/credential.ts#L191-L262) | 5-14 / 191-262 |
 | `opencode.db` database path and `opencode debug paths db` | [`packages/cli/src/database-path.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/database-path.ts#L1-L13) / [`packages/cli/src/commands/handlers/debug/paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) | 1-13 / 8-23 |
 | Automatic migration importing legacy v1 `auth.json` into SQLite | [`packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts#L34-L103) | 34-103 |

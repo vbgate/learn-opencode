@@ -179,7 +179,9 @@ Kimi 系列模型。
 
 ### Google Gemini
 
-支持通过 Google AI Studio（`google`）或 Vertex AI（`google-vertex`）使用。
+使用 **Google AI Ultra** 订阅时，在 `/connect` 里选择 **Google AI Ultra plan**。从 `v2.6.5` 起，如果你没有指定默认模型且 Gemini Helium 可用，OpenCode 会将 `google-ai-plan/gemini-helium` 设为新会话的默认模型。在 TUI 中登录该订阅后，界面会优先选中 Gemini Helium，并在模型支持时选择 `high` 思考强度。
+
+使用 **Google AI Studio** 的密钥时，选择 **Gemini API key**（`google`）。使用 **Vertex AI** 时，提供商 ID 为 `google-vertex`。下表列出这两种 API 接入方式的模型示例。
 
 | 模型 | 说明 |
 | --- | --- |
@@ -932,10 +934,11 @@ LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 
-> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。所有行号都可以用 `git -C opencode show v2.6.3:<路径>` 逐行核对。
+> 基准版本：OpenCode `v2.6.3`（tag `v2.6.3`，发布于 2026-12-17）。Google AI Ultra 登录和默认模型按 `v2.6.5` 核对。
 
 | 功能 | 文件路径 | 行号 |
 | --- | --- | --- |
+| Google AI Ultra 默认模型与 TUI 登录后选型（`v2.6.5`） | [`packages/core/src/plugin/provider/google-ai-plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/plugin/provider/google-ai-plan.ts#L167-L171) / [`packages/tui/src/component/dialog-model.tsx`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/tui/src/component/dialog-model.tsx#L19-L35) | 167-171 / 19-35 |
 | Provider 配置 Schema（`package` / `settings` / `headers` / `models` / `variants` / `identity` / `discovery` / `realtime`） | [`packages/schema/src/config/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/provider.ts#L1-L145) | 1-145 |
 | Provider 运行时选项（`timeout` / `cache` / `transport` / `tls`） | [`packages/schema/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/provider.ts#L70-L103) | 70-103 |
 | 内置 `@opencode/ai/providers/*` 适配器映射 | [`packages/core/src/aisdk-native.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/aisdk-native.ts#L117-L181) | 117-181 |

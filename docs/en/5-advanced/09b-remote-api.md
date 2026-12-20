@@ -1,12 +1,12 @@
 ---
 title: "5.9b HTTP API Reference: Endpoints, Auth, SSE & RPC | OpenCode Tutorial"
-subtitle: "OpenCode v2.6.4 server HTTP API, SSE event stream, and opencode api CLI"
+subtitle: "OpenCode v2.6.6 server HTTP API, SSE event stream, and opencode api CLI"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.9b"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.4 HTTP API: /openapi.json, Basic Auth, cookie-free pairing, location[directory], catalog ETag/304, SSE gzip, speech API, RPC, opencode api."
+description: "Learn OpenCode v2.6.6 HTTP APIs, Basic Auth, pairing, project directories, GUI plugin downloads, ETags, SSE, speech, RPC, and the opencode api CLI."
 tags:
   - "API"
   - "HTTP"
@@ -18,7 +18,7 @@ prerequisite:
 
 # 5.9b HTTP API Reference
 
-> 💡 **In one sentence**: The OpenCode `v2.6.4` server exposes a unified `/api/*` HTTP contract built on Effect `HttpApi`, publishes its OpenAPI 3.1 spec at `/openapi.json`, and pairs Basic Auth (no pairing cookies since `v2.6`), working-directory parameters, the `GET /api/event` SSE stream, and the `opencode api` CLI for end-to-end integration; `v2.6.4` additionally raises the HTTP keep-alive timeout to 60 seconds and brings gzip compression to the SSE stream and weak `ETag` / `304` handling to the 8 JSON catalog endpoints.
+> 💡 OpenCode serves HTTP endpoints under `/api/*` and publishes its OpenAPI 3.1 specification at `/openapi.json`. This lesson uses `curl` and `opencode api` to authenticate, select a working directory, exchange messages, subscribe to SSE events, and fetch GUI plugin files in `v2.6.6`.
 
 ## 📝 Course Notes
 
@@ -32,7 +32,7 @@ Key takeaways from this lesson:
 
 ## What You'll Learn
 
-- Navigate the OpenCode `v2.6.4` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
+- Navigate the OpenCode `v2.6.6` `/api/*` route hierarchy, response conventions, and `/openapi.json` specification endpoint
 - Pass authentication credentials (Basic Auth / `auth_token` / pairing token) and working directories (`location[directory]` / `x-opencode-directory`) accurately
 - Redeem a pairing code for a token with `Accept: application/json` to plug into the cookie-free pairing flow introduced in `v2.6`
 - Call core endpoints for sessions, messages, permissions, Agents/Models/Skills/MCP/Config, files, VCS, and plugin RPC
@@ -300,16 +300,36 @@ All read and management endpoints below run through `LocationMiddleware` and acc
 | MCP Runtime | `PUT`/`DELETE /api/experimental/mcp/:server`, `POST .../connect`, `POST .../disconnect` | `experimental.mcp.*` | Dynamically add, remove, connect, or disconnect MCP servers at runtime |
 | Config | `GET /api/config`, `GET /api/config/shell`, `PATCH /api/experimental/config` | `config.get`, `config.shells`, `experimental.config.update` | List configuration sources in precedence order, inspect available shells, or patch supported global config fields |
 | Command | `GET /api/command` | `command.list` | List all registered slash commands in the current directory |
-| Plugin | `GET /api/plugin`, `GET /api/plugin/gui`, `POST /api/plugin/check`, `POST /api/plugin/update` | `plugin.list`, `plugin.gui`, `plugin.check`, `plugin.update` | Inspect enabled plugins, check for updates, and update package plugins; `plugin.gui` returns the GUI plugin manifest descriptor (see below) |
+| Plugin | `GET /api/plugin`, `GET /api/plugin/gui?id=…`, `POST /api/plugin/check`, `POST /api/plugin/update` | `plugin.list`, `plugin.gui`, `plugin.check`, `plugin.update` | Inspect enabled plugins, check for updates, and update package plugins; `plugin.gui` returns the GUI plugin manifest descriptor (see below) |
 | Integration / Credential | `GET /api/integration`, `POST /api/integration/:integrationID/connect/{key,oauth,external,command}`, `/api/credential` | `integration.*`, `credential.*` | Discover integration login methods and manage stored credentials |
 
-::: info 🤔 `GET /api/plugin/gui` Descriptor & `v2.6.6` Remote/Web Bundle Fetching (`include=files`)
-The `v2.5.x` response included `code` (a precompiled CommonJS GUI bundle). Since `v2.6.0`, GUI plugins use Psychoscript (`plugin.toml` + zero-build source), returning `{ directory, manifest, revision, options }` by default for local sidecars to read directly from disk. **`v2.6.6` adds optional `include=files` and conditional `revision` query parameters (plus `files` / `filesError` fields and updated `@opencode/client` bindings)**: remote Desktop and Web clients can fetch UTF-8 source and asset files once—with server-side extension, symlink, and **512 files / 2 MiB per file / 16 MiB total / depth 16** checks—and skip re-downloading unchanged bundles when the SHA-256 `revision` matches.
-:::
+### Fetch GUI plugin files with `plugin.gui` (v2.6.6) {#gui-bundle}
+
+`GET /api/plugin/gui?id=…` requires an `id`. First call `GET /api/plugin` for the target project and select a plugin from `data[]` with `state.status` set to `active` and `features.gui` set to `true`. Use the same working directory for both requests. If no matching active GUI plugin exists there, the server returns `404 PluginNotFoundError`.
+
+Since `v2.6.0`, `data` contains `directory`, `manifest`, `revision`, and `options` by default. Local Desktop reads files from `data.directory`. As of `v2.6.6`, Web and Desktop clients connected to a remote server can add `include=files` to receive a `data.files` array. Each entry contains a `path` relative to the folder containing `plugin.toml` and UTF-8 text in `content`.
+
+This example reuses `BASE` and `AUTH` from above and assumes you are in the project root on the server machine. For a remote server, set `DIR` to the absolute project path on that server.
+
+```bash
+DIR=$(pwd)
+curl -fsS -u "$AUTH" -G "$BASE/api/plugin" --data-urlencode "location[directory]=$DIR" \
+  | jq -r '.data[] | select(.state.status == "active" and .features.gui == true) | .id'
+
+# Replace my-plugin with an ID printed above
+PLUGIN_ID="my-plugin"
+curl -fsS -u "$AUTH" -G "$BASE/api/plugin/gui" \
+  --data-urlencode "location[directory]=$DIR" --data-urlencode "id=$PLUGIN_ID" \
+  --data-urlencode "include=files" \
+  | jq '.data | {revision, filesError, paths: [.files[]?.path]}'
+```
+
+- **On a repeat request**, keep `include=files` and pass the `data.revision` from a successful file download as `revision`. It incorporates the file contents and differs from the descriptor-only revision. A match still returns `200` and the descriptor, omitting only `data.files` so the client can reuse its cache.
+- **For missing files**, check `data.filesError` first. Each GUI plugin folder allows up to 512 files, 2 MiB per file and 16 MiB total. Exceeding any of these limits sets this field. The server scans from the root (depth 0) through depth 15. It skips deeper folders, symlinks pointing outside the folder, and non-UTF-8 files.
 
 ### `v2.6.4`: Weak `ETag` and `304 Not Modified` on Catalog Endpoints
 
-The JSON catalog endpoints above—the kind you fetch once and then keep refreshing—all support conditional requests as of `v2.6.4`. The server computes the validator before the compression middleware runs, so the `ETag` is unaffected by gzip:
+Since `v2.6.4`, the eight JSON catalog endpoints listed below support `If-None-Match`. The server calculates the validator before compression, so gzip does not affect the `ETag`.
 
 | Item | `v2.6.4` Rule |
 | --- | --- |
@@ -633,10 +653,10 @@ Once you know the server contract, you don't always have to write raw `fetch` or
 
 You learned:
 
-1. **Unified contract and spec**: Every `v2.6.4` HTTP endpoint lives under `/api/*`, with the OpenAPI 3.1 specification published at `GET /openapi.json`
+1. The main HTTP endpoints under `/api/*` and the OpenAPI 3.1 specification at `GET /openapi.json`
 2. **Auth and directory scoping**: Basic Auth uses the fixed username `opencode` (`auth_token` is also supported); since `v2.6`, pairing no longer issues a cookie—instead you redeem a token with `Accept: application/json` and send it via Basic Auth; location-scoped routes check `location[directory]` first, then `x-opencode-directory`
 3. **Core endpoint workflows**: Sessions (async `prompt` + `wait` + cursor-paginated `message` + three-stage `revert`), permissions (`decision`), forms, capability catalogs (Agent/Model/Skill/MCP/Config), and plugin RPC
-4. **`v2.6` server updates**: 20-second keepalives on persistent terminal WebSockets, `409` on Blob deletion, local paths from `plugin.gui`, and the experimental speech synthesis/transcription endpoints (`v2.6.4` transcription supports audio-capable chat models, `model.variant`, and optional `images`)
+4. **`v2.6` server updates**: 20-second keepalives on persistent terminal WebSockets, `409` on Blob deletion, conditional file downloads via `plugin.gui` in `v2.6.6`, and the experimental speech synthesis/transcription endpoints (`v2.6.4` transcription supports audio-capable chat models, `model.variant`, and optional `images`)
 5. **Event streams and CLI debugging**: Subscribing to `GET /api/event` for live SSE updates (15-second heartbeats, 4096-event queue limit), and using `opencode api` to skip manual auth header assembly
 6. **`v2.6.4` connection layer and caching**: HTTP keep-alive raised from 5 seconds to 60 seconds (request-header timeout 65 seconds); per-frame gzip on `/api/event` when the client explicitly asks for it; `GET` / `HEAD` on the 8 JSON catalog endpoints carry a weak `ETag`, and an `If-None-Match` hit returns `304` (2 MiB cap, CORS exposes `ETag` / `Vary`)
 
@@ -667,7 +687,7 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.4` (commit `a448ad5c1c124f63b3395a2099a9f19269282247`)
+> Baseline version: OpenCode `v2.6.4` (commit `a448ad5c1c124f63b3395a2099a9f19269282247`). The GUI plugin API was checked against `v2.6.6`.
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
@@ -687,7 +707,12 @@ You learned:
 | Permission requests, approval reply (`decision`), and saved rules routes | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
 | `Permission.Reply` enum (`once`/`always`/`reject`) | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/permission.ts#L42-L43) | 42-43 |
 | Agent / Model / Provider / Skill / MCP / Config / Command routes | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39 (plus sibling `model.ts`, `provider.ts`, `skill.ts`, `mcp.ts`, `config.ts`, `command.ts`) |
-| `GET /api/plugin/gui` returns a manifest descriptor and adds `include=files` + conditional `revision` in `v2.6.6` (`files` / `filesError` and 512 files / 2 MiB / 16 MiB caps) | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L23-L45) | 23-45; [`packages/schema/src/plugin.ts:33-57`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L33-L57); [`packages/core/src/plugin.ts:318-406`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L406) |
+| `plugin.list` and `plugin.gui` parameters | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L11-L44) | 11-44 |
+| `{ location, data }` response envelope | [`packages/schema/src/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/location.ts#L34-L36) | 34-36 |
+| GUI files, descriptors, and plugin state | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L33-L71) | 33-71 |
+| `plugin.gui` handler and `PluginNotFoundError` | [`packages/server/src/handlers/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/server/src/handlers/plugin.ts#L16-L29) | 16-29 |
+| `include=files` and conditional `revision` | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L55-L72) | 55-72 |
+| GUI file selection and size limits | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L417) | 318-417 |
 | FileSystem (`/api/fs/*`) and VCS / Worktree / PTY / Shell routes | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138 (plus sibling `vcs.ts`, `worktree.ts`, `pty.ts`, `shell.ts`) |
 | Persistent terminal WebSocket 20-second keepalive frame | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333; [`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/pty-socket.ts#L7-L27) |
 | Blob deletion returning `409 Conflict` while referenced by a session | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131; [`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/blob.ts#L103-L113) |

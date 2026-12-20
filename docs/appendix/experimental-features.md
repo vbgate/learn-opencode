@@ -100,7 +100,7 @@ source ~/.zshrc
 | `subagent_join` | 让子代理的工作在汇报前先汇合：可把 shell 标记为持久（会话汇报后继续运行），并停止提供 `wait` 工具 | `v2.5.1` 后新增 |
 | `codemode_repl` | Code Mode 的顶层声明在同一会话的多次 `execute` 之间保留，持久化到 SQLite | 需要 `full_codemode` |
 | `codemode_shell_timeout` | 给 Code Mode 里的 `shell` 工具加 `timeout` 参数（默认 10 分钟，最长 2 小时），到点停止命令并返回已有输出（`timedOut: true`），而不是等它自己退出 | `v2.5.1` 后新增 |
-| `codemode_agents` | 让 Code Mode 脚本用 `agent()` 启动子代理、用 `llm()` 发起单次模型调用 | |
+| `codemode_agents` | 脚本需要子代理调用工具时用 `agent()`，只处理已有文本时用 `llm()` | 从 `v2.6.5` 起，`llm()` 是无状态调用，所需上下文要写进提示词。它不创建子会话，用量计入父会话。 |
 | `machines` | 让工具路径指向另一台机器，例如 `gpu:/work/train.py` | `opencode machine` 需要它 |
 | `home_memory` | 给会话一个跨项目的全局 `memory/`、`docs/`、`scripts/` 工作区，由每日维护会话整理 | |
 | `project_overlay` | 从 `~/.config/opencode/project/<project-id>/` 加载个人项目覆盖配置，优先级高于仓库自己的 `.opencode` | |
@@ -522,6 +522,7 @@ export OPENCODE_FLAGS=all,-media_blob
 | 顶层 `worktree.directory` | [`packages/schema/src/config/worktree.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/worktree.ts#L5-L9) | 5-9 |
 | MCP 工具默认走 Code Mode | [`packages/schema/src/mcp.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/mcp.ts#L34-L36) | 34-36 |
 | `codemode_agents` 开关 | [`packages/core/src/tool/plugin/codemode-agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/codemode-agents.ts#L60-L65) | 60-65 |
+| `llm()` 无状态调用与用量记录（`v2.6.5`） | [`packages/core/src/tool/plugin/codemode-agents.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/tool/plugin/codemode-agents.ts#L819-L854) / [`packages/core/src/tool/plugin/codemode-agents.md`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/tool/plugin/codemode-agents.md#L70-L86) | 819-854 / 70-86 |
 | oxfmt 是内置格式化器 | [`packages/core/src/formatter/builtins.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/formatter/builtins.ts#L92-L104) / [`217-220`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/formatter/builtins.ts#L217-L220) | 92-104, 217-220 |
 | `shell` 工具默认超时 120 秒 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L36-L36) | 36 |
 | 文件监听的环境变量 | [`packages/cli/src/server-process.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/cli/src/server-process.ts#L146) | 146 |
