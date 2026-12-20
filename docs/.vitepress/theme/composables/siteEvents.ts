@@ -5,6 +5,7 @@ type SiteEvents = {
   ad_slot_near: { placement: 'article-only' }
   next_lesson: { destination: string }
   community_open: { channel: 'community' | 'vip' }
+  group_invite_save: { group_number: number }
 }
 
 export function trackSiteEvent<K extends keyof SiteEvents>(name: K, fields: SiteEvents[K]) {

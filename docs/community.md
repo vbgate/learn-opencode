@@ -13,14 +13,14 @@ import GroupInvite from './.vitepress/theme/components/GroupInvite.vue'
 
 ## 微信入群 {#wechat}
 
-用微信扫码，手机上也可以保存图片后在微信「扫一扫」里从相册识别。看不到群码或群已满时，请添加微信。备注可以写「OpenCode 安装」「OpenCode 模型」或「OpenCode MCP」。
+用微信扫一扫加入群聊。手机上可以保存邀请卡，再从微信「扫一扫」的相册中选择图片。群已满或没有显示群码时，请添加社群联系人。
 
 <div class="qrcode-section">
   <GroupInvite />
   <div class="qrcode-card" id="contact">
-    <h3>加微信，请我拉你入群</h3>
+    <h3>添加微信联系人</h3>
     <img src="/images/wechat-qrcode.webp" alt="添加社群联系人微信" class="qrcode-image" width="1268" height="1729" decoding="async" fetchpriority="high" />
-    <p class="qrcode-hint">例如，备注「OpenCode 安装」。请勿发送 API Key 或配对码。</p>
+    <p class="qrcode-hint">备注「OpenCode 安装」「OpenCode 模型」或「OpenCode MCP」，请联系人邀请你入群。</p>
   </div>
 </div>
 
