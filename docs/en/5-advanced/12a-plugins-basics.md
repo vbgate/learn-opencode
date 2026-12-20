@@ -547,8 +547,8 @@ The entry point is no longer limited to `.js`. At load time, the `v2.6.4` deskto
 | Module syntax | `.js` uses CommonJS; `.ts` / `.tsx` can use ESM `import` / `export default` or CommonJS; `.d.ts` declaration files are never loaded as modules |
 | JSX | JSX in `.tsx` is lowered to `__rune_jsx` / `__rune_frag` calls; inline elements are `ui.*` nodes (such as `<row>` and `<text>`), and you can also write function components that return a `UiNode` |
 | Bundled assets | Besides source files and `plugin.toml`, the host also reads `*.json`, `*.html`, `*.css`, `*.wgsl`, and `*.svg` under `icons/` up to 3 levels deep; files inside hidden directories are skipped |
-| Size & bundling | Keep each file under 2 MiB; when bundling third-party npm packages with `esbuild`, emit `cjs` format targeting ES2021 and mark `@opencode/*` and `@rune/*` as external |
-| Web (`wasm32`) build | Ships only the bytecode runtime and executes only precompiled built-in `.psbc` packages: no embedded transpiler, and third-party plugin folders are not loaded |
+| Size & bundling | Keep each file under 2 MiB (when fetched remotely or on Web in `v2.6.6+`, server-side caps are 512 files, 2 MiB per file, 16 MiB total, and depth 16); when bundling third-party npm packages with `esbuild`, emit `cjs` format targeting ES2021 and mark `@opencode/*` and `@rune/*` as external |
+| Web (`wasm32`) & remote servers | In `v2.6.4`, the Web build executed only precompiled built-in `.psbc` packages; **since `v2.6.6`, both OpenCode Web and Desktop connected to remote `opencode serve` servers run third-party experimental GUI plugins** (fetched per server via `GET /api/plugin/gui?include=files&revision=…` with SHA-256 trust prompts; WGSL shaders remain desktop-only) |
 
 The scaffold shipped in the repository generates all three entry-point kinds directly (`init.ts` by default); once generated, follow the printed instructions to launch:
 
@@ -712,18 +712,19 @@ type GuiEntrypoint =
 Here is the chain by which the desktop app discovers and loads package plugins:
 
 ```text
-opencode serve (local sidecar)
-   │  GET /api/plugin            List plugins with features.gui === true that are active
-   │  GET /api/plugin/gui?id=…   Return Plugin.GuiBundle { directory, manifest, revision, options }
+opencode serve (local sidecar / remote server)
+   │  GET /api/plugin                                    List active plugins with features.gui === true
+   │  GET /api/plugin/gui?id=…                           Local sidecar: returns { directory, manifest, revision, options }
+   │  GET /api/plugin/gui?id=…&include=files&revision=…  Remote / Web (v2.6.6+): returns inline UTF-8 files; skips body when revision matches
    ▼
-OpenCode Desktop (native build)
-   │  Read plugin.toml and *.js / *.jsx / *.ts / *.tsx under directory from the local disk
-   └─► Ask for trust on first run, then hot-reload on save
+OpenCode Desktop / OpenCode Web (v2.6.6+)
+   │  Local sidecar reads from disk; remote and Web scope plugins per server while host-server plugins stay loaded (keeping local access)
+   └─► First run asks for SHA-256 trust confirmation; local dev hot-reloads on save
 ```
 
 Since `v2.6.4`, in addition to the default directories, the desktop app also queries `/api/plugin` once for each of up to 64 opened local project roots, so GUI plugins bundled inside open projects are discovered as well.
 
-Note that `directory` and `manifest` are both **absolute paths on the local machine**, so this chain only works with a local sidecar: the `wasm32` build is a no-op implementation, and when connected to a remote server the desktop app only logs an "unsupported" diagnostic—it never fetches `/api/plugin/gui` from the remote.
+**Key `v2.6.6` expansion**: previously (`v2.6.0`–`v2.6.4`), `GET /api/plugin/gui` returned only local absolute paths, limiting GUI plugins to the local sidecar. `v2.6.6` adds `include=files` and conditional `revision` query parameters (with server-side extension, symlink, and **512 files / 2 MiB per file / 16 MiB total / walk depth 16** limits, reporting failures in `filesError`), so **both OpenCode Web and remote `opencode serve` instances in Desktop now run third-party experimental GUI plugins**, with **Settings › Extensions › Plugins** filtered to the selected server.
 
 To explore the full OpenCode Desktop workbench and built-in browser experience, see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app).
 
@@ -737,7 +738,7 @@ To explore the full OpenCode Desktop workbench and built-in browser experience, 
 | `configured plugin path must be a directory` | Listed a single `.js`/`.ts` file path in `opencode.json`'s `plugins` | Point to the plugin's root directory, or drop the single file into `.opencode/plugins/` for auto-discovery |
 | `legacy Electron .cjs GUI bundle is no longer supported` | The plugin still exports the legacy `gui-experimental.cjs` / `.js` artifact | Migrate to a Psychoscript plugin with `plugin.toml` + `defineWindow`; `opencode plugin add` prints the same hint in the terminal |
 | `ignoring invalid ./gui-experimental export` | The package declares `./gui-experimental` but it cannot be resolved, or the target is neither `plugin.toml` nor `.cjs`/`.js` | Point `exports["./gui-experimental"]` at the real `plugin.toml` |
-| Installed a package with a GUI part, but nothing shows up in the desktop app | The desktop app is connected to a remote server, or you are using a `wasm32` build | Package plugin GUIs load only from the local sidecar; switch back to a local server and check again |
+| Installed a package with a GUI part, but nothing shows up in Desktop or Web | Server is older than `v2.6.6` (no remote/Web GUI support), or in `v2.6.6+` the folder triggered `filesError` (>512 files, >2 MiB per file, >16 MiB total, or disallowed symlinks), or the trust prompt wasn't approved | Upgrade both server and client to `v2.6.6+`; check **Settings › Extensions › Plugins** (filtered to the selected server) and inspect `filesError` from `GET /api/plugin/gui?id=…&include=files` |
 | Passing `--plugin-hot` to the `opencode` CLI reports an unknown argument | It is not a CLI flag but a launch argument of the `opencode-desktop` binary | Use `opencode-desktop --live --plugin-dir ./plugins --plugin-hot` instead (debug builds watch and reload on save even without it) |
 | Privileged calls in a GUI plugin fail outright | Third-party plugins are deny-by-default and the corresponding capability was not declared | Declare each capability under `capabilities` in `plugin.toml` |
 | Local plugin edits don't take effect or fail with an `effect` instance mismatch | Bundled `effect` into the plugin artifact | List `effect` in `peerDependencies` and mark it external in your build config |
@@ -745,7 +746,7 @@ To explore the full OpenCode Desktop workbench and built-in browser experience, 
 | Only one of two plugins takes effect | Both plugins declared the same `id` | Make sure every plugin's `id` is globally unique (`org.plugin-name` recommended) |
 | A plugin you never added shows up inside a worktree | The worktree is nested inside the main checkout, so the main checkout's `.opencode/` is scanned as a parent directory | To use your own version in the worktree, put a plugin at the same relative path under its `.opencode/`; the main checkout's copy is then discarded automatically |
 | `opencode plugin install` command not found | CLI subcommands were renamed in v2 | Use `opencode plugin add <package>` and `opencode plugin update` instead |
-| A plugin with a `.ts` / `.tsx` entry point doesn't show up in the Web (`wasm32`) build | The Web build only runs precompiled built-in `.psbc` packages; it has no embedded transpiler and doesn't load third-party plugin folders | Zero-build TypeScript / JSX is desktop-only |
+| A plugin with a `.ts` / `.tsx` entry point doesn't show up in the Web (`wasm32`) build | Client or server is still on `v2.6.4` or older (when Web only ran precompiled `.psbc`), or the bundle failed remote size/trust checks | Upgrade to `v2.6.6+` for Web and remote third-party GUI plugin loading; check `filesError` and trust approval |
 | Logs show `Commands.Run: plugin "..." may only run its own commands, allowlisted non-destructive UI commands, or (with server-write) session-mutating commands without input` | A third-party plugin tried to run a host command outside the allowlist, another plugin's command, or passed `input` to a host command | Only run your own commands; to call `session.undo` / `session.redo` / `session.compact` / `prompt.stop`, declare `server-write` first and do not pass `input` |
 | Writing a file fails with `plugin data quota (64 MiB combined) exceeded` | The persistent and temp directories used by `App.*Data*Async` exceed 64 MiB combined | Clean up old files under `PluginDataDir()`, or switch to `Store` |
 | `Shaders.Create` returns `null`, or the call is rejected outright | Running on the Web build, the `shaders` capability is not declared, or the WGSL exceeds 64 KiB or there are more than 16 shaders | WGSL shaders are desktop-only; declare `shaders` in `plugin.toml` and check the size and count. If you only need color adjustments, use `SetWindowFilter` (attached to `content` / `sidebar` / `timeline`), which needs no capability |
@@ -772,8 +773,8 @@ You learned:
 1. How to install and manage plugins via `opencode.json`'s `plugins` field, auto-discovery directories (`plugin/`, `plugins/`), and the `opencode plugin` CLI, including `plugin add`'s automatic replacement of older versions and nested worktrees preferring their own local plugins
 2. How to write plugins under the OpenCode v2 contract (`export default Plugin.define({ id, setup })` or `{ id, effect }`) and migrate legacy v1 plugins
 3. The 4 core rules of the `v2.5.0`-hardened `plugin.use` security policy that block alias, path traversal, and URL wildcard bypasses
-4. How to read and understand the `v2.6` Psychoscript GUI plugin model: the zero-build `plugin.toml` + `defineWindow` approach, 20 contribution points, 19 named slots, and 6 host menus, `--plugin-hot` hot reloading, Plugin Inspector debugging, and the boundary that the `./gui-experimental` entry loads only from a local sidecar
-5. How to use the new `v2.6.4` capabilities: zero-build `.jsx` / `.ts` / `.tsx` entry points, 9 new nodes including `ui.canvas` / `ui.chart` / `ui.shader`, the `Contracts` cross-plugin registry, 64 MiB isolated storage, and the capability-tiered `Commands.Run` (14 capabilities in total)
+4. How to read and understand the `v2.6` Psychoscript GUI plugin model: the zero-build `plugin.toml` + `defineWindow` approach, 20 contribution points, 19 named slots, and 6 host menus, `--plugin-hot` hot reloading, Plugin Inspector debugging, and how `v2.6.6` brings third-party GUI plugins to OpenCode Web and remote servers via `GET /api/plugin/gui?include=files&revision=…` with per-server isolation
+5. How to use the new `v2.6.4`–`v2.6.6` capabilities: zero-build `.jsx` / `.ts` / `.tsx` entry points, 9 new nodes including `ui.canvas` / `ui.chart` / `ui.shader`, the `Contracts` cross-plugin registry, 64 MiB isolated storage, and the capability-tiered `Commands.Run` (14 capabilities in total)
 
 ---
 
@@ -856,10 +857,10 @@ You learned:
 | `@` mention providers: `MAX_ITEMS = 32`, `CACHE_TTL_MS = 500` | [`mentions.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/mentions.rs#L1-L22) | 1-22 |
 | Shader limits: `MAX_WGSL_BYTES = 65_536`, 16 shaders per plugin, 64 uniform blocks | [`shaders.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/shaders.rs#L36-L41) | 36-41 |
 | `Commands.Run`: the non-destructive command allowlist and the 4 commands requiring `server-write` | [`ui_bindings.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/ui_bindings.rs#L441-L529) | 441-529 |
-| `Plugin.GuiBundle` and `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
-| `GET /api/plugin/gui` endpoint definition | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
-| Desktop: package GUI plugins are discovered only from the local sidecar | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
-| Desktop: `/api/plugin/gui` is not fetched from remote servers | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L353-L382) | 353-382 |
+| `Plugin.GuiBundle` (`files` / `filesError` added in `v2.6.6`) and `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L28-L57) | 28-57 |
+| `GET /api/plugin/gui` endpoint definition (`include=files` and `revision` added in `v2.6.6`) | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L23-L45) | 23-45 |
+| `v2.6.6` server-side GUI bundle reader and 512 files / 2 MiB / 16 MiB / depth 16 caps | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L57-L72) / [`L318-L406`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L406) | 57-72, 318-406 |
+| Desktop & `wasm32` Web per-server local/remote GUI plugin loading | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L18) | 1-18 |
 | Desktop: reading local plugins via `/api/plugin` (default directories + up to 64 opened project roots) | [`fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L158-L289) | 158-289 |
 | Local plugin scan roots (`--plugin-dir`, `plugins-override`, `<data>/plugins`, `$OPENCODE_CONFIG_DIR/plugins`, `~/.config/opencode/plugins`) | [`runtime/sources.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs#L265-L302) | 265-302 |
 | Desktop `--plugin-hot` hot-reload switch | [`boot/watch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/boot/watch.rs#L59-L61) | 59-61 |

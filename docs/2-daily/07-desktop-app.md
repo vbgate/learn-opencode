@@ -189,9 +189,9 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 | 导航模式 | 界面形态 | 适合场景 |
 | --- | --- | --- |
 | **Tabs（默认，顶部）** | 像浏览器一样在顶部横排展示会话标签，没有左侧栏 | 常规宽屏、习惯浏览器多标签操作 |
-| **Sidebar（整合版侧栏）** | 默认是干净平铺的会话列表；可通过不关闭菜单的 **List options** 按需切换 **Manual**（手动排序，可选按 **Project** 分组）或 **Recent**（按最新排序，可选按 **Unread / Running / Recent** 状态分组），并支持跨窗口共享的自定义 **sections** | 常开几十个会话、需要按项目或状态管理 |
+| **Sidebar（整合版侧栏）** | 默认是干净平铺的会话列表；可通过不关闭菜单的 **List options** 按需切换 **Manual**（手动排序，可选按 **Project** 分组）或 **Recent**（按最新排序，可选按 **Unread / Running / Recent** 状态分组），并支持跨窗口共享的自定义 **sections**。`v2.6.5`～`v2.6.6` 进一步新增可折叠的 **Pinned** / **Projects** 分组标题与缩进辅助线、悬浮项目标题快速新建会话、右键项目标题批量操作（标为已读 / 隐藏 / 关闭标签）、置顶拖拽排序与底部 **Hidden** 区块，并将 **Show on row** 精简为 **Show** | 常开几十个会话、需要按项目或状态管理 |
 
-另外，`v2.6.4` 用 **Hide**（1 小时 / 4 小时 / 1 天 / 1 周 / 直到回复 / 永久）取代了原来的 **Archive**（保留 **Hide all** 清理 Recent，并移除自动归档）；统一模型选择器（收藏 + 最近 + 完整目录）也已转正为默认，无需再开实验开关。
+另外，`v2.6.4` 用 **Hide**（1 小时 / 4 小时 / 1 天 / 1 周 / 直到回复 / 永久）取代了原来的 **Archive**（保留 **Hide all** 清理 Recent，并移除自动归档）；统一模型选择器（收藏 + 最近 + 完整目录）也已转正为默认，无需再开实验开关；`v2.6.5` 起渲染态的 Markdown / HTML 文件预览工具栏新增持久化的 **Full width** 全宽切换按钮；`v2.6.6` 起 **Media** 面板改用每页 48 项的无限滚动与窗口化缩略图（取代旧的 24 项 Newer/Older 翻页）。
 
 `v2.6.3` 还把 **Home** 视图带了回来（`v2.6.0` 曾短暂拿掉）：
 
@@ -550,7 +550,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | **输入与环境** | 聚焦输入框 / 停止 | `Ctrl+L` / `Esc`（macOS 也可 `Ctrl+G`） | `Ctrl+L` / `Esc` |
 | **终端** | 切换终端 / 新建终端 | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
 
-> 💡 所有快捷键都能在 **Settings › Shortcuts（快捷键）** 里重新录制。`v2.6.3` 新增 **Record keys** 开关：打开后直接按下组合键，就能搜到它对应的命令，不用在列表里翻。
+> 💡 所有快捷键都能在 **Settings › Shortcuts（快捷键）** 里重新录制。`v2.6.3` 新增 **Record keys** 开关：打开后直接按下组合键，就能搜到它对应的命令，不用在列表里翻。**`v2.6.5`** 进一步在 **Settings › Shortcuts › Prompt** 中开放全部 5 项提示词发送与换行快捷键自定义（支持改为 `Mod+Enter` 发送、`Enter` 换行），并在 Linux 新增 **File › Quit** 与 `Ctrl+Q`。
 
 ### 4.6 Hex 语音听写：按住说话，松手出字
 
@@ -624,7 +624,7 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | --- | --- |
 | 写法 | 一个 `./gui-experimental` 目录：`plugin.toml` 清单 + 零构建源码（`v2.6.0` 支持纯 `.js`，`v2.6.4` 扩展支持 `.js`/`.jsx`/`.ts`/`.tsx` 及嵌套 SVG/HTML/CSS/WGSL 资源），保存即热重载 |
 | 能力 | 基础提供 19 个贡献点、15+ 命名插槽与 43+ 宿主服务；`v2.6.4` 进一步新增 `ui.canvas` / `ui.chart` / `ui.shader`（WGSL 着色器与颜色滤镜）等 9 种 UI 节点、跨插件注册表（`Contracts`）、64 MiB 隔离存储与受限命令执行 |
-| 安装与授权 | `opencode plugin add` 安装；第三方插件默认拒绝一切特权能力，清单里声明 `capabilities` 后逐项审批 |
+| 安装与授权 | `opencode plugin add` 安装；第三方插件默认拒绝一切特权能力，清单里声明 `capabilities` 后逐项审批；`v2.6.6` 起 OpenCode Web 与 Desktop 连接远程 `opencode serve` 同样支持运行第三方实验性 GUI 插件（按服务器隔离，**Settings › Extensions › Plugins** 按当前服务器过滤） |
 | 调试 | 开发构建加 `--plugin-hot` 热重载；**View › Toggle Developer Tools** 打开 **Plugin Inspector** 和内联 JS REPL |
 | 兼容性 | 旧的 Electron / 旧版 GUI 插件需要改写后才能用；导入路径从 `@opencode/plugin/gui*` 改为 `@opencode/plugin/gui-experimental/*`。`server` 和 `tui` 入口不受影响 |
 

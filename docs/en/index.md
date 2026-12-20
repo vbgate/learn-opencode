@@ -2,7 +2,7 @@
 layout: home
 title: OpenCode Tutorial
 titleTemplate: AI Coding Assistant Practical Guide (Updated for v2.6)
-description: OpenCode Official Tutorial (updated for v2.6.4). Master the native Rust OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, DeepSeek, and Ollama.
+description: OpenCode Official Tutorial (updated for v2.6.6). Master the native Rust OpenCode Desktop & Built-in Browser, /goal, /automation, multimodal workflows, Claude Agent, DeepSeek, and Ollama.
 
 hero:
   name: OpenCode

@@ -190,9 +190,9 @@ The desktop app is the recommended choice in these cases:
 | Navigation mode | What it looks like | Best for |
 | --- | --- | --- |
 | **Tabs** (default, top) | Session tabs laid out horizontally across the top, like a browser, with no left sidebar | Standard widescreen setups and people used to browser-style multi-tabbing |
-| **Sidebar** (consolidated) | A clean flat session list by default; open **List options** (stays open while you tweak) to switch **Sort** between **Manual** (optionally grouped by **Project**) and **Recent** (optionally grouped by **Unread / Running / Recent** status), plus cross-window shared **sections** | Keeping dozens of sessions open and organizing by project, status, or custom sections |
+| **Sidebar** (consolidated) | A clean flat session list by default; open **List options** (stays open while you tweak) to switch **Sort** between **Manual** (optionally grouped by **Project**) and **Recent** (optionally grouped by **Unread / Running / Recent** status), plus cross-window shared **sections**. `v2.6.5`–`v2.6.6` add collapsible **Pinned** and **Projects** headers with a subtle vertical guide rail, hovering a project header to start a new session, right-clicking it for bulk actions (mark read / hide / close tabs), drag reordering for pinned chats, a bottom **Hidden** section, and **Show on row** shortened to **Show** | Keeping dozens of sessions open and organizing by project, status, or custom sections |
 
-In addition, `v2.6.4` replaces **Archive** with **Hide** (1 hour, 4 hours, 1 day, 1 week, until reply, or forever—plus **Hide all** on Recent, removing auto-archive), and makes the unified model picker (Favorites, Recent, and catalog) the default, retiring the experimental **Model favorites** toggle.
+In addition, `v2.6.4` replaces **Archive** with **Hide** (1 hour, 4 hours, 1 day, 1 week, until reply, or forever—plus **Hide all** on Recent, removing auto-archive), and makes the unified model picker (Favorites, Recent, and catalog) the default, retiring the experimental **Model favorites** toggle; `v2.6.5` adds a persistent **Full width** toggle in rendered Markdown and HTML file previews; `v2.6.6` replaces the **Media** panel's 24-item Newer/Older pagination with infinite scroll (48 files at a time, cached when scrolling back up).
 
 `v2.6.3` also brought the **Home** view back (it was briefly removed in `v2.6.0`):
 
@@ -551,7 +551,7 @@ Here is the most frequently used set of Desktop shortcuts as a cheat sheet (`v2.
 | **Input & environment** | Focus the input box / stop | `Ctrl+L` / `Esc` (`Ctrl+G` also works on macOS) | `Ctrl+L` / `Esc` |
 | **Terminal** | Toggle terminal / new terminal | `` Ctrl+` `` / `Ctrl+Alt+T` | `` Ctrl+` `` / `Ctrl+Alt+T` |
 
-> 💡 Every shortcut can be re-recorded under **Settings › Shortcuts**. `v2.6.3` adds a **Record keys** toggle: turn it on, press a key combination, and you can look up the command it maps to, with no need to scroll through the list.
+> 💡 Every shortcut can be re-recorded under **Settings › Shortcuts**. `v2.6.3` adds a **Record keys** toggle: turn it on, press a key combination, and you can look up the command it maps to, with no need to scroll through the list. **`v2.6.5`** also adds **Settings › Shortcuts › Prompt** to rebind all five send and newline actions (including `Mod+Enter` to send and `Enter` for a newline), plus **File › Quit** and `Ctrl+Q` on Linux.
 
 ### 4.6 Hex Voice Dictation: Hold to Speak, Release to Get Text
 
@@ -625,7 +625,7 @@ That means the desktop app's extensibility isn't a patch applied after the fact 
 | --- | --- |
 | How to write one | A single `./gui-experimental` directory: a `plugin.toml` manifest + zero-build source (`.js` in `v2.6.0`, expanded in `v2.6.4` to `.js`/`.jsx`/`.ts`/`.tsx` plus nested SVG/HTML/CSS/WGSL assets); saving hot-reloads |
 | Capabilities | Starts with 19 contribution points, 15+ named slots, and 43+ host services; `v2.6.4` adds 9 new UI nodes (including `ui.canvas`, `ui.chart`, and `ui.shader` for WGSL shaders and color filters), cross-plugin registries (`Contracts`), confined 64 MiB storage, and scoped command permissions |
-| Installation & authorization | Install with `opencode plugin add`; third-party plugins are denied all privileged capabilities by default, and each one is approved individually after being declared under `capabilities` in the manifest |
+| Installation & authorization | Install with `opencode plugin add`; third-party plugins are denied all privileged capabilities by default, and each one is approved individually after being declared under `capabilities` in the manifest; since `v2.6.6`, third-party experimental GUI plugins also run in OpenCode Web and against remote `opencode serve` servers in Desktop (isolated per server, with **Settings › Extensions › Plugins** filtered to the selected server) |
 | Debugging | Add `--plugin-hot` to a development build for hot reload; **View › Toggle Developer Tools** opens the **Plugin Inspector** and an inline JS REPL |
 | Compatibility | Old Electron / legacy GUI plugins must be rewritten before they work; import paths change from `@opencode/plugin/gui*` to `@opencode/plugin/gui-experimental/*`. The `server` and `tui` entry points are unaffected |
 

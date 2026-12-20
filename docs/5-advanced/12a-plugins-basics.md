@@ -547,8 +547,8 @@ module.exports = plugin.defineWindow((ctx) => {
 | 模块语法 | `.js` 用 CommonJS；`.ts` / `.tsx` 可用 ESM `import` / `export default`，也可用 CommonJS；`.d.ts` 声明文件不会被当成模块加载 |
 | JSX | `.tsx` 里的 JSX 被降级为 `__rune_jsx` / `__rune_frag` 调用，内联元素就是 `ui.*` 节点（如 `<row>`、`<text>`），也可以写返回 `UiNode` 的函数组件 |
 | 可携带的资源 | 除源码和 `plugin.toml` 外，还会读取 `*.json`、`*.html`、`*.css`、`*.wgsl`，以及 `icons/` 下最深 3 层的 `*.svg`；隐藏目录里的文件会被跳过 |
-| 体积与打包 | 每个文件保持在 2 MiB 以内；用 `esbuild` 打包第三方 npm 包时输出 `cjs` 格式、目标 ES2021，并把 `@opencode/*`、`@rune/*` 设为 external |
-| Web（`wasm32`）构建 | 只带字节码运行时，只执行预编译好的内置 `.psbc` 包：不内嵌转译器，也不加载第三方插件文件夹 |
+| 体积与打包 | 每个文件保持在 2 MiB 以内（`v2.6.6` 经远程/Web 拉取时单目录上限 512 个文件、单文件 2 MiB、总计 16 MiB、目录深度 16）；用 `esbuild` 打包第三方 npm 包时输出 `cjs` 格式、目标 ES2021，并把 `@opencode/*`、`@rune/*` 设为 external |
+| Web（`wasm32`）与远程服务器 | `v2.6.4` 时 Web 构建只执行预编译的内置 `.psbc` 包；**`v2.6.6` 起 OpenCode Web 与 Desktop 连接远程 `opencode serve` 均已支持运行第三方实验性 GUI 插件**（经 `GET /api/plugin/gui?include=files&revision=…` 按服务器隔离拉取并做 SHA-256 信任校验；WGSL 着色器仍仅限桌面端） |
 
 仓库自带的脚手架能直接生成这三种入口（默认生成 `init.ts`），生成后按提示启动即可：
 
@@ -712,18 +712,19 @@ type GuiEntrypoint =
 桌面端发现与加载包插件的链路是这样的：
 
 ```text
-opencode serve（本地 sidecar）
-   │  GET /api/plugin            列出 features.gui === true 且 active 的插件
-   │  GET /api/plugin/gui?id=…   返回 Plugin.GuiBundle { directory, manifest, revision, options }
+opencode serve（本地 sidecar / 远程服务端）
+   │  GET /api/plugin                               列出 features.gui === true 且 active 的插件
+   │  GET /api/plugin/gui?id=…                      本地 sidecar：返回 { directory, manifest, revision, options }
+   │  GET /api/plugin/gui?id=…&include=files&revision=…  远程 / Web（v2.6.6+）：附带 UTF-8 文件清单，revision 未变时免重传
    ▼
-OpenCode Desktop（原生构建）
-   │  从本地磁盘读取 directory 下的 plugin.toml 与 *.js / *.jsx / *.ts / *.tsx
-   └─► 首次运行先询问信任，之后保存即热重载
+OpenCode Desktop / OpenCode Web（v2.6.6+）
+   │  本地 sidecar 直接读磁盘；远程与 Web 按服务器隔离加载，切服时宿主服务器插件继续保留（维持 local 权限）
+   └─► 首次运行均走 SHA-256 信任确认；本地开发保存即热重载
 ```
 
 `v2.6.4` 起，桌面端除了默认目录，还会对最多 64 个已打开的本地项目根目录各查一次 `/api/plugin`，所以打开的项目里带的 GUI 插件也会被发现。
 
-注意 `directory` 与 `manifest` 都是**本机绝对路径**，所以这条链路只对本地 sidecar 生效：`wasm32` 构建是空实现，连接远程服务器时桌面端只记录一条「不支持」诊断，绝不会去远程拉取 `/api/plugin/gui`。
+**`v2.6.6` 重要扩展**：此前（`v2.6.0` ～ `v2.6.4`）`GET /api/plugin/gui` 只返回本机绝对路径，导致 GUI 插件仅限本地 sidecar；`v2.6.6` 新增 `include=files` 与条件 `revision` 参数（服务端校验扩展名、符号链接与 **512 个文件 / 单文件 2 MiB / 总计 16 MiB / 深度 16** 上限，超限时在 `filesError` 中返回原因），**OpenCode Web 与 Desktop 远程服务器现已全面支持第三方实验性 GUI 插件**，并在 **Settings › Extensions › Plugins** 中按当前选中服务器过滤展示。
 
 想了解 OpenCode Desktop 的完整工作台与内置浏览器体验，直接看 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)。
 
@@ -737,7 +738,7 @@ OpenCode Desktop（原生构建）
 | `configured plugin path must be a directory` | 在 `opencode.json` 的 `plugins` 里填了单个 `.js`/`.ts` 文件路径 | 改成指向插件根目录，或把单文件放进 `.opencode/plugins/` 自动发现 |
 | `legacy Electron .cjs GUI bundle is no longer supported` | 插件还导出旧的 `gui-experimental.cjs` / `.js` 产物 | 迁移成 `plugin.toml` + `defineWindow` 的 Psychoscript 插件；`opencode plugin add` 时终端也会给出同样提示 |
 | `ignoring invalid ./gui-experimental export` | 包声明了 `./gui-experimental` 却解析不到，或目标既不是 `plugin.toml` 也不是 `.cjs`/`.js` | 让 `exports["./gui-experimental"]` 指向真实的 `plugin.toml` |
-| 装了带 GUI 的包，桌面端没出现 | 桌面端连的是远程服务器，或用了 `wasm32` 构建 | 包插件的 GUI 只从本地 sidecar 加载；切回本地服务器再看 |
+| 装了带 GUI 的包，桌面端或 Web 没出现 | 服务端版本低于 `v2.6.6`（远程/Web 不支持），或 `v2.6.6+` 插件目录触发了 `filesError`（超 512 文件 / 单文件 2 MiB / 总计 16 MiB 或含非法符号链接），或未批准信任提示 | 升级服务端与客户端到 `v2.6.6+`；检查 **Settings › Extensions › Plugins**（已按当前服务器过滤）与 `GET /api/plugin/gui?id=…&include=files` 返回的 `filesError` |
 | 给 `opencode` CLI 传 `--plugin-hot` 报不认识这个参数 | 它不是 CLI 参数，而是桌面端二进制 `opencode-desktop` 的启动参数 | 改成 `opencode-desktop --live --plugin-dir ./plugins --plugin-hot`（debug 构建不加也会监听保存） |
 | GUI 插件里的特权调用直接失败 | 第三方插件默认拒绝，没有声明对应能力 | 在 `plugin.toml` 的 `capabilities` 里逐项声明 |
 | 本地插件改代码没生效或报 `effect` 实例不匹配 | 打包时把 `effect` 一起打进了产物 | 把 `effect` 设为 `peerDependencies` 并在构建配置中标记 external |
@@ -745,7 +746,7 @@ OpenCode Desktop（原生构建）
 | 两个插件只生效了一个 | 两个插件声明了相同的 `id` | 确保每个插件的 `id` 全局唯一（推荐 `组织名.插件名`） |
 | worktree 里冒出了没放进去的插件 | worktree 嵌在主检出目录内，会把主检出的 `.opencode/` 当上级目录一并扫描 | 想让 worktree 用自己的版本，就在它的 `.opencode/` 下放同一相对路径的插件，主检出那份会被自动丢弃 |
 | 找不到 `opencode plugin install` 命令 | v2 已重命名 CLI 子命令 | 改用 `opencode plugin add <package>`、`opencode plugin update` |
-| 写了 `.ts` / `.tsx` 入口的插件在 Web（`wasm32`）构建里不出现 | Web 构建只执行预编译的内置 `.psbc` 包，不内嵌转译器，也不加载第三方插件文件夹 | 零构建 TypeScript / JSX 只在桌面端可用 |
+| 写了 `.ts` / `.tsx` 入口的插件在 Web（`wasm32`）构建里不出现 | 客户端或服务端仍停留在 `v2.6.4` 或更早（当时 Web 仅运行预编译 `.psbc`），或插件包未通过远程加载的体积/信任校验 | 升级至 `v2.6.6+` 以支持 Web 与远程服务端加载第三方 GUI 插件；检查 `filesError` 与信任审批状态 |
 | 日志报 `Commands.Run: plugin "..." may only run its own commands, allowlisted non-destructive UI commands, or (with server-write) session-mutating commands without input` | 第三方插件想执行白名单之外的宿主命令、别的插件的命令，或给宿主命令传了 `input` | 只跑自己的命令；要调用 `session.undo` / `session.redo` / `session.compact` / `prompt.stop` 先声明 `server-write`，且不要传 `input` |
 | 写文件报 `plugin data quota (64 MiB combined) exceeded` | `App.*Data*Async` 的持久目录加临时目录合计超过 64 MiB | 清理 `PluginDataDir()` 下的旧文件，或改用 `Store` |
 | `Shaders.Create` 返回 `null`，或调用直接被拒 | 跑在 Web 构建上，或没声明 `shaders` 能力，或 WGSL 超过 64 KiB、数量超过 16 个 | WGSL 着色器只在桌面端可用；在 `plugin.toml` 里声明 `shaders` 并检查体积和数量。只想调色可用不需要能力的 `SetWindowFilter`（挂 `content` / `sidebar` / `timeline`） |
@@ -772,8 +773,8 @@ opencode run "test" --standalone --print-logs 2>&1 | grep -i plugin
 1. 用 `opencode.json` 的 `plugins` 字段、自动发现目录（`plugin/`、`plugins/`）和 `opencode plugin` CLI 管理插件，包括 `plugin add` 的旧版本自动替换与嵌套 worktree 的本地插件优先
 2. 按 OpenCode v2 新契约（`export default Plugin.define({ id, setup })` 或 `{ id, effect }`）编写插件并改造 v1 旧插件
 3. 掌握 `v2.5.0` 收紧的 `plugin.use` 安全策略 4 条核心规则，防止别名、路径穿越与 URL 通配符绕过
-4. 读懂 `v2.6` 的 Psychoscript GUI 插件：`plugin.toml` + `defineWindow` 零构建写法、20 个贡献点、19 个命名插槽与 6 个宿主菜单、`--plugin-hot` 热重载、Plugin Inspector 调试，以及 `./gui-experimental` 入口只从本地 sidecar 加载的边界
-5. 用上 `v2.6.4` 的新能力：零构建 `.jsx` / `.ts` / `.tsx` 入口、`ui.canvas` / `ui.chart` / `ui.shader` 等 9 个新节点、`Contracts` 跨插件注册表、64 MiB 隔离存储，以及按能力分档的 `Commands.Run`（能力清单共 14 项）
+4. 读懂 `v2.6` 的 Psychoscript GUI 插件：`plugin.toml` + `defineWindow` 零构建写法、20 个贡献点、19 个命名插槽与 6 个宿主菜单、`--plugin-hot` 热重载、Plugin Inspector 调试，以及 `v2.6.6` 起经 `GET /api/plugin/gui?include=files&revision=…` 登陆 OpenCode Web 与远程服务器的按服隔离机制
+5. 用上 `v2.6.4` ～ `v2.6.6` 的新能力：零构建 `.jsx` / `.ts` / `.tsx` 入口、`ui.canvas` / `ui.chart` / `ui.shader` 等 9 个新节点、`Contracts` 跨插件注册表、64 MiB 隔离存储，以及按能力分档的 `Commands.Run`（能力清单共 14 项）
 
 ---
 
@@ -856,10 +857,10 @@ opencode run "test" --standalone --print-logs 2>&1 | grep -i plugin
 | `@` 提及提供方：`MAX_ITEMS = 32`、`CACHE_TTL_MS = 500` | [`mentions.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/mentions.rs#L1-L22) | 1-22 |
 | 着色器上限：`MAX_WGSL_BYTES = 65_536`、每插件 16 个着色器、64 个 uniform 块 | [`shaders.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/shaders.rs#L36-L41) | 36-41 |
 | `Commands.Run`：非破坏性命令白名单与需 `server-write` 的 4 个命令 | [`ui_bindings.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/services/ui_bindings.rs#L441-L529) | 441-529 |
-| `Plugin.GuiBundle` 与 `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/plugin.ts#L24-L44) | 24-44 |
-| `GET /api/plugin/gui` 端点定义 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41 |
-| 桌面端：仅本地 sidecar 发现包 GUI 插件 | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L16) | 1-16 |
-| 桌面端：远程服务器不拉取 `/api/plugin/gui` | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L353-L382) | 353-382 |
+| `Plugin.GuiBundle`（`v2.6.6` 新增 `files` / `filesError`）与 `Plugin.Features` | [`packages/schema/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L28-L57) | 28-57 |
+| `GET /api/plugin/gui` 端点定义（`v2.6.6` 新增 `include=files` 与 `revision`） | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L23-L45) | 23-45 |
+| `v2.6.6` 服务端 GUI 包读取与 512 文件 / 2 MiB / 16 MiB / 深度 16 上限 | [`packages/core/src/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L57-L72) / [`L318-L406`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L406) | 57-72, 318-406 |
+| 桌面端与 `wasm32` Web 按服务器隔离加载本地/远程 GUI 插件 | [`sidecar.rs`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar.rs#L1-L18) | 1-18 |
 | 桌面端：经 `/api/plugin` 读取本地插件（默认目录 + 最多 64 个已打开项目根目录） | [`fetch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sidecar/fetch.rs#L158-L289) | 158-289 |
 | 本地插件扫描根（`--plugin-dir`、`plugins-override`、`<data>/plugins`、`$OPENCODE_CONFIG_DIR/plugins`、`~/.config/opencode/plugins`） | [`runtime/sources.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/sources.rs#L265-L302) | 265-302 |
 | 桌面端 `--plugin-hot` 热重载开关 | [`boot/watch.rs`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/desktop/apps/desktop/src/plugin_host/runtime/boot/watch.rs#L59-L61) | 59-61 |

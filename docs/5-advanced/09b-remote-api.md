@@ -303,8 +303,8 @@ curl -sS -u "$AUTH" \
 | Plugin | `GET /api/plugin`、`GET /api/plugin/gui`、`POST /api/plugin/check`、`POST /api/plugin/update` | `plugin.list`、`plugin.gui`、`plugin.check`、`plugin.update` | 查看已启用插件，检查与更新包插件；`plugin.gui` 返回 GUI 插件 manifest 描述符（见下文） |
 | Integration / Credential | `GET /api/integration`、`POST /api/integration/:integrationID/connect/{key,oauth,external,command}`、`/api/credential` | `integration.*`、`credential.*` | 发现集成登录方式并管理已存储凭据 |
 
-::: info 🤔 `GET /api/plugin/gui` 现在返回本地路径（v2.6 变更）
-`v2.5.x` 的响应里带 `code`（预编译的 CommonJS GUI 包源码）。`v2.6` 起 GUI 插件改用 Psychoscript（`plugin.toml` + 零构建的 `.js`），这个接口改为返回 `{ directory, manifest, revision, options }`：`directory` 是含 `plugin.toml` 的插件目录绝对路径，`manifest` 是 `plugin.toml` 的绝对路径，`revision` 在插件、选项或 manifest 变化时改变，`options` 是该插件在 `opencode.json` 里的配置。因此 GUI 插件只能从本地 sidecar 加载，远程服务器上的 GUI 插件不再可用。
+::: info 🤔 `GET /api/plugin/gui` 描述符与 `v2.6.6` 远程/Web 文件拉取（`include=files`）
+`v2.5.x` 的响应里带 `code`（预编译的 CommonJS GUI 包源码）。`v2.6.0` 起 GUI 插件改用 Psychoscript（`plugin.toml` + 零构建源码），默认返回 `{ directory, manifest, revision, options }` 供本地 sidecar 直接读盘；**`v2.6.6` 新增可选 query 参数 `include=files` 与条件 `revision`（及响应字段 `files` / `filesError`、`@opencode/client` 绑定）**：远程桌面与 Web 客户端可一次性拉取 UTF-8 源码与资源文件（服务端执行扩展名、符号链接及 **512 个文件 / 单文件 2 MiB / 总计 16 MiB / 深度 16** 校验），并在 `revision`（含文件内容 SHA-256）未变化时跳过重传。
 :::
 
 ### `v2.6.4`：目录接口的弱 `ETag` 与 `304 Not Modified`
@@ -687,7 +687,7 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 | 权限请求、审批回复（`decision`）与白名单路由 | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/permission.ts#L18-L164) | 18-164 |
 | `Permission.Reply` 枚举（`once`/`always`/`reject`） | [`packages/schema/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/permission.ts#L42-L43) | 42-43 |
 | Agent / Model / Provider / Skill / MCP / Config / Command 路由 | [`packages/protocol/src/groups/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/agent.ts#L8-L39) | 8-39（及同目录 `model.ts`、`provider.ts`、`skill.ts`、`mcp.ts`、`config.ts`、`command.ts`） |
-| `GET /api/plugin/gui` 改为返回 manifest 描述符 | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/plugin.ts#L23-L41) | 23-41；[`packages/schema/src/plugin.ts:33-44`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/plugin.ts#L33-L44) |
+| `GET /api/plugin/gui` 返回 manifest 描述符，并在 `v2.6.6` 支持 `include=files` 与条件 `revision`（含 `files` / `filesError` 与 512 文件 / 2 MiB / 16 MiB 校验） | [`packages/protocol/src/groups/plugin.ts`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/protocol/src/groups/plugin.ts#L23-L45) | 23-45；[`packages/schema/src/plugin.ts:33-57`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/schema/src/plugin.ts#L33-L57)；[`packages/core/src/plugin.ts:318-406`](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin.ts#L318-L406) |
 | 文件系统（`/api/fs/*`）与 VCS / Worktree / PTY / Shell 路由 | [`packages/protocol/src/groups/fs.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/fs.ts#L35-L138) | 35-138（及同目录 `vcs.ts`、`worktree.ts`、`pty.ts`、`shell.ts`） |
 | 持久终端 WebSocket 的 20 秒保活帧 | [`packages/server/src/handlers/persistent-pty.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/persistent-pty.ts#L310-L333) | 310-333；[`pty-socket.ts:7-27`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/pty-socket.ts#L7-L27) |
 | Blob 删除在被会话引用时返回 `409 Conflict` | [`packages/protocol/src/groups/blob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/blob.ts#L121-L131) | 121-131；[`handlers/blob.ts:103-113`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/blob.ts#L103-L113) |
