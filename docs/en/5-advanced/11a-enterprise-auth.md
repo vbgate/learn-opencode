@@ -210,8 +210,6 @@ opencode run --standalone --model corp-gateway/qwen2.5-72b "ping"
 Inject `COMPANY_AI_TOKEN` as a Kubernetes Secret or a CI secret; nobody needs to log in interactively on their own machine.
 :::
 
-<AdInArticle />
-
 ### Step 3 (Method B): Use well-known for Unified Login and Organization Config Distribution
 
 **Why**  
@@ -225,6 +223,8 @@ well-known consolidates token acquisition and default configuration distribution
 <img src="/images/5-advanced/11a-auth-wellknown-flow.mini.webp"
      alt="well-known Workflow"
      data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.webp" width="1200" height="669" decoding="async" loading="lazy" />
+
+<AdInArticle />
 
 #### 3.1 Prepare the `/.well-known/opencode` Response
 

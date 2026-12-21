@@ -210,8 +210,6 @@ opencode run --standalone --model corp-gateway/qwen2.5-72b "ping"
 把 `COMPANY_AI_TOKEN` 做成 K8s Secret 或 CI Secret 注入即可，不需要每个人在本机交互登录。
 :::
 
-<AdInArticle />
-
 ### 第 3 步（方式 B）：用 well-known 做“统一登录 + 下发组织配置”
 
 **为什么**  
@@ -225,6 +223,8 @@ well-known 把“拿 Token + 下发默认配置”集中到一个组织入口：
 <img src="/images/5-advanced/11a-auth-wellknown-flow.mini.webp"
      alt="well-known 工作流"
      data-zoom-src="/images/5-advanced/11a-auth-wellknown-flow.webp" width="1200" height="669" decoding="async" loading="lazy" />
+
+<AdInArticle />
 
 #### 3.1 准备 `/.well-known/opencode` 响应
 

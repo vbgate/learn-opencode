@@ -125,8 +125,6 @@ Not every action runs completely confirmation-free. Even without any custom rule
 - The built-in `Plan` Agent is barred from modifying anything outside `~/.opencode/plan/*`, and the built-in `Explore` subagent allows only read-only search-related tools by default.
 - `artifact_publish` requires explicit consent: it asks the user first even when a wildcard `allow` is configured, unless the action is named explicitly.
 
-<AdInArticle />
-
 ### Global and Per-Agent Configuration (Native v2 Syntax)
 
 In `v2.6.3`, the recommended way to switch tools on and off and set fine-grained boundaries is the top-level **`permissions`** (plural) and **`agents.<name>.permissions`** rule arrays. Rules are evaluated in order, and **the last matching rule wins**:
@@ -151,6 +149,8 @@ In `v2.6.3`, the recommended way to switch tools on and off and set fine-grained
   }
 }
 ```
+
+<AdInArticle />
 
 A few permission-action mappings that are easy to get wrong:
 

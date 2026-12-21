@@ -77,8 +77,6 @@ Please copy it to a secure location immediately. Don't share it in chats, don't 
 
 ---
 
-<AdInArticle />
-
 ### Step 4: Connect Qwen to OpenCode
 
 Start OpenCode:
@@ -104,6 +102,8 @@ On success, you'll see:
 ```
 ✓ Provider added successfully!
 ```
+
+<AdInArticle />
 
 ::: tip International vs China Version
 The two versions use different API endpoints:

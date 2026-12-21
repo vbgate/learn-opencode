@@ -20,6 +20,20 @@ const loadLastmodMap = (): Record<string, number> => {
 }
 const lastmodMap = loadLastmodMap()
 
+const cleanPathToLastmodIso = (cleanPath: string): string | undefined => {
+  const relCandidates =
+    cleanPath === '/'
+      ? ['index.md']
+      : cleanPath.endsWith('/')
+        ? [`${cleanPath.slice(1)}index.md`]
+        : [`${cleanPath.slice(1)}.md`, `${cleanPath.slice(1)}/index.md`]
+  for (const rel of relCandidates) {
+    const ts = lastmodMap[rel]
+    if (typeof ts === 'number' && ts > 0) return new Date(ts).toISOString()
+  }
+  return undefined
+}
+
 // 页面路径判断：是否为英文版
 const isEnglishPage = (relativePath: string) => relativePath.startsWith('en/')
 
@@ -187,6 +201,7 @@ export default defineConfig({
       const available = new Set(filtered.map(item => normalizeSitemapPath(item.url)))
       return filtered.map(item => {
         const current = normalizeSitemapPath(item.url)
+        const lastmod = cleanPathToLastmodIso(current)
         const zhPath = current === '/en/' ? '/' : current.replace(/^\/en\//, '/')
         const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`
         const hasPair =
@@ -197,10 +212,11 @@ export default defineConfig({
 
         if (!hasPair) {
           const { links: _drop, ...rest } = item
-          return rest
+          return lastmod ? { ...rest, lastmod } : rest
         }
         return {
           ...item,
+          ...(lastmod ? { lastmod } : {}),
           links: [
             { lang: 'zh-CN', url: zhPath },
             { lang: 'en', url: enPath },

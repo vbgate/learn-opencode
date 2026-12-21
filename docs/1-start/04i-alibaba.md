@@ -104,6 +104,8 @@ opencode
 ✓ Provider added successfully!
 ```
 
+<AdInArticle />
+
 ::: tip 国际版 vs 中国版
 两个版本使用不同的 API 端点：
 - 中国版（`alibaba-cn`）：`dashscope.aliyuncs.com`
@@ -113,8 +115,6 @@ opencode
 :::
 
 ---
-
-<AdInArticle />
 
 ### 第 5 步：选择模型并验证
 
