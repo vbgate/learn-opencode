@@ -36,6 +36,8 @@ prerequisite:
 
 前面几课是装环境和调网络，这一课开始真正跑通第一次对话。
 
+<AdInArticle />
+
 ---
 
 ## 学完你能做什么
@@ -165,8 +167,6 @@ opencode auth login openai
 使用 **Google AI Ultra** 订阅时，选择 **Google AI Ultra plan**，也可以直接运行 `opencode auth login google-ai-plan`。如果你用的是 Google AI Studio 生成的密钥，选择 **Gemini API key**。登录后在 TUI 中输入 `/models` 查看可用模型。
 
 > 小贴士：如果你开通了 **OpenCode Go**，直接选择列表第一项 **OpenCode** 登录即可，无需单独再找 Go 入口。
-
-<AdInArticle />
 
 ---
 

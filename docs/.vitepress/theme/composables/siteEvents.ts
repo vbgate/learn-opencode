@@ -1,8 +1,11 @@
 import { getPartner } from '../../partner'
 
-type SiteEvents = {
+export type AdPlacement = 'article' | 'footer'
+type AdEvent = 'ad_slot_near' | 'ad_slot_wait_width' | 'ad_slot_queued' | 'ad_slot_error' |
+  'ad_slot_filled' | 'ad_slot_unfilled'
+
+type SiteEvents = Record<AdEvent, { placement: AdPlacement }> & {
   partner_click: { partner: 'zhipu' | 'minimax' }
-  ad_slot_near: { placement: 'article-only' }
   next_lesson: { destination: string }
   community_open: { channel: 'community' | 'vip' }
   group_invite_save: { group_number: number }

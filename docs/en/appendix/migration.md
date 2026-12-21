@@ -53,6 +53,8 @@ Starting in `v2.3.0`, invoking a subagent (`subagent`) no longer blocks your mai
 - You can continue working on non-overlapping tasks in the main session, or pass that `sessionID` back into `subagent` to send follow-up instructions.
 - Whenever a subagent goes idle, its results are delivered back to the parent session automatically via `<background-result kind="subagent">`.
 
+<AdInArticle />
+
 ### 4. Multimodal Creation & Interactive Artifacts
 
 - **Native image & video generation**: Once you connect a provider with image-capable models, `generate_image` is available by default (set a default model with `experimental.image_generate.model`), notifying you with the saved file path when background generation finishes. When connected to a video-capable provider, `generate_video` renders videos in the background from prompts, start/end frames, and reference assets, saving the output directly to disk.
@@ -64,8 +66,6 @@ Starting in `v2.3.0`, invoking a subagent (`subagent`) no longer blocks your mai
 - **Automatic reconnection & tool-list caching (`v2.4.5`)**: If an MCP server disconnects unexpectedly, its tools stay visible and OpenCode reconnects automatically on the next call. New sessions read from a persisted tool-list cache (retained for up to 30 days) instead of waiting on slow MCP startup handshakes.
 - **Single shared remote MCP connection across directories (`v2.5.0`)**: Remote MCP servers speaking the `2026-07-28` protocol with identical configuration now share a single connection across directories by default, eliminating hundreds of duplicate connections when working in multiple projects at once.
 - **Gateway sign-in**. Since `v2.6.5`, OAuth requests to the MCP server’s own origin also carry its custom headers. If sign-in fails, check whether the token endpoint shares that origin. See [Advanced MCP](../5-advanced/07b-mcp-advanced).
-
-<AdInArticle />
 
 ---
 

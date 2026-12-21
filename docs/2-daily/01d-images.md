@@ -47,6 +47,8 @@ prerequisite:
 - 知道语音合成、转写 API 与 Desktop 语音听写的入口；`v2.6.4` 起转写接口还能用带音频输入的对话模型，支持 `model.variant` 和可选的图片上下文
 - 开启交互式 Artifacts，理解 `experimental.artifacts` 开关与 `artifact_publish` 显式发布权限
 
+<AdInArticle />
+
 ---
 
 ## 你现在的困境
@@ -238,8 +240,6 @@ AI：这个错误表示模块找不到。从截图看，问题出在...
 
 **为什么**  
 删除虚拟标记就等同于取消这张图片的发送，图片数据不会随消息发出。
-
-<AdInArticle />
 
 ---
 

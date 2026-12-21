@@ -42,7 +42,7 @@ This site uses Google AdSense to display advertisements. Google may use cookies 
 
 ### Google Analytics (if enabled)
 
-We use Google Analytics to measure page views, referral sources, clicks on next-lesson, community and partner links, and whether an ad slot approaches the viewport on selected tutorials. We may receive rewards for referrals. A link click does not confirm a sale, and a nearby slot does not confirm an ad impression.
+We use Google Analytics to measure page views, referral sources, clicks on next-lesson, community and partner links, and ad loading on tutorial pages. Diagnostics record script loading, proximity to the viewport, width availability, queue operations and fill status. They do not collect ad content. We may receive rewards for referrals. A link click does not confirm a sale, and a nearby slot does not confirm an ad impression.
 
 - [Google Analytics Privacy Policy](https://policies.google.com/privacy)
 

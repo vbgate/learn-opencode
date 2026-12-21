@@ -4,6 +4,7 @@ subtitle: "给第一次用 Git 的你，一套能跑通的最小闭环"
 course: "OpenCode 中文实战课"
 stage: "第二阶段"
 lesson: "2.6"
+adPlacement: article-only
 duration: "16 分钟"
 practice: "20 分钟"
 level: "新手"
@@ -44,6 +45,8 @@ prerequisite:
 - 文件改坏了，想回到“刚才还能跑”的状态，只能靠手动复制粘贴备份
 - 看到别人说“提个 PR”，知道它很重要，但不知道从哪一步开始
 - 用 OpenCode 改代码时有点慌：怕 AI 一口气改太多，改错了不知道怎么回滚，或者不小心把 `.env` 推上去
+
+<AdInArticle />
 
 ---
 

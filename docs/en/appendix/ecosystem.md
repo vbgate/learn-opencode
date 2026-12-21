@@ -31,8 +31,6 @@ More resources:
 
 ## Plugins
 
-<AdInArticle />
-
 | Plugin | Description |
 |--------|-------------|
 | [opencode-helicone-session](https://github.com/H2Shami/opencode-helicone-session) | Auto-inject Helicone session headers for request grouping |

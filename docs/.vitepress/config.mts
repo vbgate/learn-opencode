@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { getPartner } from './partner'
+import { adHead, adBootstrap, isAdEligiblePath } from './adsense'
 import { buildFaqJsonLd, generateAgentAssets } from './agentAssets'
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -174,7 +175,7 @@ export default defineConfig({
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: 'https://learnopencode.com/og-image.png' }],
 
-    // Google Analytics（仅在主域名加载，防止外部镜像/内网 Fork 污染统计数据；AdSense 改由 useAdsense.ts 按域名 + 真实交互懒加载）
+    // Google Analytics 仅在主域名加载。先初始化事件队列，以便记录 AdSense 脚本加载结果。
     ['script', {}, `
       (function() {
         var h = window.location.hostname;
@@ -200,6 +201,8 @@ export default defineConfig({
     const isHome = frontmatter.layout === 'home' || relativePath === 'index.md' || relativePath === 'en/index.md'
     const cleanPath = toCleanPath(relativePath)
     const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`
+    // 404、首页、目录、社群和日志不主动加载 AdSense。
+    head.push(['script', { id: 'site-ad-loader' }, isAdEligiblePath(cleanPath, frontmatter.head) ? adHead : adBootstrap])
 
     const siteName = isEn ? SITE_NAME_EN : SITE_NAME_ZH
     const defaultDesc = isEn ? DEFAULT_DESC_EN : DEFAULT_DESC_ZH

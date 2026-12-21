@@ -4,6 +4,7 @@ subtitle: "A minimal working Git loop for first-time users"
 course: "OpenCode Practical Course"
 stage: "Stage 2"
 lesson: "2.6"
+adPlacement: article-only
 duration: "16 minutes"
 practice: "20 minutes"
 level: "Beginner"
@@ -44,6 +45,8 @@ Key takeaways from this lesson:
 - You break a file and want to jump back to "it worked two minutes ago," but only have manual copy-paste backups
 - People tell you to "open a PR"—you know it matters, yet you don't know where to start
 - You feel uneasy letting OpenCode edit your code: worried the AI might change too much at once, leave you unsure how to roll back, or accidentally push a `.env` file
+
+<AdInArticle />
 
 ---
 

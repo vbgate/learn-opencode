@@ -37,6 +37,8 @@ prerequisite:
 - 系统化测试和验证 Skill
 - 借鉴真实案例优化自己的 Skill
 
+<AdInArticle />
+
 ---
 
 ## 渐进式披露的三层结构
@@ -60,8 +62,6 @@ prerequisite:
 ```
 
 ### 三层结构详解
-
-<AdInArticle />
 
 ```
 .opencode/skills/

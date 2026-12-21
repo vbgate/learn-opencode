@@ -37,6 +37,8 @@ Key takeaways from this lesson:
 - Systematically test and validate Skills
 - Draw from real-world examples to refine your own Skills
 
+<AdInArticle />
+
 ---
 
 ## Three-Layer Progressive Disclosure Structure
@@ -60,8 +62,6 @@ Table of Contents (always visible) → Chapters (read on demand) → Reference A
 ```
 
 ### Three-Layer Structure Explained
-
-<AdInArticle />
 
 ```
 .opencode/skills/
