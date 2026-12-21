@@ -176,7 +176,10 @@ export default defineConfig({
           available.has(zhPath) &&
           available.has(enPath)
 
-        if (!hasPair) return item
+        if (!hasPair) {
+          const { links: _drop, ...rest } = item
+          return rest
+        }
         return {
           ...item,
           links: [

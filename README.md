@@ -138,7 +138,8 @@ npm run dev
 本站为大模型、AI 搜索引擎与 Coding Agent 提供原生结构化入口，节省 85%+ 上下文 Token：
 
 - **全站索引**：[`llms.txt`](https://learnopencode.com/llms.txt) · [`en/llms.txt`](https://learnopencode.com/en/llms.txt)
-- **按阶段专题包**（推荐直接喂给 Agent，每包均 < 900KB）：[`llms-core.txt`](https://learnopencode.com/llms-core.txt)（必修 1-3 阶段） · [`llms-scenarios.txt`](https://learnopencode.com/llms-scenarios.txt) · [`llms-advanced-core.txt`](https://learnopencode.com/llms-advanced-core.txt)（5.1–5.10） · [`llms-advanced-ext.txt`](https://learnopencode.com/llms-advanced-ext.txt)（5.11–5.25） · [`llms-reference.txt`](https://learnopencode.com/llms-reference.txt)
+- **中文按阶段专题包**（推荐直接喂给 Agent，每包均 < 900KB）：[`llms-core.txt`](https://learnopencode.com/llms-core.txt)（必修 1-3 阶段） · [`llms-scenarios.txt`](https://learnopencode.com/llms-scenarios.txt) · [`llms-advanced-core.txt`](https://learnopencode.com/llms-advanced-core.txt)（5.1–5.10） · [`llms-advanced-ext.txt`](https://learnopencode.com/llms-advanced-ext.txt)（5.11–5.25） · [`llms-reference.txt`](https://learnopencode.com/llms-reference.txt)
+- **English Topic Bundles** (< 950KB each): [`en/llms-core.txt`](https://learnopencode.com/en/llms-core.txt) · [`en/llms-scenarios.txt`](https://learnopencode.com/en/llms-scenarios.txt) · [`en/llms-advanced-core.txt`](https://learnopencode.com/en/llms-advanced-core.txt) · [`en/llms-advanced-ext.txt`](https://learnopencode.com/en/llms-advanced-ext.txt) · [`en/llms-reference.txt`](https://learnopencode.com/en/llms-reference.txt)
 - **单页纯净 Markdown**：任意教程 URL 末尾加 `.md`（或发送 HTTP 请求头 `Accept: text/markdown`）即可获取纯净 Markdown 镜像。
 
 ---
