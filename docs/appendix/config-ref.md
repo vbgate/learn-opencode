@@ -271,6 +271,8 @@ v2 快捷键命令 ID 统一使用**点分隔命名**。值支持单个绑定字
 }
 ```
 
+<AdInArticle />
+
 ### Provider 级字段
 
 | 字段 | 类型 | 说明 |
@@ -342,8 +344,6 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 :::
 
 ---
-
-<AdInArticle />
 
 ## Agent 配置 (`agents`)
 

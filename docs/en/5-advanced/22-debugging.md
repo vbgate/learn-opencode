@@ -243,6 +243,8 @@ Three common misconceptions:
 - **`logLevel` in an old config file**: v2 ignores this field; only a Debug-level diagnostic is logged, which isn't visible at the default log level. Use the environment variable in Step 7 to change log levels.
 - **`info.agents` only shows your custom Agents**: Built-in Agents aren't stored in config files—use the next command to see them.
 
+<AdInArticle />
+
 ### 4. opencode debug agents: Inspect Runtime Agents
 
 ```bash
@@ -479,8 +481,6 @@ The **Export logs** archive contains four items:
 Each individual file is capped at its last 50 MiB; any truncated files are recorded under `truncated` in `manifest.json`.
 
 **Capture heap snapshots** captures every part of the app separately—Desktop's bundled server, each window, and the main process—plus a `memory.json` summary showing where memory is allocated. `manifest.json` is written last and records any capture that failed.
-
-<AdInArticle />
 
 ## Command Quick Reference
 

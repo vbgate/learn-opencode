@@ -210,6 +210,8 @@ opencode run --standalone --model corp-gateway/qwen2.5-72b "ping"
 把 `COMPANY_AI_TOKEN` 做成 K8s Secret 或 CI Secret 注入即可，不需要每个人在本机交互登录。
 :::
 
+<AdInArticle />
+
 ### 第 3 步（方式 B）：用 well-known 做“统一登录 + 下发组织配置”
 
 **为什么**  
@@ -503,8 +505,6 @@ opencode auth list
 自定义的 OpenAI 兼容网关可以配 `discovery` 自动读取模型列表。字段细节见 [模型提供商附录](/appendix/providers)，治理视角见 [5.11 企业版功能](./11-enterprise)。
 
 ---
-
-<AdInArticle />
 
 ## 检查点 ✅
 

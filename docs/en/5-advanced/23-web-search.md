@@ -254,6 +254,8 @@ The config setting takes precedence over the choice remembered from the form. If
 
 ---
 
+<AdInArticle />
+
 ## Parameter Reference
 
 ### `websearch`
@@ -406,8 +408,6 @@ Key points:
 - **Don't overdo it.** MCP tools take up model context, so only connect the ones you actually need.
 
 ---
-
-<AdInArticle />
 
 ## Checkpoint ✅
 

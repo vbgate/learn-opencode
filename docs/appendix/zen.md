@@ -1,6 +1,6 @@
 ---
 title: OpenCode Zen
-description: "OpenCode Zen 与 OpenCode Go 官方模型服务指南：了解免费额度、精选模型路由、计费方式与零配置快速上手步骤。"
+description: "OpenCode Zen 官方精选模型网关参考指南：说明 API 密钥获取与 /connect 接入步骤、精选模型 ID 与端点列表、按请求计费方式及隐私说明。"
 ---
 
 # OpenCode Zen

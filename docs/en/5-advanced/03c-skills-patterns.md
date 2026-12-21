@@ -282,6 +282,8 @@ Iterate up to 3 rounds; if checks still fail, output the remaining issues and ha
 
 ---
 
+<AdInArticle />
+
 ### Pattern 4: Context-Aware Tool Selection
 
 **Best for**: Achieving the same goal using different tools depending on runtime context
@@ -379,8 +381,6 @@ When a Skill orchestrates multiple external MCP tools or `shell` scripts, add gu
 ```
 
 ---
-
-<AdInArticle />
 
 ## Distribution & Sharing
 

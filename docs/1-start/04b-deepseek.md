@@ -41,8 +41,6 @@ prerequisite:
 
 ---
 
-<AdInArticle />
-
 ## 跟我做
 
 ### 第 1 步：注册 DeepSeek 账号
@@ -66,6 +64,8 @@ prerequisite:
 :::
 
 ---
+
+<AdInArticle />
 
 ### 第 3 步　核对 API 余额
 

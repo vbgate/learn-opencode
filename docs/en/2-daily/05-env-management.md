@@ -190,6 +190,8 @@ opencode.ai
 | Defaulted to all-time totals | Defaults to year-to-date ("so far") | Add `--all` for all-time history |
 | `--days 1` meant the past 24 hours | Both `--days 0` and `--days 1` mean "today" | Use `--days 7` for the past 7 days |
 
+<AdInArticle />
+
 ### Key Metrics Explained
 
 If you're just getting started, four numbers tell most of the story:
@@ -314,8 +316,6 @@ opencode stats --days 7 --project "." --models
 In v2.5.1, statistics filter by **message creation time**: only messages produced inside the requested window count toward tokens and cost, so `--days 7` reflects actual incremental usage over those 7 days.
 
 ---
-
-<AdInArticle />
 
 ## 3. Manage Identity: Credentials & Accounts
 

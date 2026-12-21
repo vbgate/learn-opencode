@@ -130,6 +130,8 @@ A searchable list of available providers appears. After selecting a provider:
 - If it supports multiple methods (such as OAuth subscription and API key), pick one and follow the prompts to complete browser authorization or enter your key
 - Selecting an **already connected** provider lets you add a second account, switch the active account, rename it, or delete an old account
 
+<AdInArticle />
+
 ### Method 2: Use `opencode auth login` in the Terminal
 
 Before opening the TUI, you can authenticate directly from your system shell:
@@ -166,8 +168,6 @@ If you have a **Google AI Ultra** subscription, select **Google AI Ultra plan** 
 > Tip: If you subscribe to **OpenCode Go**, select the first item—**OpenCode**—to sign in. There is no separate Go entry.
 
 ---
-
-<AdInArticle />
 
 ## Managing Saved Credentials: The `opencode auth` Toolkit
 

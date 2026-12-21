@@ -218,6 +218,8 @@ ollama serve
 
 ---
 
+<AdInArticle />
+
 ### 第 4 步：在 OpenCode 中接入本地 Ollama（二选一）
 
 #### 方案 A：本机默认端口零配置自动发现（最省事）
@@ -360,8 +362,6 @@ opencode
 <!-- 📹 操作演示：从下载模型到第一次对话 -->
 
 ---
-
-<AdInArticle />
 
 ## 为什么要用本地模型？
 

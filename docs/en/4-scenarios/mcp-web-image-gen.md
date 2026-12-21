@@ -86,8 +86,6 @@ Key points:
 
 ---
 
-<AdInArticle />
-
 ## Scenario 1: Jimeng AI Image Generation
 
 ### Step 1: Open Jimeng Page
@@ -146,6 +144,8 @@ AI will:
 2. Use `wait_for` to wait for "Download" (下载) or "Complete" (完成) text to appear
 
 **Wait time**: Usually 30-60 seconds, depending on server load.
+
+<AdInArticle />
 
 ### Step 5: Download Image to Local
 

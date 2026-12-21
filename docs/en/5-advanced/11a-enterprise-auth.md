@@ -210,6 +210,8 @@ opencode run --standalone --model corp-gateway/qwen2.5-72b "ping"
 Inject `COMPANY_AI_TOKEN` as a Kubernetes Secret or a CI secret; nobody needs to log in interactively on their own machine.
 :::
 
+<AdInArticle />
+
 ### Step 3 (Method B): Use well-known for Unified Login and Organization Config Distribution
 
 **Why**  
@@ -503,8 +505,6 @@ With it on, such providers are marked right away as "needs sign-in", and `/conne
 A custom OpenAI-compatible gateway can set `discovery` to read the model list automatically. For field details, see the [Model Providers Appendix](/en/appendix/providers); for the governance perspective, see [5.11 Enterprise Features](/en/5-advanced/11-enterprise).
 
 ---
-
-<AdInArticle />
 
 ## Checklist ✅
 

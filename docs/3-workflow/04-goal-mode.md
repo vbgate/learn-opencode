@@ -256,6 +256,8 @@ Desktop 内置的 Goal 插件会在输入框上方的活动行里放一条专属
 
 ---
 
+<AdInArticle />
+
 ## 二、后台并发 Subagents（`v2.3.0` 起默认开启）：一人带一队并行推进
 
 在 [3.2 认识 Agent](./02-agents) 里，你已经认识了 `Explore`（只读探索）和 `General`（通用多步执行）这两个内置子代理。从 `v2.3.0` 开始，OpenCode 彻底把所有 Subagent 改成了**默认且始终后台并发运行**。
@@ -388,8 +390,6 @@ Desktop 内置的 Goal 插件会在输入框上方的活动行里放一条专属
 :::
 
 ---
-
-<AdInArticle />
 
 ## 四、跟我做：用 `/goal` + 后台 Subagents 端到端跑通「重构 + 补测试 + 验收」
 

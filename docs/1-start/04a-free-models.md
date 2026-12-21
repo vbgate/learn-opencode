@@ -75,6 +75,8 @@ opencode
 
 ---
 
+<AdInArticle />
+
 ### 第 2 步：选择免费模型
 
 在输入框中输入：
@@ -110,8 +112,6 @@ opencode
 - [ ] 选择 `opencode/deepseek-v4.1-flash-free` 或 `opencode/big-pickle` 后，发送消息能正常收到回复
 
 ---
-
-<AdInArticle />
 
 ## 免费额度用完后怎么办？OpenCode Go 与 OpenCode Zen
 

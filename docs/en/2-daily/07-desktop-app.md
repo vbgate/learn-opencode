@@ -338,6 +338,8 @@ Open http://localhost:5173 in the built-in browser, check whether the Console ha
 
 **You should see**: an annotation chip with a web icon appears above the input box. It carries not only your text but also the element's CSS selector and a live browser `@ref`, passing them all to the AI, so the AI can pinpoint that exact DOM node on the page.
 
+<AdInArticle />
+
 ### Where Do Clicked Links Go? The Default Flipped in v2.6
 
 This is the change that catches existing users off guard most easily:
@@ -447,8 +449,6 @@ After you open three or four terminals, all called `Terminal 1`, `Terminal 2`, a
 :::
 
 ---
-
-<AdInArticle />
 
 ## 4. High-Frequency Desktop Interaction Tricks (8 Speed Boosts)
 

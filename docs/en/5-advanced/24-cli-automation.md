@@ -276,6 +276,8 @@ v2.5.1 offers two ways to run a server—pick whichever suits your needs:
 - **Browser Use**: Start it on the same machine and work through the Web UI in your browser
 :::
 
+<AdInArticle />
+
 ### 2.2 Starting a Foreground Server
 
 ```bash
@@ -382,8 +384,6 @@ The browser or app that opens the link receives a pairing credential; as long as
 - `--url <url>` specifies the external address used in the pairing link; it cannot be combined with `--remote`.
 
 ---
-
-<AdInArticle />
 
 ## Part 3: CI/CD Integration
 

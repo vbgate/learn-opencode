@@ -171,6 +171,8 @@ OpenCode builds the model list dynamically from your account's live `/models` re
 2. **Free session title generation**: If you have not assigned a dedicated model to the `title` agent, OpenCode automatically uses Copilot's free `gpt-4o-mini` utility path to generate session titles without burning premium model quota.
 :::
 
+<AdInArticle />
+
 ### Using Copilot Auto and Its Three Tier Variants
 
 ::: info 🤔 What Is Copilot Auto?
@@ -220,8 +222,6 @@ Since OpenCode `v2.5.1` (still true in `v2.6.4`), three under-the-hood improveme
    - For models routed only through `/chat/completions` (such as the Gemini family), OpenCode v2.5.0+ no longer wrongly advertises PDF input support; only Copilot models routed through `/v1/messages` (Claude) and `/responses` (GPT-5/6 and others) send PDFs, avoiding outright gateway rejections.
 
 ---
-
-<AdInArticle />
 
 ## Generating Images with Copilot Image Models (New in `v2.6.4`)
 

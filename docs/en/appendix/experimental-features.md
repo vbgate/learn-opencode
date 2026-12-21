@@ -229,6 +229,8 @@ Subagents run in the background by default—no flag required. How many levels c
 
 When the limit is reached, the `subagent` tool fails outright, e.g. with `Subagent depth limit reached (2). Increase "experimental.subagent_depth" to allow nested subagents.`, rather than silently degrading. The cross-session tools use the same limit and fail with `Subagent depth limit reached (2), so this session can't reach other sessions.`. Before raising it, review your permission boundaries and task costs. For background concurrency, see [3.4 Goal Mode & Background Subagents](/en/3-workflow/04-goal-mode).
 
+<AdInArticle />
+
 ### 🔄 Cross-Session Tools (`session_tools` Deprecated)
 
 `experimental.session_tools` is marked as deprecated in `v2.6.3`, and no code reads it anymore. The two cross-session tools, `opencode.session.create` and `opencode.session.prompt`, are always registered in local environments and are not controlled by any flag:
@@ -294,8 +296,6 @@ Fields that still parse but no longer have any effect:
 | `policies` | Deprecated: use top-level `policies` instead; legacy values are merged automatically |
 
 ---
-
-<AdInArticle />
 
 ## Where the v1 Experiments Went
 

@@ -218,6 +218,8 @@ ollama serve
 
 ---
 
+<AdInArticle />
+
 ### Step 4: Connect Local Ollama in OpenCode (Choose One)
 
 #### Option A: Zero-Config Auto-Discovery on the Default Local Port (Easiest)
@@ -360,8 +362,6 @@ Hello, please introduce yourself
 <!-- 📹 Demo: From pulling a model to your first conversation -->
 
 ---
-
-<AdInArticle />
 
 ## Why Use Local Models?
 

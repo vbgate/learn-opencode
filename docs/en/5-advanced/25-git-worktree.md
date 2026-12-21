@@ -383,6 +383,8 @@ In `v2.6.3`, `packages/core/src/worktree.ts` and the `worktree/` directory handl
 
 ---
 
+<AdInArticle />
+
 ## Worktree Configuration in `v2.6.3`
 
 ### Only One Config Option: `worktree.directory`
@@ -455,8 +457,6 @@ When the worktree lives outside the main repository's directory (for example, in
 :::
 
 ---
-
-<AdInArticle />
 
 ## Cleanup: What Gets Deleted vs. What Stays
 

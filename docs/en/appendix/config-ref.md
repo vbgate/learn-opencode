@@ -271,6 +271,8 @@ Configure model provider endpoints, request options, timeouts, client certificat
 }
 ```
 
+<AdInArticle />
+
 ### Provider-Level Fields
 
 | Field | Type | Description |
@@ -342,8 +344,6 @@ Legacy v1 fields `whitelist`, `blacklist`, and `id` are no longer supported in v
 :::
 
 ---
-
-<AdInArticle />
 
 ## Agent Configuration (`agents`)
 

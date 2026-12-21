@@ -94,6 +94,8 @@ The entire conversation history will be copied completely.
 
 ---
 
+<AdInArticle />
+
 ## 🛡️ Last Resort: Force System Copy
 
 If the "magic" above doesn't work, or you just want to use the native system copy method.
@@ -110,8 +112,6 @@ If the "magic" above doesn't work, or you just want to use the native system cop
 - When the terminal window is hijacked by another program
 
 ---
-
-<AdInArticle />
 
 ## Follow Along
 

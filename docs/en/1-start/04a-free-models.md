@@ -75,6 +75,8 @@ On first launch—when no paid provider is connected—OpenCode activates free m
 
 ---
 
+<AdInArticle />
+
 ### Step 2: Select a Free Model
 
 Type the following command in the input box:
@@ -103,8 +105,6 @@ Hello, please briefly introduce yourself
 **What you should see**: The AI streams its reply directly in your terminal. With that, you've completed the full "Install → Select Model → Chat" workflow.
 
 ---
-
-<AdInArticle />
 
 ## Checkpoint ✅
 

@@ -33,7 +33,7 @@ const isAdvancedCore = (rel: string) => {
   const base = path.basename(rel, '.md')
   if (base === 'index') return true
   const num = Number.parseInt(base.match(/^(\d+)/)?.[1] || '99', 10)
-  return num <= 10
+  return num <= 9
 }
 
 const BUNDLE_SPECS = [
@@ -59,19 +59,19 @@ const BUNDLE_SPECS = [
     key: 'advanced-core',
     stages: ['5-advanced'] as readonly string[],
     filter: (p: PageMeta) => isAdvancedCore(p.rel),
-    zhTitle: '深度定制上篇（5.1–5.10：配置 / Agent / Skill / MCP / IDE / Remote / SDK）',
-    zhDesc: '配置系统、自定义 Agent 与 Skill、权限、主题快捷键、MCP、IDE、远程服务与 SDK v2',
-    enTitle: 'Advanced Core Bundle (5.1–5.10: Config, Agents, Skills, MCP, IDE, Remote & SDK)',
-    enDesc: 'Configuration, Agents, Skills, permissions, themes, MCP, IDE, Remote API, and SDK v2',
+    zhTitle: '深度定制上篇（5.1–5.9：配置 / Agent / Skill / MCP / IDE / Remote）',
+    zhDesc: '配置系统、自定义 Agent 与 Skill、权限、主题快捷键、MCP、IDE 与远程服务 API',
+    enTitle: 'Advanced Core Bundle (5.1–5.9: Config, Agents, Skills, MCP, IDE & Remote)',
+    enDesc: 'Configuration, Agents, Skills, permissions, themes, MCP, IDE, and Remote API',
   },
   {
     key: 'advanced-ext',
     stages: ['5-advanced'] as readonly string[],
     filter: (p: PageMeta) => !isAdvancedCore(p.rel),
-    zhTitle: '深度定制下篇（5.11–5.25：企业 / 插件 / 工具 / LSP / CLI / Worktree）',
-    zhDesc: '企业认证、插件与 Hook、自定义工具、GitHub/GitLab、内置工具、格式化、LSP、上下文压缩、调试与 Worktree',
-    enTitle: 'Advanced Extensions Bundle (5.11–5.25: Enterprise, Plugins, Tools, LSP, CLI & Worktree)',
-    enDesc: 'Enterprise auth, plugins & hooks, custom tools, GitHub/GitLab, built-in tools, LSP, compaction, debugging, and Worktree',
+    zhTitle: '深度定制下篇（5.10–5.25：SDK / 企业 / 插件 / 工具 / LSP / CLI / Worktree）',
+    zhDesc: 'SDK v2、企业认证、插件与 Hook、自定义工具、GitHub/GitLab、内置工具、格式化、LSP、上下文压缩、调试与 Worktree',
+    enTitle: 'Advanced Extensions Bundle (5.10–5.25: SDK, Enterprise, Plugins, Tools, LSP, CLI & Worktree)',
+    enDesc: 'SDK v2, enterprise auth, plugins & hooks, custom tools, GitHub/GitLab, built-in tools, LSP, compaction, debugging, and Worktree',
   },
   {
     key: 'reference',
@@ -291,44 +291,8 @@ const rewriteLinksOutsideInlineCode = (chunk: string, siteOrigin: string, curren
   )
 }
 
-const convertVitePressContainers = (chunk: string) => {
-  const lines = chunk.split(/\r?\n/)
-  const result: string[] = []
-  let inContainer = false
-  for (const line of lines) {
-    const openMatch = !inContainer && line.match(/^:::\s*(tip|info|warning|danger|caution|note|details)(?:\s+(.*))?$/i)
-    if (openMatch) {
-      inContainer = true
-      const kind = openMatch[1].toUpperCase()
-      const customTitle = (openMatch[2] || '').trim()
-      result.push(customTitle ? `> **${kind}: ${customTitle}**` : `> **${kind}**`)
-      continue
-    }
-    if (inContainer && /^:::\s*$/.test(line)) {
-      inContainer = false
-      result.push('')
-      continue
-    }
-    if (inContainer) {
-      result.push(line.trim() === '' ? '>' : `> ${line}`)
-    } else {
-      result.push(line)
-    }
-  }
-  return result.join('\n')
-}
-
-const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) => {
-  let out = chunk
-  // Remove Vue script/style blocks and ad/invite components
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-  out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>[ \t]*$/gim, '')
-  out = out.replace(/<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>/gi, '')
-  // Strip pure layout wrapper <div> / </div> tags while preserving inner Markdown content
-  out = out.replace(/<\/?div\b[^>]*>/gi, '')
-  // Convert HTML <img> tags to clean Markdown images with absolute URLs
-  out = out.replace(/<img\b([^>]*?)\/?>/gi, (_full, attrs: string) => {
+const convertHtmlImgTags = (chunk: string, siteOrigin: string, currentRel: string) =>
+  chunk.replace(/<img\b([^>]*?)\/?>/gi, (_full, attrs: string) => {
     const zoom = attrs.match(/\bdata-zoom-src=["']([^"']+)["']/i)?.[1]
     const src = attrs.match(/\b(?<!data-zoom-)src=["']([^"']+)["']/i)?.[1]
     const alt = attrs.match(/\balt=["']([^"']*)["']/i)?.[1] || ''
@@ -337,18 +301,97 @@ const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) 
     const abs = resolveInternalHref(url, currentRel, siteOrigin)
     return `![${alt}](${abs})`
   })
-  // Convert VitePress custom containers (::: tip / warning / details) to standard Markdown blockquotes
-  out = convertVitePressContainers(out)
+
+const cleanProseSegment = (chunk: string, siteOrigin: string, currentRel: string) => {
+  let out = chunk
+  // Remove Vue script/style blocks and ad/invite components (safe because fenced code is already excluded)
+  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+  out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>[ \t]*$/gim, '')
+  out = out.replace(/<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>/gi, '')
+  // Strip pure layout wrapper <div> / </div> tags while preserving inner Markdown content
+  out = out.replace(/<\/?div\b[^>]*>/gi, '')
+  // Convert HTML <img> tags (including multiline tags) to clean Markdown images with absolute URLs
+  out = convertHtmlImgTags(out, siteOrigin, currentRel)
   // Convert all remaining relative / root-relative Markdown & HTML links to absolute URLs
   out = rewriteLinksOutsideInlineCode(out, siteOrigin, currentRel)
   return out
 }
 
+/**
+ * CommonMark-aware single-pass cleaner:
+ * - Tracks fenced code blocks (` or ~ of any length >= 3, including nested ```` blocks)
+ * - Tracks VitePress custom containers (::: tip / warning / details / code-group) with stack depth
+ * - Never corrupts fenced code blocks inside containers, never breaks ATX headings, never leaves stray :::
+ */
 const cleanMarkdownBody = (body: string, siteOrigin: string, currentRel: string) => {
-  // Preserve fenced code blocks untouched while cleaning prose segments
-  const parts = body.split(/(```[\s\S]*?```)/g)
-  const cleaned = parts.map((part, idx) => (idx % 2 === 1 ? part : cleanProseChunk(part, siteOrigin, currentRel))).join('')
-  return cleaned.replace(/\n{3,}/g, '\n\n').trim()
+  const lines = body.split(/\r?\n/)
+  const outLines: string[] = []
+  let proseBuf: string[] = []
+  let fenceChar = ''
+  let fenceLen = 0
+  let containerDepth = 0
+
+  const flushProse = () => {
+    if (proseBuf.length === 0) return
+    const cleaned = cleanProseSegment(proseBuf.join('\n'), siteOrigin, currentRel)
+    outLines.push(cleaned)
+    proseBuf = []
+  }
+
+  for (const line of lines) {
+    // 1. Inside a fenced code block: preserve verbatim until matching closing fence
+    if (fenceChar) {
+      outLines.push(line)
+      const closeRe = new RegExp(`^[ \\t]{0,3}${fenceChar}{${fenceLen},}[ \\t]*$`)
+      if (closeRe.test(line)) {
+        fenceChar = ''
+        fenceLen = 0
+      }
+      continue
+    }
+
+    // 2. Check for opening fenced code block (3+ backticks or tildes, per CommonMark)
+    const openFence = line.match(/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/)
+    if (openFence) {
+      const marker = openFence[1]
+      const info = openFence[2] || ''
+      // Backtick info strings cannot contain backticks (CommonMark spec)
+      if (!(marker[0] === '`' && info.includes('`'))) {
+        flushProse()
+        fenceChar = marker[0]
+        fenceLen = marker.length
+        outLines.push(line)
+        continue
+      }
+    }
+
+    // 3. Outside code blocks: handle VitePress custom container open/close cleanly without breaking nested code or headings
+    const openContainer = line.match(
+      /^[ \t]*:::\s*(tip|info|warning|danger|caution|note|details|code-group|raw)(?:\s+(.*))?$/i,
+    )
+    if (openContainer) {
+      containerDepth++
+      const kind = openContainer[1].toLowerCase()
+      const customTitle = (openContainer[2] || '').trim()
+      if (kind !== 'code-group' && kind !== 'raw') {
+        const label = kind.toUpperCase()
+        proseBuf.push('', customTitle ? `> **${label}: ${customTitle}**` : `> **${label}**`, '')
+      }
+      continue
+    }
+
+    if (/^[ \t]*:::[ \t]*$/.test(line)) {
+      if (containerDepth > 0) containerDepth--
+      proseBuf.push('')
+      continue
+    }
+
+    proseBuf.push(line)
+  }
+
+  flushProse()
+  return outLines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 const collectMarkdownFiles = (dir: string, root: string, acc: string[] = []) => {

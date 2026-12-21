@@ -1,6 +1,6 @@
 ---
 title: "OpenCode Zen"
-description: "Guide to OpenCode Zen and OpenCode Go curated model services: free tiers, model routing, pricing, and zero-config setup in minutes."
+description: "OpenCode Zen curated model gateway reference: how to get an API key, connect via /connect, browse curated model IDs and API endpoints, and understand per-request billing."
 ---
 
 # OpenCode Zen

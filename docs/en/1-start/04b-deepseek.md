@@ -41,8 +41,6 @@ If you haven't read "What is an API Key", we recommend going back to [1.4 Overvi
 
 ---
 
-<AdInArticle />
-
 ## Follow Along
 
 ### Step 1: Register a DeepSeek Account
@@ -66,6 +64,8 @@ Please copy it to a safe place (password manager/notes) immediately. Don't share
 :::
 
 ---
+
+<AdInArticle />
 
 ### Step 3. Check your API balance
 

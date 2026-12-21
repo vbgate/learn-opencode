@@ -148,6 +148,8 @@ _Thinking:_
 
 ---
 
+<AdInArticle />
+
 ## 方案二：CLI 导出与导入（完整复现会话给同事）
 
 需要把整段排障现场交给同事接力、或者从公司电脑搬到家里电脑继续聊时，用 `opencode session export` 和 `opencode session import` 最省事。更多会话日常管理细节可配合 [2.2 管理对话](/2-daily/02-sessions) 阅读。
@@ -229,8 +231,6 @@ opencode -s ses_7Kd2Qx9mP1
 :::
 
 ---
-
-<AdInArticle />
 
 ## 方案三：实时协作与跨设备访问（`opencode serve` 与 `opencode pair`）
 

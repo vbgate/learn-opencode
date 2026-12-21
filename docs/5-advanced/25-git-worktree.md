@@ -383,6 +383,8 @@ v2.6.3 的 `packages/core/src/worktree.ts` 和 `worktree/` 目录管 Git worktre
 
 ---
 
+<AdInArticle />
+
 ## v2.6.3 的 worktree 配置
 
 ### 配置项只有 1 个：worktree.directory
@@ -565,8 +567,6 @@ code ../my-project-hotfix
 让 `/goal` 这类会连续多轮自动改文件的任务在一个独立的 worktree 里跑，主目录完全不受影响，结果不满意就把 worktree 删掉。需要多路并行改同一批文件时，每一路各开一个 worktree，文件层面就不会互相踩。写法见 [/goal 与后台 Subagents](/3-workflow/04-goal-mode)。
 
 ---
-
-<AdInArticle />
 
 ## 踩坑提醒
 

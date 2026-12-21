@@ -9,6 +9,17 @@ import { buildFaqJsonLd, generateAgentAssets } from './agentAssets'
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SITE_ORIGIN = 'https://learnopencode.com'
 
+// 读取由完整仓库构建生成的真实页面最后修改时间（解决 Cloudflare Pages shallow clone 全站 lastmod 雷同问题）
+const loadLastmodMap = (): Record<string, number> => {
+  try {
+    const raw = fs.readFileSync(path.join(docsRoot, 'data', 'lastmod.json'), 'utf-8')
+    return JSON.parse(raw) as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+const lastmodMap = loadLastmodMap()
+
 // 页面路径判断：是否为英文版
 const isEnglishPage = (relativePath: string) => relativePath.startsWith('en/')
 
@@ -153,6 +164,14 @@ export default defineConfig({
 
   // 排除内部说明文件，避免被编译成公开页面并写入 sitemap.xml
   srcExclude: ['public/**', 'data/**'],
+
+  // 注入完整 Git 历史记录的真实修改时间（兼容 Cloudflare Pages shallow clone）
+  transformPageData(pageData) {
+    const ts = lastmodMap[pageData.relativePath]
+    if (typeof ts === 'number' && ts > 0) {
+      pageData.lastUpdated = ts
+    }
+  },
 
   // 构建配置：启用死链接检查（开发时检查 404）
   ignoreDeadLinks: false,

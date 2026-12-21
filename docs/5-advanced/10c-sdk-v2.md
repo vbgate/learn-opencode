@@ -317,6 +317,8 @@ await Effect.runPromise(program.pipe(Effect.provide(AI.layerFetch)))
 
 ---
 
+<AdInArticle />
+
 ## 2. `@opencode/sdk`：进程内嵌入式 Host
 
 `@opencode/sdk` 直接在当前进程内存中运行 OpenCode Server 的完整 HTTP 路由图，**不会监听本地端口，也没有任何网络开销**。它的值、错误类型（`ClientError`）、请求参数与 `AsyncIterable` 事件流都和 `@opencode/client` 保持一致。
@@ -399,8 +401,6 @@ export class OpenCodeDO {
 ```
 
 ---
-
-<AdInArticle />
 
 ## 3. `@opencode/client`：公开的远程 HTTP 客户端
 

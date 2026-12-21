@@ -111,8 +111,6 @@ Whether you write camelCase `budgetTokens` or snake_case `budget_tokens` inside 
 
 ---
 
-<AdInArticle />
-
 ## Follow Along
 
 ### Step 1: Try Switching Variants in the TUI
@@ -172,6 +170,8 @@ The exact same `provider/model#variant` syntax works in `agents.<name>.model` an
 **You should see** Commands and new sessions hit the specified variant immediately without manual toggling. If you mistype a nonexistent variant name, OpenCode fails fast with an error listing all valid variant IDs for that model.
 
 ---
+
+<AdInArticle />
 
 ### Step 3: Customize or Fine-Tune Model Variants in `opencode.json`
 

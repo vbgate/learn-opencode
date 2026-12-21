@@ -172,6 +172,8 @@ baseURL 的填写规则（常见两种给法）：
 
 ---
 
+<AdInArticle />
+
 ### 第 2 步：配置 API Key（**二选一**）
 
 你只需要选下面一种方式配置 Key：
@@ -274,8 +276,6 @@ opencode
 ```
 
 ---
-
-<AdInArticle />
 
 ## 检查点 ✅
 

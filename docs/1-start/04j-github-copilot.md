@@ -171,6 +171,8 @@ OpenCode 会结合你账号实时返回的 `/models` 接口动态生成模型列
 2. **会话标题免费生成**：当你未单独给 `title` Agent 指定模型时，OpenCode 会自动调用 Copilot 免费的 `gpt-4o-mini` 工具路径生成会话标题，不消耗高级模型配额。
 :::
 
+<AdInArticle />
+
 ### 使用 Copilot Auto 与三大分级变体
 
 ::: info 🤔 什么是 Copilot Auto？
@@ -249,8 +251,6 @@ OpenCode 会结合你账号实时返回的 `/models` 接口动态生成模型列
 图像模型不会出现在聊天用的 `/models` 列表里。想确认账号有没有、模型 ID 是什么，可以让 AI「列出可用的生图模型」（它用 `models` 工具按 `type: "image"` 查），或者调用 `GET /api/model?types=image`。完整的生图参数（参考图、宽高比、分辨率、后台任务进度）见 [2.1d 多模态对话与交互式发布](/2-daily/01d-images)。
 
 ---
-
-<AdInArticle />
 
 ## 发送第一句话（验证成功）
 

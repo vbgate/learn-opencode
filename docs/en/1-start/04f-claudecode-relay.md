@@ -172,6 +172,8 @@ In OpenCode v2.5.1, custom models already default `capabilities.input` to `["tex
 
 ---
 
+<AdInArticle />
+
 ### Step 2: Configure Your API Key (**Choose One**)
 
 Choose just one of the following options to set your key:
@@ -274,8 +276,6 @@ Hello, please briefly introduce yourself
 ```
 
 ---
-
-<AdInArticle />
 
 ## Checkpoint ✅
 

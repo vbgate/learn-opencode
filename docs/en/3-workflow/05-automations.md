@@ -312,6 +312,8 @@ Suited to scenarios where you simply run one local command (scheduled sync scrip
 - **Advances the schedule on launch**: `runCount` increments and the next schedule advances as soon as the command is spawned, so even if one run takes a while, the next slot fires as usual (`running` is `true` during concurrent runs).
 - **Unlimited by default, with `timeout` as a safety net**: When the task has no `timeout`, the command starts with `timeout = 0` and there is no kill deadline. With a `timeout`, the clock starts when the command launches; when time is up, the command is stopped outright and recorded as `failed` (`Timed out after …`).
 
+<AdInArticle />
+
 ### 4. `automation.update`: Edit In Place, Keeping History and State
 
 The 6th tool, added in `v2.6.0`. Previously, changing an execution interval meant deleting and recreating the task, losing the run count and all the `state` your script had accumulated. Now you simply say in the conversation "change the workspace check to every 15 minutes," and AI calls `automation.update`.
@@ -375,8 +377,6 @@ Since `v2.4.2`, a `code` script error or a non-zero `shell` exit does **not** pe
 :::
 
 ---
-
-<AdInArticle />
 
 ## 3. Follow Along: Creating, Managing & Hands-On With the Desktop Workbench
 

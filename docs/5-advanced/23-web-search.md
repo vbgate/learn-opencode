@@ -254,6 +254,8 @@ opencode service start
 
 ---
 
+<AdInArticle />
+
 ## 参数速查
 
 ### websearch
@@ -512,8 +514,6 @@ Exa 官方的说明是：免 Key 访问要求用 IPv4 直连 `https://mcp.exa.ai
 多半是没连 Key。Perplexity 要求先通过 `/connect` 连上 Perplexity 的 Key，或启动前设好 `PERPLEXITY_API_KEY`。注意只保存在 Perplexity Agent 下的 Key 不算数。
 
 ---
-
-<AdInArticle />
 
 ## 本课小结
 

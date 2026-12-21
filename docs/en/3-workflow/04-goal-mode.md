@@ -256,6 +256,8 @@ Desktop's built-in Goal plugin places a dedicated chip in the row above the comp
 
 ---
 
+<AdInArticle />
+
 ## 2. Concurrent Background Subagents (Default Since `v2.3.0`): Run a Parallel Specialist Team
 
 In [3.2 Understanding Agents](/en/3-workflow/02-agents), you met the two built-in subagents: `Explore` (read-only codebase search) and `General` (general-purpose multi-step execution). Starting with `v2.3.0`, OpenCode switched all subagents to run **concurrently in the background by default—always**.
@@ -319,8 +321,6 @@ Don't force parallel edits inside a single working tree. Spin up separate workin
 :::
 
 ---
-
-<AdInArticle />
 
 ## 3. Timed-Out Shells Auto-Background (Default Since `v2.3.1`): Never Lose a Slow Build Again
 

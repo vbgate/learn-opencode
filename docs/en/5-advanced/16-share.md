@@ -148,6 +148,8 @@ If you're using the desktop app or the Web UI (see [2.7 OpenCode Desktop & Built
 
 ---
 
+<AdInArticle />
+
 ## Approach 2: CLI Export and Import (Reproducing a Full Session for a Colleague)
 
 When you need to hand an entire troubleshooting session over to a colleague, or move a conversation from your work machine to your home machine and carry on, `opencode session export` and `opencode session import` are the simplest option. For more on day-to-day session management, read this alongside [2.2 Managing Sessions](/en/2-daily/02-sessions).
@@ -229,8 +231,6 @@ opencode -s ses_7Kd2Qx9mP1
 :::
 
 ---
-
-<AdInArticle />
 
 ## Approach 3: Real-Time Collaboration and Cross-Device Access (`opencode serve` and `opencode pair`)
 

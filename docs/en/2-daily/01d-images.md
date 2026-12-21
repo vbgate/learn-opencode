@@ -386,6 +386,8 @@ Inside the full-screen `MediaViewer`, keyboard and mouse controls are grouped in
 | `m` | Mute / unmute |
 | `l` | Toggle loop playback |
 
+<AdInArticle />
+
 ### Pasted Media Disk Persistence & History Optimization
 
 Previously, sending screenshot prompts wrote raw base64 payloads into `prompt-history.jsonl`, bloating the file to tens of megabytes and making `↑` history recall noticeably sluggish.
@@ -494,8 +496,6 @@ If your connected provider also offers video-generation models, OpenCode automat
 :::
 
 ---
-
-<AdInArticle />
 
 ## Live Progress: The Jobs Panel, Cancellation, and the Activity Pill
 

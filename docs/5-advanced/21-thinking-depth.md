@@ -171,6 +171,8 @@ opencode run -m openai/gpt-5.4#xhigh --thinking "给这个分布式锁设计边�
 
 ---
 
+<AdInArticle />
+
 ### 第 3 步：在 `opencode.json` 中自定义或微调模型变体
 
 **为什么** 内置档位的预算或档位名不合你胃口（比如想给 Claude 4.6 调整自适应档位，给手动预算模型加精确 `budgetTokens`，或者给 Gemini 调整 `thinkingLevel` / `thinkingBudget`）。
@@ -471,8 +473,6 @@ opencode run -m openai/gpt-5.4#xhigh --thinking "给这个分布式锁设计边�
 **你应该看到** 保存 `cli.json` 后，按 <kbd>Ctrl</kbd>+<kbd>X</kbd> 松开再按 <kbd>H</kbd>，会话里的模型思考过程就会立刻展开或收起。
 
 ---
-
-<AdInArticle />
 
 ## 检查点 ✅
 

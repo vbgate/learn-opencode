@@ -14,13 +14,8 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
 
-# Standard llmstxt.org indexes & bundles
+# Standard llmstxt.org indexes & topic/full bundles (no overlapping patterns so CORS/Content-Type headers never duplicate)
 /llms.txt
-  Content-Type: text/plain; charset=utf-8
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600
-
-/llms-full.txt
   Content-Type: text/plain; charset=utf-8
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
@@ -31,11 +26,6 @@
   Cache-Control: public, max-age=3600
 
 /en/llms.txt
-  Content-Type: text/plain; charset=utf-8
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600
-
-/en/llms-full.txt
   Content-Type: text/plain; charset=utf-8
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600

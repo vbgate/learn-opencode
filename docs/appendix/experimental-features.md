@@ -240,6 +240,8 @@ OPENCODE_FLAGS=artifacts opencode
 
 它们的约束不来自开关：只在本地环境（`environment.local`）注册；调用方会话到达 `subagent_depth` 上限后不能用；新建会话指定的 Agent 必须能独立运行（隐藏 Agent 和 `subagent` 模式的 Agent 不行）；带限制的会话新建出来的会话带着同样的限制。
 
+<AdInArticle />
+
 ### ⏰ 自动化（已转正）
 
 Automations 不再是实验项。它由顶层 `automations` 控制，默认开启：
@@ -425,8 +427,6 @@ export OPENCODE_FLAGS=all,-media_blob
 - 在 [GitHub Issues](https://github.com/anomalyco/opencode/issues) 反馈
 
 ---
-
-<AdInArticle />
 
 ## 相关资源
 

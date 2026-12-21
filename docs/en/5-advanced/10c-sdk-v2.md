@@ -317,6 +317,8 @@ await Effect.runPromise(program.pipe(Effect.provide(AI.layerFetch)))
 
 ---
 
+<AdInArticle />
+
 ## 2. `@opencode/sdk`: In-Process Embedded Host
 
 `@opencode/sdk` runs OpenCode Server's full HTTP route graph directly inside your process memory—**it opens no local port and incurs zero network overhead**. Its return values, error type (`ClientError`), request signatures, and `AsyncIterable` event streams match `@opencode/client`.
@@ -399,8 +401,6 @@ export class OpenCodeDO {
 ```
 
 ---
-
-<AdInArticle />
 
 ## 3. `@opencode/client`: The Public Remote HTTP Client
 

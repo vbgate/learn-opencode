@@ -161,6 +161,8 @@ prerequisite:
 兼容。如果你手里还有 v1 时代的 `"tools": { "bash": false, "write": false }` 或 `"permission": { ... }` 配置，`v2.6.3` 加载时会自动转换为 `permissions` 规则数组，并把旧工具名映射为新动作名：`bash` → `shell`、`task` → `subagent`、`write`/`patch`/`apply_patch` → `edit`、`experimental_image_generate` → `generate_image`、`experimental_video_generate` → `generate_video`。但新写配置建议直接使用 v2 原生 `permissions`，避免混用造成优先级困惑。
 :::
 
+<AdInArticle />
+
 ### 调整全局输出截断阈值：`tool_output`
 
 当工具返回超长文本时，OpenCode 会把完整内容落盘到受管目录（`tool-output/`，默认保留 7 天），只把截断预览返回给模型。`v2.6.4` 起，工具、Shell 与 Code Mode `execute` 的超长输出默认改为**从中间截断（同时保留头尾）**，并用统一标记标明省略范围与完整输出保存路径。你可以在 `opencode.json` 中调整默认阈值（默认 2000 行 / 51200 字节即 50 KiB）：
@@ -491,8 +493,6 @@ return results
 - **实验性按需工具**：`todowrite`（`todo`）、`request_secret`（`env_secrets`）、`opencode.artifact_*`（`artifacts`）、`opencode.session.search`/`read`（`sqlite_fts`）、`cancel`（`full_codemode`）、`wait`（`codemode_wait`）、`console_watch.*`（`console_watches`）、`cd`/`machine.*`（`machines`），全部开关细节见 [实验性功能汇总](/appendix/experimental-features)。
 
 ---
-
-<AdInArticle />
 
 ## v1 → v2.6.3 工具变更与移除对照
 

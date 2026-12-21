@@ -276,6 +276,8 @@ v2.5.1 有两种跑服务器的方式，按需要选：
 - **浏览器使用**：在同一台机器上启动，用浏览器的 Web 界面操作
 :::
 
+<AdInArticle />
+
 ### 2.2 启动前台服务器
 
 ```bash
@@ -473,8 +475,6 @@ opencode run --auto --worktree=style-fix \
 :::
 
 ---
-
-<AdInArticle />
 
 ## 第四部分：其余命令速查
 

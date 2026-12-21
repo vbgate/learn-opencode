@@ -67,6 +67,30 @@ EOF
   done < <(find docs/public/images -type f -name "*-notes*.webp" | LC_ALL=C sort)
 } > docs/public/_redirects
 
+# 在完整 Git 仓库（非 shallow clone）中同步 docs/data/lastmod.json，
+# 确保 Cloudflare Pages 浅克隆构建时 sitemap <lastmod> 与 JSON-LD dateModified 保持真实修改日期
+if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo true)" = "false" ]; then
+  node -e '
+    const fs = require("fs");
+    const { execFileSync } = require("child_process");
+    const out = execFileSync("git", ["log", "--format=COMMIT %ct", "--name-only", "--", "docs/"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const map = {};
+    let cur = 0;
+    for (const raw of out.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith("COMMIT ")) { cur = Number(line.slice(7)) * 1000; continue; }
+      if (!line.startsWith("docs/") || !line.endsWith(".md")) continue;
+      const rel = line.slice(5);
+      if (rel.startsWith(".vitepress/") || rel.startsWith("public/") || rel.startsWith("data/")) continue;
+      if (!(rel in map) && fs.existsSync(line)) map[rel] = cur;
+    }
+    const sorted = Object.fromEntries(Object.keys(map).sort().map(k => [k, map[k]]));
+    fs.writeFileSync("docs/data/lastmod.json", JSON.stringify(sorted, null, 2) + "\n", "utf8");
+    console.log("✓ 已更新 docs/data/lastmod.json (" + Object.keys(sorted).length + " 页，共 " + new Set(Object.values(sorted)).size + " 个独立修改时间)");
+  '
+fi
+
 echo "教程字数：$total"
 echo "4K笔记：$notes 张"
 echo "✓ 已生成 docs/data/stats.json 与 docs/public/_redirects"

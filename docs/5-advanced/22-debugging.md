@@ -243,6 +243,8 @@ opencode debug config
 - **旧配置里写了 `logLevel`**：v2 会忽略这个字段；日志里只有一条 Debug 级诊断，默认级别下看不到。想调日志级别，用第 7 步的环境变量。
 - **`info.agents` 里只有你自己写的 Agent**：内置 Agent 不写在配置文件里，要看下一个命令。
 
+<AdInArticle />
+
 ### 4. opencode debug agents：运行时有哪些 Agent
 
 ```bash
@@ -479,8 +481,6 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 单个文件只导出最后 50 MiB，被截断的文件会记在 `manifest.json` 的 `truncated` 里。
 
 **Capture heap snapshots** 把应用的每个部分各抓一份：Desktop 自己的服务、每个窗口、主进程，外加一份说明内存在哪的 `memory.json`。`manifest.json` 最后写入，哪一份失败了也记在里面。
-
-<AdInArticle />
 
 ## 命令速查表
 

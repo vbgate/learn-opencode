@@ -312,6 +312,8 @@ opencode --version
 - **启动即推进排程**：命令拉起后立即递增 `runCount` 并推进下一次排程，所以即使某次命令跑得比较久，下一个排程点照常触发（并发运行期间 `running` 为 `true`）。
 - **默认不限时，可用 `timeout` 兜底**：任务没设 `timeout` 时，命令以 `timeout = 0` 启动，没有强杀时间；设了 `timeout`，就从命令启动开始计时，到点直接停掉命令，并记为 `failed`（`Timed out after …`）。
 
+<AdInArticle />
+
 ### 4. `automation.update`：原地编辑，历史和状态都保留
 
 `v2.6.0` 新增的第 6 个工具。以前想改个执行间隔只能删掉重建，运行次数和脚本里攒的 `state` 全丢；现在直接在对话里说一句「把工作区巡检改成每 15 分钟」即可，AI 会调用 `automation.update`。
@@ -492,8 +494,6 @@ Created: aut_01JXYZ... "工作区巡检": every 30 minutes (Asia/Shanghai), acti
 - **点 `+` 或空态 CTA 快速新建**：点击后会切到对应项目打开新会话草稿，预填 `/automation ` 并选中占位示例，直接打字替换就行。
 
 ---
-
-<AdInArticle />
 
 ## 四、安全与成本防线：不失控、不烧钱的 5 道闸门
 
