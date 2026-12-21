@@ -1,5 +1,5 @@
 ---
-title: "B4 CI/CD Integration: opencode run in GitHub Actions & GitLab CI | OpenCode Tutorial"
+title: "B4 CI/CD Integration: opencode run in GitHub Actions & GitLab CI"
 subtitle: "Using OpenCode in GitHub Actions, GitLab CI, and Local Pre-Checks"
 course: "OpenCode Practical Course"
 stage: "Stage 4"

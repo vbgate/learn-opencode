@@ -1,5 +1,5 @@
 ---
-title: "连接 GitHub Copilot：Auto 分级路由与 Token 接入指南 | OpenCode 教程"
+title: "连接 GitHub Copilot：Auto 分级路由与 Token 接入指南"
 subtitle: 复用已有订阅
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -249,6 +249,8 @@ OpenCode 会结合你账号实时返回的 `/models` 接口动态生成模型列
 图像模型不会出现在聊天用的 `/models` 列表里。想确认账号有没有、模型 ID 是什么，可以让 AI「列出可用的生图模型」（它用 `models` 工具按 `type: "image"` 查），或者调用 `GET /api/model?types=image`。完整的生图参数（参考图、宽高比、分辨率、后台任务进度）见 [2.1d 多模态对话与交互式发布](/2-daily/01d-images)。
 
 ---
+
+<AdInArticle />
 
 ## 发送第一句话（验证成功）
 

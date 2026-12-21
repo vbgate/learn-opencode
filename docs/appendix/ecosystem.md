@@ -1,6 +1,6 @@
 ---
 title: 生态系统
-description: OpenCode 社区插件、项目和资源
+description: "OpenCode 开源生态与社区资源汇总：精选常用插件、MCP 服务器、IDE 扩展、第三方工具与周边项目，帮助你快速扩展工作流。"
 ---
 
 ---

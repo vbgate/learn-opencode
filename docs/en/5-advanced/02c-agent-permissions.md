@@ -1,5 +1,5 @@
 ---
-title: "5.2c Agent Permissions & Security | OpenCode Tutorial"
+title: "5.2c Agent Permissions & Security"
 subtitle: "Precisely Control What Each Agent Can Do"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.11 Enterprise Features & Governance | OpenCode Tutorial"
+title: "5.11 Enterprise Features & Governance"
 subtitle: "Team and Enterprise Security Governance"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

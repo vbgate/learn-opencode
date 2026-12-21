@@ -1,5 +1,5 @@
 ---
-title: "5.18 代码格式化器：v2 自动格式化配置与 26 个内置工具 | OpenCode 教程"
+title: "5.18 代码格式化器：v2 自动格式化配置与 26 个内置工具"
 subtitle: "自动代码格式化配置"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

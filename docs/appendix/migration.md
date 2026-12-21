@@ -1,5 +1,5 @@
 ---
-title: "OpenCode 迁移指南：v1 升级到 v2.6.6 完整攻略 | OpenCode 教程"
+title: "OpenCode 迁移指南：v1 升级到 v2.6.6 完整攻略"
 description: "了解如何从 OpenCode v1 平滑升级到 v2（至 v2.6.6）。涵盖五大核心跃迁、opencode upgrade --major 与 /update 升级通道、无损保留项、插件与 MCP 等破坏性变更避坑及 3 分钟自检清单，并完整保留 0.x 到 1.0 历史迁移指南。"
 ---
 

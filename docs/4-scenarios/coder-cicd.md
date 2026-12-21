@@ -1,5 +1,5 @@
 ---
-title: "B4 CI/CD 集成：用 opencode run 接入流水线 | OpenCode 教程"
+title: "B4 CI/CD 集成：用 opencode run 接入流水线"
 subtitle: "在 GitHub Actions、GitLab CI 与本地预检中使用 OpenCode"
 course: "OpenCode 中文实战课"
 stage: "第四阶段"

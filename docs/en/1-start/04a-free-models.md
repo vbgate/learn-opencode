@@ -104,6 +104,8 @@ Hello, please briefly introduce yourself
 
 ---
 
+<AdInArticle />
+
 ## Checkpoint ✅
 
 - [ ] Running `/models` shows built-in free models labeled `Free`

@@ -1,5 +1,5 @@
 ---
-title: "5.12b 插件进阶：OpenCode v2 事件流、域变换与认证集成 | OpenCode 教程"
+title: "5.12b 插件进阶：OpenCode v2 事件流、域变换与认证集成"
 subtitle: "OpenCode v2 事件订阅、域变换、功能钩子与 Integration 扩展"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

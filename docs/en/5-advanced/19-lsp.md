@@ -1,5 +1,5 @@
 ---
-title: "LSP & Code Intelligence: v2.5.1 Status & Alternatives | OpenCode Tutorial"
+title: "LSP & Code Intelligence: v2.5.1 Status & Alternatives"
 subtitle: "LSP Code Intelligence"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

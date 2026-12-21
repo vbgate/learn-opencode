@@ -1,5 +1,5 @@
 ---
-title: "AI's Basic Tools: File Read, Write, Edit, Search & Shell Commands | OpenCode Tutorial"
+title: "AI's Basic Tools: File Read, Write, Edit, Search & Shell Commands"
 subtitle: "AI's Basic Tools"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

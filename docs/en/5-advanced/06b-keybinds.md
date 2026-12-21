@@ -1,5 +1,5 @@
 ---
-title: "5.6b Keybindings: Custom TUI Shortcuts | OpenCode Tutorial"
+title: "5.6b Keybindings: Custom TUI Shortcuts"
 subtitle: "Build Fast Muscle Memory with Dot-Notation Keybinds in cli.json"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

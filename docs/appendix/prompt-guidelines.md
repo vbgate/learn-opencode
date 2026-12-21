@@ -1,6 +1,6 @@
 ---
 title: Prompt 工程规范
-description: 编写高质量提示词的原则和最佳实践
+description: "OpenCode 高质量提示词编写原则与实战技巧：掌握任务拆解、上下文锚定、约束条件与验收标准，显著提升 AI 编程输出准确率。"
 ---
 
 # Prompt 工程规范

@@ -1,5 +1,5 @@
 ---
-title: "免费模型与 OpenCode Go：0 配置上手 | OpenCode 教程"
+title: "免费模型与 OpenCode Go：0 配置上手"
 subtitle: "无需登录，开箱即用"
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -110,6 +110,8 @@ opencode
 - [ ] 选择 `opencode/deepseek-v4.1-flash-free` 或 `opencode/big-pickle` 后，发送消息能正常收到回复
 
 ---
+
+<AdInArticle />
 
 ## 免费额度用完后怎么办？OpenCode Go 与 OpenCode Zen
 

@@ -1,5 +1,5 @@
 ---
-title: "CLI Automation: Run OpenCode in Scripts | OpenCode Tutorial"
+title: "CLI Automation: Run OpenCode in Scripts"
 subtitle: "CLI Automation"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.13 自定义工具：OpenCode v2 插件注册、Schema 校验与排障全解 | OpenCode 教程"
+title: "5.13 自定义工具：OpenCode v2 插件注册、Schema 校验与排障全解"
 subtitle: "用 @opencode/plugin 为 OpenCode 打造专属工具"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

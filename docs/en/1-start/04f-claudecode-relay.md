@@ -275,6 +275,8 @@ Hello, please briefly introduce yourself
 
 ---
 
+<AdInArticle />
+
 ## Checkpoint ✅
 
 - [ ] `claudecode-relay/...` appears in `/models` and can be selected

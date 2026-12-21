@@ -1,5 +1,5 @@
 ---
-title: "5.17 内置工具：OpenCode v2 工具全景与权限管控 | OpenCode 教程"
+title: "5.17 内置工具：OpenCode v2 工具全景与权限管控"
 subtitle: "OpenCode 内置工具详解"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

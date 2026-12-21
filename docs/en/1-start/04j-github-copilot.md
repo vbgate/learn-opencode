@@ -221,6 +221,8 @@ Since OpenCode `v2.5.1` (still true in `v2.6.4`), three under-the-hood improveme
 
 ---
 
+<AdInArticle />
+
 ## Generating Images with Copilot Image Models (New in `v2.6.4`)
 
 Since `v2.6.4`, the image models in your GitHub Copilot account can also plug into OpenCode's native `generate_image` tool (text-to-image, and image-to-image when the model itself declares an edit endpoint). All the rules live in the Copilot plugin and `github-copilot/models.ts`:

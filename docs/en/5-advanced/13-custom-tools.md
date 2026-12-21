@@ -1,5 +1,5 @@
 ---
-title: "5.13 Custom Tools: v2 Plugins, Schemas & Debugging | OpenCode Tutorial"
+title: "5.13 Custom Tools: v2 Plugins, Schemas & Debugging"
 subtitle: "Build Custom OpenCode Tools with @opencode/plugin"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

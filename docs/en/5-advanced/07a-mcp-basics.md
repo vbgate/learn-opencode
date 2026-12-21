@@ -1,5 +1,5 @@
 ---
-title: "5.7a MCP Basics: Local & Remote Setup | OpenCode Tutorial"
+title: "5.7a MCP Basics: Local & Remote Setup"
 subtitle: "Getting Started with External Services"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

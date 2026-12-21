@@ -1,5 +1,5 @@
 ---
-title: "5.3b Advanced Skills: Design & Testing | OpenCode Tutorial"
+title: "5.3b Advanced Skills: Design & Testing"
 subtitle: "Progressive Disclosure, Script Execution, and Best Practices"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.1b Advanced Configuration: Merge Rules & v2 Keys | OpenCode Tutorial"
+title: "5.1b Advanced Configuration: Merge Rules & v2 Keys"
 subtitle: "Complete opencode.json Reference"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

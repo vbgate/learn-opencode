@@ -1,5 +1,5 @@
 ---
-title: "用 MCP 自动化网页画图：即梦与 Gemini 实战 | OpenCode 教程"
+title: "用 MCP 自动化网页画图：即梦与 Gemini 实战"
 subtitle: AI 画图自动化，保存到本地
 course: OpenCode 中文实战课
 stage: 第四阶段

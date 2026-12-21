@@ -1,5 +1,5 @@
 ---
-title: "Global Rules: AGENTS.md & Hot Reload | OpenCode Tutorial"
+title: "Global Rules: AGENTS.md & Hot Reload"
 subtitle: "Make the AI remember your coding habits and preferences"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

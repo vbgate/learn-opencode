@@ -1,6 +1,6 @@
 ---
 title: CLI 命令参考
-description: OpenCode 命令行工具完整参考
+description: "OpenCode CLI 命令行完整参考手册：汇总 run、serve、attach、web、auth、mcp、agent 与 debug 等常用子命令、参数与脚本自动化用法。"
 ---
 
 # CLI 命令参考

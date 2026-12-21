@@ -1,5 +1,5 @@
 ---
-title: "Debugging & Diagnostics: opencode debug, Logs & Heap Dumps | OpenCode Tutorial"
+title: "Debugging & Diagnostics: opencode debug, Logs & Heap Dumps"
 subtitle: "Inspect runtime state with opencode debug, logs, and heap snapshots"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

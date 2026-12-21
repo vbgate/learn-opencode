@@ -1,5 +1,5 @@
 ---
-title: "5.10b API Reference: @opencode/client Modules & Events | OpenCode Tutorial"
+title: "5.10b API Reference: @opencode/client Modules & Events"
 subtitle: "Complete @opencode/client v2.5.1 API Modules, Parameters, and Event Reference"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

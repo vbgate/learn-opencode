@@ -1,5 +1,5 @@
 ---
-title: "5.10b API 参考：@opencode/client 全量模块与事件速查 | OpenCode 教程"
+title: "5.10b API 参考：@opencode/client 全量模块与事件速查"
 subtitle: "@opencode/client v2.5.1 完整 API 模块、参数与事件类型速查手册"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

@@ -1,5 +1,5 @@
 ---
-title: "5.1a Configuration Basics: opencode.json & cli.json | OpenCode Tutorial"
+title: "5.1a Configuration Basics: opencode.json & cli.json"
 subtitle: "Core opencode.json Configuration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

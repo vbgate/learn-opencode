@@ -1,5 +1,5 @@
 ---
-title: "B6 Air-Gapped / Intranet Deployment | OpenCode Tutorial"
+title: "B6 Air-Gapped / Intranet Deployment"
 subtitle: "Running OpenCode Reliably Without Internet Access"
 course: "OpenCode Practical Course"
 stage: "Stage 4"

@@ -1,5 +1,5 @@
 ---
-title: "AI Environment: Models, Stats & Auth | OpenCode Tutorial"
+title: "AI Environment: Models, Stats & Auth"
 subtitle: "Take Control of Models, Costs, and Credentials"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

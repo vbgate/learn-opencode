@@ -1,35 +1,44 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vitepress'
 
-// 获取当前路由
 const route = useRoute()
+const isEn = computed(() => route.path.startsWith('/en/'))
 
-// 打字机效果
 const displayText = ref('')
-const fullText = '404：AI 也不是万能的...'
+const fullText = computed(() =>
+  isEn.value ? '404: Even AI has its limits...' : '404：AI 也不是万能的...'
+)
 const showCursor = ref(true)
 const typingComplete = ref(false)
 
+let startTimer: ReturnType<typeof setTimeout> | undefined
+let typeTimer: ReturnType<typeof setTimeout> | undefined
+let blinkTimer: ReturnType<typeof setInterval> | undefined
+
 onMounted(() => {
+  const target = fullText.value
   let i = 0
   const typeWriter = () => {
-    if (i < fullText.length) {
-      displayText.value += fullText.charAt(i)
+    if (i < target.length) {
+      displayText.value += target.charAt(i)
       i++
-      setTimeout(typeWriter, 100)
+      typeTimer = setTimeout(typeWriter, 80)
     } else {
       typingComplete.value = true
     }
   }
-  
-  // 延迟开始打字效果
-  setTimeout(typeWriter, 500)
-  
-  // 光标闪烁
-  setInterval(() => {
+
+  startTimer = setTimeout(typeWriter, 300)
+  blinkTimer = setInterval(() => {
     showCursor.value = !showCursor.value
   }, 530)
+})
+
+onUnmounted(() => {
+  if (startTimer) clearTimeout(startTimer)
+  if (typeTimer) clearTimeout(typeTimer)
+  if (blinkTimer) clearInterval(blinkTimer)
 })
 </script>
 
@@ -52,31 +61,32 @@ onMounted(() => {
     
     <!-- 副标题 -->
     <p class="subtitle" :class="{ visible: typingComplete }">
-      这个页面可能去学 AI 编程了，暂时找不到它
+      {{ isEn ? 'This page may have moved or been renamed.' : '这个页面可能去学 AI 编程了，暂时找不到它' }}
     </p>
     
     <!-- 操作按钮 -->
     <div class="actions" :class="{ visible: typingComplete }">
-      <a href="/" class="btn primary">
+      <a :href="isEn ? '/en/' : '/'" class="btn primary">
         <span class="icon">🏠</span>
-        返回首页
+        {{ isEn ? 'Back to Home' : '返回首页' }}
       </a>
-      <a href="/1-start/01-intro.html" class="btn secondary">
+      <a :href="isEn ? '/en/1-start/01-intro' : '/1-start/01-intro'" class="btn secondary">
         <span class="icon">🚀</span>
-        开始学习
+        {{ isEn ? 'Start Learning' : '开始学习' }}
       </a>
     </div>
     
     <!-- 搜索提示 -->
     <div class="search-hint" :class="{ visible: typingComplete }">
-      <p>💡 试试按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索你想要的内容</p>
+      <p v-if="isEn">💡 Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the documentation</p>
+      <p v-else>💡 试试按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索你想要的内容</p>
     </div>
     
     <!-- 装饰性代码块 -->
     <div class="code-decoration" :class="{ visible: typingComplete }">
       <pre><code>$ opencode find --page "{{ route.path }}"
 <span class="error">Error: PageNotFoundException</span>
-<span class="hint">Hint: 页面可能已移动或删除</span></code></pre>
+<span class="hint">Hint: {{ isEn ? 'The page may have been moved or removed' : '页面可能已移动或删除' }}</span></code></pre>
     </div>
   </div>
 </template>

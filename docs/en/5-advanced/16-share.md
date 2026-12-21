@@ -1,5 +1,5 @@
 ---
-title: "5.16 Session Sharing & Export in v2.5.1 | OpenCode Tutorial"
+title: "5.16 Session Sharing & Export in v2.5.1"
 subtitle: "The v2.5.1 sharing changes explained, plus alternatives for team collaboration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

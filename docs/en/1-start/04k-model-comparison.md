@@ -47,6 +47,8 @@ For example, MiniMax M4 would cost `(20000 × 5 + 2000 × 20) ÷ 1000000 = 0.14`
 
 Prices checked on December 20, 2026. Check the current rates at [DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/), [MiniMax](https://platform.minimax.cn/docs/pricing/overview) and [Zhipu](https://docs.bigmodel.cn/cn/guide/start/pricing). Models can use different amounts of context, reasoning tokens and tool calls to complete the same task.
 
+<AdInArticle />
+
 ## Choose a billing method
 
 - **Zero budget.** Look for a free model in `/models`. The selection changes, and you may have to wait when a quota runs out.

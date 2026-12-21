@@ -1,5 +1,5 @@
 ---
-title: "2.1d 多模态对话与交互式发布：图片、音视频、原生生图与 Artifacts | OpenCode 教程"
+title: "2.1d 多模态对话与交互式发布：图片、音视频、原生生图与 Artifacts"
 subtitle: "图片、音视频、原生生图与 Artifacts 一站掌握"
 course: "OpenCode 中文实战课"
 stage: "第二阶段"

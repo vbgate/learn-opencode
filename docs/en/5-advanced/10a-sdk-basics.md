@@ -1,5 +1,5 @@
 ---
-title: "5.10a SDK Basics: @opencode/client & @opencode/sdk | OpenCode Tutorial"
+title: "5.10a SDK Basics: @opencode/client & @opencode/sdk"
 subtitle: "Control OpenCode Programmatically with @opencode/client and @opencode/sdk"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -140,6 +140,8 @@ If you receive a response, the connection is successful.
 
 ---
 
+<AdInArticle />
+
 ## Using Environment Variables (Optional)
 
 Besides configuring via the `/connect` command, you can also use environment variables:

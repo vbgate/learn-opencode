@@ -1,5 +1,5 @@
 ---
-title: "5.2a Agent Quick Start: Custom Agents | OpenCode Tutorial"
+title: "5.2a Agent Quick Start: Custom Agents"
 subtitle: "Understand and Create Your First Custom Agent"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

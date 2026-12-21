@@ -1,5 +1,5 @@
 ---
-title: "5.4 Slash Commands: Custom Templates | OpenCode Tutorial"
+title: "5.4 Slash Commands: Custom Templates"
 subtitle: "Custom slash commands and prompt templates"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

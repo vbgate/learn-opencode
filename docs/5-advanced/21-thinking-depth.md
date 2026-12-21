@@ -1,5 +1,5 @@
 ---
-title: "5.21 思考深度与推理变体配置 | OpenCode 教程"
+title: "5.21 思考深度与推理变体配置"
 subtitle: "用 variants 与推理档位精细控制大模型思考深度"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

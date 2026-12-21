@@ -361,6 +361,8 @@ Hello, please introduce yourself
 
 ---
 
+<AdInArticle />
+
 ## Why Use Local Models?
 
 > Local vs. Cloud Models: Picking the right tool for the job matters

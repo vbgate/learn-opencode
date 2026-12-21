@@ -1,5 +1,5 @@
 ---
-title: "5.7c Chrome DevTools MCP: Browser Debug | OpenCode Tutorial"
+title: "5.7c Chrome DevTools MCP: Browser Debug"
 subtitle: "Hands-on with Chrome DevTools MCP"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.8b ACP Protocol: Editor Integrations | OpenCode Tutorial"
+title: "5.8b ACP Protocol: Editor Integrations"
 subtitle: "Integrate OpenCode into Zed, JetBrains IDEs, Neovim, and more"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

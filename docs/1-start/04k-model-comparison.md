@@ -47,6 +47,8 @@ tags:
 
 价格核对日期为 2026 年 12 月 20 日。使用前请复查 [DeepSeek 定价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)、[MiniMax 定价](https://platform.minimax.cn/docs/pricing/overview)和[智谱定价](https://docs.bigmodel.cn/cn/guide/start/pricing)。同一条指令在不同模型上可能产生不同的上下文、推理和工具调用成本。
 
+<AdInArticle />
+
 ## 按预算选付费方式
 
 - **预算 0 元**。在 `/models` 里查找标为免费的模型。免费池会轮换，遇到额度限制可以稍后再试。

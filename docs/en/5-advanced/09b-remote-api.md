@@ -1,5 +1,5 @@
 ---
-title: "5.9b HTTP API Reference: Endpoints, Auth, SSE & RPC | OpenCode Tutorial"
+title: "5.9b HTTP API Reference: Endpoints, Auth, SSE & RPC"
 subtitle: "OpenCode v2.6.6 server HTTP API, SSE event stream, and opencode api CLI"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

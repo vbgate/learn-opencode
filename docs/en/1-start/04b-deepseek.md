@@ -41,6 +41,8 @@ If you haven't read "What is an API Key", we recommend going back to [1.4 Overvi
 
 ---
 
+<AdInArticle />
+
 ## Follow Along
 
 ### Step 1: Register a DeepSeek Account

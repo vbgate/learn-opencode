@@ -1,5 +1,5 @@
 ---
-title: "5.11a Enterprise Auth: SSO & Well-Known | OpenCode Tutorial"
+title: "5.11a Enterprise Auth: SSO & Well-Known"
 subtitle: "Connecting Your Unified Authentication and Organization Default Configuration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

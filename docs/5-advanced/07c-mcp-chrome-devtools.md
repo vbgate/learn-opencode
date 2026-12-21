@@ -1,5 +1,5 @@
 ---
-title: "5.7c Chrome DevTools MCP：让 AI 调试浏览器 | OpenCode 教程"
+title: "5.7c Chrome DevTools MCP：让 AI 调试浏览器"
 subtitle: "Chrome DevTools MCP 实战"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

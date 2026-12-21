@@ -275,6 +275,8 @@ opencode
 
 ---
 
+<AdInArticle />
+
 ## 检查点 ✅
 
 - [ ] `/models` 里能看到 `claudecode-relay/...` 并成功选择

@@ -1,5 +1,5 @@
 ---
-title: "Managing Sessions: Switch, Undo & Fork | OpenCode Tutorial"
+title: "Managing Sessions: Switch, Undo & Fork"
 subtitle: "Manage your conversations efficiently"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

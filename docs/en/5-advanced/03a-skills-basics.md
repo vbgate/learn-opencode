@@ -1,5 +1,5 @@
 ---
-title: "5.3a Skill Basics: Format & Permissions | OpenCode Tutorial"
+title: "5.3a Skill Basics: Format & Permissions"
 subtitle: "Encapsulating Reusable Domain Knowledge"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "B1 Everyday Development with OpenCode | OpenCode Tutorial"
+title: "B1 Everyday Development with OpenCode"
 subtitle: "Understanding Code, Writing Features, Fixing Bugs"
 course: "OpenCode Practical Course"
 stage: "Stage 4"

@@ -1,5 +1,5 @@
 ---
-title: "GitHub Integration: PR Reviews with /review & Actions | OpenCode Tutorial"
+title: "GitHub Integration: PR Reviews with /review & Actions"
 subtitle: "Review PRs with /review, opencode run, and gh"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

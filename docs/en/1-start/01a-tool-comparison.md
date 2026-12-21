@@ -30,6 +30,8 @@ Follow the installation link in the first column, then run the launch command fr
 
 In OpenCode, enter `/connect` to connect a provider, then `/models` to see available models. If you already have an account, see [Connect Claude](./04e-claude) or [Connect OpenAI](./04h-openai). Before using an API key, check which account will be billed. Subscription allowances and API balances are separate.
 
+<AdInArticle />
+
 ## Which project files can you reuse?
 
 Put a rule such as “Run the tests after changing the cart logic” in your project instructions. To set a default model, look in the project settings.

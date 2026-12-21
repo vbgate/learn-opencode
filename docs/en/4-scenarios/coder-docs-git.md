@@ -1,5 +1,5 @@
 ---
-title: "B3 Documentation and Git Workflows | OpenCode Tutorial"
+title: "B3 Documentation and Git Workflows"
 subtitle: "Auto-generate README, commit, PR"
 course: "OpenCode Practical Course"
 stage: "Stage 4"

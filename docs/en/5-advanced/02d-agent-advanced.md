@@ -1,5 +1,5 @@
 ---
-title: "5.2d Agent Advanced: ACI & Debugging | OpenCode Tutorial"
+title: "5.2d Agent Advanced: ACI & Debugging"
 subtitle: "Tool Interface Design, Request Parameters, and Debugging"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

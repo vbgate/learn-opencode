@@ -1,5 +1,5 @@
 ---
-title: "Git Basics: First Commit & GitHub Sync | OpenCode Tutorial"
+title: "Git Basics: First Commit & GitHub Sync"
 subtitle: "A minimal working Git loop for first-time users"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

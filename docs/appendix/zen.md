@@ -1,6 +1,6 @@
 ---
 title: OpenCode Zen
-description: OpenCode 团队精选的模型服务
+description: "OpenCode Zen 与 OpenCode Go 官方模型服务指南：了解免费额度、精选模型路由、计费方式与零配置快速上手步骤。"
 ---
 
 # OpenCode Zen

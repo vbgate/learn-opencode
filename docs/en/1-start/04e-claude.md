@@ -147,6 +147,8 @@ When one account hits its subscription quota before producing any output, OpenCo
 
 ---
 
+<AdInArticle />
+
 ## Method 2: Using an Official Anthropic API Key
 
 If you use pay-as-you-go Anthropic API billing, share an API pool across a team, or work on a remote server where a local `claude` CLI cannot be installed, the official API key method is the most reliable choice.

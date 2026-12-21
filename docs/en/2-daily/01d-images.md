@@ -1,5 +1,5 @@
 ---
-title: "2.1d Multimodal Chat: Images, Audio/Video, Image Generation & Artifacts | OpenCode Tutorial"
+title: "2.1d Multimodal Chat: Images, Audio/Video, Image Generation & Artifacts"
 subtitle: "Master images, audio/video, native image generation, and Artifacts in one guide"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

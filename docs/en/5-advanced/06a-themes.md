@@ -1,5 +1,5 @@
 ---
-title: "5.6a Theme System: TUI & Desktop Themes | OpenCode Tutorial"
+title: "5.6a Theme System: TUI & Desktop Themes"
 subtitle: "Customize Your Visual Experience Across TUI and Desktop"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

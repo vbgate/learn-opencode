@@ -1,5 +1,5 @@
 ---
-title: "5.2b Agent Design Patterns & Workflows | OpenCode Tutorial"
+title: "5.2b Agent Design Patterns & Workflows"
 subtitle: "Industry Best Practices and Real-World Case Studies"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

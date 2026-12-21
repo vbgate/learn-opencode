@@ -169,6 +169,8 @@ Paste your API Key:
 
 ---
 
+<AdInArticle />
+
 ## Selecting a Model
 
 After successfully connecting, enter:

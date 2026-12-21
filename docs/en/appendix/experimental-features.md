@@ -1,5 +1,5 @@
 ---
-title: "OpenCode Experimental Features: v2.6.3 | OpenCode Tutorial"
+title: "OpenCode Experimental Features: v2.6.3"
 description: "Master OpenCode v2.6.3 experimental features: 29 feature flags, opt-in and local-build lists, graduated features, other settings, and where v1 experiments went."
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: "5.18 Code Formatters: v2 Auto-Formatting & 26 Built-in Tools | OpenCode Tutorial"
+title: "5.18 Code Formatters: v2 Auto-Formatting & 26 Built-in Tools"
 subtitle: "Automatic Code Formatting Configuration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

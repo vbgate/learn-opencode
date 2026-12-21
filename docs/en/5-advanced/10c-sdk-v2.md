@@ -1,5 +1,5 @@
 ---
-title: "OpenCode v2 SDK, Client & @opencode/ai Guide | OpenCode Tutorial"
+title: "OpenCode v2 SDK, Client & @opencode/ai Guide"
 subtitle: "Complete Guide to OpenCode v2 SDK, Client, and @opencode/ai"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

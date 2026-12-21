@@ -1,5 +1,5 @@
 ---
-title: "Plan vs Build: Planning & Execution | OpenCode Tutorial"
+title: "Plan vs Build: Planning & Execution"
 subtitle: "Two modes, two distinct workflows"
 course: "OpenCode Practical Course"
 stage: "Stage 3"

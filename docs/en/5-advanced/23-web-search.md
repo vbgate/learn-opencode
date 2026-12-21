@@ -1,5 +1,5 @@
 ---
-title: "Web Search & Fetch: Give AI Live Web Access | OpenCode Tutorial"
+title: "Web Search & Fetch: Give AI Live Web Access"
 subtitle: "Web Search & Fetch"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "OpenCode Desktop: Built-in Browser Guide | OpenCode Tutorial"
+title: "OpenCode Desktop: Built-in Browser Guide"
 subtitle: "From the Rust-native workbench and built-in browser to persistent terminals: one complete guide to the OpenCode v2.6 desktop app"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

@@ -1,5 +1,5 @@
 ---
-title: "Git Worktree: Parallel Branch Development | OpenCode Tutorial"
+title: "Git Worktree: Parallel Branch Development"
 subtitle: "Stop stashing—run multiple branches from one repository"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

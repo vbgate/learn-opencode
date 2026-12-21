@@ -1,5 +1,5 @@
 ---
-title: "OpenCode v2 Interface & Basic Operations | OpenCode Tutorial"
+title: "OpenCode v2 Interface & Basic Operations"
 subtitle: "Master OpenCode's core operations"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

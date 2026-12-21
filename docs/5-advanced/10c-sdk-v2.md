@@ -1,5 +1,5 @@
 ---
-title: "OpenCode v2 SDK、Client 与 @opencode/ai 完整指南 | OpenCode 教程"
+title: "OpenCode v2 SDK、Client 与 @opencode/ai 完整指南"
 subtitle: "OpenCode v2 SDK、Client 与 @opencode/ai 完整指南"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

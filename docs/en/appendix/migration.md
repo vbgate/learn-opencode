@@ -1,5 +1,5 @@
 ---
-title: "OpenCode Migration Guide: v1 to v2.6.6 | OpenCode Tutorial"
+title: "OpenCode Migration Guide: v1 to v2.6.6"
 description: "Learn to migrate OpenCode v1 to v2.6.6: upgrade channels, lossless data migration, plugin and MCP breaking changes, a 3-minute checklist, plus 0.x to 1.0."
 ---
 

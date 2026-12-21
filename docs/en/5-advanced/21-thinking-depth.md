@@ -1,5 +1,5 @@
 ---
-title: "5.21 Thinking Depth & Variants Config | OpenCode Tutorial"
+title: "5.21 Thinking Depth & Variants Config"
 subtitle: "Fine-tune LLM reasoning depth with variants and effort tiers"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

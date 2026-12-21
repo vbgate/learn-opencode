@@ -1,5 +1,5 @@
 ---
-title: "OpenCode FAQ (v2.5.1): Common Issues | OpenCode Tutorial"
+title: "OpenCode FAQ (v2.5.1): Common Issues"
 description: "Find fast answers to OpenCode v2.5.1 FAQ: install & upgrades, proxies, providers, permissions, context compaction, session export, and Desktop/IDE setup."
 ---
 

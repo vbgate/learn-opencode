@@ -1,5 +1,5 @@
 ---
-title: "5.17 Built-in Tools: v2 Tool Landscape & Permission Control | OpenCode Tutorial"
+title: "5.17 Built-in Tools: v2 Tool Landscape & Permission Control"
 subtitle: "OpenCode Built-in Tools Explained"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.15 GitLab Integration: CI/CD & Duo | OpenCode Tutorial"
+title: "5.15 GitLab Integration: CI/CD & Duo"
 subtitle: "Using OpenCode in GitLab CI/CD and GitLab Duo"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

@@ -1,5 +1,5 @@
 ---
-title: "5.3c Skill Patterns: MCP & Distribution | OpenCode Tutorial"
+title: "5.3c Skill Patterns: MCP & Distribution"
 subtitle: "MCP Collaboration, Workflow Patterns & Distribution"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

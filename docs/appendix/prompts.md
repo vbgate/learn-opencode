@@ -1,6 +1,6 @@
 ---
 title: Prompt 模板库
-description: 开箱即用的 Prompt 模板，一键复制直接使用
+description: "OpenCode 开箱即用 Prompt 模板库：覆盖代码重构、Bug 排查、单元测试、文档生成与内容创作等高频场景，一键复制直接使用。"
 ---
 
 # Prompt 模板库

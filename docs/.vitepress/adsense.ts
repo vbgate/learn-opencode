@@ -2,8 +2,10 @@
 export const adHosts = ['learnopencode.com', 'www.learnopencode.com']
 export const adClient = 'ca-pub-1238777311285568'
 const article = /^\/(?:en\/)?(?:1-start|2-daily|3-workflow|4-scenarios|5-advanced|appendix)\/(?!index(?:\.html)?$)[\w-]+(?:\.html)?$/
+// 英文版中文独占占位页（已标记 noindex）：客户端与构建时共用同一排除清单
+const excludedNoindex = /^\/en\/4-scenarios\/writer-(?:wechat|xiaohongshu|webnovel)(?:\.html)?$/
 export function isAdEligiblePath(path: string, head?: unknown) {
-  if (!article.test(path)) return false
+  if (!article.test(path) || excludedNoindex.test(path)) return false
   // 英文版的部分课程只有导读链接，frontmatter 已标为 noindex。
   return !Array.isArray(head) || !head.some(tag =>
     tag[0] === 'meta' && tag[1]?.name === 'robots' && /\bnoindex\b/i.test(tag[1].content)
@@ -18,7 +20,7 @@ export const adBootstrap = `
   var loading, failedPath, attempts = 0
   window.__learnAdScript = function () {
     var path = location.pathname
-    if (!${article}.test(path) || window.innerWidth <= 0 || window.innerHeight <= 0) return Promise.resolve(false)
+    if (!${article}.test(path) || ${excludedNoindex}.test(path) || window.innerWidth <= 0 || window.innerHeight <= 0) return Promise.resolve(false)
     if (loading) return loading
     // 不在原页面重试。只允许下一篇文章的首次加载恢复一次。
     if (failedPath === path || attempts >= 2) return Promise.resolve(false)

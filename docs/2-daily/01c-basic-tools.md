@@ -1,5 +1,5 @@
 ---
-title: "AI 的基础工具：文件读写、编辑、搜索与命令执行 | OpenCode 教程"
+title: "AI 的基础工具：文件读写、编辑、搜索与命令执行"
 subtitle: "AI 的基础工具"
 course: "OpenCode 中文实战课"
 stage: "第二阶段"

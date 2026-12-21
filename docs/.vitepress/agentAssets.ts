@@ -11,6 +11,7 @@ interface PageMeta {
   rel: string
   cleanPath: string
   isEn: boolean
+  isNoindex: boolean
   section: string
   title: string
   description: string
@@ -21,7 +22,62 @@ interface PageMeta {
   cleanMarkdown: string
 }
 
+interface SiteStats {
+  wordCount: number
+  notesCount: number
+}
+
 const STAGE_ORDER = ['1-start', '2-daily', '3-workflow', '4-scenarios', '5-advanced', 'appendix'] as const
+
+const BUNDLE_SPECS = [
+  {
+    key: 'core',
+    stages: ['1-start', '2-daily', '3-workflow'] as readonly string[],
+    zhTitle: '核心必修包（阶段 1-3）',
+    zhDesc: '快速起步、日常使用、高效工作流（安装、模型接入、Desktop、/goal、/automation）',
+    enTitle: 'Core Curriculum Bundle (Stages 1-3)',
+    enDesc: 'Quick Start, Daily Usage, and Workflows (install, models, Desktop, /goal, /automation)',
+  },
+  {
+    key: 'scenarios',
+    stages: ['4-scenarios'] as readonly string[],
+    zhTitle: '场景实战包（阶段 4）',
+    zhDesc: '内容创作、程序员开发与效率办公完整实战案例',
+    enTitle: 'Scenarios Bundle (Stage 4)',
+    enDesc: 'Real-world workflows for writers, developers, and office automation',
+  },
+  {
+    key: 'advanced',
+    stages: ['5-advanced'] as readonly string[],
+    zhTitle: '深度定制包（阶段 5）',
+    zhDesc: '配置、Agents、Skills、MCP、SDK v2、Plugins、Remote API 与企业部署',
+    enTitle: 'Advanced Customization Bundle (Stage 5)',
+    enDesc: 'Config, Agents, Skills, MCP, SDK v2, Plugins, Remote API, and Enterprise',
+  },
+  {
+    key: 'reference',
+    stages: ['appendix'] as readonly string[],
+    zhTitle: '速查参考与最新日志包（附录 + v2 最新版）',
+    zhDesc: '快捷键、斜杠命令、CLI、配置项、FAQ、排障、v1→v2 迁移与最新 v2 日志',
+    enTitle: 'Reference & Migration Bundle (Appendix)',
+    enDesc: 'Keybinds, slash commands, CLI, config options, FAQ, troubleshooting, and v1→v2 migration',
+  },
+] as const
+
+const readSiteStats = (docsRoot: string): SiteStats => {
+  try {
+    const raw = fs.readFileSync(path.join(docsRoot, 'data', 'stats.json'), 'utf-8')
+    const parsed = JSON.parse(raw) as Partial<SiteStats>
+    return {
+      wordCount: typeof parsed.wordCount === 'number' ? parsed.wordCount : 0,
+      notesCount: typeof parsed.notesCount === 'number' ? parsed.notesCount : 0,
+    }
+  } catch {
+    return { wordCount: 0, notesCount: 0 }
+  }
+}
+
+const isNoindexFrontmatter = (fm: string) => /name:\s*['"]?robots['"]?[\s\S]{0,80}\bnoindex\b/i.test(fm)
 
 const STAGE_HEADINGS: Record<string, { zh: string; en: string }> = {
   '1-start': { zh: '第一阶段：快速起步', en: 'Stage 1: Quick Start' },
@@ -64,7 +120,67 @@ const getScalar = (fm: string, key: string) => {
   return unquote(v)
 }
 
-const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string, currentRel: string) => {
+const renderHomeHtmlBlocksToMarkdown = (body: string, stats: SiteStats, siteOrigin: string, currentRel: string) => {
+  let out = body
+  // Interpolate stats.json expressions so .md mirrors never leak raw Vue mustache syntax
+  out = out
+    .replace(/\{\{\s*\(stats\.wordCount\s*\/\s*10000\)\.toFixed\(1\)\s*\}\}/g, (stats.wordCount / 10000).toFixed(1))
+    .replace(/\{\{\s*Math\.round\(stats\.wordCount\s*\/\s*1000\)\s*\}\}/g, String(Math.round(stats.wordCount / 1000)))
+    .replace(/\{\{\s*stats\.notesCount\s*\}\}/g, String(stats.notesCount))
+
+  // Convert <div class="learning-paths"> card grids into clean Markdown lists
+  out = out.replace(/<div\s+class=["']learning-paths["'][^>]*>([\s\S]*?)<\/div>/gi, (_full, inner: string) => {
+    const items: string[] = []
+    const cardRe = /<a\b[^>]*?\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
+    let m: RegExpExecArray | null
+    while ((m = cardRe.exec(inner)) !== null) {
+      const href = resolveInternalHref(m[1], currentRel, siteOrigin)
+      const cardBody = m[2]
+      const title = stripMarkdownInline(cardBody.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1] || '')
+      const duration = stripMarkdownInline(cardBody.match(/<p\s+class=["']path-duration["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] || '')
+      const desc = stripMarkdownInline(cardBody.match(/<p\s+class=["']path-desc["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] || '')
+      if (!title) continue
+      const meta = duration ? ` (${duration})` : ''
+      items.push(`- **[${title}](${href})**${meta}: ${desc}`)
+    }
+    return items.join('\n')
+  })
+
+  // Convert <div class="stats-grid"> metric cards into clean Markdown bullets
+  out = out.replace(/<div\s+class=["']stats-grid["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/gi, (full) => full)
+  out = out.replace(/<div\s+class=["']stats-grid["'][^>]*>([\s\S]*?)<\/div>(?=\s*(?:\n\n|<script|##|$))/gi, (_full, inner: string) => {
+    const items: string[] = []
+    const statRe = /<div\s+class=["']stat-item["'][^>]*>([\s\S]*?)<\/div>/gi
+    let m: RegExpExecArray | null
+    while ((m = statRe.exec(inner)) !== null) {
+      const itemBody = m[1]
+      const num = stripMarkdownInline(itemBody.match(/<span\s+class=["']stat-number["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || '')
+      const label = stripMarkdownInline(itemBody.match(/<span\s+class=["']stat-label["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || '')
+      const desc = stripMarkdownInline(itemBody.match(/<span\s+class=["']stat-desc["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || '')
+      if (num || label) items.push(`- **${num} ${label}**: ${desc}`)
+    }
+    return items.join('\n')
+  })
+
+  // Convert <div class="final-cta"> into clean Markdown paragraph + CTA link
+  out = out.replace(/<div\s+class=["']final-cta["'][^>]*>([\s\S]*?)<\/div>/gi, (_full, inner: string) => {
+    const highlight = stripMarkdownInline(inner.match(/<p\s+class=["']cta-highlight["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] || '')
+    const subtitle = stripMarkdownInline(inner.match(/<p\s+class=["']cta-subtitle["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] || '')
+    const cta = inner.match(/<a\b[^>]*?\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i)
+    const lines: string[] = []
+    if (highlight) lines.push(`**${highlight}**${subtitle ? ` — ${subtitle}` : ''}`)
+    if (cta) {
+      const href = resolveInternalHref(cta[1], currentRel, siteOrigin)
+      const label = stripMarkdownInline(cta[2])
+      lines.push('', `[${label}](${href})`)
+    }
+    return lines.join('\n')
+  })
+
+  return out
+}
+
+const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string, currentRel: string, stats: SiteStats) => {
   const lines: string[] = []
   const heroBlock = fm.match(/^hero:\s*\n((?:[ \t]+.*\n?)*)/m)?.[1] || ''
   const name = unquote(heroBlock.match(/^\s+name:\s*(.+)$/m)?.[1] || '')
@@ -88,7 +204,8 @@ const extractHomeMarkdown = (fm: string, body: string, siteOrigin: string, curre
     if (rendered.length > 0) lines.push('', '## Highlights', '', ...rendered)
   }
 
-  const extra = cleanMarkdownBody(body, siteOrigin, currentRel).trim()
+  const normalizedHomeBody = renderHomeHtmlBlocksToMarkdown(body, stats, siteOrigin, currentRel)
+  const extra = cleanMarkdownBody(normalizedHomeBody, siteOrigin, currentRel).trim()
   if (extra) lines.push('', extra)
   return lines.join('\n').trim()
 }
@@ -154,13 +271,42 @@ const rewriteLinksOutsideInlineCode = (chunk: string, siteOrigin: string, curren
   )
 }
 
+const convertVitePressContainers = (chunk: string) => {
+  const lines = chunk.split(/\r?\n/)
+  const result: string[] = []
+  let inContainer = false
+  for (const line of lines) {
+    const openMatch = !inContainer && line.match(/^:::\s*(tip|info|warning|danger|caution|note|details)(?:\s+(.*))?$/i)
+    if (openMatch) {
+      inContainer = true
+      const kind = openMatch[1].toUpperCase()
+      const customTitle = (openMatch[2] || '').trim()
+      result.push(customTitle ? `> **${kind}: ${customTitle}**` : `> **${kind}**`)
+      continue
+    }
+    if (inContainer && /^:::\s*$/.test(line)) {
+      inContainer = false
+      result.push('')
+      continue
+    }
+    if (inContainer) {
+      result.push(line.trim() === '' ? '>' : `> ${line}`)
+    } else {
+      result.push(line)
+    }
+  }
+  return result.join('\n')
+}
+
 const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) => {
   let out = chunk
-  // Remove Vue script/style blocks and ad components
+  // Remove Vue script/style blocks and ad/invite components
   out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot|GroupInvite)\b[^>]*\/?>[ \t]*$/gim, '')
-  out = out.replace(/<(?:AdInArticle|AdSlot|GroupInvite)\b[^>]*\/?>/gi, '')
+  out = out.replace(/^[ \t]*<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>[ \t]*$/gim, '')
+  out = out.replace(/<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>/gi, '')
+  // Strip pure layout wrapper <div> / </div> tags while preserving inner Markdown content
+  out = out.replace(/<\/?div\b[^>]*>/gi, '')
   // Convert HTML <img> tags to clean Markdown images with absolute URLs
   out = out.replace(/<img\b([^>]*?)\/?>/gi, (_full, attrs: string) => {
     const zoom = attrs.match(/\bdata-zoom-src=["']([^"']+)["']/i)?.[1]
@@ -171,6 +317,8 @@ const cleanProseChunk = (chunk: string, siteOrigin: string, currentRel: string) 
     const abs = resolveInternalHref(url, currentRel, siteOrigin)
     return `![${alt}](${abs})`
   })
+  // Convert VitePress custom containers (::: tip / warning / details) to standard Markdown blockquotes
+  out = convertVitePressContainers(out)
   // Convert all remaining relative / root-relative Markdown & HTML links to absolute URLs
   out = rewriteLinksOutsideInlineCode(out, siteOrigin, currentRel)
   return out
@@ -240,9 +388,17 @@ const formatIndexLine = (p: PageMeta, siteOrigin: string) => {
   return desc ? `- [${p.title}](${url}): ${desc}` : `- [${p.title}](${url})`
 }
 
-const buildLlmsIndex = (pages: PageMeta[], isEn: boolean, latestVersion: string, siteOrigin: string) => {
-  const langPages = pages.filter(p => p.isEn === isEn)
+const buildLlmsIndex = (
+  pages: PageMeta[],
+  isEn: boolean,
+  latestVersion: string,
+  siteOrigin: string,
+  bundleSizes: Record<string, number>,
+) => {
+  const langPages = pages.filter(p => p.isEn === isEn && !p.isNoindex)
   const lines: string[] = []
+  const prefix = isEn ? '/en' : ''
+  const fmtKb = (key: string) => `${Math.max(1, Math.round((bundleSizes[key] || 0) / 1024))} KB`
 
   if (isEn) {
     lines.push(
@@ -250,10 +406,13 @@ const buildLlmsIndex = (pages: PageMeta[], isEn: boolean, latestVersion: string,
       '',
       `> Complete open-source practical tutorial for OpenCode (verified against upstream \`${latestVersion}\` source code). Covers installation, native Rust Desktop & Built-in Browser, multimodal workflows, /goal, /automation, Skills, MCP, SDK v2, Plugins, and Remote API. Every page on this site has a clean Markdown mirror at the same path with a \`.md\` suffix.`,
       '',
-      '## Entry Points',
+      '## Entry Points & Topic Bundles (Recommended for Agents)',
       '',
       `- [English Tutorial Home](${siteOrigin}/en/index.md): Site overview and learning roadmap`,
-      `- [Full English Curriculum Bundle (llms-full.txt)](${siteOrigin}/en/llms-full.txt): Concatenated clean Markdown of all English core lessons (Stages 1-5 + Appendix)`,
+      ...BUNDLE_SPECS.map(
+        b => `- [${b.enTitle}](${siteOrigin}${prefix}/llms-${b.key}.txt) (${fmtKb(b.key)}): ${b.enDesc}`,
+      ),
+      `- [Complete Curriculum Archive (llms-full.txt)](${siteOrigin}/en/llms-full.txt) (${fmtKb('full')}): Full concatenated Markdown of all English core lessons (use topic bundles above if context-limited)`,
       `- [Chinese LLMs Index (llms.txt)](${siteOrigin}/llms.txt): Full Chinese edition index and v2.x changelogs`,
       `- [XML Sitemap](${siteOrigin}/sitemap.xml): Canonical HTML URLs for search engines`,
     )
@@ -263,10 +422,13 @@ const buildLlmsIndex = (pages: PageMeta[], isEn: boolean, latestVersion: string,
       '',
       `> 开源免费的 OpenCode 实战教程（已对照上游 \`${latestVersion}\` 源码核验）。涵盖零基础安装、多模型接入、原生 Rust 桌面端与内置浏览器、多模态生图、/goal、/automation、Skills、MCP、SDK v2、插件与远程 API。本站每一篇教程均在同路径下提供纯净 Markdown 镜像（路径末尾加 \`.md\` 即可直接读取，节省 85%+ 上下文 token）。`,
       '',
-      '## 快速入口',
+      '## 快速入口与按需专题包（推荐 Agent 优先读取）',
       '',
       `- [中文教程首页](${siteOrigin}/index.md): 课程总览与学习路线`,
-      `- [中文全量核心课程合集 (llms-full.txt)](${siteOrigin}/llms-full.txt): 第一至五阶段 + 附录 + 最新 v2.6 变更日志完整纯 Markdown`,
+      ...BUNDLE_SPECS.map(
+        b => `- [${b.zhTitle}](${siteOrigin}${prefix}/llms-${b.key}.txt) (${fmtKb(b.key)}): ${b.zhDesc}`,
+      ),
+      `- [全量核心课程归档 (llms-full.txt)](${siteOrigin}/llms-full.txt) (${fmtKb('full')}): 全站完整合集（体积较大，上下文受限时请优先读上方专题包或单篇 .md）`,
       `- [English LLMs Index (en/llms.txt)](${siteOrigin}/en/llms.txt): 完整英文版教程索引`,
       `- [XML 站点地图 (sitemap.xml)](${siteOrigin}/sitemap.xml): 全部规范 HTML 页面列表`,
     )
@@ -280,10 +442,12 @@ const buildLlmsIndex = (pages: PageMeta[], isEn: boolean, latestVersion: string,
     for (const p of list) lines.push(formatIndexLine(p, siteOrigin))
   }
 
-  // Optional section per llmstxt.org convention: changelogs, community, privacy
-  const v2Changelogs = pages
-    .filter(p => !p.isEn && p.section === 'changelog' && /^v2\./.test(path.basename(p.rel, '.md')))
-    .sort((a, b) => cmpSemverDesc(path.basename(a.rel, '.md'), path.basename(b.rel, '.md')))
+  // Optional section per llmstxt.org convention: language-matched changelogs, community, privacy
+  const v2Changelogs = isEn
+    ? []
+    : pages
+        .filter(p => !p.isEn && p.section === 'changelog' && /^v2\./.test(path.basename(p.rel, '.md')))
+        .sort((a, b) => cmpSemverDesc(path.basename(a.rel, '.md'), path.basename(b.rel, '.md')))
   const changelogIndex = pages.find(p => p.rel === (isEn ? 'en/changelog/index.md' : 'changelog/index.md'))
   const communityPage = langPages.find(p => p.rel.endsWith('community.md'))
   const privacyPage = langPages.find(p => p.rel.endsWith('privacy.md'))
@@ -295,6 +459,58 @@ const buildLlmsIndex = (pages: PageMeta[], isEn: boolean, latestVersion: string,
   if (privacyPage) lines.push(formatIndexLine(privacyPage, siteOrigin))
 
   return `${lines.join('\n')}\n`
+}
+
+const formatBundlePages = (headerLines: string[], selected: PageMeta[], siteOrigin: string) => {
+  const chunks = [headerLines.join('\n')]
+  for (const p of selected) {
+    chunks.push(
+      [
+        '---',
+        `Source-HTML: ${siteOrigin}${p.cleanPath}`,
+        `Source-Markdown: ${siteOrigin}/${p.rel}`,
+        `Title: ${p.title}`,
+        '---',
+        '',
+        p.cleanMarkdown,
+      ].join('\n'),
+    )
+  }
+  return `${chunks.join('\n\n')}\n`
+}
+
+const buildTopicBundle = (
+  pages: PageMeta[],
+  isEn: boolean,
+  spec: (typeof BUNDLE_SPECS)[number],
+  latestVersion: string,
+  siteOrigin: string,
+) => {
+  const header = isEn
+    ? [
+        `# OpenCode Tutorial — ${spec.enTitle} (OpenCode ${latestVersion})`,
+        '',
+        `> ${spec.enDesc}`,
+        `> Source index: ${siteOrigin}/en/llms.txt`,
+      ]
+    : [
+        `# OpenCode 中文实战课 — ${spec.zhTitle}（OpenCode ${latestVersion}）`,
+        '',
+        `> ${spec.zhDesc}`,
+        `> 索引入口：${siteOrigin}/llms.txt`,
+      ]
+
+  const selected: PageMeta[] = []
+  for (const stage of spec.stages) {
+    selected.push(...sortPagesInSection(pages.filter(p => p.isEn === isEn && !p.isNoindex && p.section === stage)))
+  }
+  if (!isEn && spec.key === 'reference') {
+    const latestV2 = pages
+      .filter(p => !p.isEn && p.section === 'changelog' && /^v2\./.test(path.basename(p.rel, '.md')))
+      .sort((a, b) => cmpSemverDesc(path.basename(a.rel, '.md'), path.basename(b.rel, '.md')))[0]
+    if (latestV2) selected.push(latestV2)
+  }
+  return formatBundlePages(header, selected, siteOrigin)
 }
 
 const buildLlmsFull = (pages: PageMeta[], isEn: boolean, latestVersion: string, siteOrigin: string) => {
@@ -314,7 +530,7 @@ const buildLlmsFull = (pages: PageMeta[], isEn: boolean, latestVersion: string, 
 
   const selected: PageMeta[] = []
   for (const stage of STAGE_ORDER) {
-    selected.push(...sortPagesInSection(pages.filter(p => p.isEn === isEn && p.section === stage)))
+    selected.push(...sortPagesInSection(pages.filter(p => p.isEn === isEn && !p.isNoindex && p.section === stage)))
   }
   if (!isEn) {
     const latestV2 = pages
@@ -323,31 +539,19 @@ const buildLlmsFull = (pages: PageMeta[], isEn: boolean, latestVersion: string, 
     if (latestV2) selected.push(latestV2)
   }
 
-  const chunks = [header.join('\n')]
-  for (const p of selected) {
-    chunks.push(
-      [
-        '---',
-        `Source-HTML: ${siteOrigin}${p.cleanPath}`,
-        `Source-Markdown: ${siteOrigin}/${p.rel}`,
-        `Title: ${p.title}`,
-        '---',
-        '',
-        p.cleanMarkdown,
-      ].join('\n'),
-    )
-  }
-  return `${chunks.join('\n\n')}\n`
+  return formatBundlePages(header, selected, siteOrigin)
 }
 
 export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAssetsOptions) => {
   const relFiles = collectMarkdownFiles(docsRoot, docsRoot)
+  const stats = readSiteStats(docsRoot)
   const pages: PageMeta[] = []
 
   for (const rel of relFiles) {
     const raw = fs.readFileSync(path.join(docsRoot, rel), 'utf-8')
     const { fm, body } = splitFrontmatter(raw)
     const isEn = rel.startsWith('en/')
+    const isNoindex = isNoindexFrontmatter(fm)
     const relWithoutLocale = isEn ? rel.slice(3) : rel
     const parts = relWithoutLocale.split('/')
     const section = parts.length > 1 ? parts[0] : 'root'
@@ -355,14 +559,16 @@ export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAsset
     const layout = getScalar(fm, 'layout')
     const isHome = layout === 'home' || rel === 'index.md' || rel === 'en/index.md'
     const firstH1 = body.match(/^#\s+(.+)$/m)?.[1]?.trim() || ''
-    const title = getScalar(fm, 'title') || firstH1 || path.basename(rel, '.md')
+    const title = (getScalar(fm, 'title') || firstH1 || path.basename(rel, '.md'))
+      .replace(/\s*\|\s*OpenCode\s*(?:教程|Tutorial)\s*$/i, '')
+      .trim()
     const description = getScalar(fm, 'description')
     const stage = getScalar(fm, 'stage')
     const lesson = getScalar(fm, 'lesson')
     const latestPatch = getScalar(fm, 'latest_patch')
 
     const cleanBody = isHome
-      ? extractHomeMarkdown(fm, body, siteOrigin, rel)
+      ? extractHomeMarkdown(fm, body, siteOrigin, rel, stats)
       : cleanMarkdownBody(body, siteOrigin, rel)
     const cleanMarkdown = cleanBody.startsWith('# ') ? cleanBody : `# ${title}\n\n${cleanBody}`.trim()
 
@@ -370,6 +576,7 @@ export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAsset
       rel,
       cleanPath,
       isEn,
+      isNoindex,
       section,
       title,
       description,
@@ -399,20 +606,33 @@ export const generateAgentAssets = ({ docsRoot, outDir, siteOrigin }: AgentAsset
   }
 
   const latestVersion = detectLatestVersion(pages)
+  fs.mkdirSync(path.join(outDir, 'en'), { recursive: true })
 
-  const zhIndex = buildLlmsIndex(pages, false, latestVersion, siteOrigin)
-  const enIndex = buildLlmsIndex(pages, true, latestVersion, siteOrigin)
+  const zhBundleSizes: Record<string, number> = {}
+  const enBundleSizes: Record<string, number> = {}
+  for (const spec of BUNDLE_SPECS) {
+    const zhContent = buildTopicBundle(pages, false, spec, latestVersion, siteOrigin)
+    const enContent = buildTopicBundle(pages, true, spec, latestVersion, siteOrigin)
+    fs.writeFileSync(path.join(outDir, `llms-${spec.key}.txt`), zhContent, 'utf-8')
+    fs.writeFileSync(path.join(outDir, 'en', `llms-${spec.key}.txt`), enContent, 'utf-8')
+    zhBundleSizes[spec.key] = Buffer.byteLength(zhContent, 'utf-8')
+    enBundleSizes[spec.key] = Buffer.byteLength(enContent, 'utf-8')
+  }
+
   const zhFull = buildLlmsFull(pages, false, latestVersion, siteOrigin)
   const enFull = buildLlmsFull(pages, true, latestVersion, siteOrigin)
-
-  fs.writeFileSync(path.join(outDir, 'llms.txt'), zhIndex, 'utf-8')
+  zhBundleSizes.full = Buffer.byteLength(zhFull, 'utf-8')
+  enBundleSizes.full = Buffer.byteLength(enFull, 'utf-8')
   fs.writeFileSync(path.join(outDir, 'llms-full.txt'), zhFull, 'utf-8')
-  fs.mkdirSync(path.join(outDir, 'en'), { recursive: true })
-  fs.writeFileSync(path.join(outDir, 'en', 'llms.txt'), enIndex, 'utf-8')
   fs.writeFileSync(path.join(outDir, 'en', 'llms-full.txt'), enFull, 'utf-8')
 
+  const zhIndex = buildLlmsIndex(pages, false, latestVersion, siteOrigin, zhBundleSizes)
+  const enIndex = buildLlmsIndex(pages, true, latestVersion, siteOrigin, enBundleSizes)
+  fs.writeFileSync(path.join(outDir, 'llms.txt'), zhIndex, 'utf-8')
+  fs.writeFileSync(path.join(outDir, 'en', 'llms.txt'), enIndex, 'utf-8')
+
   console.log(
-    `✓ Agent/GEO assets generated: ${pages.length} clean .md mirrors + llms.txt / en/llms.txt / llms-full.txt / en/llms-full.txt (latest: ${latestVersion})`,
+    `✓ Agent/GEO assets generated: ${pages.length} clean .md mirrors + llms.txt + 4 topic bundles (ZH+EN) + llms-full.txt (latest: ${latestVersion})`,
   )
 }
 

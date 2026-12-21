@@ -1,5 +1,5 @@
 ---
-title: "LSP 与代码智能：OpenCode v2.5.1 现状与替代方案 | OpenCode 教程"
+title: "LSP 与代码智能：OpenCode v2.5.1 现状与替代方案"
 subtitle: "LSP 代码智能"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

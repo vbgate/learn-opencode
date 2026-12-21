@@ -41,6 +41,8 @@ prerequisite:
 
 ---
 
+<AdInArticle />
+
 ## 跟我做
 
 ### 第 1 步：注册 DeepSeek 账号

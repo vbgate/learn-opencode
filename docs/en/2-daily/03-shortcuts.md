@@ -1,5 +1,5 @@
 ---
-title: "Essential Keyboard Shortcuts (v2.6.3) | OpenCode Tutorial"
+title: "Essential Keyboard Shortcuts (v2.6.3)"
 subtitle: "15 TUI shortcuts to double your daily productivity"
 course: "OpenCode Practical Course"
 stage: "Stage 2"

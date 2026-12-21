@@ -1,5 +1,5 @@
 ---
-title: "网络搜索与获取：让 AI 获取最新信息 | OpenCode 教程"
+title: "网络搜索与获取：让 AI 获取最新信息"
 subtitle: "网络搜索与获取"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

@@ -44,10 +44,14 @@ const prefersMarkdown = (acceptHeader: string | null): boolean => {
   return mdQ > 0 && mdQ >= htmlQ
 }
 
+const SECTION_DIR_PATH = /^\/(?:en\/)?(?:1-start|2-daily|3-workflow|4-scenarios|5-advanced|appendix|changelog)$/
+
 const candidateMarkdownPaths = (pathname: string): string[] => {
   const clean = pathname.endsWith('.html') ? pathname.slice(0, -5) || '/' : pathname
   if (clean === '/') return ['/index.md']
+  if (clean === '/en' || clean === '/en/') return ['/en/index.md']
   if (clean.endsWith('/')) return [`${clean}index.md`]
+  if (SECTION_DIR_PATH.test(clean)) return [`${clean}/index.md`]
   return [`${clean}.md`, `${clean}/index.md`]
 }
 

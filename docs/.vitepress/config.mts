@@ -42,6 +42,29 @@ const noHreflangPages = new Set([
 
 const noHreflangCleanPaths = new Set(Array.from(noHreflangPages, toCleanPath))
 
+// Frontmatter 标记 noindex 的中文独占占位页：绝不进入 sitemap.xml
+const noindexCleanPaths = new Set([
+  '/en/4-scenarios/writer-wechat',
+  '/en/4-scenarios/writer-xiaohongshu',
+  '/en/4-scenarios/writer-webnovel',
+])
+
+// 历史单补丁更新日志（如 v1.1.1 ~ v1.18.22）：保留页面 200 访问，但不占 sitemap 抓取预算与全站侧边栏权重
+const isLegacyPatchChangelog = (cleanPath: string) => /^\/(?:en\/)?changelog\/v1\.\d+\.\d+$/.test(cleanPath)
+
+const buildOrganization = (isEn: boolean) => ({
+  '@type': 'Organization',
+  name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
+  url: SITE_ORIGIN,
+  sameAs: ['https://github.com/vbgate/learn-opencode'],
+  logo: {
+    '@type': 'ImageObject',
+    url: `${SITE_ORIGIN}/logo-light.png`,
+    width: 128,
+    height: 128,
+  },
+})
+
 const getBilingualPair = (relativePath: string) => {
   const zhRel = relativePath.replace(/^en\//, '')
   const enRel = `en/${zhRel}`
@@ -134,12 +157,16 @@ export default defineConfig({
   // 构建配置：启用死链接检查（开发时检查 404）
   ignoreDeadLinks: false,
 
-  // 站点地图（仅对双向真实存在的页面生成准确的 hreflang）
+  // 站点地图（排除 noindex 占位页与历史单补丁日志，仅对双向真实存在的核心页面生成准确 hreflang）
   sitemap: {
     hostname: SITE_ORIGIN,
     transformItems(items) {
-      const available = new Set(items.map(item => normalizeSitemapPath(item.url)))
-      return items.map(item => {
+      const filtered = items.filter(item => {
+        const current = normalizeSitemapPath(item.url)
+        return !noindexCleanPaths.has(current) && !isLegacyPatchChangelog(current)
+      })
+      const available = new Set(filtered.map(item => normalizeSitemapPath(item.url)))
+      return filtered.map(item => {
         const current = normalizeSitemapPath(item.url)
         const zhPath = current === '/en/' ? '/' : current.replace(/^\/en\//, '/')
         const enPath = zhPath === '/' ? '/en/' : `/en${zhPath}`
@@ -206,7 +233,9 @@ export default defineConfig({
 
     const siteName = isEn ? SITE_NAME_EN : SITE_NAME_ZH
     const defaultDesc = isEn ? DEFAULT_DESC_EN : DEFAULT_DESC_ZH
-    const rawTitle = String(frontmatter.title || pageData.title || siteName).trim()
+    const rawTitle = String(frontmatter.title || pageData.title || siteName)
+      .replace(/\s*\|\s*OpenCode\s*(?:教程|Tutorial)\s*$/i, '')
+      .trim()
     const fullTitle = isHome
       ? isEn
         ? 'OpenCode Tutorial - AI Coding Assistant Practical Guide'
@@ -248,11 +277,7 @@ export default defineConfig({
           url: canonicalUrl,
           description: pageDesc,
           inLanguage: isEn ? 'en-US' : 'zh-CN',
-          publisher: {
-            '@type': 'Organization',
-            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
-            logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/logo.svg` },
-          },
+          publisher: buildOrganization(isEn),
         }),
       ])
     } else {
@@ -270,6 +295,7 @@ export default defineConfig({
         cleanPath === '/en/community'
 
       if (!isUtilityOrIndex) {
+        const org = buildOrganization(isEn)
         const articleSchema: Record<string, unknown> = {
           '@context': 'https://schema.org',
           '@type': 'TechArticle',
@@ -279,16 +305,8 @@ export default defineConfig({
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
           inLanguage: isEn ? 'en-US' : 'zh-CN',
           image: `${SITE_ORIGIN}/og-image.png`,
-          author: {
-            '@type': 'Organization',
-            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
-            url: SITE_ORIGIN,
-          },
-          publisher: {
-            '@type': 'Organization',
-            name: isEn ? 'OpenCode Community' : 'OpenCode 中文社区',
-            logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/logo.svg` },
-          },
+          author: org,
+          publisher: org,
         }
 
         if (typeof pageData.lastUpdated === 'number' && pageData.lastUpdated > 0) {
@@ -637,6 +655,7 @@ export default defineConfig({
           { text: 'D. 配置选项', link: '/appendix/config-ref' },
           { text: 'E. 模型提供商', link: '/appendix/providers' },
           { text: 'F. Prompt 模板库', link: '/appendix/prompts' },
+          { text: 'F2. Prompt 编写原则', link: '/appendix/prompt-guidelines' },
           { text: 'G. 常见问题', link: '/appendix/faq' },
           { text: 'H. 故障排除', link: '/appendix/troubleshoot' },
           { text: 'I. 生态系统', link: '/appendix/ecosystem' },
@@ -649,7 +668,7 @@ export default defineConfig({
         text: '📝 OpenCode 更新日志',
         collapsed: true,
         items: [
-          { text: '更新日志', link: '/changelog/' },
+          { text: '全部版本总览', link: '/changelog/' },
           { text: 'v2.6 (最新)', link: '/changelog/v2.6' },
           { text: 'v2.5', link: '/changelog/v2.5' },
           { text: 'v2.4', link: '/changelog/v2.4' },
@@ -657,17 +676,6 @@ export default defineConfig({
           { text: 'v2.2', link: '/changelog/v2.2' },
           { text: 'v1.19', link: '/changelog/v1.19' },
           { text: 'v1.18 (v1.18.23~35)', link: '/changelog/v1.18' },
-          ...[
-            'v1.18.22', 'v1.18.21', 'v1.18.20', 'v1.18.19', 'v1.18.18', 'v1.18.17', 'v1.18.16', 'v1.18.15', 'v1.18.14', 'v1.18.13', 'v1.18.12', 'v1.18.11', 'v1.18.10', 'v1.18.9', 'v1.18.8', 'v1.18.7', 'v1.18.6', 'v1.18.5', 'v1.18.4', 'v1.18.3', 'v1.18.2', 'v1.18.1', 'v1.18.0',
-            'v1.17.20', 'v1.17.19', 'v1.17.18', 'v1.17.17', 'v1.17.16', 'v1.17.15', 'v1.17.14', 'v1.17.13', 'v1.17.12', 'v1.17.11', 'v1.17.10', 'v1.17.9', 'v1.17.8', 'v1.17.7', 'v1.17.6', 'v1.17.5', 'v1.17.4', 'v1.17.3', 'v1.17.2', 'v1.17.1', 'v1.17.0',
-            'v1.16.2', 'v1.16.0',
-            'v1.15.13', 'v1.15.12', 'v1.15.11', 'v1.15.10', 'v1.15.9', 'v1.15.7', 'v1.15.6', 'v1.15.5', 'v1.15.4', 'v1.15.3', 'v1.15.2', 'v1.15.1', 'v1.15.0',
-            'v1.14.51', 'v1.14.50', 'v1.14.49', 'v1.14.48', 'v1.14.47', 'v1.14.46', 'v1.14.45', 'v1.14.44', 'v1.14.43', 'v1.14.42', 'v1.14.41', 'v1.14.40', 'v1.14.39', 'v1.14.38', 'v1.14.37', 'v1.14.35', 'v1.14.34', 'v1.14.33', 'v1.14.32', 'v1.14.31', 'v1.14.30', 'v1.14.29', 'v1.14.28', 'v1.14.27', 'v1.14.26', 'v1.14.25', 'v1.14.24', 'v1.14.23', 'v1.14.22', 'v1.14.21', 'v1.14.20', 'v1.14.19', 'v1.14.18', 'v1.14.17',
-            'v1.4.11', 'v1.4.10', 'v1.4.9', 'v1.4.8', 'v1.4.7', 'v1.4.6', 'v1.4.5', 'v1.4.4', 'v1.4.3', 'v1.4.2', 'v1.4.1', 'v1.4.0',
-            'v1.3.17', 'v1.3.16', 'v1.3.15', 'v1.3.14', 'v1.3.13', 'v1.3.12', 'v1.3.11', 'v1.3.10', 'v1.3.9', 'v1.3.8', 'v1.3.7', 'v1.3.6', 'v1.3.5', 'v1.3.4', 'v1.3.3', 'v1.3.2', 'v1.3.1', 'v1.3.0',
-            'v1.2.27', 'v1.2.26', 'v1.2.25', 'v1.2.24', 'v1.2.23', 'v1.2.22', 'v1.2.21', 'v1.2.20', 'v1.2.19', 'v1.2.18', 'v1.2.17', 'v1.2.16', 'v1.2.15', 'v1.2.14', 'v1.2.13', 'v1.2.12', 'v1.2.11', 'v1.2.10', 'v1.2.9', 'v1.2.8', 'v1.2.7', 'v1.2.6', 'v1.2.5', 'v1.2.4', 'v1.2.3', 'v1.2.2', 'v1.2.1', 'v1.2.0',
-            'v1.1.65', 'v1.1.64', 'v1.1.63', 'v1.1.62', 'v1.1.61', 'v1.1.60', 'v1.1.59', 'v1.1.58', 'v1.1.57', 'v1.1.56', 'v1.1.55', 'v1.1.54', 'v1.1.53', 'v1.1.52', 'v1.1.51', 'v1.1.50', 'v1.1.49', 'v1.1.48', 'v1.1.47', 'v1.1.46', 'v1.1.45', 'v1.1.44', 'v1.1.43', 'v1.1.42', 'v1.1.41', 'v1.1.40', 'v1.1.39', 'v1.1.38', 'v1.1.37', 'v1.1.36', 'v1.1.35', 'v1.1.34', 'v1.1.33', 'v1.1.32', 'v1.1.31', 'v1.1.30', 'v1.1.29', 'v1.1.28', 'v1.1.27', 'v1.1.26', 'v1.1.25', 'v1.1.24', 'v1.1.23', 'v1.1.21', 'v1.1.20', 'v1.1.19', 'v1.1.18', 'v1.1.17', 'v1.1.16', 'v1.1.15', 'v1.1.14', 'v1.1.13', 'v1.1.12', 'v1.1.11', 'v1.1.10', 'v1.1.8', 'v1.1.7', 'v1.1.6', 'v1.1.4', 'v1.1.3', 'v1.1.2', 'v1.1.1',
-          ].map(version => ({ text: version, link: `/changelog/${version}` })),
         ]
       },
     ],
@@ -835,7 +843,6 @@ export default defineConfig({
                   { text: 'A5 Translation', link: '/en/4-scenarios/writer-translate' },
                   { text: 'A6 Novel Writing', link: '/en/4-scenarios/writer-novel' },
                   { text: 'A7 Script Writing', link: '/en/4-scenarios/writer-script' },
-                  { text: 'A8 Web Novel (CN Only)', link: '/en/4-scenarios/writer-webnovel' },
                   { text: 'A9 Writing Station', link: '/en/4-scenarios/writer-workstation' },
                 ]
               },
@@ -859,6 +866,7 @@ export default defineConfig({
                   { text: 'C2 Data Processing', link: '/en/4-scenarios/office-data' },
                   { text: 'C3 Learn Coding w/ AI', link: '/en/4-scenarios/office-learn' },
                   { text: 'C4 Automation', link: '/en/4-scenarios/office-automation' },
+                  { text: 'C5 Web Image Gen (MCP)', link: '/en/4-scenarios/mcp-web-image-gen' },
                 ]
               },
             ]
@@ -910,6 +918,7 @@ export default defineConfig({
                 items: [
                   { text: '5.7a Basics', link: '/en/5-advanced/07a-mcp-basics' },
                   { text: '5.7b Advanced', link: '/en/5-advanced/07b-mcp-advanced' },
+                  { text: '5.7c Chrome DevTools MCP', link: '/en/5-advanced/07c-mcp-chrome-devtools' },
                 ]
               },
               {
@@ -934,6 +943,7 @@ export default defineConfig({
                 items: [
                   { text: '5.10a Basics', link: '/en/5-advanced/10a-sdk-basics' },
                   { text: '5.10b API Ref', link: '/en/5-advanced/10b-sdk-reference' },
+                  { text: '5.10c SDK v2 Next-Gen API', link: '/en/5-advanced/10c-sdk-v2' },
                 ]
               },
               { text: '5.11 Enterprise', link: '/en/5-advanced/11-enterprise' },
@@ -959,6 +969,7 @@ export default defineConfig({
               { text: '5.22 Debugging', link: '/en/5-advanced/22-debugging' },
               { text: '5.23 Web Search', link: '/en/5-advanced/23-web-search' },
               { text: '5.24 CLI Automation', link: '/en/5-advanced/24-cli-automation' },
+              { text: '5.25 Git Worktree', link: '/en/5-advanced/25-git-worktree' },
             ]
           },
           {
@@ -972,6 +983,7 @@ export default defineConfig({
               { text: 'D. Config Options', link: '/en/appendix/config-ref' },
               { text: 'E. Model Providers', link: '/en/appendix/providers' },
               { text: 'F. Prompt Library', link: '/en/appendix/prompts' },
+              { text: 'F2. Prompt Guidelines', link: '/en/appendix/prompt-guidelines' },
               { text: 'G. FAQ', link: '/en/appendix/faq' },
               { text: 'H. Troubleshooting', link: '/en/appendix/troubleshoot' },
               { text: 'I. Ecosystem', link: '/en/appendix/ecosystem' },
@@ -984,155 +996,13 @@ export default defineConfig({
             text: '📝 Changelog',
             collapsed: true,
             items: [
-              { text: 'Changelog', link: '/en/changelog/' },
+              { text: 'All Releases', link: '/en/changelog/' },
               { text: 'v2.6 (Latest)', link: '/en/changelog/#v2-6' },
-              { text: 'v1.14.39', link: '/en/changelog/v1.14.39' },
-              { text: 'v1.14.38', link: '/en/changelog/v1.14.38' },
-              { text: 'v1.14.37', link: '/en/changelog/v1.14.37' },
-              { text: 'v1.14.35', link: '/en/changelog/v1.14.35' },
-              { text: 'v1.14.34', link: '/en/changelog/v1.14.34' },
-              { text: 'v1.14.33', link: '/en/changelog/v1.14.33' },
-              { text: 'v1.14.32', link: '/en/changelog/v1.14.32' },
-              { text: 'v1.14.31', link: '/en/changelog/v1.14.31' },
-              { text: 'v1.14.30', link: '/en/changelog/v1.14.30' },
-              { text: 'v1.14.29', link: '/en/changelog/v1.14.29' },
-              { text: 'v1.14.28', link: '/en/changelog/v1.14.28' },
-              { text: 'v1.14.27', link: '/en/changelog/v1.14.27' },
-              { text: 'v1.14.26', link: '/en/changelog/v1.14.26' },
-              { text: 'v1.14.25', link: '/en/changelog/v1.14.25' },
-              { text: 'v1.14.24', link: '/en/changelog/v1.14.24' },
-              { text: 'v1.14.23', link: '/en/changelog/v1.14.23' },
-              { text: 'v1.14.22', link: '/en/changelog/v1.14.22' },
-              { text: 'v1.14.21', link: '/en/changelog/v1.14.21' },
-              { text: 'v1.14.20', link: '/en/changelog/v1.14.20' },
-              { text: 'v1.14.19', link: '/en/changelog/v1.14.19' },
-              { text: 'v1.14.18', link: '/en/changelog/v1.14.18' },
-              { text: 'v1.14.17', link: '/en/changelog/v1.14.17' },
-              { text: 'v1.4.11', link: '/en/changelog/v1.4.11' },
-              { text: 'v1.4.10', link: '/en/changelog/v1.4.10' },
-              { text: 'v1.4.9', link: '/en/changelog/v1.4.9' },
-              { text: 'v1.4.8', link: '/en/changelog/v1.4.8' },
-              { text: 'v1.4.7', link: '/en/changelog/v1.4.7' },
-              { text: 'v1.4.6', link: '/en/changelog/v1.4.6' },
-              { text: 'v1.4.5', link: '/en/changelog/v1.4.5' },
-              { text: 'v1.4.4', link: '/en/changelog/v1.4.4' },
-              { text: 'v1.4.3', link: '/en/changelog/v1.4.3' },
-              { text: 'v1.4.2', link: '/en/changelog/v1.4.2' },
-              { text: 'v1.4.1', link: '/en/changelog/v1.4.1' },
-              { text: 'v1.4.0', link: '/en/changelog/v1.4.0' },
-              { text: 'v1.3.17', link: '/en/changelog/v1.3.17' },
-              { text: 'v1.3.16', link: '/en/changelog/v1.3.16' },
-              { text: 'v1.3.15', link: '/en/changelog/v1.3.15' },
-              { text: 'v1.3.14', link: '/en/changelog/v1.3.14' },
-              { text: 'v1.3.13', link: '/en/changelog/v1.3.13' },
-              { text: 'v1.3.12', link: '/en/changelog/v1.3.12' },
-              { text: 'v1.3.11', link: '/en/changelog/v1.3.11' },
-              { text: 'v1.3.10', link: '/en/changelog/v1.3.10' },
-              { text: 'v1.3.9', link: '/en/changelog/v1.3.9' },
-              { text: 'v1.3.8', link: '/en/changelog/v1.3.8' },
-              { text: 'v1.3.7', link: '/en/changelog/v1.3.7' },
-              { text: 'v1.3.6', link: '/en/changelog/v1.3.6' },
-              { text: 'v1.3.5', link: '/en/changelog/v1.3.5' },
-              { text: 'v1.3.4', link: '/en/changelog/v1.3.4' },
-              { text: 'v1.3.3', link: '/en/changelog/v1.3.3' },
-              { text: 'v1.3.2', link: '/en/changelog/v1.3.2' },
-              { text: 'v1.3.1', link: '/en/changelog/v1.3.1' },
-              { text: 'v1.3.0', link: '/en/changelog/v1.3.0' },
-              { text: 'v1.2.27', link: '/en/changelog/v1.2.27' },
-              { text: 'v1.2.26', link: '/en/changelog/v1.2.26' },
-              { text: 'v1.2.25', link: '/en/changelog/v1.2.25' },
-              { text: 'v1.2.24', link: '/en/changelog/v1.2.24' },
-              { text: 'v1.2.23', link: '/en/changelog/v1.2.23' },
-              { text: 'v1.2.22', link: '/en/changelog/v1.2.22' },
-              { text: 'v1.2.21', link: '/en/changelog/v1.2.21' },
-              { text: 'v1.2.20', link: '/en/changelog/v1.2.20' },
-              { text: 'v1.2.19', link: '/en/changelog/v1.2.19' },
-              { text: 'v1.2.18', link: '/en/changelog/v1.2.18' },
-              { text: 'v1.2.17', link: '/en/changelog/v1.2.17' },
-              { text: 'v1.2.16', link: '/en/changelog/v1.2.16' },
-              { text: 'v1.2.15', link: '/en/changelog/v1.2.15' },
-              { text: 'v1.2.14', link: '/en/changelog/v1.2.14' },
-              { text: 'v1.2.13', link: '/en/changelog/v1.2.13' },
-              { text: 'v1.2.12', link: '/en/changelog/v1.2.12' },
-              { text: 'v1.2.11', link: '/en/changelog/v1.2.11' },
-              { text: 'v1.2.10', link: '/en/changelog/v1.2.10' },
-              { text: 'v1.2.9', link: '/en/changelog/v1.2.9' },
-              { text: 'v1.2.8', link: '/en/changelog/v1.2.8' },
-              { text: 'v1.2.7', link: '/en/changelog/v1.2.7' },
-              { text: 'v1.2.6', link: '/en/changelog/v1.2.6' },
-              { text: 'v1.2.5', link: '/en/changelog/v1.2.5' },
-              { text: 'v1.2.4', link: '/en/changelog/v1.2.4' },
-              { text: 'v1.2.3', link: '/en/changelog/v1.2.3' },
-              { text: 'v1.2.2', link: '/en/changelog/v1.2.2' },
-              { text: 'v1.2.1', link: '/en/changelog/v1.2.1' },
-              { text: 'v1.2.0', link: '/en/changelog/v1.2.0' },
-              { text: 'v1.1.65', link: '/en/changelog/v1.1.65' },
-              { text: 'v1.1.64', link: '/en/changelog/v1.1.64' },
-              { text: 'v1.1.63', link: '/en/changelog/v1.1.63' },
-              { text: 'v1.1.62', link: '/en/changelog/v1.1.62' },
-              { text: 'v1.1.61', link: '/en/changelog/v1.1.61' },
-              { text: 'v1.1.60', link: '/en/changelog/v1.1.60' },
-              { text: 'v1.1.59', link: '/en/changelog/v1.1.59' },
-              { text: 'v1.1.58', link: '/en/changelog/v1.1.58' },
-              { text: 'v1.1.57', link: '/en/changelog/v1.1.57' },
-              { text: 'v1.1.56', link: '/en/changelog/v1.1.56' },
-              { text: 'v1.1.55', link: '/en/changelog/v1.1.55' },
-              { text: 'v1.1.54', link: '/en/changelog/v1.1.54' },
-              { text: 'v1.1.53', link: '/en/changelog/v1.1.53' },
-              { text: 'v1.1.52', link: '/en/changelog/v1.1.52' },
-              { text: 'v1.1.51', link: '/en/changelog/v1.1.51' },
-              { text: 'v1.1.50', link: '/en/changelog/v1.1.50' },
-              { text: 'v1.1.49', link: '/en/changelog/v1.1.49' },
-              { text: 'v1.1.48', link: '/en/changelog/v1.1.48' },
-              { text: 'v1.1.47', link: '/en/changelog/v1.1.47' },
-              { text: 'v1.1.46', link: '/en/changelog/v1.1.46' },
-              { text: 'v1.1.45', link: '/en/changelog/v1.1.45' },
-              { text: 'v1.1.44', link: '/en/changelog/v1.1.44' },
-              { text: 'v1.1.43', link: '/en/changelog/v1.1.43' },
-              { text: 'v1.1.42', link: '/en/changelog/v1.1.42' },
-              { text: 'v1.1.41', link: '/en/changelog/v1.1.41' },
-              { text: 'v1.1.40', link: '/en/changelog/v1.1.40' },
-              { text: 'v1.1.39', link: '/en/changelog/v1.1.39' },
-              { text: 'v1.1.38', link: '/en/changelog/v1.1.38' },
-              { text: 'v1.1.37', link: '/en/changelog/v1.1.37' },
-              { text: 'v1.1.36', link: '/en/changelog/v1.1.36' },
-              { text: 'v1.1.35', link: '/en/changelog/v1.1.35' },
-              { text: 'v1.1.34', link: '/en/changelog/v1.1.34' },
-              { text: 'v1.1.33', link: '/en/changelog/v1.1.33' },
-              { text: 'v1.1.32', link: '/en/changelog/v1.1.32' },
-              { text: 'v1.1.31', link: '/en/changelog/v1.1.31' },
-              { text: 'v1.1.30', link: '/en/changelog/v1.1.30' },
-              { text: 'v1.1.29', link: '/en/changelog/v1.1.29' },
-              { text: 'v1.1.28', link: '/en/changelog/v1.1.28' },
-              { text: 'v1.1.27', link: '/en/changelog/v1.1.27' },
-              { text: 'v1.1.26', link: '/en/changelog/v1.1.26' },
-              { text: 'v1.1.25', link: '/en/changelog/v1.1.25' },
-              { text: 'v1.1.24', link: '/en/changelog/v1.1.24' },
-              { text: 'v1.1.23', link: '/en/changelog/v1.1.23' },
-              { text: 'v1.1.21', link: '/en/changelog/v1.1.21' },
-              { text: 'v1.1.20', link: '/en/changelog/v1.1.20' },
-              { text: 'v1.1.19', link: '/en/changelog/v1.1.19' },
-              { text: 'v1.1.18', link: '/en/changelog/v1.1.18' },
-              { text: 'v1.1.17', link: '/en/changelog/v1.1.17' },
-              { text: 'v1.1.16', link: '/en/changelog/v1.1.16' },
-              { text: 'v1.1.15', link: '/en/changelog/v1.1.15' },
-              { text: 'v1.1.14', link: '/en/changelog/v1.1.14' },
-              { text: 'v1.1.13', link: '/en/changelog/v1.1.13' },
-              { text: 'v1.1.12', link: '/en/changelog/v1.1.12' },
-              { text: 'v1.1.11', link: '/en/changelog/v1.1.11' },
-              { text: 'v1.1.10', link: '/en/changelog/v1.1.10' },
-              { text: 'v1.1.8', link: '/en/changelog/v1.1.8' },
-              { text: 'v1.1.7', link: '/en/changelog/v1.1.7' },
-              { text: 'v1.1.6', link: '/en/changelog/v1.1.6' },
-              { text: 'v1.1.4', link: '/en/changelog/v1.1.4' },
-              { text: 'v1.1.3', link: '/en/changelog/v1.1.3' },
-              { text: 'v1.1.2', link: '/en/changelog/v1.1.2' },
-              { text: 'v1.1.1', link: '/en/changelog/v1.1.1' },
             ]
           },
         ],
         footer: {
-          message: 'Released under the <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> License. | <a href="/en/privacy">Privacy Policy</a> | © 2024 LearnOpenCode',
+          message: `Released under the <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> License. | <a href="/en/privacy">Privacy Policy</a> | © ${new Date().getFullYear()} LearnOpenCode`,
         },
         docFooter: {
           prev: 'Previous',

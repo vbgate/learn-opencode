@@ -53,15 +53,11 @@ watch(slot, (element, _, onCleanup) => {
   padding: 0;
 }
 
-/* 入队后预留空间，未填充时收起外围留白。高度随广告内容增长，不裁切。 */
-.manual-ad:has(.adsbygoogle:not([data-ad-status='unfilled'])) {
+/* 仅在广告确认填充后再展开分隔线、外边距和标签，避免未填充请求先撑开再塌回导致 CLS 抖动。 */
+.manual-ad:has(.adsbygoogle[data-ad-status='filled']) {
   margin: 2.5rem 0;
   padding: 0.75rem 0;
   border-top: 1px solid var(--vp-c-divider);
-}
-
-.manual-ad:has(.adsbygoogle:not([data-ad-status='unfilled'])) .ad-space {
-  min-height: clamp(100px, 18vw, 220px);
 }
 
 .ad-label {
@@ -74,7 +70,7 @@ watch(slot, (element, _, onCleanup) => {
   letter-spacing: 0.04em;
 }
 
-.manual-ad:has(.adsbygoogle:not([data-ad-status='unfilled'])) .ad-label {
+.manual-ad:has(.adsbygoogle[data-ad-status='filled']) .ad-label {
   display: block;
 }
 </style>

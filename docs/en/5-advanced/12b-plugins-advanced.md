@@ -1,5 +1,5 @@
 ---
-title: "5.12b Advanced Plugins: Events, Transforms & Auth | OpenCode Tutorial"
+title: "5.12b Advanced Plugins: Events, Transforms & Auth"
 subtitle: "OpenCode v2 Event Subscriptions, Domain Transforms, Feature Hooks, and Integration Extensions"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

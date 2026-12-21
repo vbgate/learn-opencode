@@ -1,5 +1,5 @@
 ---
-title: "Goal Mode (/goal) & Background Subagents | OpenCode Tutorial"
+title: "Goal Mode (/goal) & Background Subagents"
 subtitle: "Drive complex tasks autonomously in OpenCode v2 with parallel subagents and evidence-based verification"
 course: "OpenCode Practical Course"
 stage: "Stage 3"

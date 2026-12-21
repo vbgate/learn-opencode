@@ -141,6 +141,8 @@ opencode
 
 ---
 
+<AdInArticle />
+
 ## 使用环境变量（可选）
 
 除了通过 `/connect` 命令配置，你也可以使用环境变量：

@@ -1,5 +1,5 @@
 ---
-title: "5.7b Advanced MCP: Pools, OAuth & Events | OpenCode Tutorial"
+title: "5.7b Advanced MCP: Pools, OAuth & Events"
 subtitle: "Connection Pooling, OAuth, Push Events & Permission Control"
 course: "OpenCode Practical Course"
 stage: "Stage 5"

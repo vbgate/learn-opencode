@@ -1,5 +1,5 @@
 ---
-title: Git Worktree：多分支并行开发的优雅姿势 | OpenCode 教程
+title: Git Worktree：多分支并行开发的优雅姿势
 subtitle: 告别 stash，一个仓库同时跑多个分支
 course: OpenCode 中文实战课
 stage: 第五阶段

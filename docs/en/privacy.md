@@ -1,6 +1,6 @@
 ---
 title: "Privacy Policy"
-description: "Privacy policy for the OpenCode Chinese tutorial website, explaining how we collect, use, and protect your information."
+description: "Privacy policy for LearnOpenCode (learnopencode.com), explaining how we use cookies, Google AdSense, Google Analytics, and protect your privacy rights."
 ---
 
 <div class="privacy-page">
@@ -9,7 +9,7 @@ description: "Privacy policy for the OpenCode Chinese tutorial website, explaini
 
 Last updated: December 2026
 
-This privacy policy explains how OpenCode Chinese Tutorial (learnopencode.com, hereinafter referred to as "this site") collects, uses, and protects your information.
+This privacy policy explains how OpenCode Tutorial (`learnopencode.com`, hereinafter referred to as "this site") collects, uses, and protects your information.
 
 ## Information Collection
 
@@ -71,6 +71,15 @@ You can opt out of personalized ads through:
 
 - [Google Ad Settings](https://adssettings.google.com/)
 - [Network Advertising Initiative Opt-out Page](https://optout.networkadvertising.org/)
+- [YourAdChoices (DAA)](https://optout.aboutads.info/)
+
+### EEA, UK, Switzerland (GDPR) & US State Privacy Rights (CCPA/CPRA)
+
+If you visit this site from the European Economic Area (EEA), the United Kingdom, Switzerland, or US states with applicable privacy laws (such as California):
+
+- You may manage or withdraw consent for advertising and analytics cookies at any time via the consent dialog (where displayed) or your browser settings.
+- You have the right to request access to, correction of, or deletion of personal data held by third-party providers such as Google via their privacy controls above.
+- This site does not sell your personal information directly and does not require account registration to read tutorials.
 
 ## Children's Privacy
 

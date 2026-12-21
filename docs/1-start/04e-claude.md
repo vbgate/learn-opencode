@@ -1,5 +1,5 @@
 ---
-title: "连接 Claude：Claude Agent 原生接入与 API Key 指南 | OpenCode 教程"
+title: "连接 Claude：Claude Agent 原生接入与 API Key 指南"
 subtitle: "连接 Claude（Claude Agent / Anthropic）"
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -146,6 +146,8 @@ opencode auth login claude-agent
 :::
 
 ---
+
+<AdInArticle />
 
 ## 方式 2：使用官方 Anthropic API Key
 

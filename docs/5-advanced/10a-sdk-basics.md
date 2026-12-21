@@ -1,5 +1,5 @@
 ---
-title: "5.10a SDK 基础：@opencode/client 与 @opencode/sdk 入门 | OpenCode 教程"
+title: "5.10a SDK 基础：@opencode/client 与 @opencode/sdk 入门"
 subtitle: "用 @opencode/client 与 @opencode/sdk 编程控制 OpenCode"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

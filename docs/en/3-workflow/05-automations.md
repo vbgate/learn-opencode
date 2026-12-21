@@ -1,5 +1,5 @@
 ---
-title: "Automations (/automation): Cron & Events | OpenCode Tutorial"
+title: "Automations (/automation): Cron & Events"
 subtitle: "Put OpenCode v2 on autonomous watch with timers, cron schedules, and MCP push events"
 course: "OpenCode Practical Course"
 stage: "Stage 3"

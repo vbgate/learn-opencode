@@ -1,5 +1,5 @@
 ---
-title: "5.9b HTTP API 参考：端点、认证、SSE 事件流与 RPC | OpenCode 教程"
+title: "5.9b HTTP API 参考：端点、认证、SSE 事件流与 RPC"
 subtitle: "OpenCode v2.6.6 服务端 HTTP API、SSE 事件流与 opencode api 直调"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

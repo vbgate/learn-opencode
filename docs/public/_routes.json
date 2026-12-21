@@ -20,8 +20,16 @@
     "/sitemap.xml",
     "/llms.txt",
     "/llms-full.txt",
+    "/llms-core.txt",
+    "/llms-scenarios.txt",
+    "/llms-advanced.txt",
+    "/llms-reference.txt",
     "/en/llms.txt",
     "/en/llms-full.txt",
+    "/en/llms-core.txt",
+    "/en/llms-scenarios.txt",
+    "/en/llms-advanced.txt",
+    "/en/llms-reference.txt",
     "/baidu_verify_codeva-qR8GGzehNh.html"
   ]
 }

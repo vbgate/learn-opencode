@@ -1,5 +1,5 @@
 ---
-title: "CLI 自动化：让 OpenCode 跑在脚本里 | OpenCode 教程"
+title: "CLI 自动化：让 OpenCode 跑在脚本里"
 subtitle: "CLI 自动化"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"

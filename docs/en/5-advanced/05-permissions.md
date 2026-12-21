@@ -1,5 +1,5 @@
 ---
-title: "5.5 Permission Control: Rules & Policies | OpenCode Tutorial"
+title: "5.5 Permission Control: Rules & Policies"
 subtitle: "v2 Permission Rules and Managed Policy Configuration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
