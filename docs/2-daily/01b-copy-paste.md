@@ -7,7 +7,7 @@ lesson: "2.1b"
 duration: 5 分钟
 practice: 5 分钟
 level: 新手
-description: 为什么 Ctrl+C 不能复制？学会 OpenCode 高效复制的三种姿势。
+description: "为什么在 OpenCode 终端里按 Ctrl+C 不能复制？掌握选中复制、快捷键、代码块导出与剪贴板高效复制的三种实用姿势。"
 tags:
   - 复制粘贴
   - 基础操作
@@ -110,6 +110,8 @@ prerequisite:
 - 终端窗口被其他程序劫持时
 
 ---
+
+<AdInArticle />
 
 ## 跟我做
 

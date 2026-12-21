@@ -86,6 +86,8 @@ prerequisite:
 
 ---
 
+<AdInArticle />
+
 ## 场景一：即梦 AI 画图
 
 ### 第 1 步：打开即梦页面

@@ -1,6 +1,6 @@
 ---
 title: "Ecosystem"
-description: "OpenCode community plugins, projects and resources"
+description: "Curated OpenCode ecosystem directory covering community plugins, MCP servers, IDE integrations, themes, and third-party tools."
 ---
 
 # Ecosystem

@@ -1,6 +1,6 @@
 ---
 title: "Prompt Engineering Guidelines"
-description: "Principles and best practices for writing high-quality prompts"
+description: "Practical principles and patterns for writing clear, high-signal prompts in OpenCode to improve accuracy across coding and writing tasks."
 ---
 
 # Prompt Engineering Guidelines

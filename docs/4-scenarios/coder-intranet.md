@@ -103,6 +103,8 @@ prerequisite:
 
 ---
 
+<AdInArticle />
+
 ## 跟我做
 
 ### 第 1 步：配置离线环境变量

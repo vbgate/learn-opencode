@@ -104,6 +104,8 @@ Even with environment variables set, make sure `opencode.json` contains **no** e
 
 ---
 
+<AdInArticle />
+
 ## Follow Along
 
 ### Step 1: Set Offline Environment Variables

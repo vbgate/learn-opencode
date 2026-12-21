@@ -7,7 +7,7 @@ lesson: "B2"
 duration: 20 分钟
 practice: 25 分钟
 level: 进阶
-description: 用 AI 识别代码坏味道、安全重构代码结构、自动生成测试用例，提升代码质量。
+description: "使用 OpenCode 识别代码坏味道、制定安全重构计划并自动补充单元测试，在不破坏既有功能的前提下显著提升代码可维护性。"
 tags:
   - 重构
   - 测试

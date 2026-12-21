@@ -426,6 +426,8 @@ export OPENCODE_FLAGS=all,-media_blob
 
 ---
 
+<AdInArticle />
+
 ## 相关资源
 
 - [CLI 命令参考](./cli) - 命令、选项与环境变量的完整列表

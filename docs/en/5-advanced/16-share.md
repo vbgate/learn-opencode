@@ -230,6 +230,8 @@ opencode -s ses_7Kd2Qx9mP1
 
 ---
 
+<AdInArticle />
+
 ## Approach 3: Real-Time Collaboration and Cross-Device Access (`opencode serve` and `opencode pair`)
 
 If you'd rather not keep exporting files, and instead want to view and continue the same sessions in real time from a browser, phone, tablet, or a remote dev machine shared by the team, use OpenCode `v2.5.1`'s server and pairing capabilities. For the complete network and service configuration, continue with [5.9a Remote Mode Basics](/en/5-advanced/09a-remote-basics) and the [CLI Command Reference](/en/appendix/cli).

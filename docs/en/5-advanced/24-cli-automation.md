@@ -383,6 +383,8 @@ The browser or app that opens the link receives a pairing credential; as long as
 
 ---
 
+<AdInArticle />
+
 ## Part 3: CI/CD Integration
 
 ### 3.1 GitHub Actions Example

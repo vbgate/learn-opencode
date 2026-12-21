@@ -343,6 +343,8 @@ Legacy v1 fields `whitelist`, `blacklist`, and `id` are no longer supported in v
 
 ---
 
+<AdInArticle />
+
 ## Agent Configuration (`agents`)
 
 Define custom agents or override built-in agents (such as `build`, `plan`, `explore`, `title`, and `compaction`).

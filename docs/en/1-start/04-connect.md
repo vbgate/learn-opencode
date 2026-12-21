@@ -167,6 +167,8 @@ If you have a **Google AI Ultra** subscription, select **Google AI Ultra plan** 
 
 ---
 
+<AdInArticle />
+
 ## Managing Saved Credentials: The `opencode auth` Toolkit
 
 OpenCode v2.5.1 provides six `opencode auth` subcommands to manage all integrations and accounts:

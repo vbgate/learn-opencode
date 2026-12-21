@@ -1,6 +1,6 @@
 ---
 title: "Prompt Template Library"
-description: "Ready-to-use prompt templates, copy and use instantly"
+description: "Ready-to-use OpenCode prompt templates for refactoring, debugging, unit testing, documentation, and content workflows—copy and run immediately."
 ---
 
 # Prompt Template Library

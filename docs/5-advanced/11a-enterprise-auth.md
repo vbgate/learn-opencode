@@ -504,6 +504,8 @@ opencode auth list
 
 ---
 
+<AdInArticle />
+
 ## 检查点 ✅
 
 - [ ] 方式 A：在 `providers.<id>` 配置内网网关并注入环境变量后，`opencode run --standalone --model corp-gateway/...` 能跑通

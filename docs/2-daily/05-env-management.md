@@ -399,6 +399,8 @@ opencode auth logout
 
 ---
 
+<AdInArticle />
+
 ## 4. TUI 里的对应操作
 
 以上都是在**终端**（不进入 OpenCode 界面）时的操作。如果你已经在 OpenCode 里了，也有对应的斜杠命令：

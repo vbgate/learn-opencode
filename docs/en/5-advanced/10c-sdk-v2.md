@@ -400,6 +400,8 @@ export class OpenCodeDO {
 
 ---
 
+<AdInArticle />
+
 ## 3. `@opencode/client`: The Public Remote HTTP Client
 
 Unlike earlier releases, `@opencode/client` is a **public package** in `v2.6.3`, code-generated directly from OpenCode's authoritative Effect `HttpApi` contract (`@opencode/protocol`). Every endpoint lives under `/api/*`, **eliminating the legacy two-layer split between `client.session` and `client.v2.session`**.

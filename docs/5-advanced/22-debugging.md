@@ -480,6 +480,8 @@ Desktop 自带一个服务，它的日志和界面日志是分开存的。两个
 
 **Capture heap snapshots** 把应用的每个部分各抓一份：Desktop 自己的服务、每个窗口、主进程，外加一份说明内存在哪的 `memory.json`。`manifest.json` 最后写入，哪一份失败了也记在里面。
 
+<AdInArticle />
+
 ## 命令速查表
 
 | 命令 | 用途 | 注意 |

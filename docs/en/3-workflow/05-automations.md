@@ -376,6 +376,8 @@ Since `v2.4.2`, a `code` script error or a non-zero `shell` exit does **not** pe
 
 ---
 
+<AdInArticle />
+
 ## 3. Follow Along: Creating, Managing & Hands-On With the Desktop Workbench
 
 OpenCode v2 gives you 2 everyday entry points for managing automations: natural language or `/automation` in the conversation, and the cross-server **Automations** workbench in Desktop. Both read and write the same data underneath, so changes made anywhere sync in real time. (The keyboard-only `/automations` dialog in the terminal currently exists only in the unreleased Rust native client—see the note in Step 3.)

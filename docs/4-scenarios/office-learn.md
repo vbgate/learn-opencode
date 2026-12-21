@@ -7,7 +7,7 @@ lesson: "C3"
 duration: "20 分钟"
 practice: "25 分钟"
 level: "新手"
-description: "让 AI 当你的编程导师，从零开始学编程，边学边练，快速掌握编程技能。"
+description: "把 OpenCode 变成你的 24 小时编程私教：从零搭建学习计划、逐行拆解源码、边练边测，高效跨过编程入门门槛。"
 tags:
   - 学习
   - 编程

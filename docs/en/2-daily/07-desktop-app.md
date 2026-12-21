@@ -448,6 +448,8 @@ After you open three or four terminals, all called `Terminal 1`, `Terminal 2`, a
 
 ---
 
+<AdInArticle />
+
 ## 4. High-Frequency Desktop Interaction Tricks (8 Speed Boosts)
 
 After the desktop app replaced its foundation in `v2.6`, its interaction habits largely carried over, with a few new additions. Master the 8 tricks below and you can go through daily work almost without touching the mouse.

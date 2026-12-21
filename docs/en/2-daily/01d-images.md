@@ -495,6 +495,8 @@ If your connected provider also offers video-generation models, OpenCode automat
 
 ---
 
+<AdInArticle />
+
 ## Live Progress: The Jobs Panel, Cancellation, and the Activity Pill
 
 Image generation takes tens of seconds, and video generation easily runs for minutes. Before `v2.6`, you could only wait for the completion notification; now both the TUI and Desktop show that a job is running and how far along it is.

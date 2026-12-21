@@ -192,6 +192,8 @@ Save 10 templates per category to hook-templates.md
 
 ---
 
+<AdInArticle />
+
 ## Magic Prompts
 
 ### Batch Post Generation

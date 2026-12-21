@@ -474,6 +474,8 @@ opencode run --auto --worktree=style-fix \
 
 ---
 
+<AdInArticle />
+
 ## 第四部分：其余命令速查
 
 ### 4.1 opencode api：向服务器发请求

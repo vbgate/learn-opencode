@@ -295,6 +295,8 @@ Fields that still parse but no longer have any effect:
 
 ---
 
+<AdInArticle />
+
 ## Where the v1 Experiments Went
 
 The following patterns from older tutorials no longer apply in `v2.6.3`. None of the environment variables listed in the table below are read by any code anymore, so setting them has no effect. The only exceptions are leftover exports in the desktop app: when the desktop app sets the environment for the server process, it writes `OPENCODE_EXPERIMENTAL_ICON_DISCOVERY=true` and `OPENCODE_EXPERIMENTAL_FILEWATCHER=true`, and the WSL launcher script still exports `OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER=true`. None of them has a reader either.

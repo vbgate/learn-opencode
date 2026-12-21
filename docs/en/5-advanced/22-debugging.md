@@ -480,6 +480,8 @@ Each individual file is capped at its last 50 MiB; any truncated files are recor
 
 **Capture heap snapshots** captures every part of the app separately—Desktop's bundled server, each window, and the main process—plus a `memory.json` summary showing where memory is allocated. `manifest.json` is written last and records any capture that failed.
 
+<AdInArticle />
+
 ## Command Quick Reference
 
 | Command | Purpose | Notes |

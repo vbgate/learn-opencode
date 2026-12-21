@@ -29,10 +29,18 @@ interface SiteStats {
 
 const STAGE_ORDER = ['1-start', '2-daily', '3-workflow', '4-scenarios', '5-advanced', 'appendix'] as const
 
+const isAdvancedCore = (rel: string) => {
+  const base = path.basename(rel, '.md')
+  if (base === 'index') return true
+  const num = Number.parseInt(base.match(/^(\d+)/)?.[1] || '99', 10)
+  return num <= 10
+}
+
 const BUNDLE_SPECS = [
   {
     key: 'core',
     stages: ['1-start', '2-daily', '3-workflow'] as readonly string[],
+    filter: (_p: PageMeta) => true,
     zhTitle: '核心必修包（阶段 1-3）',
     zhDesc: '快速起步、日常使用、高效工作流（安装、模型接入、Desktop、/goal、/automation）',
     enTitle: 'Core Curriculum Bundle (Stages 1-3)',
@@ -41,22 +49,34 @@ const BUNDLE_SPECS = [
   {
     key: 'scenarios',
     stages: ['4-scenarios'] as readonly string[],
+    filter: (_p: PageMeta) => true,
     zhTitle: '场景实战包（阶段 4）',
     zhDesc: '内容创作、程序员开发与效率办公完整实战案例',
     enTitle: 'Scenarios Bundle (Stage 4)',
     enDesc: 'Real-world workflows for writers, developers, and office automation',
   },
   {
-    key: 'advanced',
+    key: 'advanced-core',
     stages: ['5-advanced'] as readonly string[],
-    zhTitle: '深度定制包（阶段 5）',
-    zhDesc: '配置、Agents、Skills、MCP、SDK v2、Plugins、Remote API 与企业部署',
-    enTitle: 'Advanced Customization Bundle (Stage 5)',
-    enDesc: 'Config, Agents, Skills, MCP, SDK v2, Plugins, Remote API, and Enterprise',
+    filter: (p: PageMeta) => isAdvancedCore(p.rel),
+    zhTitle: '深度定制上篇（5.1–5.10：配置 / Agent / Skill / MCP / IDE / Remote / SDK）',
+    zhDesc: '配置系统、自定义 Agent 与 Skill、权限、主题快捷键、MCP、IDE、远程服务与 SDK v2',
+    enTitle: 'Advanced Core Bundle (5.1–5.10: Config, Agents, Skills, MCP, IDE, Remote & SDK)',
+    enDesc: 'Configuration, Agents, Skills, permissions, themes, MCP, IDE, Remote API, and SDK v2',
+  },
+  {
+    key: 'advanced-ext',
+    stages: ['5-advanced'] as readonly string[],
+    filter: (p: PageMeta) => !isAdvancedCore(p.rel),
+    zhTitle: '深度定制下篇（5.11–5.25：企业 / 插件 / 工具 / LSP / CLI / Worktree）',
+    zhDesc: '企业认证、插件与 Hook、自定义工具、GitHub/GitLab、内置工具、格式化、LSP、上下文压缩、调试与 Worktree',
+    enTitle: 'Advanced Extensions Bundle (5.11–5.25: Enterprise, Plugins, Tools, LSP, CLI & Worktree)',
+    enDesc: 'Enterprise auth, plugins & hooks, custom tools, GitHub/GitLab, built-in tools, LSP, compaction, debugging, and Worktree',
   },
   {
     key: 'reference',
     stages: ['appendix'] as readonly string[],
+    filter: (_p: PageMeta) => true,
     zhTitle: '速查参考与最新日志包（附录 + v2 最新版）',
     zhDesc: '快捷键、斜杠命令、CLI、配置项、FAQ、排障、v1→v2 迁移与最新 v2 日志',
     enTitle: 'Reference & Migration Bundle (Appendix)',
@@ -502,7 +522,11 @@ const buildTopicBundle = (
 
   const selected: PageMeta[] = []
   for (const stage of spec.stages) {
-    selected.push(...sortPagesInSection(pages.filter(p => p.isEn === isEn && !p.isNoindex && p.section === stage)))
+    selected.push(
+      ...sortPagesInSection(
+        pages.filter(p => p.isEn === isEn && !p.isNoindex && p.section === stage && spec.filter(p)),
+      ),
+    )
   }
   if (!isEn && spec.key === 'reference') {
     const latestV2 = pages
@@ -682,7 +706,8 @@ export const buildFaqJsonLd = (mdFilePath: string, isEn: boolean) => {
   const pushItem = (q: string, a: string) => {
     const qClean = q.trim()
     const aClean = a.trim().slice(0, 500)
-    if (qClean.length < 4 || qClean.length > 220 || aClean.length < 12) return
+    const minAnswerLen = isEn ? 45 : 24
+    if (qClean.length < 6 || qClean.length > 220 || aClean.length < minAnswerLen) return
     const key = qClean.toLowerCase()
     if (seen.has(key)) return
     seen.add(key)

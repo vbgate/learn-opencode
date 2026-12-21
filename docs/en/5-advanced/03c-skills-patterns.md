@@ -380,6 +380,8 @@ When a Skill orchestrates multiple external MCP tools or `shell` scripts, add gu
 
 ---
 
+<AdInArticle />
+
 ## Distribution & Sharing
 
 OpenCode `v2.5.1` natively supports multiple Skill distribution channels, from local directories to remote registries.

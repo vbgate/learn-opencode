@@ -513,6 +513,8 @@ Exa 官方的说明是：免 Key 访问要求用 IPv4 直连 `https://mcp.exa.ai
 
 ---
 
+<AdInArticle />
+
 ## 本课小结
 
 | 要点 | 内容 |

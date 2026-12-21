@@ -86,6 +86,8 @@ Key points:
 
 ---
 
+<AdInArticle />
+
 ## Scenario 1: Jimeng AI Image Generation
 
 ### Step 1: Open Jimeng Page

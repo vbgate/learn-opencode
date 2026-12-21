@@ -230,6 +230,8 @@ opencode -s ses_7Kd2Qx9mP1
 
 ---
 
+<AdInArticle />
+
 ## 方案三：实时协作与跨设备访问（`opencode serve` 与 `opencode pair`）
 
 如果你不想反复导文件，而是想在浏览器、手机、平板，或者团队共用的远程开发机上实时查看和继续同一批会话，可以用 OpenCode `v2.5.1` 的服务器与配对能力。完整网络与服务配置可继续看 [5.9a 远程基础](/5-advanced/09a-remote-basics) 和 [CLI 命令参考](/appendix/cli)。

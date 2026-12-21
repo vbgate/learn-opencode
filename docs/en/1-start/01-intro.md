@@ -92,6 +92,8 @@ OpenCode itself is free. Model providers may charge for usage or subscriptions. 
 
 ---
 
+<AdInArticle />
+
 ## What It Can Do For You
 
 ### Developers: 3 Minutes for a 30-Minute Task

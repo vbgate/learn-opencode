@@ -177,6 +177,8 @@ When a tool returns overly long text, OpenCode writes the full content to a mana
 
 ---
 
+<AdInArticle />
+
 ## Core Built-in Tools in Depth
 
 ### shell (formerly bash)

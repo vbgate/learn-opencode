@@ -1,6 +1,6 @@
 ---
 title: "OpenCode Zen"
-description: "Curated model service tested and validated by the OpenCode team"
+description: "Guide to OpenCode Zen and OpenCode Go curated model services: free tiers, model routing, pricing, and zero-config setup in minutes."
 ---
 
 # OpenCode Zen

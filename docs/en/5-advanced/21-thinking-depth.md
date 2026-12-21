@@ -111,6 +111,8 @@ Whether you write camelCase `budgetTokens` or snake_case `budget_tokens` inside 
 
 ---
 
+<AdInArticle />
+
 ## Follow Along
 
 ### Step 1: Try Switching Variants in the TUI

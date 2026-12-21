@@ -456,6 +456,8 @@ When the worktree lives outside the main repository's directory (for example, in
 
 ---
 
+<AdInArticle />
+
 ## Cleanup: What Gets Deleted vs. What Stays
 
 | Entry Point | Behavior |

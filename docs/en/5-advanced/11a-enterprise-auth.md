@@ -504,6 +504,8 @@ A custom OpenAI-compatible gateway can set `discovery` to read the model list au
 
 ---
 
+<AdInArticle />
+
 ## Checklist ✅
 
 - [ ] Method A: After configuring the internal gateway under `providers.<id>` and injecting the environment variable, `opencode run --standalone --model corp-gateway/...` succeeds

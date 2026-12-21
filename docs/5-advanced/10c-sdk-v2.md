@@ -400,6 +400,8 @@ export class OpenCodeDO {
 
 ---
 
+<AdInArticle />
+
 ## 3. `@opencode/client`：公开的远程 HTTP 客户端
 
 和早期版本不同，`@opencode/client` 在 `v2.6.3` 中已经是**公开包**，直接从 OpenCode 权威的 Effect `HttpApi` 契约（`@opencode/protocol`）代码生成。所有端点统一在 `/api/*` 下，**不再存在旧版 `client.session` 与 `client.v2.session` 的两层割裂**。

@@ -492,6 +492,8 @@ return results
 
 ---
 
+<AdInArticle />
+
 ## v1 → v2.6.3 工具变更与移除对照
 
 如果你从 OpenCode v1 升级过来，下面这张对照表能帮你快速对齐变化：

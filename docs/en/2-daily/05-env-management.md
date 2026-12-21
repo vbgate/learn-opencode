@@ -315,6 +315,8 @@ In v2.5.1, statistics filter by **message creation time**: only messages produce
 
 ---
 
+<AdInArticle />
+
 ## 3. Manage Identity: Credentials & Accounts
 
 Over time, you may try several providers and add multiple keys. Here is how to see and manage what OpenCode currently has stored.

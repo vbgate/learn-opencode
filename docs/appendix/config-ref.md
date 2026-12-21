@@ -343,6 +343,8 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 
 ---
 
+<AdInArticle />
+
 ## Agent 配置 (`agents`)
 
 定义自定义 Agent 或覆盖内置 Agent（如 `build`、`plan`、`explore`、`title`、`compaction`）的行为。

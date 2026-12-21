@@ -407,6 +407,8 @@ Key points:
 
 ---
 
+<AdInArticle />
+
 ## Checkpoint ✅
 
 Try answering these questions:

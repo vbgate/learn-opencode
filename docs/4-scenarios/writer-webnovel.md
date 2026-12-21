@@ -7,7 +7,7 @@ lesson: "A8"
 duration: 20 分钟
 practice: 25 分钟
 level: 进阶
-description: 掌握网文套路，用 AI 辅助日更，保持人设一致，批量存稿提升创作稳定性。
+description: "用 OpenCode 建立网文创作工作流：管理大纲与人物设定卡、保持人设与伏笔一致、辅助稳定日更与批量存稿。"
 tags:
   - 网文
   - 爽点

@@ -7,7 +7,7 @@ lesson: "1.4i"
 duration: 10 分钟
 practice: 5 分钟
 level: 新手
-description: 获取阿里云百炼 API Key，并在 OpenCode 中使用通义千问模型。
+description: "手把手教你获取阿里云百炼 API Key，并在 OpenCode 中配置通义千问（Qwen）系列模型，国内直连稳定低延迟。"
 tags:
   - 模型
   - 通义千问

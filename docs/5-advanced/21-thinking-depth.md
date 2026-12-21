@@ -472,6 +472,8 @@ opencode run -m openai/gpt-5.4#xhigh --thinking "给这个分布式锁设计边�
 
 ---
 
+<AdInArticle />
+
 ## 检查点 ✅
 
 - [ ] `opencode.json` 中使用顶层复数 `providers.<id>.models.<m>.variants` 数组写法

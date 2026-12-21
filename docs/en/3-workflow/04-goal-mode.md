@@ -320,6 +320,8 @@ Don't force parallel edits inside a single working tree. Spin up separate workin
 
 ---
 
+<AdInArticle />
+
 ## 3. Timed-Out Shells Auto-Background (Default Since `v2.3.1`): Never Lose a Slow Build Again
 
 Full frontend bundles, Rust compilations, E2E test suites, and large monorepo test runs routinely take 3 to 5 minutes.
