@@ -610,19 +610,18 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 
 ### 特性开关（`ConfigFlag.registry`）
 
-注册表共 29 个开关，可通过 `experimental.<flag>: true/false` 或环境变量 `OPENCODE_FLAGS=flag1,-flag2` 控制。其中 `todo`、`codemode_wait`、`env_secrets`、`model_speeds`、`idle_compaction` 为 **opt-in only**，即使设置 `all_flags: true` 也不会自动开启。完整清单见[实验性功能汇总](./experimental-features)。
+注册表共 26 个开关（`v2.6.7`），可通过 `experimental.<flag>: true/false` 或环境变量 `OPENCODE_FLAGS=flag1,-flag2` 控制。其中 `todo`、`model_speeds` 为 **opt-in only**，即使设置 `all_flags: true` 也不会自动开启（`env_secrets`、`idle_compaction` 与 `codemode_wait` 已于 `v2.6.7` 移除，`identity_status` 已转正）。完整清单见[实验性功能汇总](./experimental-features)。
 
 | 标志名 | 说明 |
 | --- | --- |
 | `mcp_apps` | 在桌面端渲染 MCP Apps 交互视图（`io.modelcontextprotocol/ui` 扩展） |
-| `env_secrets` | 启用只写环境密钥存储，注入 Shell 并自动脱敏工具输出（opt-in only） |
+| `litellm_gateways` | 独立连接多个命名 LiteLLM 网关，各自拥有独立浏览器登录与模型目录（`v2.6.7` 新增） |
 | `full_codemode` / `codemode_repl` / `codemode_agents` | 完整 Code Mode、跨调用持久化 REPL 及脚本内 `agent()`/`llm()` 编排 |
-| `codemode_wait` / `subagent_join` / `codemode_shell_timeout` | 后台任务的 `wait` 工具（opt-in only）、子代理的工作先汇合再上报、Code Mode 里 `shell` 的超时参数 |
+| `subagent_join` / `codemode_shell_timeout` | 子代理的工作先汇合再上报、Code Mode 里 `shell` 的超时参数 |
 | `project_overlay` | 从 `~/.config/opencode/project/<project-id>/` 加载个人项目覆盖配置 |
 | `home_memory` | 启用跨项目共享的全局 `memory/`、`docs/`、`scripts/` 工作区 |
 | `sqlite_fts` | 后台构建会话全文检索索引并开启 `opencode.session.search` / `read` |
 | `rich_media` | 在 TUI 中内联展示与附加视频，并开启全屏/画中画查看（TUI 侧需配在 `~/.config/opencode/cli.json` 或 `OPENCODE_FLAGS`） |
-| `idle_compaction` | 给输入不少于 200k Token 的空闲会话预先准备压缩摘要（opt-in only） |
 | `portkey` / `bifrost` | 在 `/connect` 里提供 Portkey、Bifrost，并加载各自的模型 |
 | `todo` | 启用实验性 `todowrite` 工具（opt-in only） |
 

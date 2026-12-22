@@ -193,7 +193,7 @@ Core 内置命令（`/init`、`/review`、`/goal`、`/automation`）、MCP Promp
 | --- | --- | --- |
 | **TUI**（`opencode`） | 完整 39 个本地命令（见上表） | 列表类命令多为复数：`/models`、`/agents`、`/mcps`、`/themes`、`/variants`、`/skills`、`/worktrees` |
 | **Mini**（`opencode mini`） | `/new`、`/compact`、`/editor`、`/settings`、`/exit`、`/quit`、`/q` | 极简界面，切模型/Agent/状态请用命令面板 `Ctrl+P` 或快捷键 |
-| **Desktop / Web** | `/new`、`/open`、`/rename`、`/undo`、`/redo`、`/compact`、`/fork`、`/export`、`/model`、`/agent`、`/usage`、`/connect`、`/mcp`、`/reload`、`/btw`、`/terminal`（按模型或开关动态出现 `/fast`、`/speed`、`/secret`） | 注意单复数与 TUI 不同：Desktop 为单数 **`/model`**、**`/agent`**、**`/mcp`**；`/open` 在 Desktop 里用于快速打开项目文件（`Cmd+P` / `Ctrl+P`），完整桌面端用法见 [2.7 Desktop 与内置浏览器](/2-daily/07-desktop-app) |
+| **Desktop / Web** | `/new`、`/open`、`/rename`、`/undo`、`/redo`、`/compact`、`/fork`、`/export`、`/model`、`/agent`、`/usage`、`/connect`、`/mcp`、`/reload`、`/btw`、`/terminal`（按模型或开关动态出现 `/fast`、`/speed`；`/secret` 已随 `env_secrets` 于 `v2.6.7` 移除） | 注意单复数与 TUI 不同：Desktop 为单数 **`/model`**、**`/agent`**、**`/mcp`**；`/open` 在 Desktop 里用于快速打开项目文件（`Cmd+P` / `Ctrl+P`），完整桌面端用法见 [2.7 Desktop 与内置浏览器](/2-daily/07-desktop-app) |
 
 ---
 

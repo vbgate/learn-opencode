@@ -561,6 +561,8 @@ bun scripts/new-plugin.mjs my-plugin --tsx
 opencode-desktop --plugin-dir ./local-plugins/my-plugin --plugin-hot
 ```
 
+> 💡 Starting in **`v2.6.7`**, the server watches local plugins' `./gui-experimental` folders for edits so remote Desktop and OpenCode Web clients reload updated GUI plugins without restarting.
+
 Here is what `init.tsx` looks like (excerpted and simplified from the scaffold template):
 
 ```tsx

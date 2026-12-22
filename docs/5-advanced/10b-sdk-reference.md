@@ -658,7 +658,7 @@ console.log("下次执行时间:", job.nextDueAt ? new Date(job.nextDueAt).toISO
 | --- | --- | --- |
 | 凭据与目录刷新（12 种） | `location.shutdown`、`models-dev.refreshed`、`credential.updated`、`credential.switched`、`integration.updated`、`provider.updated`、`model.updated`、`agent.updated`、`plugin.updated`、`command.updated`、`config.updated`、`skill.updated` | 目录卸载或配置/模型/插件/凭据目录发生刷新 |
 | 项目、文件与版本控制（6 种） | `project.updated`、`filesystem.changed`、`reference.updated`、`vcs.branch.updated`、`worktree.updated`、`worktree.resolved` | 项目信息、文件变更、分支切换与 Worktree 状态更新 |
-| MCP 与搜索/扩展（7 种） | `mcp.status.changed`、`mcp.resources.changed`、`experimental.mcp.event`、`websearch.updated`、`artifact.updated`、`env_secret.updated`、`experimental.push.updated` | MCP 断连与推送事件、产物/密钥/推送设置变更 |
+| MCP 与搜索/扩展（6 种） | `mcp.status.changed`、`mcp.resources.changed`、`experimental.mcp.event`、`websearch.updated`、`artifact.updated`、`experimental.push.updated` | MCP 断连与推送事件、产物与推送设置变更（`env_secret.updated` 已于 `v2.6.7` 随 `env_secrets` 移除） |
 | 协作空间同步（3 种） | `experimental.space.resync`、`experimental.space.updated`、`experimental.space.deleted` | Space 键值同步事件（通过 `experimental.space.subscribe` 订阅） |
 | TUI 与安装更新（6 种） | `tui.prompt.append`、`tui.command.execute`、`tui.toast.show`、`tui.session.select`、`installation.updated`、`installation.update-available` | 客户端界面联动事件与版本升级提示 |
 

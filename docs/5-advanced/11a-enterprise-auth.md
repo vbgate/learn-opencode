@@ -481,17 +481,11 @@ opencode auth list
 - **自定义请求头**：网关不从 `Authorization` 读令牌时，在 `headers` 里写 `{identity:<id>}`，例如 `"x-portkey-api-key": "{identity:acme}"`。同时仍要在 `identity` 里指明该身份，`/connect` 才会提供登录；这时令牌只出现在这个请求头里。
 - **登出即全部失效**：在任一处移除登录，所有引用该身份的 Provider 和 MCP 服务器一起登出；未重新登录前请求会报 `Sign in to Acme SSO in /connect.`
 
-#### 5.3 实验开关：提前提示需要登录
+#### 5.3 提前提示需要登录（`v2.6.7` 起默认启用）
 
-默认情况下，引用了 `oidc` 身份的 Provider 在没人登录时，要到第一次请求才报错。`v2.6.3` 新增实验开关 `identity_status`：
+在 `v2.6.3`～`v2.6.6` 中，提前检测 OIDC 登录状态需要开启 `experimental.identity_status`。从 **`v2.6.7`** 起该能力已正式转正并移除实验开关：引用了 `oidc` 身份的 Provider 在没人登录时会自动标记为「需要登录」，`/connect` 和桌面端会主动提示登录，不再等到第一次请求才报错。
 
-```jsonc
-{
-  "experimental": { "identity_status": true }
-}
-```
-
-开启后，这类 Provider 会被直接标记为「需要登录」，`/connect` 和桌面端会主动提示。正式版默认关闭，也可以用 `OPENCODE_FLAGS=identity_status` 打开。
+此外，`v2.6.7` 还为内置 LiteLLM 补齐了三项企业网关增强：自动从 `models.dev` 补全模型元数据（保留已有覆盖）、从 `/v1/model/info` 读取 `reasoning_effort_levels` 与 `default_reasoning_effort`，以及通过 `experimental.litellm_gateways` 为多个命名网关提供独立登录和独立目录。
 
 #### 5.4 企业网关 Provider
 

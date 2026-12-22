@@ -87,9 +87,7 @@ prerequisite:
 | 工具 | 暴露方式 | 特性开关 | 说明 |
 | --- | --- | --- | --- |
 | `todowrite` | 直连 | `todo`（opt-in） | 更新会话待办清单 |
-| `request_secret` | 直连 | `env_secrets`（opt-in） | 通过掩码只写界面向用户索取环境密钥 |
 | `cancel` | 直连 | `full_codemode` | 取消运行中的后台任务或子代理 |
-| `wait` | 直连 | `codemode_wait`（opt-in） | 阻塞等待自己发起的后台任务。要求同时开 `full_codemode`，并且没开 `subagent_join`；单次最长约 4.5 分钟 |
 | `structured_output` | 直连 | `codemode_agents` | 仅由 Code Mode `agent()` 带 schema 派生的子会话可见 |
 | `opencode.artifact_create` / `read` / `update` / `delete` | Code Mode | `artifacts` | 创建与管理交互式 HTML/静态产物 |
 | `opencode.session.search` / `read` | Code Mode | `sqlite_fts` | 全文检索并读取历史会话内容 |
@@ -490,7 +488,7 @@ return results
 - **自动化任务（`automation.*`）**：创建、列举、暂停、恢复和删除定时、Cron 或 MCP 事件触发任务；用法见 [3.5 自动化任务](/3-workflow/05-automations)。
 - **工作区与会话管理（`opencode.*`）**：包括 `worktree_create` / `worktree_list` / `worktree_remove`、`opencode.session.rename` / `move` / `interrupt`、`opencode.session.create` / `prompt`（本地会话默认可用，用来跨会话新建和发消息）、`opencode.models` 及 MCP 资源/事件读取；Worktree 实战见 [5.25 Git Worktree](/5-advanced/25-git-worktree)。
 - **桌面端内置浏览器（`browser.*`）**：在 OpenCode 桌面应用中打开网页或本地文件、操作标签页与读取页面状态。
-- **实验性按需工具**：`todowrite`（`todo`）、`request_secret`（`env_secrets`）、`opencode.artifact_*`（`artifacts`）、`opencode.session.search`/`read`（`sqlite_fts`）、`cancel`（`full_codemode`）、`wait`（`codemode_wait`）、`console_watch.*`（`console_watches`）、`cd`/`machine.*`（`machines`），全部开关细节见 [实验性功能汇总](/appendix/experimental-features)。
+- **实验性按需工具**：`todowrite`（`todo`）、`opencode.artifact_*`（`artifacts`）、`opencode.session.search`/`read`（`sqlite_fts`）、`cancel`（`full_codemode`）、`console_watch.*`（`console_watches`）、`cd`/`machine.*`（`machines`），全部开关细节见 [实验性功能汇总](/appendix/experimental-features)（`request_secret` 与 `wait` 已于 `v2.6.7` 移除；同时 `v2.6.7` 将 Code Mode 下 `tools.shell` 的输出上限提高至 **1 MiB** 并取消行数上限）。
 
 ---
 

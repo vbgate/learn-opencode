@@ -240,17 +240,9 @@ New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\opencode" -Name "Config" -Proper
 - `oidc`：走 OpenID Connect 浏览器登录，`/connect` 里会出现一个 `Sign in with <身份名>` 的登录入口。一次登录覆盖所有引用它的 Provider 和远程 MCP 服务器，令牌过期前自动续期。
 - `command`：执行一条本机命令，输出裸令牌或含 `token` 字段的 JSON，不需要登录界面。
 
-`v2.5.1` 及更早版本必须设置 `OPENCODE_FLAGS=identities` 或 `experimental.identities: true`。`v2.6.3` 已默认启用，这个 flag 也从源码里删掉了，再写不会有任何效果。
+`v2.5.1` 及更早版本必须设置 `OPENCODE_FLAGS=identities` 或 `experimental.identities: true`。`v2.6.0` 起 `identities` 已默认启用；`v2.6.7` 进一步将 `identity_status` 转正为默认行为——引用了 `oidc` 身份但还没人登录的 Provider 会直接被标记为「需要登录」，`/connect` 和桌面端会主动提示，无需再配置实验开关。
 
-`v2.6.3` 另有一个实验开关 `identity_status`（正式版默认关闭）：
-
-```jsonc
-{
-  "experimental": { "identity_status": true }
-}
-```
-
-开启后，引用了 `oidc` 身份但还没人登录的 Provider 会被标记为「需要登录」，`/connect` 和桌面端会主动提示，而不是等到第一次请求失败才报错。
+若团队同时接入多个独立的 LiteLLM 网关，`v2.6.7` 新增可选开关 `experimental.litellm_gateways`，支持为每个命名网关分别提供独立的浏览器登录和模型目录。
 
 ### 企业网关 Provider
 

@@ -144,7 +144,10 @@ _Thinking:_
 
 ### 在 OpenCode Desktop / Web 中导出
 
-如果你用的是桌面端或 Web 界面（详见 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)），在会话输入框输入 `/export`（或点击会话顶部菜单里的导出操作），会直接把当前会话拉取并保存为标准 JSON 文件（默认文件名为 `<会话标题>.json`）。这份 JSON 与 CLI 的 `opencode session import` 完全互通。
+如果你用的是桌面端或 Web 界面（详见 [2.7 OpenCode Desktop 与内置浏览器](/2-daily/07-desktop-app)），从 `v2.6.7` 起可以直接导出 **Markdown** 或 **JSON**：
+
+- 通过会话菜单中的 **Export → Markdown**，或在命令面板运行 **Export session as Markdown**，导出完整可读对话记录。
+- 通过 **Export → JSON**，或在会话输入框输入 `/export`（`/export` 保持导出 JSON），把当前会话保存为标准 JSON 文件（默认文件名为 `<会话标题>.json`），与 CLI 的 `opencode session import` 完全互通。
 
 ---
 

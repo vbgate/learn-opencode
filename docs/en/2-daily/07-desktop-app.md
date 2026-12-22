@@ -74,7 +74,7 @@ This lesson walks you through the desktop app's high-frequency workflows from sc
 ## 🎒 Before You Start
 
 - [ ] OpenCode Desktop is installed (if you haven't yet, see the desktop section of [1.2 Installation: Done in 5 Minutes](/en/1-start/02-install)). System requirements since `v2.6`: **macOS 13.0+, Windows 10 1803+, Linux `glibc 2.31+`**
-- [ ] To try all the features in this lesson, upgrade both Desktop and your server to `v2.6.6` or later (see [1.5 Updating & Upgrading OpenCode](../1-start/05-update)). The two desktop update channels are **OpenCode** (`latest`) and **OpenCode Dev** (`dev`). The `beta` channel has been retired.
+- [ ] To try all the features in this lesson, upgrade both Desktop and your server to `v2.6.7` or later (see [1.5 Updating & Upgrading OpenCode](../1-start/05-update)). The two desktop update channels are **OpenCode** (`latest`) and **OpenCode Dev** (`dev`). The `beta` channel has been retired.
 - [ ] You have connected and configured at least one model (see [1.4 Connect a Model](/en/1-start/04-connect))
 - [ ] You are familiar with the basics of conversations and shortcuts (see [2.1 Interface & Basic Operations](/en/2-daily/01-interface) and [2.3 Essential Keyboard Shortcuts](/en/2-daily/03-shortcuts))
 
@@ -218,10 +218,12 @@ You don't have to pick one. Both connect to the same OpenCode Server, so you can
 After you switch the current session's model or agent from the TUI or another device, the selector above the Desktop input box updates to match.
 :::
 
-### View wide tables and browse session images
+### File Previews, Inline HTML, Markdown Export & Accessibility
 
-- **File previews** (`v2.6.5` and later). Open a Markdown or HTML file, switch to the rendered preview, and click **Full width** in the toolbar to fill the file panel. The setting applies to all files and persists across restarts.
-- **Media panel** (`v2.6.6` and later). When browsing a whole session, scroll down to load up to 48 items at a time. Scrolling back up reuses previously loaded pages. The panel loads thumbnails only near the visible area. Scrolling replaces the **Newer** and **Older** buttons.
+- **File previews & inline HTML** (`v2.6.5` → `v2.6.7`). Open a Markdown or HTML file, switch to the rendered preview, and click **Full width** in the toolbar to fill the file panel (persists across restarts). Starting in **`v2.6.7`**, local `.html` and `.htm` files preview **inline inside `Files`**—with live CSS, JS, assets, and links on Desktop, and static preview on OpenCode Web, while keeping **Open in browser**.
+- **Media panel** (`v2.6.6` → `v2.6.7`). Scroll down to load up to 48 items per batch with lazy thumbnail loading; `v2.6.7` adds inline audio and video playback in the experimental **Media** tab (Linux audio is play/stop only).
+- **Markdown export, model cards & MCP Sign out** (`v2.6.7`). Desktop and OpenCode Web support **Export → Markdown / JSON** and **Export session as Markdown** from the command palette (`/export` stays JSON); hovering or arrow-key highlighting a model shows a **model details card** (`Provider`, `Context`, capabilities); signed-in MCP servers add **`⋯ → Sign out`** with confirmation in `MCPs` and **Settings → Extensions → MCPs**.
+- **Screen-reader mode & Unified search** (`v2.6.7`). Configure **Settings → Appearance → Screen reader** (`Auto` default, `On`, `Off`) for native browse mode and thinking/stopping cues, and opt into **Settings → Experimental → Unified search** to search sessions, commands, and projects together.
 
 ---
 

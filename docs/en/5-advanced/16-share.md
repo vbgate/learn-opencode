@@ -1,6 +1,6 @@
 ---
-title: "5.16 Session Sharing & Export in v2.5.1"
-subtitle: "The v2.5.1 sharing changes explained, plus alternatives for team collaboration"
+title: "5.16 Session Sharing & Export"
+subtitle: "Why /share was removed and how to export Markdown/JSON or collaborate in OpenCode v2"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.16"
@@ -144,7 +144,10 @@ If you just want to quickly copy something to send to a colleague, there's no ne
 
 ### Exporting in OpenCode Desktop / Web
 
-If you're using the desktop app or the Web UI (see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app)), typing `/export` in the session input box (or clicking the export action in the menu at the top of the session) fetches the current session and saves it directly as a standard JSON file (named `<session title>.json` by default). This JSON is fully interoperable with the CLI's `opencode session import`.
+If you're using the desktop app or OpenCode Web (see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app)), starting in `v2.6.7` you can export sessions as either **Markdown** or **JSON**:
+
+- Use **Export → Markdown** from the menu, or run **Export session as Markdown** from the command palette, to export a readable transcript.
+- Use **Export → JSON**, or type `/export` in the composer (`/export` continues to export JSON), to save a standard JSON archive (`<session title>.json`) that is fully interoperable with `opencode session import`.
 
 ---
 

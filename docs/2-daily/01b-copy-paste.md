@@ -176,6 +176,8 @@ prerequisite:
 - 选中后按 `Ctrl+C` 手动复制（如果自动复制没触发）
 
 > 📌 **版本检查**：输入 `/version` 查看你的 OpenCode 版本。
+>
+> 🐧 **Linux 中键粘贴（`v2.6.7` 起）**：在 `~/.config/opencode/cli.json` 的 `terminal.copy`（或 TUI 的 **Settings → Terminal → Copy behavior**）中新增了 `"primary"` 与 `"both"` 两种模式（Linux 默认 `"both"`），选中文字即可同步写入主选区用于鼠标中键粘贴；如需关闭选中即复制，设为 `"manual"`。
 
 ---
 

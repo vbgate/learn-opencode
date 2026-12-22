@@ -285,14 +285,8 @@ OpenCode 把对话改写成一段纯文本记录（不含媒体和思考过程�
 
 **你应该看到**：关掉后，用量到阈值时 TUI 会重新出现带转圈的 `Compaction` 分隔行，表示正在现场写摘要；开着的时候这一行通常很快就结束。
 
-::: details `v2.6` 新增的 `idle_compaction` 实验：会话闲置时提前备好摘要（默认关闭）
-平时「后台压缩」看的都是「离阈值还有多远」。`idle_compaction` 多管一种情况：会话本来就很大，你却中途走开了。
-
-- **条件**：一轮对话刚结束、没有后台任务在跑，不是子会话，模型不走原生压缩，自动压缩和后台压缩都开着，而且最后一条 AI 回复的输入不少于 **200,000** token。
-- **时机**：看模型的提示缓存寿命（`cache.ttl`，比如 `1h`）；没有缓存信号时按 1 小时算，寿命不到 30 分钟的不做。在缓存寿命走完 90% 的时刻（1 小时缓存约在第 54 分钟）后台写一份摘要。
-- **用处**：等你隔了至少一个缓存寿命才回来（缓存已经冷了），下一条消息发出前先把这份摘要换入，模型不必再冷读整段对话。没过期的摘要不会被动用；拿不到就正常发送，不会等，也不会额外付费兜底。
-
-开启方法和其它实验标志一样：`OPENCODE_FLAGS=idle_compaction`，或配置 `"experimental": { "idle_compaction": true }`。
+::: details 已移除：`v2.6.0`～`v2.6.6` 曾短暂提供 `idle_compaction` 实验（`v2.6.7` 移除）
+`v2.6.0`～`v2.6.6` 曾提供 opt-in 实验开关 `idle_compaction`，用于在输入不少于 200,000 token 的空闲会话缓存即将过期前预生成摘要。**该实验已在 `v2.6.7` 正式移除**，不再提供或读取该开关；常规后台压缩（`compaction.background`）仍默认生效。
 :::
 
 ::: details 别被 compaction-background.ts 的名字骗了
@@ -621,7 +615,7 @@ v2.6.3 按下面的顺序加载配置，后面的覆盖前面的（同一目录�
 7. **配置项**：`auto`、`background`、`buffer`、`keep.tokens`；`reserved`、`preserve_recent_tokens` 自动迁移，`prune` 已移除
 8. **自定义模型限制**：在 `providers.<id>.models.<model>.limit` 中覆盖 `context`、`input`、`output`
 9. **v2.6 默认上限**：大于 432k 的 Claude 模型上限 `432,000`、约 `367,200` 触发压缩；直连 OpenAI 的 GPT-6.1+ Sol/Terra 上限 `500,000`，更早的 Sol/Terra 和 Astra 为 `272,000`，其他按量计费 GPT 模型取第一个涨价阶梯点。用 `"-opencode.provider.claude-context-caps"` / `"-opencode.provider.openai-context-caps"` 退出；手动配置的 `limit` 不超过默认上限时同样会被保留
-10. **两个可选开关**：`idle_compaction` 实验标志（默认关闭）让闲置的大会话在缓存过期前备好摘要；TUI 的 Fold compactions 实验（默认关闭）把已完成的压缩折成一行
+10. **TUI 折叠开关**：TUI 的 Fold compactions 实验（默认关闭）可将已完成的压缩折成一行（`v2.6.0`～`v2.6.6` 曾有的 `idle_compaction` 实验已在 `v2.6.7` 移除）
 
 ---
 

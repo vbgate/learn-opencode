@@ -176,6 +176,8 @@ Starting from v1.1.64, the text selection experience on Windows has been greatly
 - Press `Ctrl+C` to manually copy after selection (if auto copy doesn't trigger)
 
 > 📌 **Version Check**: Type `/version` to check your OpenCode version.
+>
+> 🐧 **Linux Middle-Click Paste (since `v2.6.7`)**: `terminal.copy` in `~/.config/opencode/cli.json` (**Settings → Terminal → Copy behavior**) adds `"primary"` and `"both"` modes (defaulting to `"both"` on Linux) so selected text writes to the primary selection for middle-click pasting; set `"manual"` to disable copy-on-select.
 
 ---
 

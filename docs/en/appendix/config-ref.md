@@ -610,19 +610,18 @@ Supports npm package specifiers (including `@latest`, semver ranges, and Git sou
 
 ### Feature Flags (`ConfigFlag.registry`)
 
-The registry contains 29 flags in total, controlled via `experimental.<flag>: true/false` or the environment variable `OPENCODE_FLAGS=flag1,-flag2`. Of these, `todo`, `codemode_wait`, `env_secrets`, `model_speeds`, and `idle_compaction` are **opt-in only**: they are not enabled automatically even with `all_flags: true`. For the complete list, see the [Experimental Features Overview](/en/appendix/experimental-features).
+The registry contains 26 flags in total (`v2.6.7`), controlled via `experimental.<flag>: true/false` or the environment variable `OPENCODE_FLAGS=flag1,-flag2`. Of these, `todo` and `model_speeds` are **opt-in only**: they are not enabled automatically even with `all_flags: true` (`env_secrets`, `idle_compaction`, and `codemode_wait` were removed in `v2.6.7`, and `identity_status` graduated). For the complete list, see the [Experimental Features Overview](/en/appendix/experimental-features).
 
 | Flag Name | Description |
 | --- | --- |
 | `mcp_apps` | Render interactive MCP Apps views (`io.modelcontextprotocol/ui` extension) in the desktop app |
-| `env_secrets` | Enable write-only environment secret storage that injects into shells and auto-redacts tool output (opt-in only) |
+| `litellm_gateways` | Connect named LiteLLM gateways separately with their own browser sign-ins and model catalogs (added in `v2.6.7`) |
 | `full_codemode` / `codemode_repl` / `codemode_agents` | Full Code Mode, persistent cross-call REPL, and in-script `agent()`/`llm()` orchestration |
-| `codemode_wait` / `subagent_join` / `codemode_shell_timeout` | The `wait` tool for background tasks (opt-in only), joining Subagents' work before reporting, and the `shell` timeout parameter inside Code Mode |
+| `subagent_join` / `codemode_shell_timeout` | Joining Subagents' work before reporting, and the `shell` timeout parameter inside Code Mode |
 | `project_overlay` | Load personal project override configs from `~/.config/opencode/project/<project-id>/` |
 | `home_memory` | Enable a global cross-project workspace (`memory/`, `docs/`, `scripts/`) |
 | `sqlite_fts` | Build background full-text search indexes for sessions and expose `opencode.session.search` / `read` |
 | `rich_media` | Display and attach video inline in the TUI with fullscreen and picture-in-picture viewing (configure in `~/.config/opencode/cli.json` or `OPENCODE_FLAGS` for TUI) |
-| `idle_compaction` | Prepares compaction summaries ahead of time for idle sessions with at least 200k input tokens (opt-in only) |
 | `portkey` / `bifrost` | Offers Portkey and Bifrost in `/connect` and loads their respective models |
 | `todo` | Enable the experimental `todowrite` tool (opt-in only) |
 

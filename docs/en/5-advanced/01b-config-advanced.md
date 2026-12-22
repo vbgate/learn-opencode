@@ -889,7 +889,7 @@ The flags in the registry (`artifacts`, `mcp_apps`, `project_overlay`, `session_
 
 Three exceptions:
 
-- **Opt-in flags**: `todo`, `codemode_wait`, `env_secrets`, `model_speeds`, and `idle_compaction` are not covered by `all` or `all_flags`; they must be named explicitly in `OPENCODE_FLAGS` or `experimental.<flag-name>`.
+- **Opt-in flags**: `todo` and `model_speeds` are not covered by `all` or `all_flags`; they must be named explicitly in `OPENCODE_FLAGS` or `experimental.<flag-name>` (former opt-in flags `codemode_wait`, `env_secrets`, and `idle_compaction` were removed in `v2.6.7`).
 - **Local builds only**: `opencode_api` is disabled in stable releases no matter how you set it.
 - **TUI interface flags**: `rich_media` is read by the TUI itself and looks only at `OPENCODE_FLAGS` and the `experimental` object in `cli.json`, never at `opencode.json`.
 

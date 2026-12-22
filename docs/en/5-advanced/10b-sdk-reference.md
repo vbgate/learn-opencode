@@ -658,7 +658,7 @@ In `v2.5.1`, `OpenCodeEvent` (the `V2Event` union) contains **107 event members*
 | --- | --- | --- |
 | Credentials & catalog refreshes (12) | `location.shutdown`, `models-dev.refreshed`, `credential.updated`, `credential.switched`, `integration.updated`, `provider.updated`, `model.updated`, `agent.updated`, `plugin.updated`, `command.updated`, `config.updated`, `skill.updated` | Location unloaded or config/model/plugin/credential catalogs refreshed |
 | Projects, files & VCS (6) | `project.updated`, `filesystem.changed`, `reference.updated`, `vcs.branch.updated`, `worktree.updated`, `worktree.resolved` | Project metadata, file changes, branch switches, and worktree state updates |
-| MCP, search & extensions (7) | `mcp.status.changed`, `mcp.resources.changed`, `experimental.mcp.event`, `websearch.updated`, `artifact.updated`, `env_secret.updated`, `experimental.push.updated` | MCP connection/push events and artifact/secret/push configuration updates |
+| MCP, search & extensions (6) | `mcp.status.changed`, `mcp.resources.changed`, `experimental.mcp.event`, `websearch.updated`, `artifact.updated`, `experimental.push.updated` | MCP connection/push events and artifact/push configuration updates (`env_secret.updated` was removed with `env_secrets` in `v2.6.7`) |
 | Space sync (3) | `experimental.space.resync`, `experimental.space.updated`, `experimental.space.deleted` | Key-value Space sync events (subscribed via `experimental.space.subscribe`) |
 | TUI & installation updates (6) | `tui.prompt.append`, `tui.command.execute`, `tui.toast.show`, `tui.session.select`, `installation.updated`, `installation.update-available` | Client UI bridge events and version upgrade notifications |
 

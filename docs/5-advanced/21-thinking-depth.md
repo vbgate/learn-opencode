@@ -105,8 +105,10 @@ OpenCode 根据模型的 `capabilities.reasoning` 字段（来源于内置 `mode
 | **Google Gemini** (`google` / `google-vertex`) | `budget` 型（如 Gemini 2.5） | `high` / `max`（`toggle` 关为 `0`，动态开为 `-1`） | `settings: { thinkingConfig: { includeThoughts: true, thinkingBudget: <N> } }` |
 | **OpenRouter** (`openrouter`) | 聚合路由 | `low` / `medium` / `high` 或 `high` / `max` | `settings: { reasoning: { effort } }` / `{ reasoning: { enabled } }` / `{ reasoning: { max_tokens } }` |
 
-::: tip Anthropic `budgetTokens` 与 `budget_tokens` 都能识别
-在 `settings.thinking` 里写驼峰 `budgetTokens` 或蛇形 `budget_tokens`，Anthropic 协议层都会自动解码为线上的 `budget_tokens`，并帮你把数值裁剪在合法范围（最小 `1024`，且严格小于当次请求的 `max_tokens`），不用担心配超直接报错。
+::: tip Anthropic `budgetTokens` 与 `budget_tokens` 都能识别，且 `v2.6.7` 扩展了 `thinking.display` 与 `Persistent` 变体
+- 在 `settings.thinking` 里写驼峰 `budgetTokens` 或蛇形 `budget_tokens`，Anthropic 协议层都会自动解码为线上的 `budget_tokens`，并帮你把数值裁剪在合法范围（最小 `1024`，且严格小于当次请求的 `max_tokens`），不用担心配超直接报错。
+- 从 **`v2.6.7`** 起，Anthropic Messages 与 Bedrock Converse 上的 Claude `thinking.display` 除 `"summarized"` / `"omitted"` 外新增 **`"titles"`**（附带 beta 头 `thinking-display-titles-2026-12-01`）与 **`"updates"`**。
+- 从 **`v2.6.7`** 起，所有声明支持 `disabled` 推理强度的 Responses API 模型都会自动获得 **`Persistent`** 变体（按 API 维护独立强度列表），让 Agent 持续推进直到产出经验证的结果，且该变体**不会**被子代理自动继承。
 :::
 
 ---

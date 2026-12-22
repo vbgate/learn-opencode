@@ -481,17 +481,11 @@ A few behaviors worth remembering:
 - **Custom request header**: When the gateway does not read the token from `Authorization`, write `{identity:<id>}` in `headers`, for example `"x-portkey-api-key": "{identity:acme}"`. You must still name the identity in `identity` for `/connect` to offer the login; the token then appears only in this header.
 - **One logout signs out everywhere**: Remove the login in any one place, and every provider and MCP server that references the identity is signed out together; until you sign in again, requests fail with `Sign in to Acme SSO in /connect.`
 
-#### 5.3 Experimental Flag: Prompt for Sign-In Up Front
+#### 5.3 Prompting for Sign-In Up Front (Default Since `v2.6.7`)
 
-By default, a provider that references an `oidc` identity only errors on the first request when nobody is signed in. `v2.6.3` adds the experimental `identity_status` flag:
+In `v2.6.3`–`v2.6.6`, proactive OIDC sign-in detection required `experimental.identity_status`. Starting in **`v2.6.7`**, this behavior graduated out of experimental and is enabled by default: providers referencing an `oidc` identity with no active sign-in are automatically marked as "needs sign-in" in `/connect` and Desktop rather than waiting for the first request to fail.
 
-```jsonc
-{
-  "experimental": { "identity_status": true }
-}
-```
-
-With it on, such providers are marked right away as "needs sign-in", and `/connect` and the desktop app prompt you proactively. It is off by default in stable releases, and you can also turn it on with `OPENCODE_FLAGS=identity_status`.
+`v2.6.7` also strengthens built-in LiteLLM support by enriching models from `models.dev` (preserving overrides), reading `reasoning_effort_levels` and `default_reasoning_effort` from `/v1/model/info`, and adding `experimental.litellm_gateways` for separate sign-ins and catalogs across named gateways.
 
 #### 5.4 Enterprise Gateway Providers
 

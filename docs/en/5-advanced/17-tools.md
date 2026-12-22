@@ -87,9 +87,7 @@ These tools are off by default in stable releases and must be enabled through th
 | Tool | Exposed As | Feature Flag | Description |
 | --- | --- | --- | --- |
 | `todowrite` | Direct | `todo` (opt-in) | Updates the session's to-do list |
-| `request_secret` | Direct | `env_secrets` (opt-in) | Requests an environment secret from the user through a masked, write-only interface |
 | `cancel` | Direct | `full_codemode` | Cancels a running background task or subagent |
-| `wait` | Direct | `codemode_wait` (opt-in) | Blocks while waiting for a background task it started itself. Requires `full_codemode` to be on and `subagent_join` to be off; up to roughly 4.5 minutes per call |
 | `structured_output` | Direct | `codemode_agents` | Visible only to child sessions spawned by Code Mode `agent()` with a schema |
 | `opencode.artifact_create` / `read` / `update` / `delete` | Code Mode | `artifacts` | Creates and manages interactive HTML/static artifacts |
 | `opencode.session.search` / `read` | Code Mode | `sqlite_fts` | Full-text searches and reads past session content |
@@ -490,7 +488,7 @@ Each call generates one image, runs in the background, and notifies the session 
 - **Automations (`automation.*`)**: create, list, pause, resume, and delete scheduled, cron, or MCP-event-triggered tasks. See [3.5 Automations](/en/3-workflow/05-automations).
 - **Workspace and session management (`opencode.*`)**: includes `worktree_create` / `worktree_list` / `worktree_remove`, `opencode.session.rename` / `move` / `interrupt`, `opencode.session.create` / `prompt` (available by default in local sessions, for creating new sessions and sending messages to other sessions), `opencode.models`, and MCP resource/event reads. For hands-on worktree usage see [5.25 Git Worktree](/en/5-advanced/25-git-worktree).
 - **Desktop built-in browser (`browser.*`)**: opens web pages or local files in the OpenCode desktop app, operates tabs, and reads page state.
-- **Experimental on-demand tools**: `todowrite` (`todo`), `request_secret` (`env_secrets`), `opencode.artifact_*` (`artifacts`), `opencode.session.search`/`read` (`sqlite_fts`), `cancel` (`full_codemode`), `wait` (`codemode_wait`), `console_watch.*` (`console_watches`), and `cd`/`machine.*` (`machines`). See [Experimental Features Overview](/en/appendix/experimental-features) for every flag in detail.
+- **Experimental on-demand tools**: `todowrite` (`todo`), `opencode.artifact_*` (`artifacts`), `opencode.session.search`/`read` (`sqlite_fts`), `cancel` (`full_codemode`), `console_watch.*` (`console_watches`), and `cd`/`machine.*` (`machines`). See [Experimental Features Overview](/en/appendix/experimental-features) for every flag in detail (`request_secret` and `wait` were removed in `v2.6.7`; `v2.6.7` also raised Code Mode `tools.shell` output cap to **1 MiB** with no line cap).
 
 ---
 

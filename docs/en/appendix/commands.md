@@ -193,7 +193,7 @@ Core built-in commands (`/init`, `/review`, `/goal`, `/automation`), MCP prompts
 | --- | --- | --- |
 | **TUI** (`opencode`) | The full set of 39 local commands (see the tables above) | List-style commands are mostly plural: `/models`, `/agents`, `/mcps`, `/themes`, `/variants`, `/skills`, `/worktrees` |
 | **Mini** (`opencode mini`) | `/new`, `/compact`, `/editor`, `/settings`, `/exit`, `/quit`, `/q` | A minimal interface; to switch models/Agents or view status, use the `Ctrl+P` command palette or shortcuts |
-| **Desktop / Web** | `/new`, `/open`, `/rename`, `/undo`, `/redo`, `/compact`, `/fork`, `/export`, `/model`, `/agent`, `/usage`, `/connect`, `/mcp`, `/reload`, `/btw`, `/terminal` (`/fast`, `/speed`, and `/secret` appear dynamically depending on the model or toggles) | Note the singular vs. plural difference from the TUI: Desktop uses singular **`/model`**, **`/agent`**, **`/mcp`**; in Desktop, `/open` is for quickly opening project files (`Cmd+P` / `Ctrl+P`). For full desktop usage, see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app) |
+| **Desktop / Web** | `/new`, `/open`, `/rename`, `/undo`, `/redo`, `/compact`, `/fork`, `/export`, `/model`, `/agent`, `/usage`, `/connect`, `/mcp`, `/reload`, `/btw`, `/terminal` (`/fast` and `/speed` appear dynamically depending on the model or toggles; `/secret` was removed with `env_secrets` in `v2.6.7`) | Note the singular vs. plural difference from the TUI: Desktop uses singular **`/model`**, **`/agent`**, **`/mcp`**; in Desktop, `/open` is for quickly opening project files (`Cmd+P` / `Ctrl+P`). For full desktop usage, see [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app) |
 
 ---
 

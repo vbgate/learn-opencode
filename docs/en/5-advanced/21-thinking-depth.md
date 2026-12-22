@@ -105,8 +105,10 @@ Every provider protocol spells reasoning parameters differently. Here is what Op
 | **Google Gemini** (`google` / `google-vertex`) | `budget`-based (e.g., Gemini 2.5) | `high` / `max` (`toggle` off = `0`, dynamic on = `-1`) | `settings: { thinkingConfig: { includeThoughts: true, thinkingBudget: <N> } }` |
 | **OpenRouter** (`openrouter`) | Aggregated routing | `low` / `medium` / `high` or `high` / `max` | `settings: { reasoning: { effort } }` / `{ reasoning: { enabled } }` / `{ reasoning: { max_tokens } }` |
 
-::: tip Anthropic Accepts Both `budgetTokens` and `budget_tokens`
-Whether you write camelCase `budgetTokens` or snake_case `budget_tokens` inside `settings.thinking`, the Anthropic protocol layer decodes it to wire-format `budget_tokens` and clamps the value into a valid range (at least `1024` and strictly less than the request's `max_tokens`), so an oversized budget won't trigger an API error.
+::: tip Anthropic `budgetTokens`/`budget_tokens` & `v2.6.7` `thinking.display` / `Persistent` Variant
+- Whether you write camelCase `budgetTokens` or snake_case `budget_tokens` inside `settings.thinking`, the Anthropic protocol layer decodes it to wire-format `budget_tokens` and clamps the value into a valid range (at least `1024` and strictly less than the request's `max_tokens`), so an oversized budget won't trigger an API error.
+- Starting in **`v2.6.7`**, Claude `thinking.display` on Anthropic Messages and Bedrock Converse supports **`"titles"`** (adding beta `thinking-display-titles-2026-12-01`) and **`"updates"`** in addition to `"summarized"` and `"omitted"`.
+- Starting in **`v2.6.7`**, Responses API models declaring `disabled` effort expose the **`Persistent`** variant (with per-API effort lists) to keep the agent working through a task to a verified result, without inheriting `Persistent` into spawned subagents.
 :::
 
 ---

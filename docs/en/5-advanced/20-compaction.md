@@ -285,14 +285,8 @@ To turn it off, write this in your config:
 
 **You should see**: once it's off, the TUI again shows a `Compaction` divider row with a spinner when usage reaches the threshold, meaning the summary is being written on the spot; with it on, this row usually finishes very quickly.
 
-::: details The `idle_compaction` Experiment Added in `v2.6`: Preparing a Summary While the Session Sits Idle (Off by Default)
-Ordinarily, "background compaction" only looks at "how far away the threshold still is". `idle_compaction` handles one more case: the session is already large, but you've stepped away partway through.
-
-- **Conditions**: a turn has just ended, no background tasks are running, it isn't a subagent session, the model doesn't use native compaction, auto-compaction and background compaction are both on, and the input of the last AI reply is at least **200,000** tokens.
-- **Timing**: it goes by the model's prompt cache lifetime (`cache.ttl`, e.g. `1h`); with no cache signal, 1 hour is assumed, and lifetimes under 30 minutes are skipped. At the moment 90% of the cache lifetime has elapsed (around minute 54 for a 1-hour cache), a summary is written in the background.
-- **What it's for**: when you come back after at least one cache lifetime has passed (the cache has gone cold), this summary is swapped in before your next message is sent, so the model doesn't have to cold-read the entire conversation. Summaries that haven't expired are left untouched; if there's none to use, the message is simply sent as normal—no waiting, and no extra paid fallback.
-
-Enable it the same way as other experimental flags: `OPENCODE_FLAGS=idle_compaction`, or the config `"experimental": { "idle_compaction": true }`.
+::: details Removed in `v2.6.7`: The `idle_compaction` Experiment (`v2.6.0`–`v2.6.6`)
+OpenCode `v2.6.0`–`v2.6.6` briefly included an opt-in `idle_compaction` experiment that precomputed a summary for idle sessions with 200,000+ input tokens before the prompt cache expired. **This experiment was removed in `v2.6.7`**; standard background compaction (`compaction.background`) remains enabled by default.
 :::
 
 ::: details Don't Be Fooled by the Name `compaction-background.ts`
@@ -621,7 +615,7 @@ You learned:
 7. **Config fields**: `auto`, `background`, `buffer`, and `keep.tokens`; `reserved` and `preserve_recent_tokens` migrate automatically, and `prune` has been removed
 8. **Custom model limits**: override `context`, `input`, and `output` in `providers.<id>.models.<model>.limit`
 9. **v2.6 default caps**: Claude models larger than 432k are capped at `432,000`, with compaction triggered at about `367,200`; GPT-6.1+ Sol/Terra through the direct OpenAI API are capped at `500,000`, earlier Sol/Terra and Astra at `272,000`, and other pay-as-you-go GPT models at the first pricing step-up point. Opt out with `"-opencode.provider.claude-context-caps"` / `"-opencode.provider.openai-context-caps"`; a manually configured `limit` that does not exceed the default cap is likewise kept
-10. **Two optional switches**: the `idle_compaction` experimental flag (off by default) has a large idle session prepare a summary before the cache expires; the TUI's Fold compactions experiment (off by default) folds completed compactions into a single line
+10. **TUI fold toggle**: the TUI's Fold compactions experiment (off by default) folds completed compactions into a single line (the `idle_compaction` experiment from `v2.6.0`–`v2.6.6` was removed in `v2.6.7`)
 
 ---
 

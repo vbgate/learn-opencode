@@ -15,7 +15,7 @@ OpenCode 版本更新记录，帮助你了解每个版本的新功能和改进�
 
 | 版本 | 发布日期 | 更新亮点 |
 | --- | --- | --- |
-| [v2.6.x（至 v2.6.6）](/changelog/v2.6) | 2026-12-17 ～ 2026-12-20 | Rust 原生桌面与 Wasm 网页端、自定义发送与换行快捷键、侧栏项目分组、Media 无限滚动、Web 与远程 GUI 插件、Google AI 套餐默认模型调整 |
+| [v2.6.x（至 v2.6.7）](/changelog/v2.6) | 2026-12-17 ～ 2026-12-22 | Rust 原生桌面与 Wasm 网页端、Persistent 变体、Markdown 会话导出、内联 HTML 预览、屏幕阅读器模式、LiteLLM 命名网关、移除 `env_secrets`/`idle_compaction`/`wait` 实验项 |
 | [v2.5.x（至 v2.5.1）](/changelog/v2.5) | 2026-12-09 | 远程 MCP 跨目录单连接池、Copilot Auto 三分级、Desktop 全服搜索与多标签提速、`plugin.use` 策略加固 |
 | [v2.4.x（至 v2.4.6）](/changelog/v2.4) | 2026-11-23 ～ 2026-12-08 | 内置桌面浏览器、Automations 自动化、视频生成与 Gemini 音视频直读、新 TUI 外观与 MCP 断线自愈 |
 | [v2.3.x（至 v2.3.2）](/changelog/v2.3) | 2026-11-13 ～ 2026-11-18 | 后台子代理与后台压缩默认开启、超时 Shell 转后台、重新兼容 `CLAUDE.md` 与 GPT-6.2 缓存修复 |

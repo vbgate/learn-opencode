@@ -240,17 +240,9 @@ This section covers only "what exists and whether it's on by default". For concr
 - `oidc`: Uses OpenID Connect browser sign-in, and a `Sign in with <identity name>` entry appears in `/connect`. One sign-in covers every Provider and remote MCP server that references it, and the token renews automatically before it expires.
 - `command`: Runs a local command that outputs the bare token or JSON containing a `token` field; no sign-in UI needed.
 
-In `v2.5.1` and earlier, you had to set `OPENCODE_FLAGS=identities` or `experimental.identities: true`. In `v2.6.3` it is on by default, and that flag has been removed from the source code, so setting it no longer has any effect.
+In `v2.5.1` and earlier, you had to set `OPENCODE_FLAGS=identities` or `experimental.identities: true`. `identities` became enabled by default in `v2.6.0`, and `v2.6.7` graduated `identity_status` out of experimental as well: a Provider referencing an `oidc` identity that nobody has signed in to yet is automatically flagged as "sign-in required" in `/connect` and Desktop with no flag needed.
 
-`v2.6.3` also has an experimental flag, `identity_status` (off by default in stable releases):
-
-```jsonc
-{
-  "experimental": { "identity_status": true }
-}
-```
-
-When enabled, a Provider that references an `oidc` identity nobody has signed in to yet is flagged as "sign-in required", and `/connect` and the Desktop app prompt you proactively instead of waiting for the first request to fail.
+If your organization connects multiple named LiteLLM gateways, `v2.6.7` adds the opt-in `experimental.litellm_gateways` flag for separate browser sign-ins and model catalogs per gateway.
 
 ### Enterprise Gateway Providers
 

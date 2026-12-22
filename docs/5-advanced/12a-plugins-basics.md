@@ -561,6 +561,8 @@ bun scripts/new-plugin.mjs my-plugin --tsx
 opencode-desktop --plugin-dir ./local-plugins/my-plugin --plugin-hot
 ```
 
+> 💡 从 **`v2.6.7`** 起，服务端会自动监听本地插件的 `./gui-experimental` 目录变更，连接远程服务器的 Desktop 与 OpenCode Web 客户端无需重启即可重新加载更新后的 GUI 插件。
+
 `init.tsx` 的写法（节选并简化自脚手架模板）：
 
 ```tsx

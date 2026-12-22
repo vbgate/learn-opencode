@@ -889,7 +889,7 @@ v2 的键名是 `plugins`（复数），加载 npm 插件、本地插件，或�
 
 三条例外：
 
-- **opt-in 开关**：`todo`、`codemode_wait`、`env_secrets`、`model_speeds`、`idle_compaction` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名。
+- **opt-in 开关**：`todo`、`model_speeds` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名（旧版 `codemode_wait`、`env_secrets`、`idle_compaction` 已于 `v2.6.7` 移除）。
 - **仅本地构建**：`opencode_api` 在正式版里无论怎么设都是关闭的。
 - **TUI 界面类开关**：`rich_media` 由 TUI 自己读取，只看 `OPENCODE_FLAGS` 和 `cli.json` 的 `experimental`，不看 `opencode.json`。
 

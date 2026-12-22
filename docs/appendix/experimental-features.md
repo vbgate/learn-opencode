@@ -1,17 +1,17 @@
 ---
 title: "实验性功能汇总"
-description: "OpenCode v2.6.3 实验性功能的完整列表、启用方式和使用场景：29 个特性开关、opt-in 与仅本地构建清单、已转正功能、其他实验配置，以及 v1 实验项的去向。"
+description: "OpenCode v2.6.7 实验性功能的完整列表、启用方式和使用场景：26 个特性开关、opt-in 与仅本地构建清单、已转正与已移除功能、其他实验配置，以及 v1 实验项的去向。"
 ---
 
 # 实验性功能汇总
 
-> 对齐 OpenCode `v2.6.3`：`v2` 的实验功能由 `OPENCODE_FLAGS` 和 `opencode.json` 的 `experimental` 字段控制。本页汇总全部特性开关、其他实验配置，以及 v1 实验项的去向。
+> 对齐 OpenCode `v2.6.7`：`v2` 的实验功能由 `OPENCODE_FLAGS` 和 `opencode.json` 的 `experimental` 字段控制。本页汇总全部特性开关、其他实验配置，以及 v1 与旧版实验项的去向。
 
 ## 什么是实验性功能？
 
-`v2.6.3` 的 `experimental` 字段里有两类东西：
+`v2.6.7` 的 `experimental` 字段里有两类东西：
 
-1. **特性开关**：注册表里一共 29 个，每个都能用环境变量 `OPENCODE_FLAGS` 控制。写配置文件时，除 `rich_media` 外都可以用 `experimental.<开关名>`；`rich_media` 只认 `cli.json`，见下文。本地和 dev 构建默认开启，正式版默认关闭。
+1. **特性开关**：注册表里一共 26 个，每个都能用环境变量 `OPENCODE_FLAGS` 控制。写配置文件时，除 `rich_media` 外都可以用 `experimental.<开关名>`；`rich_media` 只认 `cli.json`，见下文。本地和 dev 构建默认开启，正式版默认关闭。
 2. **其他实验配置**：`image_generate`、`video_generate`、`subagent_depth` 这类设置项，不是开关，跟构建渠道无关。
 
 实验功能可能不完善，接口也可能随版本调整。启用原则：
@@ -74,7 +74,7 @@ source ~/.zshrc
 
 三条例外：
 
-- **opt-in 开关**：`todo`、`codemode_wait`、`env_secrets`、`model_speeds`、`idle_compaction` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名。
+- **opt-in 开关**：`todo`、`model_speeds` 不吃 `all` 和 `all_flags`，必须在 `OPENCODE_FLAGS` 或 `experimental.<开关名>` 里点名（旧版的 `codemode_wait`、`env_secrets`、`idle_compaction` 已在 `v2.6.7` 移除）。
 - **仅本地构建**：`opencode_api` 在正式版里无论怎么设都是关闭的。
 - **TUI 界面类开关**：`rich_media` 由 TUI 自己读取，只看 `OPENCODE_FLAGS` 和 `cli.json` 的 `experimental`，不看 `opencode.json`。`cli.json` 里的 `all_flags` 和 TUI 自己的构建渠道同样参与解析，所以 TUI 和服务端的开关状态可以不一样。
 
@@ -82,9 +82,9 @@ source ~/.zshrc
 
 ## 实验性功能列表
 
-### 特性开关完整列表（29 个）
+### 特性开关完整列表（26 个）
 
-下表按注册表（`ConfigFlag.registry`）的顺序排列。「备注」里的 opt-in 指任何构建都默认关闭，必须点名开启。
+下表按 `v2.6.7` 注册表（`ConfigFlag.registry`）的顺序排列。「备注」里的 opt-in 指任何构建都默认关闭，必须点名开启。
 
 | 开关 | 说明 | 备注 |
 | --- | --- | --- |
@@ -96,8 +96,7 @@ source ~/.zshrc
 | `model_promotions` | 把 models.dev 里的模型促销信息（限时免费或打折）传给模型选择器展示 | |
 | `model_speeds` | 把模型的快慢服务档位（fast、flex 等）合并成同一个模型的「速度」选项 | opt-in |
 | `full_codemode` | 开启完整版 Code Mode | |
-| `codemode_wait` | 为后台任务提供 `wait` 工具 | opt-in；需要 `full_codemode`；开启 `subagent_join` 后不再提供 |
-| `subagent_join` | 让子代理的工作在汇报前先汇合：可把 shell 标记为持久（会话汇报后继续运行），并停止提供 `wait` 工具 | `v2.5.1` 后新增 |
+| `subagent_join` | 让子代理的工作在汇报前先汇合：可把 shell 标记为持久（会话汇报后继续运行） | `v2.5.1` 后新增 |
 | `codemode_repl` | Code Mode 的顶层声明在同一会话的多次 `execute` 之间保留，持久化到 SQLite | 需要 `full_codemode` |
 | `codemode_shell_timeout` | 给 Code Mode 里的 `shell` 工具加 `timeout` 参数（默认 10 分钟，最长 2 小时），到点停止命令并返回已有输出（`timedOut: true`），而不是等它自己退出 | `v2.5.1` 后新增 |
 | `codemode_agents` | 脚本需要子代理调用工具时用 `agent()`，只处理已有文本时用 `llm()` | 从 `v2.6.5` 起，`llm()` 是无状态调用，所需上下文要写进提示词。它不创建子会话，用量计入父会话。 |
@@ -105,32 +104,32 @@ source ~/.zshrc
 | `home_memory` | 给会话一个跨项目的全局 `memory/`、`docs/`、`scripts/` 工作区，由每日维护会话整理 | |
 | `project_overlay` | 从 `~/.config/opencode/project/<project-id>/` 加载个人项目覆盖配置，优先级高于仓库自己的 `.opencode` | |
 | `opencode_api` | 让 Code Mode 脚本用 `fetch("opencode:///api/...")` 调用 OpenCode HTTP API | 仅本地和 dev 构建 |
-| `idle_compaction` | 给输入不少于 200k Token 的空闲会话，在 Prompt Cache 过期前预先准备好压缩摘要，冷恢复时直接使用 | opt-in；`v2.5.1` 后新增 |
 | `compaction_jobs` | 在压缩检查点里列出会话的子代理和后台任务，压缩之后还能继续跟进 | |
 | `sqlite_fts` | 后台为会话标题和消息建立 SQLite 全文索引，并启用 `opencode.session.search` 和 `opencode.session.read` 工具 | 索引建成后会持续维护，关掉开关也不会停 |
+| `litellm_gateways` | 独立连接多个命名的 LiteLLM 网关，每个网关拥有独立的浏览器登录与模型目录 | `v2.6.7` 新增 |
 | `portkey` | 在 `/connect` 里提供 Portkey，并加载 Portkey API Key 能用的模型，限额、能力和价格取自 models.dev | `v2.5.1` 后新增 |
 | `bifrost` | 在 `/connect` 里提供 Bifrost，并从网关加载 Bifrost 虚拟 Key 可用的模型，限额、价格和能力取自 models.dev | `v2.5.1` 后新增 |
-| `identity_status` | 通过 OIDC 身份登录的 Provider，在没人登录该身份时报告「需要登录」，让 `/connect` 和桌面端提示登录 | `v2.5.1` 后新增 |
 | `browser_stream_tunnel` | 远程桌面浏览器的流量改用一条预热的 WebSocket 传输 | |
 | `rich_media` | TUI 内联播放视频、全屏媒体查看器、画中画，并可在提示词里附加视频 | TUI 侧读取，只认 `OPENCODE_FLAGS` 和 `cli.json` |
 | `mcp_apps` | 在桌面端展示 MCP Apps（`io.modelcontextprotocol/ui` 扩展）的交互视图 | |
 | `no_project` | 桌面端会话可以不选项目启动，每个会话有各自的持久工作目录 | `v2.5.1` 后新增 |
 | `sidebar_multi_select` | 桌面端和 Web 侧边栏可用 shift 点击、cmd/ctrl 点击多选会话或标签，批量归档、删除、置顶、静音、标记已读、重新生成标题和关闭标签 | `v2.5.1` 后新增 |
-| `env_secrets` | 只写的环境密钥存储：注入 shell 命令，并从工具输出里抹掉，提供 `request_secret` 工具 | opt-in |
 
-服务器会通过 `GET /api/experimental/flag` 向客户端报告 `ui` 数组里的 5 个开关：`full_codemode`、`mcp_apps`、`env_secrets`、`sidebar_multi_select`、`no_project`，可以用 `opencode api get /api/experimental/flag` 查看。`sidebar_multi_select` 在服务端只用于上报，桌面端侧边栏读取这个结果来决定是否启用多选。
+服务器会通过 `GET /api/experimental/flag` 向客户端报告 `ui` 数组里的 4 个开关：`full_codemode`、`mcp_apps`、`sidebar_multi_select`、`no_project`，可以用 `opencode api get /api/experimental/flag` 查看。`sidebar_multi_select` 在服务端只用于上报，桌面端侧边栏读取这个结果来决定是否启用多选。
 
-### ✅ 已转正：`mcp_skills`、`identities`、`litellm`
+### ✅ 已转正与已移除的开关
 
-`v2.5.1` 注册表里的这三个开关，在 `v2.6.3` 已经移出注册表，功能默认可用：
-
-| 原开关 | `v2.6.3` 状态 |
+| 原开关 | 当前状态（`v2.6.7`） |
 | --- | --- |
-| `mcp_skills` | MCP 服务器通过 `io.modelcontextprotocol/skills` 扩展提供的 Skill 默认加载，ID 形如 `<server>:<skill>` |
-| `identities` | 顶层 `identities`、`providers.<id>.identity` 和远程 MCP 的 `identity` 默认可用，不再要求开 flag |
-| `litellm` | LiteLLM 默认出现在 `/connect`；同类的 `kong`（Kong AI Gateway）从一开始就没有开关，同样默认提供 |
+| `mcp_skills` | **已转正（`v2.6.0`）**：MCP 服务器通过 `io.modelcontextprotocol/skills` 扩展提供的 Skill 默认加载，ID 形如 `<server>:<skill>` |
+| `identities` | **已转正（`v2.6.0`）**：顶层 `identities`、`providers.<id>.identity` 和远程 MCP 的 `identity` 默认可用，不再要求开 flag |
+| `litellm` | **已转正（`v2.6.0`）**：LiteLLM 默认出现在 `/connect`；同类的 `kong`（Kong AI Gateway）同样默认提供 |
+| `identity_status` | **已转正（`v2.6.7`）**：通过 OIDC 身份登录的 Provider 在未登录时默认在 `/connect` 和桌面端提示登录，不再需要 flag |
+| `env_secrets` | **已移除（`v2.6.7`）**：连同 `Settings → Secrets`、`/secret` 命令、`request_secret` 工具及已存值在升级时一并移除；请改用环境变量或 `{env:VAR}` / `{file:...}` |
+| `idle_compaction` | **已移除（`v2.6.7`）**：空闲会话预压缩实验项已移除 |
+| `codemode_wait`（`wait`） | **已移除（`v2.6.7`）**：后台任务 `wait` 实验项已移除 |
 
-这三个名字现在既不在 `OPENCODE_FLAGS` 的识别范围内，也不是 `experimental` 的合法键。配置里再写不会报错，只是被忽略。
+这些名字现在既不在 `OPENCODE_FLAGS` 的识别范围内，也不是 `experimental` 的合法键。配置里保留不会报错，只会被忽略。
 
 ### 🎨 rich_media：TUI 富媒体
 
@@ -268,7 +267,7 @@ Worktree 支持不需要开关：TUI 的 `/worktrees`（命令面板里显示为
 
 ### 🧰 Code Mode（已转正）
 
-MCP 工具默认通过 Code Mode 的 `execute` 调用，不需要开关，按服务器设 `"codemode": false` 可以改回直接暴露。想要更多能力再开对应的开关：`full_codemode`、`codemode_repl`、`codemode_agents`，以及 `v2.5.1` 后新增的 `codemode_wait`、`subagent_join`、`codemode_shell_timeout`。详见[5.7b MCP 进阶](../5-advanced/07b-mcp-advanced)。
+MCP 工具默认通过 Code Mode 的 `execute` 调用，不需要开关，按服务器设 `"codemode": false` 可以改回直接暴露。想要更多能力再开对应的开关：`full_codemode`、`codemode_repl`、`codemode_agents`，以及 `v2.5.1` 后新增的 `subagent_join`、`codemode_shell_timeout`（`codemode_wait` 已于 `v2.6.7` 移除）。详见[5.7b MCP 进阶](../5-advanced/07b-mcp-advanced)。
 
 ---
 
@@ -353,7 +352,7 @@ MCP 工具默认通过 Code Mode 的 `execute` 调用，不需要开关，按服
 
 ```bash
 # ═══════════════════════════════════════════════════════════════
-# OpenCode v2.6.3 特性开关
+# OpenCode v2.6.7 特性开关
 # 添加到 ~/.zshrc 或 ~/.bashrc，然后 source 一下
 # ═══════════════════════════════════════════════════════════════
 
@@ -365,8 +364,7 @@ export OPENCODE_FLAGS=artifacts,rich_media
 
 # opt-in 开关不会被 all 带上，必须点名
 # export OPENCODE_FLAGS=todo            # 实验性 todowrite 工具
-# export OPENCODE_FLAGS=env_secrets     # 只写的环境密钥
-# export OPENCODE_FLAGS=codemode_wait   # 后台任务的 wait 工具（需 full_codemode）
+# export OPENCODE_FLAGS=model_speeds    # 模型速度档位选择器（fast / flex）
 ```
 
 ### 配置文件
@@ -393,7 +391,7 @@ export OPENCODE_FLAGS=artifacts,rich_media
 ### 启用后没有效果？
 
 1. **确认写对了开关名**：`OPENCODE_FLAGS` 里用英文逗号分隔，关闭要加 `-` 前缀。
-2. **opt-in 开关不吃 `all`**：`todo`、`codemode_wait`、`env_secrets`、`model_speeds`、`idle_compaction` 要单独点名。
+2. **opt-in 开关不吃 `all`**：`todo`、`model_speeds` 要单独点名。
 3. **正式版里 `opencode_api` 不可用**：它只在本地和 dev 构建生效。
 4. **TUI 界面类开关要写对地方**：`rich_media` 看 `OPENCODE_FLAGS` 和 `cli.json`，写在 `opencode.json` 里不生效。
 5. **确认已重启 OpenCode**：环境变量在进程启动时读取。改了配置文件可以运行 `opencode reload`。
@@ -440,8 +438,8 @@ export OPENCODE_FLAGS=all,-media_blob
 
 | 行为 | 源码 | 行号 |
 | --- | --- | --- |
-| 特性开关注册表（29 个） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| `ui` 数组、`optInOnly` 与 `localOnly` 清单 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L66-L78) | 66-78 |
+| `v2.6.7` 特性开关注册表（26 个）与 `ui`/`optInOnly`/`localOnly` 清单 | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/schema/src/config/flag.ts#L10-L65) | 10-65 |
+| `v2.6.7` `litellm_gateways` 命名网关开关读取 | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/litellm.ts#L134) | 134 |
 | 开关解析：`OPENCODE_FLAGS`、`experimental.<开关>`、`all_flags`、构建默认值 | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L13-L66) | 13-66 |
 | `OPENCODE_FLAGS` 取自服务器进程的环境变量 | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L17-L19) | 17-19 |
 | 新拉起的后台服务继承当前环境变量，已运行的服务不会 | [`packages/client/src/service-contender.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service-contender.ts#L24-L34) | 24-34 |

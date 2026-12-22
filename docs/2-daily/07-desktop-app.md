@@ -77,7 +77,7 @@ prerequisite:
 ## 🎒 开始前的准备
 
 - [ ] 已安装 OpenCode Desktop（还没装请看 [1.2 安装](../1-start/02-install) 的桌面版章节）。`v2.6` 起的系统要求：**macOS 13.0+、Windows 10 1803+、Linux `glibc 2.31+`**
-- [ ] 要体验本课全部功能，建议将 Desktop 和所连接的服务端都升级到 `v2.6.6` 或更高版本（参见 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
+- [ ] 要体验本课全部功能，建议将 Desktop 和所连接的服务端都升级到 `v2.6.7` 或更高版本（参见 [1.5 版本更新](../1-start/05-update)）。桌面更新通道只剩 **OpenCode**（`latest`）和 **OpenCode Dev**（`dev`），旧的 `beta` 通道已经退役
 - [ ] 至少完成了一个模型的连接配置（参见 [1.4 连接模型](../1-start/04-connect)）
 - [ ] 熟悉基本对话与快捷键概念（参见 [2.1 界面与基础操作](./01-interface)、[2.3 常用快捷键推荐](./03-shortcuts)）
 
@@ -220,10 +220,12 @@ Desktop 真正多出来的，是围绕「单屏并行协作」设计的三栏工
 你在 TUI 或另一台设备上切换当前会话的模型或 Agent 后，Desktop 输入框上的选择器都会跟着更新。
 :::
 
-### 查看宽表格和会话中的图片
+### 查看宽表格、内联预览 HTML、导出 Markdown 与无障碍模式
 
-- **文件预览**（`v2.6.5` 起）。打开 Markdown 或 HTML 文件，切到渲染预览，点击工具栏的 **Full width** 让内容铺满文件面板。所有文件共用这项设置，重启后仍然生效。
-- **Media 面板**（`v2.6.6` 起）。浏览整个会话时，向下滚动就能继续加载，每批最多 48 项，向上滚动会复用已加载的内容。面板只加载可见区域附近的缩略图，无需再点 **Newer** 或 **Older** 翻页。
+- **文件预览与内联 HTML**（`v2.6.5` → `v2.6.7`）。打开 Markdown 或 HTML 文件，切到渲染预览，点击工具栏的 **Full width** 让内容铺满文件面板（跨重启保留）。从 **`v2.6.7`** 起，本地 `.html` / `.htm` 文件可以直接在 **Files** 面板中**内联预览**——桌面端支持实时 CSS、JS、静态资源与链接跳转，OpenCode Web 提供静态预览，同时保留 **Open in browser**。
+- **Media 面板**（`v2.6.6` → `v2.6.7`）。浏览整个会话时，向下滚动即可按批加载（每批最多 48 项），向上滚动复用已加载内容；`v2.6.7` 进一步支持在实验性 **Media** 标签页中内联播放音视频（Linux 音频支持播放/停止）。
+- **Markdown 会话导出与模型卡片**（`v2.6.7` 起）。Desktop 与 OpenCode Web 支持通过 **Export → Markdown / JSON** 或命令面板 **Export session as Markdown** 导出完整会话（`/export` 保持 JSON）；在模型选择器中悬停或方向键高亮模型时会显示**模型详情卡片**（Provider、上下文长度与能力）；已登录的 MCP 服务器支持在 `MCPs` 与 **Settings → Extensions → MCPs** 中点击 **`⋯ → Sign out`** 确认登出。
+- **屏幕阅读器与统一搜索**（`v2.6.7` 起）。新增 **Settings → Appearance → Screen reader**（`Auto` 默认 / `On` / `Off`），提供原生浏览模式与思考/停止语音提示；另可在 **Settings → Experimental → Unified search** 按需开启跨会话/命令/项目的统一搜索。
 
 ---
 
