@@ -1,6 +1,6 @@
 ---
-title: "Troubleshoot OpenCode errors, missing Ollama models and MCP"
-description: "Resolve Failed to send prompt, empty responses, missing local models and MCP disconnects. Find logs and verify each fix."
+title: "Troubleshoot OpenCode Errors: Failed to Send Prompt, Ollama & MCP"
+description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Check server logs for details.', empty responses, missing Ollama models, and MCP disconnects with step-by-step log checks."
 ---
 
 # Troubleshooting

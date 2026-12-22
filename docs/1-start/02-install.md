@@ -1,5 +1,5 @@
 ---
-title: 安装：5 分钟搞定
+title: 怎么安装 OpenCode：macOS / Windows / Linux 5 分钟一键安装
 subtitle: 一键安装到本地
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -7,7 +7,7 @@ lesson: "1.2"
 duration: 5 分钟
 practice: 5 分钟
 level: 新手
-description: 一键安装 OpenCode AI 编程助手，支持 macOS、Windows、Linux，5分钟完成安装配置。
+description: 怎么安装 OpenCode？手把手教你用一键安装脚本或 npm / Homebrew 在 macOS、Windows、Linux 上 5 分钟装好 OpenCode 并验证 opencode --version，附常见安装报错排查。
 tags:
   - 安装
   - macOS

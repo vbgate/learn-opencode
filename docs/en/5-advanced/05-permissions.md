@@ -1,5 +1,5 @@
 ---
-title: "5.5 Permission Control: Rules & Policies"
+title: "OpenCode Permissions, Policies & Auto / YOLO Mode"
 subtitle: "v2 Permission Rules and Managed Policy Configuration"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.5"
 duration: "20 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 permissions: configure ordered rules, shell/edit/read/MCP/external_directory, --auto limits, approval choices, and managed policies."
+description: "Configure OpenCode permissions and auto-approval (--auto / --yolo / --dangerously-skip-permissions): ordered rules for shell, edit, read, and MCP plus non-bypassable policies."
 tags:
   - "Permissions"
   - "Security"

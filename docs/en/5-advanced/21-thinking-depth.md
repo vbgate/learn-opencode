@@ -1,5 +1,5 @@
 ---
-title: "5.21 Thinking Depth & Variants Config"
+title: "OpenCode Thinking Depth: Variants, Collapse & Expand Thinking"
 subtitle: "Fine-tune LLM reasoning depth with variants and effort tiers"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.21"
 duration: "20 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 thinking depth & variants: customize providers.<id>.models.<m>.variants, switch via Ctrl+T, /models, or #variant, and toggle thinking."
+description: "Learn how to expand or collapse thinking blocks in OpenCode (Ctrl+P, cli.json, session.toggle.thinking) and configure model reasoning variants via Ctrl+T, /models, or #variant."
 tags:
   - "Configuration"
   - "Models"

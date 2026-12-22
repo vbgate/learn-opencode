@@ -1,5 +1,5 @@
 ---
-title: "5.8a VS Code Extension"
+title: "OpenCode VS Code Extension: Setup, Shortcuts & Workflow"
 subtitle: "VS Code, Cursor, and other editor integrations"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.8a"
 duration: "10 minutes"
 practice: "10 minutes"
 level: "Advanced"
-description: "Use OpenCode in VS Code, Cursor, and other editors, seamlessly integrated into your development workflow."
+description: "Install and configure the OpenCode VS Code extension (also works in Cursor and Windsurf): launch with keyboard shortcuts, send selected code snippets, and integrate AI into your IDE."
 tags:
   - IDE
   - VS Code

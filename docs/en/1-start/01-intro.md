@@ -1,12 +1,12 @@
 ---
-title: "Understand OpenCode in 5 Minutes"
+title: "What Is OpenCode and How to Use It (5-Min Beginner Guide)"
 subtitle: "An AI Assistant That Can Use Tools"
 course: "OpenCode Practical Guide"
 stage: "Stage 1"
 lesson: "1.1"
 duration: "5 min"
 level: "Beginner"
-description: "What is OpenCode? Why use terminal instead of IDE? Learn the core concepts and advantages of AI coding assistants in 5 minutes."
+description: "What is OpenCode and how do you use it? This beginner tutorial explains how the terminal AI coding assistant reads your project, runs tools, and gets you started in 5 minutes."
 tags:
   - "Getting Started"
   - "Concepts"

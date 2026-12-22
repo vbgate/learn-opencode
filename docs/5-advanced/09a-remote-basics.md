@@ -1,12 +1,12 @@
 ---
-title: "OpenCode 远程连接与 Web UI 配对排障指南"
+title: "OpenCode 远程模式与跨设备配对指南（serve 与后台服务）"
 subtitle: "服务器启动、后台服务、远程连接与安全组网"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
 lesson: "5.9a"
 duration: "30 分钟"
 level: "进阶"
-description: "区分 opencode serve 与后台服务，查找实际监听地址，排查浏览器配对失败、远程会话和反向代理问题。"
+description: "OpenCode 远程连接完整指南：区分 opencode serve 与后台 service，用 --server 和 opencode pair 实现跨设备与手机 Web UI 安全配对，并排查远程会话与反向代理问题。"
 tags:
   - "服务器"
   - "远程"

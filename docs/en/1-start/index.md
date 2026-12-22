@@ -1,6 +1,6 @@
 ---
-title: "Phase 1: Quick Start"
-description: "Complete OpenCode installation and setup in 30 minutes, configure network connectivity, have your first AI conversation, and begin your AI coding journey."
+title: "OpenCode Tutorial for Beginners: 30-Minute Quick Start"
+description: "Step-by-step OpenCode tutorial for beginners: install in 5 minutes, compare coding tools and model costs, connect Claude, DeepSeek, or Ollama, and finish your first AI coding task."
 ---
 
 # Phase 1: Quick Start
