@@ -7,7 +7,7 @@ lesson: "5.14"
 duration: "20 分钟"
 practice: "25 分钟"
 level: "进阶"
-description: "了解 OpenCode v2.5.1 的 GitHub 集成：opencode github、opencode pr 和官方 Action 已移除，改用内置 /review 审查 PR、opencode run 接入 GitHub Actions、gh CLI 与 GitHub MCP，附 v1 到 v2 迁移对照。"
+description: "了解 OpenCode v2 的 GitHub 集成：opencode github、opencode pr 和官方 Action 已移除，改用内置 /review 审查 PR、opencode run 接入 GitHub Actions、gh CLI 与 GitHub MCP，附 v1 到 v2 迁移对照。"
 tags:
   - "GitHub"
   - "CI/CD"

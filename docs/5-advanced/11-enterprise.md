@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.11"
 duration: "22 分钟"
 level: "进阶"
-description: "了解 OpenCode v2.6.3 的企业级安全治理体系：顶层 policies 策略、permissions 权限、系统目录/MDM/Windows 组策略托管配置、Console 工作区下发、公司统一登录 identities 与 LiteLLM/Kong/Portkey/Bifrost 企业网关。"
+description: "了解 OpenCode v2 的企业级安全治理体系：顶层 policies 策略、permissions 权限、系统目录/MDM/Windows 组策略托管配置、Console 工作区下发、公司统一登录 identities 与 LiteLLM/Kong/Portkey/Bifrost 企业网关。"
 tags:
   - "企业"
   - "团队"

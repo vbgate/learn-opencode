@@ -7,7 +7,7 @@ lesson: "C1"
 duration: "15 minutes"
 practice: "20 minutes"
 level: "Beginner"
-description: "Learn to organize files with OpenCode v2.5.1: batch rename, archive, search text, read PDFs/images, preview in Plan mode, set permissions, and use /automation."
+description: "Learn to organize files with OpenCode v2: batch rename, archive, search text, read PDFs/images, preview in Plan mode, set permissions, and use /automation."
 tags:
   - "Files"
   - "Organization"

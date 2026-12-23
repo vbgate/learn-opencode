@@ -7,7 +7,7 @@ lesson: "5.22"
 duration: "22 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1's four opencode debug subcommands (agents, config, heap-dump, paths), locate logs and DB, tune log levels, and migrate v1 debug commands."
+description: "Learn OpenCode v2's four opencode debug subcommands (agents, config, heap-dump, paths), locate logs and DB, tune log levels, and migrate v1 debug commands."
 tags:
   - "Debugging"
   - "Logs"

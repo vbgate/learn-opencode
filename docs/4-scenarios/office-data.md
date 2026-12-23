@@ -7,7 +7,7 @@ lesson: "C2"
 duration: "20 分钟"
 practice: "25 分钟"
 level: "新手"
-description: "用 OpenCode v2.5.1 分析 CSV、JSON 数据以及 PDF 对账单与表格截图，自动完成统计、筛选、格式转换与报表生成，结合 Shift+Tab 切 Plan 核对口径、permissions 护栏、桌面端拖拽与 /automation 定时出报。"
+description: "用 OpenCode v2 分析 CSV、JSON 数据以及 PDF 对账单与表格截图，自动完成统计、筛选、格式转换与报表生成，结合 Shift+Tab 切 Plan 核对口径、permissions 护栏、桌面端拖拽与 /automation 定时出报。"
 tags:
   - "数据"
   - "CSV"

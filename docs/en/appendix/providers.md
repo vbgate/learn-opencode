@@ -1,6 +1,6 @@
 ---
 title: "Model Providers List: 75+ Supported"
-description: "Explore 75+ model providers in OpenCode v2.6.3: Zen/Go, Chinese and global models, cloud platforms, enterprise gateways, model discovery, and local runtimes."
+description: "Explore 75+ model providers in OpenCode v2: Zen/Go, Chinese and global models, cloud platforms, enterprise gateways, model discovery, and local runtimes."
 ---
 
 # Model Provider List

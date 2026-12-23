@@ -6,7 +6,7 @@ stage: "Stage 5"
 lesson: "5.9b"
 duration: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.6 HTTP APIs, Basic Auth, pairing, project directories, GUI plugin downloads, ETags, SSE, speech, RPC, and the opencode api CLI."
+description: "Learn OpenCode v2 HTTP APIs, Basic Auth, pairing, project directories, GUI plugin downloads, ETags, SSE, speech, RPC, and the opencode api CLI."
 tags:
   - "API"
   - "HTTP"

@@ -7,7 +7,7 @@ lesson: "1.4b"
 duration: "10 min"
 practice: "5 min"
 level: "Beginner"
-description: "Get your DeepSeek API Key and complete your first conversation in OpenCode."
+description: "Get a DeepSeek API key, connect deepseek-flash and deepseek-v4-pro in OpenCode, send your first prompt, and monitor metered usage."
 tags:
   - Model
   - DeepSeek

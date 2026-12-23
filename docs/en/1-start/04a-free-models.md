@@ -7,7 +7,7 @@ lesson: "1.4a"
 duration: "8 min"
 practice: "3 min"
 level: "Beginner"
-description: "Learn to use OpenCode v2.5.1 built-in free models with zero signup or API key, and upgrade seamlessly to OpenCode Go or OpenCode Zen via /connect."
+description: "Learn to use OpenCode v2 built-in free models with zero signup or API key, and upgrade seamlessly to OpenCode Go or OpenCode Zen via /connect."
 tags:
   - "Model"
   - "Free"

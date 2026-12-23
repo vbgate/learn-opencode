@@ -7,7 +7,7 @@ lesson: "5.18"
 duration: "12 分钟"
 practice: "5 分钟"
 level: "进阶"
-description: "学习在 OpenCode v2.5.1 中启用和配置代码格式化器。详解 v2 默认关闭（opt-in）变化、26 个内置格式化器与匹配优先级、多层配置合并规则以及自定义扩展。"
+description: "学习在 OpenCode v2 中启用和配置代码格式化器。详解 v2 默认关闭（opt-in）变化、26 个内置格式化器与匹配优先级、多层配置合并规则以及自定义扩展。"
 tags:
   - "格式化"
   - "代码风格"

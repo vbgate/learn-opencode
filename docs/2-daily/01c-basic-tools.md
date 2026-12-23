@@ -7,7 +7,7 @@ lesson: "2.1c"
 duration: "22 分钟"
 practice: "15 分钟"
 level: "新手"
-description: "了解 OpenCode v2.5.1 核心内置工具 read、write、edit、patch、shell、glob、grep、webfetch 与 websearch 的分工与边界，学会写出更精准的提示词，遇到截断或报错时一眼看懂原因。"
+description: "了解 OpenCode v2 核心内置工具 read、write、edit、patch、shell、glob、grep、webfetch 与 websearch 的分工与边界，学会写出更精准的提示词，遇到截断或报错时一眼看懂原因。"
 tags:
   - "工具"
   - "文件操作"

@@ -7,7 +7,7 @@ lesson: "2.5"
 duration: "10 minutes"
 practice: "5 minutes"
 level: "Beginner"
-description: "Learn OpenCode v2.5.1 CLI management: list models with opencode models, inspect costs with opencode stats, manage credentials via opencode auth, and reload."
+description: "Learn OpenCode v2 CLI management: list models with opencode models, inspect costs with opencode stats, manage credentials via opencode auth, and reload."
 tags:
   - "CLI"
   - "Statistics"

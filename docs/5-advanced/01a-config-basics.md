@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.1a"
 duration: "20 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 配置基础：分清 opencode.json 与 cli.json 的职责，搞清 9 层加载顺序与合并规则，用 v2 原生键名写对 model、providers、permissions、mcp.servers，并用 opencode debug config 校验配置来源。"
+description: "学习 OpenCode v2 配置基础：分清 opencode.json 与 cli.json 的职责，搞清 9 层加载顺序与合并规则，用 v2 原生键名写对 model、providers、permissions、mcp.servers，并用 opencode debug config 校验配置来源。"
 tags:
   - "配置"
   - "JSON"

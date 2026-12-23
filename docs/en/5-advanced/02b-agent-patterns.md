@@ -7,7 +7,7 @@ lesson: "5.2b"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.6.3 Agent design patterns: five Workflow patterns, multi-Agent orchestration, two case studies, and two-level subagent nesting by default."
+description: "Master OpenCode v2 Agent design patterns: five Workflow patterns, multi-Agent orchestration, two case studies, and two-level subagent nesting by default."
 tags:
   - "Agent"
   - "Design Patterns"

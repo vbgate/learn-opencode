@@ -7,7 +7,7 @@ lesson: "5.12b"
 duration: "30 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 插件进阶开发：掌握 @opencode/plugin 的 Promise 与 Effect 双 API、事件流订阅、域 Transform、6 大运行域 Hook（含 v2.6 新增的 experimental.step）、工具注册及 Integration 认证扩展。"
+description: "学习 OpenCode v2 插件进阶开发：掌握 @opencode/plugin 的 Promise 与 Effect 双 API、事件流订阅、域 Transform、6 大运行域 Hook（含 v2.6 新增的 experimental.step）、工具注册及 Integration 认证扩展。"
 tags:
   - "插件"
   - "钩子"

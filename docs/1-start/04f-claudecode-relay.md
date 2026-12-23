@@ -7,7 +7,7 @@ lesson: "1.4f"
 duration: 15 分钟
 practice: 5 分钟
 level: 新手
-description: 使用第三方中转/网关连接 Anthropic 兼容接口，在 OpenCode v2.5.1 中使用 Claude 模型，并说明 OpenCode v2.2.3+ 原生 Claude Agent 方案与配置键兼容性。
+description: 使用第三方中转/网关连接 Anthropic 兼容接口，在 OpenCode v2 中使用 Claude 模型，并说明 OpenCode v2.2.3+ 原生 Claude Agent 方案与配置键兼容性。
 tags:
   - 模型
   - Claude

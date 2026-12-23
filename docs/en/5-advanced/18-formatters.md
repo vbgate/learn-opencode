@@ -7,7 +7,7 @@ lesson: "5.18"
 duration: "12 minutes"
 practice: "5 minutes"
 level: "Advanced"
-description: "Learn to enable and configure OpenCode v2.5.1's 26 built-in code formatters: opt-in default, matching priority, multi-layer config merging, custom extensions."
+description: "Learn to enable and configure OpenCode v2's 26 built-in code formatters: opt-in default, matching priority, multi-layer config merging, custom extensions."
 tags:
   - "Formatting"
   - "Code Style"

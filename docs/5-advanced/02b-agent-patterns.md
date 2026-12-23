@@ -7,7 +7,7 @@ lesson: "5.2b"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.6.3 源码，学习业界五大 Workflow 模式、多 Agent 编排架构与两大完整实战案例，全部配置采用原生 agents、permissions、shell、subagent、request.body 与 experimental.subagent_depth 写法，默认支持两层子代理。"
+description: "对齐 OpenCode v2 源码，学习业界五大 Workflow 模式、多 Agent 编排架构与两大完整实战案例，全部配置采用原生 agents、permissions、shell、subagent、request.body 与 experimental.subagent_depth 写法，默认支持两层子代理。"
 tags:
   - "Agent"
   - "设计模式"

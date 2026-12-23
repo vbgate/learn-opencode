@@ -7,7 +7,7 @@ lesson: "1.4j"
 duration: 15 分钟
 practice: 5 分钟
 level: 新手
-description: "学习在 OpenCode v2.6.4 中连接 GitHub Copilot：支持 OAuth 设备码与 COPILOT_GITHUB_TOKEN 免交互连接，详解 Copilot Auto 智能选模与三大分级变体、v2.6.4 图像模型生图，以及 GPT-6.2 缓存与超长请求自动恢复机制。"
+description: "学习在 OpenCode v2 中连接 GitHub Copilot：支持 OAuth 设备码与 COPILOT_GITHUB_TOKEN 免交互连接，详解 Copilot Auto 智能选模与三大分级变体、图像模型生图，以及 GPT-6.2 缓存与超长请求自动恢复机制。"
 tags:
   - 模型
   - GitHub

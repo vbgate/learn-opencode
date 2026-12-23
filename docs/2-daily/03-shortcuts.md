@@ -7,7 +7,7 @@ lesson: "2.3"
 duration: "8 分钟"
 practice: "10 分钟"
 level: "新手"
-description: "精选 OpenCode v2.6.3 中 15 个最高频的 TUI 快捷键，涵盖 Shift+Tab 切换 Agent、Leader 键组合、命令面板、模型与会话管理、撤销重做及 cli.json 自定义入口。"
+description: "精选 OpenCode v2 中 15 个最高频的 TUI 快捷键，涵盖 Shift+Tab 切换 Agent、Leader 键组合、命令面板、模型与会话管理、撤销重做及 cli.json 自定义入口。"
 tags:
   - "快捷键"
   - "效率"

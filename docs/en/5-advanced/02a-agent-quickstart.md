@@ -7,7 +7,7 @@ lesson: "5.2a"
 duration: "18 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 custom Agents: configure Markdown and JSON agents, system/request/permissions/disabled fields, built-in Agents, and nativeKeys pitfalls."
+description: "Learn OpenCode v2 custom Agents: configure Markdown and JSON agents, system/request/permissions/disabled fields, built-in Agents, and nativeKeys pitfalls."
 tags:
   - "Agent"
   - "Custom"

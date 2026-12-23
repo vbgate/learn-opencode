@@ -7,7 +7,7 @@ lesson: "2.2"
 duration: "24 分钟"
 practice: "20 分钟"
 level: "新手"
-description: "学会用 /new 新建会话、/sessions 切换、/rename 命名、/undo 撤销、/export 导出，用 opencode session export 和 import 备份恢复，并从任意消息 Fork 分叉会话，全部对齐 OpenCode v2.5.1。"
+description: "学会用 /new 新建会话、/sessions 切换、/rename 命名、/undo 撤销、/export 导出，用 opencode session export 和 import 备份恢复，并从任意消息 Fork 分叉会话，全部对齐 OpenCode v2。"
 tags:
   - "会话"
   - "撤销"

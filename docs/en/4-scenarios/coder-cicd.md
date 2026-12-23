@@ -7,7 +7,7 @@ lesson: "B4"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 CI/CD: run opencode run in GitHub Actions and GitLab CI with least-privilege permissions and fork PR secret isolation, plus local /review."
+description: "Learn OpenCode v2 CI/CD: run opencode run in GitHub Actions and GitLab CI with least-privilege permissions and fork PR secret isolation, plus local /review."
 tags:
   - "CI/CD"
   - "GitHub Actions"

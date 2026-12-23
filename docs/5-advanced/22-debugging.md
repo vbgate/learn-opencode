@@ -7,7 +7,7 @@ lesson: "5.22"
 duration: "22 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 的 opencode debug 四个子命令 agents、config、heap-dump、paths，学会定位日志与数据库、调整日志级别、抓取堆快照，并附 v1 调试命令 skill、lsp、scrap 的迁移对照。"
+description: "学习 OpenCode v2 的 opencode debug 四个子命令 agents、config、heap-dump、paths，学会定位日志与数据库、调整日志级别、抓取堆快照，并附 v1 调试命令 skill、lsp、scrap 的迁移对照。"
 tags:
   - "调试"
   - "日志"

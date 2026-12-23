@@ -1,6 +1,6 @@
 ---
 title: CLI 命令参考
-description: "OpenCode CLI 命令行完整参考手册（对齐 v2.5.1）：汇总 run、serve、mini、api、acp、pair、auth、models、mcp、plugin、session、service、debug 与 upgrade 等子命令、全局选项与 v1 迁移对照。"
+description: "OpenCode CLI 命令行完整参考手册（对齐 v2）：汇总 run、serve、mini、api、acp、pair、auth、models、mcp、plugin、session、service、debug 与 upgrade 等子命令、全局选项与 v1 迁移对照。"
 ---
 
 # CLI 命令参考

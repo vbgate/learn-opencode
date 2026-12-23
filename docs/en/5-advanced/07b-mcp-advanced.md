@@ -7,7 +7,7 @@ lesson: "5.7b"
 duration: "24 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 advanced MCP: cross-directory connection pools, OAuth, MCP push events with /automation, Code Mode, permissions, and top servers."
+description: "Master OpenCode v2 advanced MCP: cross-directory connection pools, OAuth, MCP push events with /automation, Code Mode, permissions, and top servers."
 tags:
   - "MCP"
   - "Connection Pooling"

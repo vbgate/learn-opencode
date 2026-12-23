@@ -7,7 +7,7 @@ lesson: "C3"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Beginner"
-description: "Learn programming from scratch with OpenCode v2.5.1: switch plan/build with Shift+Tab, run code via shell, review with @file, and reuse learning skills."
+description: "Learn programming from scratch with OpenCode v2: switch plan/build with Shift+Tab, run code via shell, review with @file, and reuse learning skills."
 tags:
   - "Learning"
   - "Programming"

@@ -7,7 +7,7 @@ lesson: "5.3c"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 Skill patterns: MCP collaboration, five workflow patterns, local and remote skills array distribution, and permissions guardrails."
+description: "Master OpenCode v2 Skill patterns: MCP collaboration, five workflow patterns, local and remote skills array distribution, and permissions guardrails."
 tags:
   - "Skill"
   - "MCP"

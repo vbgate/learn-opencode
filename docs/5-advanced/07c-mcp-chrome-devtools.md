@@ -7,7 +7,7 @@ lesson: "5.7c"
 duration: "18 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "学习在 OpenCode v2.5.1 中用 mcp.servers、分阶段 timeout、Code Mode 与 permissions 配置 Chrome DevTools MCP，直接接管已登录的 Chrome 浏览器调试网页与分析性能。"
+description: "学习在 OpenCode v2 中用 mcp.servers、分阶段 timeout、Code Mode 与 permissions 配置 Chrome DevTools MCP，直接接管已登录的 Chrome 浏览器调试网页与分析性能。"
 tags:
   - "MCP"
   - "Chrome"

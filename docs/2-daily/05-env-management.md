@@ -7,7 +7,7 @@ lesson: "2.5"
 duration: "10 分钟"
 practice: "5 分钟"
 level: "新手"
-description: "对齐 OpenCode v2.5.1：用 opencode models 查可用模型、opencode stats 看 Token 与费用、opencode auth 管理账号凭证，并弄清新模型没出现时该怎么刷新。"
+description: "对齐 OpenCode v2：用 opencode models 查可用模型、opencode stats 看 Token 与费用、opencode auth 管理账号凭证，并弄清新模型没出现时该怎么刷新。"
 tags:
   - "命令行"
   - "统计"

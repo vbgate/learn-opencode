@@ -7,7 +7,7 @@ lesson: "5.6b"
 duration: "15 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.6.3 快捷键定制：在 cli.json 用点号键名自定义 253 个 TUI 键绑定、理解 v1 下划线迁移、熟练使用 Shift+Tab 切 Agent、Leader+T 终端切换、Super+Alt+[ ] 跳转用户消息、Media Viewer 与防冲突配置。"
+description: "掌握 OpenCode v2 快捷键定制：在 cli.json 用点号键名自定义 253 个 TUI 键绑定、理解 v1 下划线迁移、熟练使用 Shift+Tab 切 Agent、Leader+T 终端切换、Super+Alt+[ ] 跳转用户消息、Media Viewer 与防冲突配置。"
 tags:
   - "快捷键"
   - "效率"

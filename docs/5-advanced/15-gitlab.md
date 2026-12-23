@@ -7,7 +7,7 @@ lesson: "5.15"
 duration: "20 分钟"
 practice: "25 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.5.1：在 GitLab CI/CD Runner 与 GitLab Duo 中通过 @opencode/cli 和 opencode run --standalone 实现 MR 自动审查与 Issue 处理，含环境变量与 opencode auth import 认证、只读 plan Agent、permissions 边界及 Fork MR 安全红线。"
+description: "对齐 OpenCode v2：在 GitLab CI/CD Runner 与 GitLab Duo 中通过 @opencode/cli 和 opencode run --standalone 实现 MR 自动审查与 Issue 处理，含环境变量与 opencode auth import 认证、只读 plan Agent、permissions 边界及 Fork MR 安全红线。"
 tags:
   - "GitLab"
   - "CI/CD"

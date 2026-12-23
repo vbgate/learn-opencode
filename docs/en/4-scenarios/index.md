@@ -30,6 +30,7 @@ Writing blogs, social media posts, copy, or novels? Build an efficient content p
 | [A7 Script Writing](/en/4-scenarios/writer-script) | Scene library, format automation | 25 min |
 | [A8 Web Novel (Chinese Only)](/en/4-scenarios/writer-webnovel) | Daily update workflow, batch stock content | 25 min |
 | [A9 Content Workstation](/en/4-scenarios/writer-workstation) | Create custom Agent/Skill/commands | 30 min |
+| [A10 Web Image Gen via MCP](/en/4-scenarios/mcp-web-image-gen) | Automate Jimeng & Gemini image generation with Chrome DevTools MCP | 12 min |
 
 [Start Learning →](/en/4-scenarios/writer-workflow)
 

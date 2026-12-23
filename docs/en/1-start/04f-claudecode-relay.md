@@ -7,7 +7,7 @@ lesson: "1.4f"
 duration: "15 min"
 practice: "5 min"
 level: "Beginner"
-description: "Learn to connect Anthropic-compatible third-party relays and gateways in OpenCode v2.5.1 with native providers config, plus v1 key compatibility."
+description: "Learn to connect Anthropic-compatible third-party relays and gateways in OpenCode v2 with native providers config, plus v1 key compatibility."
 tags:
   - "Model"
   - "Claude"

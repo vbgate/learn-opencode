@@ -6,7 +6,7 @@ stage: "Stage 5"
 lesson: "5.11"
 duration: "22 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 enterprise governance: policies, permissions, OS-managed config, Console config, identities, and LiteLLM/Kong/Portkey/Bifrost gateways."
+description: "Learn OpenCode v2 enterprise governance: policies, permissions, OS-managed config, Console config, identities, and LiteLLM/Kong/Portkey/Bifrost gateways."
 tags:
   - "Enterprise"
   - "Team"

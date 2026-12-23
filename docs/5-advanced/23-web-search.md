@@ -7,7 +7,7 @@ lesson: "5.23"
 duration: "22 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "对照 OpenCode v2.6.3 源码讲解 websearch 与 webfetch：OPENCODE_ENABLE_EXA 移除后怎么开启，六个搜索提供商和密钥怎么配，Perplexity 为何必须带 Key，参数 Schema、默认限制、权限控制，以及搭配 Desktop 内置浏览器和 MCP 搜索服务器的方案。"
+description: "对照 OpenCode v2 源码讲解 websearch 与 webfetch：OPENCODE_ENABLE_EXA 移除后怎么开启，六个搜索提供商和密钥怎么配，Perplexity 为何必须带 Key，参数 Schema、默认限制、权限控制，以及搭配 Desktop 内置浏览器和 MCP 搜索服务器的方案。"
 tags:
   - "网络搜索"
   - "网页获取"

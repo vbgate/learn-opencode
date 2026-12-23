@@ -7,7 +7,7 @@ lesson: "C1"
 duration: "15 分钟"
 practice: "20 分钟"
 level: "新手"
-description: "用 OpenCode v2.5.1 批量重命名文件、分类归档、检索文本并直读 PDF 发票与截图，学会先用 Shift+Tab 切 Plan 预览、配置 permissions 防误删，再结合桌面端拖拽与 /automation 定期自动整理。"
+description: "用 OpenCode v2 批量重命名文件、分类归档、检索文本并直读 PDF 发票与截图，学会先用 Shift+Tab 切 Plan 预览、配置 permissions 防误删，再结合桌面端拖拽与 /automation 定期自动整理。"
 tags:
   - "文件"
   - "整理"

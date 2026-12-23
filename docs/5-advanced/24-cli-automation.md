@@ -7,7 +7,7 @@ lesson: "5.24"
 duration: "30 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习用命令行自动化 OpenCode v2.5.1：opencode run 全量参数、opencode serve 与密码保护、--server 连接远程服务器、opencode api、acp、session、stats 等命令，以及 CI/CD 集成。"
+description: "学习用命令行自动化 OpenCode v2：opencode run 全量参数、opencode serve 与密码保护、--server 连接远程服务器、opencode api、acp、session、stats 等命令，以及 CI/CD 集成。"
 tags:
   - "CLI"
   - "自动化"

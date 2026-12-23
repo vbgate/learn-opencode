@@ -7,7 +7,7 @@ lesson: "5.10a"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 编程入门：安装 @opencode/client 连接远程服务或用 @opencode/sdk 进程内嵌入运行时，掌握会话、消息、SSE 事件流、错误处理与资源释放，附 v1 迁移对照表。"
+description: "学习 OpenCode v2 编程入门：安装 @opencode/client 连接远程服务或用 @opencode/sdk 进程内嵌入运行时，掌握会话、消息、SSE 事件流、错误处理与资源释放，附 v1 迁移对照表。"
 tags:
   - "SDK"
   - "Client"

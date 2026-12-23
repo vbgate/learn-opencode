@@ -7,7 +7,7 @@ lesson: "5.6a"
 duration: "15 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 themes: configure 34 TUI themes and adaptive system mode in cli.json, build v2/v1 custom themes, and use 47 Desktop WCAG 2.2 themes."
+description: "Learn OpenCode v2 themes: configure 34 TUI themes and adaptive system mode in cli.json, build v2/v1 custom themes, and use 47 Desktop WCAG 2.2 themes."
 tags:
   - "Themes"
   - "Appearance"

@@ -7,7 +7,7 @@ lesson: "2.1c"
 duration: "22 minutes"
 practice: "15 minutes"
 level: "Beginner"
-description: "Learn OpenCode v2.5.1 built-in tools: read, write, edit, patch, shell, glob, grep, webfetch, websearch. Roles, limits, sharper prompts, and errors at a glance."
+description: "Learn OpenCode v2 built-in tools: read, write, edit, patch, shell, glob, grep, webfetch, websearch. Roles, limits, sharper prompts, and errors at a glance."
 tags:
   - "Tools"
   - "File Operations"

@@ -1,6 +1,6 @@
 ---
 title: "常见问题（FAQ）"
-description: "OpenCode v2.5.1 使用中的常见问题快速解答，涵盖安装升级、网络代理、providers 多提供商配置、permissions 权限管控、上下文压缩、会话导出与桌面端/IDE 兼容。"
+description: "OpenCode v2 使用中的常见问题快速解答，涵盖安装升级、网络代理、providers 多提供商配置、permissions 权限管控、上下文压缩、会话导出与桌面端/IDE 兼容。"
 ---
 
 # 常见问题（FAQ）

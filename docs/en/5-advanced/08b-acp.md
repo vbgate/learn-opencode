@@ -7,7 +7,7 @@ lesson: "5.8b"
 duration: "15 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 ACP integration for Zed, JetBrains IDEs, and Neovim: opencode acp architecture, --login, editor setup, and full protocol boundaries."
+description: "Learn OpenCode v2 ACP integration for Zed, JetBrains IDEs, and Neovim: opencode acp architecture, --login, editor setup, and full protocol boundaries."
 tags:
   - "ACP"
   - "Zed"

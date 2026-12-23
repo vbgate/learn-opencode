@@ -7,7 +7,7 @@ lesson: "5.14"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 GitHub integration: built-in /review, opencode run in GitHub Actions, gh CLI, GitHub MCP, and a v1-to-v2 migration guide."
+description: "Learn OpenCode v2 GitHub integration: built-in /review, opencode run in GitHub Actions, gh CLI, GitHub MCP, and a v1-to-v2 migration guide."
 tags:
   - "GitHub"
   - "CI/CD"

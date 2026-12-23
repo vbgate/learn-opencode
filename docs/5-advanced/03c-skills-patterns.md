@@ -7,7 +7,7 @@ lesson: "5.3c"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 Skill 与 MCP 协作模式、五种工作流模式、skills 数组本地与远程分发共享策略，以及 permissions 权限协同，打造企业级专业知识包。"
+description: "学习 OpenCode v2 Skill 与 MCP 协作模式、五种工作流模式、skills 数组本地与远程分发共享策略，以及 permissions 权限协同，打造企业级专业知识包。"
 tags:
   - "Skill"
   - "MCP"

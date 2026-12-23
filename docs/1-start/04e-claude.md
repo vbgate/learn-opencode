@@ -7,7 +7,7 @@ lesson: "1.4e"
 duration: 15 分钟
 practice: 5 分钟
 level: 新手
-description: 学习在 OpenCode v2.5.1 中接入 Claude 模型：原生支持通过 Claude Agent 直接复用本地 Claude Code 登录态，同时保留官方 Anthropic API Key 配置与模型选择指南。
+description: 学习在 OpenCode v2 中接入 Claude 模型：原生支持通过 Claude Agent 直接复用本地 Claude Code 登录态，同时保留官方 Anthropic API Key 配置与模型选择指南。
 tags:
   - 模型
   - Claude

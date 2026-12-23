@@ -1,6 +1,6 @@
 ---
-title: "Slash Commands Cheatsheet: v2.5.1"
-description: "Master all 43 OpenCode v2.5.1 built-in slash commands: aliases, default keybinds, v1 removals and renames, Mini/Desktop differences, and custom command setup."
+title: "Slash Commands Cheatsheet"
+description: "Master all 43 OpenCode v2 built-in slash commands: aliases, default keybinds, v1 removals and renames, Mini/Desktop differences, and custom command setup."
 ---
 
 # Slash Commands Cheatsheet

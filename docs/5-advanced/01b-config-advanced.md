@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.1b"
 duration: "24 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.6.3 进阶配置：多层合并优先级与数组、对象、标量的合并策略，写对 agents、providers（discovery、realtime、上下文上限）、mcp.servers 与 plugins，弄清受管配置与 Console 工作区配置，分清 experimental 与 cli.json 开关，附 v1 失效字段对照表。"
+description: "掌握 OpenCode v2 进阶配置：多层合并优先级与数组、对象、标量的合并策略，写对 agents、providers（discovery、realtime、上下文上限）、mcp.servers 与 plugins，弄清受管配置与 Console 工作区配置，分清 experimental 与 cli.json 开关，附 v1 失效字段对照表。"
 tags:
   - "配置"
   - "JSON"

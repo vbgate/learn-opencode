@@ -7,7 +7,7 @@ lesson: "5.10b"
 duration: "35 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Explore the complete OpenCode v2.5.1 @opencode/client API: 28 top-level modules (207 methods), 107 live events, core TypeScript types, and 46 error guards."
+description: "Explore the complete OpenCode v2 @opencode/client API: 28 top-level modules (207 methods), 107 live events, core TypeScript types, and 46 error guards."
 tags:
   - "SDK"
   - "Client"

@@ -7,7 +7,7 @@ lesson: "5.2c"
 duration: "25 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.6.3 Agent 级权限与安全隔离：配置 agents.<name>.permissions 规则数组与 Markdown frontmatter，理解内置 Plan/Explore/General 权限边界、subagent 继承与 experimental.subagent_depth（默认 2），弄清跨会话工具的门控，附只读审查、受限部署与团队安全模板。"
+description: "掌握 OpenCode v2 Agent 级权限与安全隔离：配置 agents.<name>.permissions 规则数组与 Markdown frontmatter，理解内置 Plan/Explore/General 权限边界、subagent 继承与 experimental.subagent_depth（默认 2），弄清跨会话工具的门控，附只读审查、受限部署与团队安全模板。"
 tags:
   - "Agent"
   - "权限"

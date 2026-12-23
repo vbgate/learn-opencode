@@ -7,7 +7,7 @@ lesson: "5.2a"
 duration: "18 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.5.1 源码，从零创建自定义 Agent：掌握 Markdown 与 JSON 复数 agents 配置、system/request/permissions/disabled 原生字段、内置 Agent 边界、default_agent 解析与 nativeKeys 避坑。"
+description: "对齐 OpenCode v2 源码，从零创建自定义 Agent：掌握 Markdown 与 JSON 复数 agents 配置、system/request/permissions/disabled 原生字段、内置 Agent 边界、default_agent 解析与 nativeKeys 避坑。"
 tags:
   - "Agent"
   - "自定义"

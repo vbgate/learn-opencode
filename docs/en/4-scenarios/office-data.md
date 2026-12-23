@@ -7,7 +7,7 @@ lesson: "C2"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Beginner"
-description: "Learn to analyze CSV, JSON, and PDF statements in OpenCode v2.5.1: verify rules in Plan mode, run shell stats, build reports, set permissions, and /automation."
+description: "Learn to analyze CSV, JSON, and PDF statements in OpenCode v2: verify rules in Plan mode, run shell stats, build reports, set permissions, and /automation."
 tags:
   - "Data"
   - "CSV"

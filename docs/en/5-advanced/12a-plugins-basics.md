@@ -7,7 +7,7 @@ lesson: "5.12a"
 duration: "30 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.6 plugin setup, v1 migration, plugin.use policies, and zero-build JS/TS/JSX GUI plugins for Desktop and Web."
+description: "Learn OpenCode v2 plugin setup, v1 migration, plugin.use policies, and zero-build JS/TS/JSX GUI plugins for Desktop and Web."
 tags:
   - "Plugins"
   - "Hooks"

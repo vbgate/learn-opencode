@@ -7,7 +7,7 @@ lesson: "5.13"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 custom tools: plugin registration after .opencode/tool/ removal, JSON/Effect/Zod schemas, Code Mode, ToolContext, limits, and debug."
+description: "Learn OpenCode v2 custom tools: plugin registration after .opencode/tool/ removal, JSON/Effect/Zod schemas, Code Mode, ToolContext, limits, and debug."
 tags:
   - "Custom Tools"
   - "Plugins"

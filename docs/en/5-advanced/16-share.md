@@ -7,7 +7,7 @@ lesson: "5.16"
 duration: "15 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn what OpenCode v2.5.1 removed (/share, opncd.ai links) and how to export sessions and collaborate with /export, session export/import, serve, and pair."
+description: "Learn what OpenCode v2 removed (/share, opncd.ai links) and how to export sessions and collaborate with /export, session export/import, serve, and pair."
 tags:
   - "Session Sharing"
   - "Session Export"

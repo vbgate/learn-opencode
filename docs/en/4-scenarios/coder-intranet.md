@@ -7,7 +7,7 @@ lesson: "4.B6"
 duration: "25 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Configure OpenCode v2.5.1 for air-gapped or intranet networks: disable online fetches and updates, connect internal AI gateways, corporate proxies, and mTLS."
+description: "Configure OpenCode v2 for air-gapped or intranet networks: disable online fetches and updates, connect internal AI gateways, corporate proxies, and mTLS."
 tags:
   - "Intranet"
   - "Air-Gapped"

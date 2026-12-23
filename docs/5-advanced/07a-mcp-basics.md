@@ -7,7 +7,7 @@ lesson: "5.7a"
 duration: "20 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 MCP 配置：本地与远程服务器 Schema、企业 identity 令牌、默认启用的 MCP Server Skills、404 重启自愈与 30 天工具缓存，以及 MCP Apps 沙盒视图。"
+description: "学习 OpenCode v2 MCP 配置：本地与远程服务器 Schema、企业 identity 令牌、默认启用的 MCP Server Skills、404 重启自愈与 30 天工具缓存，以及 MCP Apps 沙盒视图。"
 tags:
   - "MCP"
   - "扩展"

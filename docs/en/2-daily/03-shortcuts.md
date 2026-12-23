@@ -1,5 +1,5 @@
 ---
-title: "Essential Keyboard Shortcuts (v2.6.3)"
+title: "Essential Keyboard Shortcuts"
 subtitle: "15 TUI shortcuts to double your daily productivity"
 course: "OpenCode Practical Course"
 stage: "Stage 2"
@@ -7,7 +7,7 @@ lesson: "2.3"
 duration: "8 minutes"
 practice: "10 minutes"
 level: "Beginner"
-description: "Master 15 essential OpenCode v2.6.3 TUI shortcuts: Shift+Tab agent cycling, Leader key combos, command palette, model/session, undo/redo, and cli.json keybinds."
+description: "Master 15 essential OpenCode v2 TUI shortcuts: Shift+Tab agent cycling, Leader key combos, command palette, model/session, undo/redo, and cli.json keybinds."
 tags:
   - "Shortcuts"
   - "Productivity"

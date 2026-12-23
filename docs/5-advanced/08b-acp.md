@@ -7,7 +7,7 @@ lesson: "5.8b"
 duration: "15 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "通过 ACP（Agent Client Protocol）在 Zed、JetBrains IDE 与 Neovim 中接入 OpenCode v2.5.1：了解 opencode acp 架构与 --login 参数、主流编辑器配置以及协议完整能力边界。"
+description: "通过 ACP（Agent Client Protocol）在 Zed、JetBrains IDE 与 Neovim 中接入 OpenCode v2：了解 opencode acp 架构与 --login 参数、主流编辑器配置以及协议完整能力边界。"
 tags:
   - "ACP"
   - "Zed"

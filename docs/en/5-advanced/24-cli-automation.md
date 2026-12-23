@@ -7,7 +7,7 @@ lesson: "5.24"
 duration: "30 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 CLI automation: opencode run flags, opencode serve password protection, --server remote access, opencode api, acp, session, stats, CI/CD."
+description: "Learn OpenCode v2 CLI automation: opencode run flags, opencode serve password protection, --server remote access, opencode api, acp, session, stats, CI/CD."
 tags:
   - "CLI"
   - "Automation"

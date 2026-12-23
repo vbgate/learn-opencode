@@ -1,5 +1,5 @@
 ---
-title: "LSP & Code Intelligence: v2.5.1 Status & Alternatives"
+title: "LSP & Code Intelligence: v2 Status & Alternatives"
 subtitle: "LSP Code Intelligence"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.19"
 duration: "22 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 LSP status: no built-in language servers, lsp tool, or diagnostics; legacy lsp config and env vars; typecheck, lint, LSP MCP, IDE and ACP."
+description: "Learn OpenCode v2 LSP status: no built-in language servers, lsp tool, or diagnostics; legacy lsp config and env vars; typecheck, lint, LSP MCP, IDE and ACP."
 tags:
   - "LSP"
   - "Language Server"

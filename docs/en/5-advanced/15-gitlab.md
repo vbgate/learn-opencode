@@ -7,7 +7,7 @@ lesson: "5.15"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 GitLab integration: run @opencode/cli in GitLab CI/CD and Duo with opencode run --standalone, plan agent, permissions, and fork safety."
+description: "Learn OpenCode v2 GitLab integration: run @opencode/cli in GitLab CI/CD and Duo with opencode run --standalone, plan agent, permissions, and fork safety."
 tags:
   - "GitLab"
   - "CI/CD"

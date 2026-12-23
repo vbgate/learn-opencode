@@ -7,7 +7,7 @@ lesson: "5.2d"
 duration: "20 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 advanced Agents: ACI tool design, structured prompts, request.body vs model variants, nested agent IDs, and opencode debug workflows."
+description: "Master OpenCode v2 advanced Agents: ACI tool design, structured prompts, request.body vs model variants, nested agent IDs, and opencode debug workflows."
 tags:
   - "Agent"
   - "ACI"

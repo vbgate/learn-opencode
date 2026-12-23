@@ -7,7 +7,7 @@ lesson: "5.4"
 duration: "18 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 custom slash commands: .opencode/commands/*.md, plural commands JSON, $ARGUMENTS/$1, shell injection, subagent, and override rules."
+description: "Master OpenCode v2 custom slash commands: .opencode/commands/*.md, plural commands JSON, $ARGUMENTS/$1, shell injection, subagent, and override rules."
 tags:
   - "Commands"
   - "Slash Commands"

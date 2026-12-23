@@ -8,7 +8,7 @@ adPlacement: article-only
 duration: "16 分钟"
 practice: "20 分钟"
 level: "新手"
-description: "学会 Git 最小闭环：init/clone、status/add/commit、branch、push/pull 并同步到 GitHub；同时掌握 OpenCode v2.5.1 的 shell 工具、permissions 保护、/undo 快照、/diff、/review 与 worktree 隔离。"
+description: "学会 Git 最小闭环：init/clone、status/add/commit、branch、push/pull 并同步到 GitHub；同时掌握 OpenCode v2 的 shell 工具、permissions 保护、/undo 快照、/diff、/review 与 worktree 隔离。"
 tags:
   - "Git"
   - "GitHub"

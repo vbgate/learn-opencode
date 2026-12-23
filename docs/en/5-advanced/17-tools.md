@@ -7,7 +7,7 @@ lesson: "5.17"
 duration: "20 minutes"
 practice: "10 minutes"
 level: "Advanced"
-description: "Learn every OpenCode v2.6.3 built-in tool: parameters, activation conditions, direct vs Code Mode tools, shell 10-min wait cap, permissions, and v1 migration."
+description: "Learn every OpenCode v2 built-in tool: parameters, activation conditions, direct vs Code Mode tools, shell 10-min wait cap, permissions, and v1 migration."
 tags:
   - "Built-in Tools"
   - "Code Mode"

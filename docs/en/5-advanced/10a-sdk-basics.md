@@ -7,7 +7,7 @@ lesson: "5.10a"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 SDK basics: connect via @opencode/client or embed @opencode/sdk in-process, manage sessions, SSE events, errors, and v1 migration."
+description: "Learn OpenCode v2 SDK basics: connect via @opencode/client or embed @opencode/sdk in-process, manage sessions, SSE events, errors, and v1 migration."
 tags:
   - "SDK"
   - "Client"

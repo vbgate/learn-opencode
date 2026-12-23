@@ -7,7 +7,7 @@ lesson: "2.4"
 duration: "14 分钟"
 practice: "15 分钟"
 level: "新手"
-description: "学习 OpenCode v2.5.1 规则文件机制：用 AGENTS.md、CLAUDE.md、子目录就近发现和 opencode.json 的 instructions 让 AI 永久记住你的偏好，支持实时热加载。"
+description: "学习 OpenCode v2 规则文件机制：用 AGENTS.md、CLAUDE.md、子目录就近发现和 opencode.json 的 instructions 让 AI 永久记住你的偏好，支持实时热加载。"
 tags:
   - "规则"
   - "提示词"

@@ -7,7 +7,7 @@ lesson: "2.4"
 duration: "14 minutes"
 practice: "15 minutes"
 level: "Beginner"
-description: "Learn OpenCode v2.5.1 rule files: AGENTS.md, CLAUDE.md fallback, subdirectory discovery, opencode.json instructions, live hot reload, and env switches."
+description: "Learn OpenCode v2 rule files: AGENTS.md, CLAUDE.md fallback, subdirectory discovery, opencode.json instructions, live hot reload, and env switches."
 tags:
   - "Rules"
   - "Instructions"

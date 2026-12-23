@@ -7,7 +7,7 @@ lesson: "5.6a"
 duration: "15 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 主题系统：在 cli.json 配置 34 款 TUI 内置静态主题与自适应 system 主题、编写 v2/v1 自定义主题 JSON，并衔接 Desktop 47 款 WCAG 2.2 主题色板。"
+description: "学习 OpenCode v2 主题系统：在 cli.json 配置 34 款 TUI 内置静态主题与自适应 system 主题、编写 v2/v1 自定义主题 JSON，并衔接 Desktop 47 款 WCAG 2.2 主题色板。"
 tags:
   - "主题"
   - "外观"

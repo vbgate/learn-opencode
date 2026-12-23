@@ -7,7 +7,7 @@ lesson: "5.2d"
 duration: "20 分钟"
 practice: "20 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.5.1 源码：ACI 工具接口设计、结构化 Prompt、request.body 与模型变体的真实生效范围、嵌套目录命名规则，以及 opencode debug agents/config/paths 调试手法。"
+description: "对齐 OpenCode v2 源码：ACI 工具接口设计、结构化 Prompt、request.body 与模型变体的真实生效范围、嵌套目录命名规则，以及 opencode debug agents/config/paths 调试手法。"
 tags:
   - "Agent"
   - "ACI"

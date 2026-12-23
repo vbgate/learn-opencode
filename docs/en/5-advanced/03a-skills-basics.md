@@ -7,7 +7,7 @@ lesson: "5.3a"
 duration: "22 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 Skills: progressive disclosure, SKILL.md format, search paths, same-name precedence, permissions, MCP Server Skills, AGENTS.md vs Skills."
+description: "Learn OpenCode v2 Skills: progressive disclosure, SKILL.md format, search paths, same-name precedence, permissions, MCP Server Skills, AGENTS.md vs Skills."
 tags:
   - "Skill"
   - "Progressive Disclosure"

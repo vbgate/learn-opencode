@@ -7,7 +7,7 @@ lesson: "5.10c"
 duration: "35 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3's SDK, client, and the reworked @opencode/ai: AIError.*, layerFetch, await using, image and decisions APIs, plus migration tips."
+description: "Learn OpenCode v2's SDK, client, and the reworked @opencode/ai: AIError.*, layerFetch, await using, image and decisions APIs, plus migration tips."
 tags:
   - "SDK"
   - "Client"

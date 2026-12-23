@@ -7,7 +7,7 @@ lesson: "5.12c"
 duration: "30 minutes"
 practice: "35 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 plugin hooks: tool guards, permissions, compaction, cache-safe v2.2.0 instructions.entry, and v2.4.4 session.http.request overrides."
+description: "Master OpenCode v2 plugin hooks: tool guards, permissions, compaction, cache-safe v2.2.0 instructions.entry, and v2.4.4 session.http.request overrides."
 tags:
   - "Hooks"
   - "Hook"

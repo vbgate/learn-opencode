@@ -6,7 +6,7 @@ stage: "Stage 5"
 lesson: "5.1b"
 duration: "24 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.6.3 advanced config: merge rules, agents, providers (discovery, realtime, context caps), mcp.servers, plugins, managed and Console config."
+description: "Master OpenCode v2 advanced config: merge rules, agents, providers (discovery, realtime, context caps), mcp.servers, plugins, managed and Console config."
 tags:
   - "Configuration"
   - "JSON"

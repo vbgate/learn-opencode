@@ -7,7 +7,7 @@ lesson: "5.12b"
 duration: "30 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 advanced plugins: Promise & Effect APIs, event streams, domain transforms, 6 hook domains with experimental.step, tools, and integrations."
+description: "Learn OpenCode v2 advanced plugins: Promise & Effect APIs, event streams, domain transforms, 6 hook domains with experimental.step, tools, and integrations."
 tags:
   - "Plugins"
   - "Hooks"

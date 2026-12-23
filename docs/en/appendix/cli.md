@@ -1,6 +1,6 @@
 ---
-title: "OpenCode CLI Command Reference: v2.5.1"
-description: "Master the OpenCode v2.5.1 CLI: all subcommands, global options, the v1 to v2.5.1 command migration table, environment variables, and GitHub source links."
+title: "OpenCode CLI Command Reference"
+description: "Master the OpenCode v2 CLI: all subcommands, global options, the v1 to v2 command migration table, environment variables, and GitHub source links."
 ---
 
 # CLI Command Reference

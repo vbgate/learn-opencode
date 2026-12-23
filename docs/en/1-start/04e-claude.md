@@ -7,7 +7,7 @@ lesson: "1.4e"
 duration: "15 min"
 practice: "5 min"
 level: "Beginner"
-description: "Learn to connect Claude models in OpenCode v2.5.1 via native Claude Agent using local Claude Code login, or configure an official Anthropic API Key."
+description: "Learn to connect Claude models in OpenCode v2 via native Claude Agent using local Claude Code login, or configure an official Anthropic API Key."
 tags:
   - "Model"
   - "Claude"

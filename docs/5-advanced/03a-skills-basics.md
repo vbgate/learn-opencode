@@ -7,7 +7,7 @@ lesson: "5.3a"
 duration: "22 分钟"
 practice: "25 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 Skill 基础：掌握渐进式披露模型、SKILL.md 格式与发现目录、同名优先级、skills 数组配置、permissions 权限规则、默认启用的 MCP Server Skills，以及 Skill 与 AGENTS.md/CLAUDE.md 的分工。"
+description: "学习 OpenCode v2 Skill 基础：掌握渐进式披露模型、SKILL.md 格式与发现目录、同名优先级、skills 数组配置、permissions 权限规则、默认启用的 MCP Server Skills，以及 Skill 与 AGENTS.md/CLAUDE.md 的分工。"
 tags:
   - "Skill"
   - "渐进式披露"

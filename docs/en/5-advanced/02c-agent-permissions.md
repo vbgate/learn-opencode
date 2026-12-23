@@ -7,7 +7,7 @@ lesson: "5.2c"
 duration: "25 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.6.3 Agent permissions: agents.<name>.permissions rules, Plan/General/Explore boundaries, subagent_depth, and cross-session tool gating."
+description: "Master OpenCode v2 Agent permissions: agents.<name>.permissions rules, Plan/General/Explore boundaries, subagent_depth, and cross-session tool gating."
 tags:
   - "Agent"
   - "Permissions"

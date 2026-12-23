@@ -7,7 +7,7 @@ lesson: "5.10b"
 duration: "35 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "查阅 OpenCode v2.5.1 @opencode/client 全量 28 个顶层模块（207 个方法）、107 种实时事件类型、核心 TypeScript 类型与错误守卫，覆盖 session、model、provider、config、mcp、permission、skill、worktree、vcs、automation 与 event。"
+description: "查阅 OpenCode v2 @opencode/client 全量 28 个顶层模块（207 个方法）、107 种实时事件类型、核心 TypeScript 类型与错误守卫，覆盖 session、model、provider、config、mcp、permission、skill、worktree、vcs、automation 与 event。"
 tags:
   - "SDK"
   - "Client"

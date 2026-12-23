@@ -1,6 +1,6 @@
 ---
-title: "OpenCode Configuration Reference: v2.6.3"
-description: "Master OpenCode v2.6.3 config: opencode.json and cli.json, v2 native keys, v1 auto-mapping, managed and Console config, model discovery, context caps."
+title: "OpenCode Configuration Reference"
+description: "Master OpenCode v2 config: opencode.json and cli.json, v2 native keys, v1 auto-mapping, managed and Console config, model discovery, context caps."
 ---
 
 # OpenCode Configuration Reference

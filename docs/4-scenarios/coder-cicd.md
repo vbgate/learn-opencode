@@ -7,7 +7,7 @@ lesson: "B4"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 的 CI/CD 实战工作流：在 GitHub Actions 与 GitLab CI 中安装 @opencode/cli 并运行 opencode run，做好最小权限与 fork PR 密钥隔离，再衔接本地 /review、--worktree 与 /automation。"
+description: "学习 OpenCode v2 的 CI/CD 实战工作流：在 GitHub Actions 与 GitLab CI 中安装 @opencode/cli 并运行 opencode run，做好最小权限与 fork PR 密钥隔离，再衔接本地 /review、--worktree 与 /automation。"
 tags:
   - "CI/CD"
   - "GitHub Actions"

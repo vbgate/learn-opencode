@@ -7,7 +7,7 @@ lesson: "5.11a"
 duration: "36 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.6.3 enterprise auth: env vars, managed config with Windows Group Policy, 10-min well-known polling, identities SSO, and auth plugins."
+description: "Master OpenCode v2 enterprise auth: env vars, managed config with Windows Group Policy, 10-min well-known polling, identities SSO, and auth plugins."
 tags:
   - "Enterprise"
   - "Authentication"

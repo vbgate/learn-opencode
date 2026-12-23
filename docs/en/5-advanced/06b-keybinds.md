@@ -7,7 +7,7 @@ lesson: "5.6b"
 duration: "15 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.6.3 keybindings: customize 253 dot-notation TUI shortcuts in cli.json, migrate from tui.json, and use Shift+Tab, Leader+T, Super+Alt+[ ]."
+description: "Master OpenCode v2 keybindings: customize 253 dot-notation TUI shortcuts in cli.json, migrate from tui.json, and use Shift+Tab, Leader+T, Super+Alt+[ ]."
 tags:
   - "Keybindings"
   - "Productivity"

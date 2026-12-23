@@ -7,7 +7,7 @@ lesson: "5.16"
 duration: "15 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "了解 OpenCode v2.5.1 移除 /share 与 opncd.ai 公开链接后的现状，学会用 /export、opencode session export/import 与 opencode serve/pair 实现会话导出与团队协作。"
+description: "了解 OpenCode v2 移除 /share 与 opncd.ai 公开链接后的现状，学会用 /export、opencode session export/import 与 opencode serve/pair 实现会话导出与团队协作。"
 tags:
   - "会话分享"
   - "会话导出"

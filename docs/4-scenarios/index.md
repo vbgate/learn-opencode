@@ -30,6 +30,7 @@ description: 根据你的身份选择学习路径：内容创作者、程序员�
 | [A7 剧本写作](./writer-script) | 场景库、格式自动化 | 25 分钟 |
 | [A8 网文创作](./writer-webnovel) | 日更工作流、批量存稿 | 25 分钟 |
 | [A9 创作工作站](./writer-workstation) | 创建专属 Agent/Skill/命令 | 30 分钟 |
+| [A10 MCP 自动化生图](./mcp-web-image-gen) | 用 Chrome DevTools MCP 自动驱动即梦/Gemini 生图并本地保存 | 12 分钟 |
 
 [开始学习 →](./writer-workflow)
 

@@ -7,7 +7,7 @@ lesson: "2.1b"
 duration: "5 min"
 practice: "5 min"
 level: "Beginner"
-description: "Why can't Ctrl+C copy? Learn three efficient ways to copy in OpenCode."
+description: "Why Ctrl+C exits instead of copying in terminals, and three fast ways to copy in OpenCode across macOS, Windows, and Linux middle-click paste."
 tags:
   - "Copy Paste"
   - "Basic Operations"

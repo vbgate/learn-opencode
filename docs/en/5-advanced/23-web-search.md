@@ -7,7 +7,7 @@ lesson: "5.23"
 duration: "22 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 websearch and webfetch: 6 providers incl. Perplexity (key required), parameters, limits, permissions, Desktop browser, MCP servers."
+description: "Learn OpenCode v2 websearch and webfetch: 6 providers incl. Perplexity (key required), parameters, limits, permissions, Desktop browser, MCP servers."
 tags:
   - "Web Search"
   - "Web Fetch"

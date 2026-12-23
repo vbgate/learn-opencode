@@ -7,7 +7,7 @@ lesson: "5.4"
 duration: "18 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.5.1 自定义斜杠命令：用 .opencode/commands/*.md 或 opencode.json 的复数 commands 字段定义一键任务，熟练使用 $ARGUMENTS、$1/$2、Shell 输出注入、subagent 子会话与内置命令覆盖规则。"
+description: "掌握 OpenCode v2 自定义斜杠命令：用 .opencode/commands/*.md 或 opencode.json 的复数 commands 字段定义一键任务，熟练使用 $ARGUMENTS、$1/$2、Shell 输出注入、subagent 子会话与内置命令覆盖规则。"
 tags:
   - "命令"
   - "快捷命令"

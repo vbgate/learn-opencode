@@ -1,6 +1,6 @@
 ---
 title: "模型提供商列表"
-description: "OpenCode v2.6.3 支持的 75+ 模型提供商完整列表与配置参考：OpenCode Zen/Go、国产模型、国际主流、云平台、聚合网关、企业网关（LiteLLM/Kong/Portkey/Bifrost）与动态模型发现、本地模型"
+description: "OpenCode v2 支持的 75+ 模型提供商完整列表与配置参考：OpenCode Zen/Go、国产模型、国际主流、云平台、聚合网关、企业网关（LiteLLM/Kong/Portkey/Bifrost）与动态模型发现、本地模型"
 ---
 
 # 模型提供商列表

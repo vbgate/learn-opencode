@@ -7,7 +7,7 @@ lesson: "5.7c"
 duration: "18 minutes"
 practice: "20 minutes"
 level: "Advanced"
-description: "Learn to set up Chrome DevTools MCP in OpenCode v2.5.1 with mcp.servers, staged timeouts, Code Mode, and permissions to debug your logged-in Chrome browser."
+description: "Learn to set up Chrome DevTools MCP in OpenCode v2 with mcp.servers, staged timeouts, Code Mode, and permissions to debug your logged-in Chrome browser."
 tags:
   - "MCP"
   - "Chrome"

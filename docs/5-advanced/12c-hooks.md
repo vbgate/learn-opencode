@@ -7,7 +7,7 @@ lesson: "5.12c"
 duration: 30 分钟
 practice: 35 分钟
 level: 进阶
-description: 系统学习 OpenCode v2.5.1 插件 Hook 体系，掌握工具拦截、权限评估、会话上下文与压缩改写、v2.2.0 无缓存抖动动态会话指令（instructions.entry）以及 v2.4.4 模型 HTTP 请求拦截（session.http.request）。
+description: 系统学习 OpenCode v2 插件 Hook 体系，掌握工具拦截、权限评估、会话上下文与压缩改写、v2.2.0 无缓存抖动动态会话指令（instructions.entry）以及 v2.4.4 模型 HTTP 请求拦截（session.http.request）。
 tags:
   - 钩子
   - Hook

@@ -7,7 +7,7 @@ lesson: "2.2"
 duration: "24 minutes"
 practice: "20 minutes"
 level: "Beginner"
-description: "Learn OpenCode v2.5.1 session management: /new, /sessions, /rename, /undo, /export, opencode session export and import backups, and forking from any message."
+description: "Learn OpenCode v2 session management: /new, /sessions, /rename, /undo, /export, opencode session export and import backups, and forking from any message."
 tags:
   - "Sessions"
   - "Undo"

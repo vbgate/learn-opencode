@@ -7,7 +7,7 @@ lesson: "5.13"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 自定义工具开发：了解 .opencode/tool/ 移除后的插件注册方案，掌握 JSON/Effect/Zod Schema、Code Mode、ToolContext、输出截断、permissions 管控与排障命令。"
+description: "学习 OpenCode v2 自定义工具开发：了解 .opencode/tool/ 移除后的插件注册方案，掌握 JSON/Effect/Zod Schema、Code Mode、ToolContext、输出截断、permissions 管控与排障命令。"
 tags:
   - "自定义工具"
   - "插件"

@@ -7,7 +7,7 @@ lesson: "5.21"
 duration: "20 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.5.1 思考深度与推理变体配置：用 providers.<id>.models.<m>.variants 数组定制档位，掌握 Ctrl+T、/models 与 -m provider/model#variant 用法及思考块折叠开关。"
+description: "学习 OpenCode v2 思考深度与推理变体配置：用 providers.<id>.models.<m>.variants 数组定制档位，掌握 Ctrl+T、/models 与 -m provider/model#variant 用法及思考块折叠开关。"
 tags:
   - "配置"
   - "模型"

@@ -1,6 +1,6 @@
 ---
 title: "Join the Community"
-description: "Connect with other OpenCode users, get help, share tips, and contribute to the project."
+description: "Join the OpenCode community on Discord, GitHub Discussions, and Issues to get help, share workflows and plugins, and contribute to the open-source guide."
 ---
 
 # Join the Community

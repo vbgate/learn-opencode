@@ -7,7 +7,7 @@ lesson: "5.11a"
 duration: "36 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "对齐 OpenCode v2.6.3：通过环境变量与托管配置（含 Windows 组策略）、/.well-known/opencode 发现与 10 分钟轮询刷新、默认启用的 identities 公司统一登录，以及 @opencode/plugin 认证插件，对接企业统一认证与组织默认配置。"
+description: "对齐 OpenCode v2：通过环境变量与托管配置（含 Windows 组策略）、/.well-known/opencode 发现与 10 分钟轮询刷新、默认启用的 identities 公司统一登录，以及 @opencode/plugin 认证插件，对接企业统一认证与组织默认配置。"
 tags:
   - "企业"
   - "认证"

@@ -7,7 +7,7 @@ lesson: "5.10c"
 duration: "35 分钟"
 practice: "40 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.3 三大核心包：进程内宿主 @opencode/sdk、远程客户端 @opencode/client，以及 v2.6 破坏性重构后的 @opencode/ai（AIError.*、layerFetch、await using），涵盖图像与决策生成 API 与迁移要点。"
+description: "学习 OpenCode v2 三大核心包：进程内宿主 @opencode/sdk、远程客户端 @opencode/client，以及 v2.6 破坏性重构后的 @opencode/ai（AIError.*、layerFetch、await using），涵盖图像与决策生成 API 与迁移要点。"
 tags:
   - "SDK"
   - "Client"

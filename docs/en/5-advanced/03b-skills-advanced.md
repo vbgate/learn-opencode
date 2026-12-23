@@ -7,7 +7,7 @@ lesson: "5.3b"
 duration: "30 minutes"
 practice: "40 minutes"
 level: "Advanced"
-description: "Master OpenCode v2.5.1 advanced Skills: three-layer progressive disclosure, executable scripts, a 5-step creation workflow, CLI JSON testing, and audits."
+description: "Master OpenCode v2 advanced Skills: three-layer progressive disclosure, executable scripts, a 5-step creation workflow, CLI JSON testing, and audits."
 tags:
   - "Skill"
   - "Progressive Disclosure"

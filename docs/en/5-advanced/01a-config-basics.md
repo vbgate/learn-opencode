@@ -6,7 +6,7 @@ stage: "Stage 5"
 lesson: "5.1a"
 duration: "20 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.5.1 config basics: opencode.json vs cli.json, the 9-layer loading order, providers, permissions, mcp.servers keys, and opencode debug config."
+description: "Learn OpenCode v2 config basics: opencode.json vs cli.json, the 9-layer loading order, providers, permissions, mcp.servers keys, and opencode debug config."
 tags:
   - "Configuration"
   - "JSON"

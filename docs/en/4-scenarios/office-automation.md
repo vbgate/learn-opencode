@@ -7,7 +7,7 @@ lesson: "C4"
 duration: "20 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Learn to automate repetitive tasks in OpenCode v2.5.1 with custom commands, testable scripts, native /automation, opencode run, permissions, and MCP servers."
+description: "Learn to automate repetitive tasks in OpenCode v2 with custom commands, testable scripts, native /automation, opencode run, permissions, and MCP servers."
 tags:
   - "Automation"
   - "Scripts"

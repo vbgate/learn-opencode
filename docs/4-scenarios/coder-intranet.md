@@ -7,7 +7,7 @@ lesson: "4.B6"
 duration: "25 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "配置 OpenCode v2.5.1 在企业内网或离线环境运行，关闭外网模型拉取与自动更新，接入内部 AI 网关、代理与自签证书。"
+description: "配置 OpenCode v2 在企业内网或离线环境运行，关闭外网模型拉取与自动更新，接入内部 AI 网关、代理与自签证书。"
 tags:
   - 内网
   - 离线

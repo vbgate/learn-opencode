@@ -7,7 +7,7 @@ lesson: "1.4a"
 duration: 8 分钟
 practice: 3 分钟
 level: 新手
-description: 学习使用 OpenCode v2.5.1 内置免费模型，无需注册和 API Key 即可开始第一次对话，并了解通过 /connect 升级 OpenCode Go 与 OpenCode Zen 的完整流程。
+description: 学习使用 OpenCode v2 内置免费模型，无需注册和 API Key 即可开始第一次对话，并了解通过 /connect 升级 OpenCode Go 与 OpenCode Zen 的完整流程。
 tags:
   - 模型
   - 免费

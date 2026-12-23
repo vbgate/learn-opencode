@@ -8,7 +8,7 @@ adPlacement: article-only
 duration: "28 分钟"
 practice: "15 分钟"
 level: "新手"
-description: "学会在 OpenCode 中粘贴截图与引用本地图片、用 Gemini 原生 API 读取音视频、理解媒体防超限恢复与加密 PDF 拦截、掌握 TUI 媒体查看器快捷键、用 generate_image 生图（含 v2.6.4 的 Copilot 图像模型）、调用语音转写接口，以及开启 Artifacts 发布网页。"
+description: "学会在 OpenCode 中粘贴截图与引用本地图片、用 Gemini 原生 API 读取音视频、理解媒体防超限恢复与加密 PDF 拦截、掌握 TUI 媒体查看器快捷键、用 generate_image 生图（含 Copilot 图像模型）、调用语音转写接口，以及开启 Artifacts 发布网页。"
 tags:
   - "多模态"
   - "图片"

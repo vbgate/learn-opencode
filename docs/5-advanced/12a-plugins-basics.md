@@ -7,7 +7,7 @@ lesson: "5.12a"
 duration: "30 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.6 插件基础，掌握 v1 迁移、插件配置、plugin.use 策略和零构建 JS/TS/JSX 写法，排查 Desktop 与 Web 上的 GUI 插件加载问题。"
+description: "学习 OpenCode v2 插件基础，掌握 v1 迁移、插件配置、plugin.use 策略和零构建 JS/TS/JSX 写法，排查 Desktop 与 Web 上的 GUI 插件加载问题。"
 tags:
   - "插件"
   - "钩子"

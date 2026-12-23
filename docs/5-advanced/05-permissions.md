@@ -7,7 +7,7 @@ lesson: "5.5"
 duration: "20 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2.5.1 权限管控：用复数 permissions 有序规则数组精细控制 shell、edit、read、external_directory、artifact_publish 与 MCP 工具，吃透 --auto 边界、审批决策 once/always/reject 与最高优先级 policies 托管策略。"
+description: "掌握 OpenCode v2 权限管控：用复数 permissions 有序规则数组精细控制 shell、edit、read、external_directory、artifact_publish 与 MCP 工具，吃透 --auto 边界、审批决策 once/always/reject 与最高优先级 policies 托管策略。"
 tags:
   - "权限"
   - "安全"

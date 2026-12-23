@@ -7,7 +7,7 @@ lesson: "1.4j"
 duration: "15 minutes"
 practice: "5 minutes"
 level: "Beginner"
-description: "Learn to connect GitHub Copilot in OpenCode v2.6.4 via OAuth or COPILOT_GITHUB_TOKEN: Copilot Auto tiers, v2.6.4 image models, GPT-6.2 caching, 408 recovery."
+description: "Learn to connect GitHub Copilot in OpenCode v2 via OAuth or COPILOT_GITHUB_TOKEN: Copilot Auto tiers, v2 image models, GPT-6.2 caching, 408 recovery."
 tags:
   - "Model"
   - "GitHub"

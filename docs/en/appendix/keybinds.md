@@ -1,6 +1,6 @@
 ---
-title: "Keyboard Shortcuts Reference: TUI, Desktop & IDE | OpenCode"
-description: "Complete OpenCode v2.6.3 shortcuts reference for TUI, Rust Desktop app, and IDE extensions, covering cli.json dot-notation keybinds and tui.json migration."
+title: "Keyboard Shortcuts Reference: TUI, Desktop & IDE"
+description: "Complete OpenCode v2 shortcuts reference for TUI, Rust Desktop app, and IDE extensions, covering cli.json dot-notation keybinds and tui.json migration."
 ---
 
 # Keyboard Shortcuts Reference

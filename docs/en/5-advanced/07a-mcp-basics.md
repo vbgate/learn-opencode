@@ -7,7 +7,7 @@ lesson: "5.7a"
 duration: "20 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2.6.3 MCP setup: local and remote servers, enterprise identities, default-on MCP Server Skills, 404 recovery, 30-day cache, and MCP Apps views."
+description: "Learn OpenCode v2 MCP setup: local and remote servers, enterprise identities, default-on MCP Server Skills, 404 recovery, 30-day cache, and MCP Apps views."
 tags:
   - "MCP"
   - "Extensions"

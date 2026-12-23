@@ -1,5 +1,5 @@
 ---
-title: "LSP 与代码智能：OpenCode v2.5.1 现状与替代方案"
+title: "LSP 与代码智能：OpenCode v2 现状与替代方案"
 subtitle: "LSP 代码智能"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
@@ -7,7 +7,7 @@ lesson: "5.19"
 duration: "22 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "对照 OpenCode v2.5.1 源码讲清 LSP 现状：v2 不再运行内置语言服务器，也没有 lsp 工具和诊断；旧 lsp 配置和 OPENCODE_DISABLE_LSP_DOWNLOAD 会怎样；用 typecheck、lint、LSP MCP Server、IDE 与 ACP 把代码智能接回来。"
+description: "对照 OpenCode v2 源码讲清 LSP 现状：v2 不再运行内置语言服务器，也没有 lsp 工具和诊断；旧 lsp 配置和 OPENCODE_DISABLE_LSP_DOWNLOAD 会怎样；用 typecheck、lint、LSP MCP Server、IDE 与 ACP 把代码智能接回来。"
 tags:
   - "LSP"
   - "语言服务器"

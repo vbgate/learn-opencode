@@ -7,7 +7,7 @@ lesson: "5.17"
 duration: "20 分钟"
 practice: "10 分钟"
 level: "进阶"
-description: "了解 OpenCode v2.6.3 全部内置工具、参数与触发条件。涵盖直连核心工具、Code Mode 工具集与 execute 新能力、shell 的 10 分钟等待上限、按模型路由规则、permissions 权限配置，以及 v1 工具迁移对照。"
+description: "了解 OpenCode v2 全部内置工具、参数与触发条件。涵盖直连核心工具、Code Mode 工具集与 execute 新能力、shell 的 10 分钟等待上限、按模型路由规则、permissions 权限配置，以及 v1 工具迁移对照。"
 tags:
   - "内置工具"
   - "Code Mode"

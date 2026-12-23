@@ -6,7 +6,7 @@ stage: "第五阶段"
 lesson: "5.9b"
 duration: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2.6.6 HTTP API、Basic Auth、无 Cookie 配对、工作目录、GUI 插件文件拉取、ETag、SSE、语音接口、插件 RPC 与 opencode api 命令。"
+description: "学习 OpenCode v2 HTTP API、Basic Auth、无 Cookie 配对、工作目录、GUI 插件文件拉取、ETag、SSE、语音接口、插件 RPC 与 opencode api 命令。"
 tags:
   - "API"
   - "HTTP"

@@ -7,7 +7,7 @@ lesson: "5.7b"
 duration: 24 分钟
 practice: 20 分钟
 level: 进阶
-description: 掌握 OpenCode v2.5.1 MCP 进阶实战：涵盖跨目录连接池、OAuth 认证、MCP Push Events 与 /automation 联动、Code Mode 编排、工具权限管理与常用服务配置。
+description: 掌握 OpenCode v2 MCP 进阶实战：涵盖跨目录连接池、OAuth 认证、MCP Push Events 与 /automation 联动、Code Mode 编排、工具权限管理与常用服务配置。
 tags:
   - MCP
   - 连接池

@@ -8,7 +8,7 @@ adPlacement: article-only
 duration: "16 minutes"
 practice: "20 minutes"
 level: "Beginner"
-description: "Learn the minimal Git loop—init, commit, branch, and GitHub sync—plus OpenCode v2.5.1 shell tools, permissions, /undo snapshots, /diff, /review, and worktrees."
+description: "Learn the minimal Git loop—init, commit, branch, and GitHub sync—plus OpenCode v2 shell tools, permissions, /undo snapshots, /diff, /review, and worktrees."
 tags:
   - "Git"
   - "GitHub"

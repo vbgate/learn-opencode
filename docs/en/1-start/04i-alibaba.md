@@ -7,7 +7,7 @@ lesson: "1.4i"
 duration: "10 minutes"
 practice: "5 minutes"
 level: "Beginner"
-description: "Get Alibaba Cloud Bailian API Key and use Qwen models in OpenCode."
+description: "Get an Alibaba Cloud Bailian (DashScope) API key, configure Qwen models in OpenCode, pick the right tier, and verify your first response."
 tags:
   - "Model"
   - "Qwen"
