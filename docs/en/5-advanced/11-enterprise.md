@@ -246,6 +246,10 @@ If your organization connects multiple named LiteLLM gateways, `v2.6.7` adds the
 
 ### Enterprise Gateway Providers
 
+::: tip 🔌 No Third-Party LiteLLM Plugin Needed
+Looking for an OpenCode LiteLLM plugin? Since `v2.6.0`, **LiteLLM is a built-in provider plugin (`opencode.provider.litellm`) enabled by default**—no external npm package required. Set `LITELLM_API_KEY` + `LITELLM_BASE_URL`, or run `/connect` → **Sign in with LiteLLM** for browser PKCE sign-in (`/.well-known/litellm-cli-auth`, requires LiteLLM `v1.99.0+`). For multiple named proxies, enable `experimental.litellm_gateways` (`v2.6.7`).
+:::
+
 | Gateway | Provider ID | `v2.6.3` Status | Recognized Environment Variables | How to Enable |
 | --- | --- | --- | --- | --- |
 | LiteLLM | `litellm` | On by default | `LITELLM_API_KEY` (or `LITELLM_PROXY_API_KEY`), `LITELLM_BASE_URL` (or `LITELLM_PROXY_URL`) | No flag needed. The `litellm` flag required in `v2.5.1` has been removed |

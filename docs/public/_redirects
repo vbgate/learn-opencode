@@ -615,3 +615,9 @@
 /images/appendix/providers-notes.jpeg /images/appendix/providers-notes.webp 301
 /images/appendix/troubleshoot-notes.mini.jpeg /images/appendix/troubleshoot-notes.mini.webp 301
 /images/appendix/troubleshoot-notes.jpeg /images/appendix/troubleshoot-notes.webp 301
+
+# 3. Redirect EN-only 4-scenarios slugs when visited without /en prefix
+/4-scenarios/writer-blog /4-scenarios/writer-wechat 301
+/4-scenarios/writer-blog.html /4-scenarios/writer-wechat 301
+/4-scenarios/writer-social /4-scenarios/writer-xiaohongshu 301
+/4-scenarios/writer-social.html /4-scenarios/writer-xiaohongshu 301

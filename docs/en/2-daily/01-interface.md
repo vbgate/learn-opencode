@@ -121,7 +121,7 @@ Click the collapsed line directly with your mouse (`+ ...` changes to `− ...`)
 **2. Toggle Verbosity / Thinking in Settings or the Command Palette**
 - Run `/settings` (or press <kbd>Ctrl</kbd>+<kbd>P</kbd> and search `Open settings`), then choose `low`, `medium`, or `high` under **Session → Verbosity**.
 - You can also run `Verbosity: ...` (command ID `session.verbosity.cycle`) directly from the command palette to cycle through all three verbosity levels.
-- To expand model reasoning by default, set **Session → Thinking** to `show` in `/settings` (or run `Expand thinking` / `Collapse thinking` from the command palette).
+- To expand model reasoning by default, set **Session → Thinking** to `show` in `/settings` (or run `Expand thinking` / `Collapse thinking` from the command palette). For a one-key toggle, bind `session.toggle.thinking` (default `"none"`, replacing v1's `display_thinking`) under `keybinds` in `~/.config/opencode/cli.json`—see [5.21 Thinking Depth & Visibility](/en/5-advanced/21-thinking-depth).
 
 | Verbosity Level | Default Display Behavior | Best For |
 | --- | --- | --- |

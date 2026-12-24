@@ -246,6 +246,10 @@ New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\opencode" -Name "Config" -Proper
 
 ### 企业网关 Provider
 
+::: tip 🔌 LiteLLM 无需额外安装第三方插件
+很多读者会搜索「OpenCode LiteLLM plugin」，但在 OpenCode v2（`v2.6.0+`）中，**LiteLLM 已是默认启用的内置 Provider 插件（`opencode.provider.litellm`）**，无需安装任何 npm 插件：直接配置 `LITELLM_API_KEY` + `LITELLM_BASE_URL`，或在 `/connect` 里选择 **Sign in with LiteLLM**（支持 LiteLLM `v1.99.0+` 的 `/.well-known/litellm-cli-auth` 浏览器 PKCE 登录）；多网关场景可开启 `experimental.litellm_gateways`（`v2.6.7`）。
+:::
+
 | 网关 | Provider ID | `v2.6.3` 状态 | 识别的环境变量 | 开启方式 |
 | --- | --- | --- | --- | --- |
 | LiteLLM | `litellm` | 默认启用 | `LITELLM_API_KEY`（或 `LITELLM_PROXY_API_KEY`）、`LITELLM_BASE_URL`（或 `LITELLM_PROXY_URL`） | 无需开关。`v2.5.1` 需要的 `litellm` flag 已移除 |

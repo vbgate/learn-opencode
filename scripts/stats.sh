@@ -65,6 +65,12 @@ EOF
     rel_jpeg="${rel_webp%.webp}.jpeg"
     echo "${rel_jpeg} ${rel_webp} 301"
   done < <(find docs/public/images -type f -name "*-notes*.webp" | LC_ALL=C sort)
+  echo ""
+  echo "# 3. Redirect EN-only 4-scenarios slugs when visited without /en prefix"
+  echo "/4-scenarios/writer-blog /4-scenarios/writer-wechat 301"
+  echo "/4-scenarios/writer-blog.html /4-scenarios/writer-wechat 301"
+  echo "/4-scenarios/writer-social /4-scenarios/writer-xiaohongshu 301"
+  echo "/4-scenarios/writer-social.html /4-scenarios/writer-xiaohongshu 301"
 } > docs/public/_redirects
 
 # 在完整 Git 仓库（非 shallow clone）中同步 docs/data/lastmod.json，

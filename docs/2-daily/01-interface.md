@@ -121,7 +121,7 @@ prerequisite:
 **2. 在设置或命令面板一键切换 Verbosity / Thinking**
 - 输入 `/settings`（或按 <kbd>Ctrl</kbd>+<kbd>P</kbd> 搜索 `Open settings`），在 **Session → Verbosity** 项中选择 `low`、`medium` 或 `high`。
 - 也可以在命令面板直接运行 `Verbosity: ...`（命令 ID `session.verbosity.cycle`）循环切换三档详细度。
-- 想默认直接展开模型思考过程，在 `/settings` 里把 **Session → Thinking** 改为 `show`（或在命令面板执行 `Expand thinking` / `Collapse thinking`）。
+- 想默认直接展开模型思考过程，在 `/settings` 里把 **Session → Thinking** 改为 `show`（或在命令面板执行 `Expand thinking` / `Collapse thinking`）。如果需要一键快捷键，可在 `~/.config/opencode/cli.json` 的 `keybinds` 中绑定 `session.toggle.thinking`（默认 `"none"`，替代 v1 的 `display_thinking`，详见 [5.21 思考深度与思考块控制](/5-advanced/21-thinking-depth)）。
 
 | Verbosity 档位 | 默认显示效果 | 适合场景 |
 |---------------|-------------|---------|

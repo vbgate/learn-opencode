@@ -7,7 +7,7 @@ lesson: "5.8a"
 duration: "10 minutes"
 practice: "10 minutes"
 level: "Advanced"
-description: "Install and configure the OpenCode VS Code extension (also works in Cursor and Windsurf): launch with keyboard shortcuts, send selected code snippets, and integrate AI into your IDE."
+description: "Install and configure the official OpenCode VS Code extension (sst-dev.opencode, also for Cursor & Windsurf): split-terminal shortcuts, v2 @file#37-42 line mentions, $VISUAL/$EDITOR setup, and troubleshooting."
 tags:
   - IDE
   - VS Code
@@ -50,53 +50,65 @@ Key points from this lesson:
 
 ## Installation
 
-### Automatic Installation (Recommended)
+The extension requires the `opencode` CLI to be installed in your `PATH` and VS Code `^1.94.0`.
 
-1. Open VS Code
-2. Open the **integrated terminal** (not an external terminal)
-3. Run `opencode` - the extension installs automatically
-
-### Manual Installation
+### Extensions Marketplace (Recommended)
 
 1. Open the Extensions Marketplace (`Cmd+Shift+X` / `Ctrl+Shift+X`)
-2. Search for "OpenCode"
-3. Click Install
+2. Search for **`opencode`** (extension ID: **`sst-dev.opencode`**)
+3. Click **Install**
+
+### Install from CLI
+
+```bash
+# VS Code
+code --install-extension sst-dev.opencode
+
+# Cursor
+cursor --install-extension sst-dev.opencode
+```
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard Shortcuts & Command Palette
 <AdInArticle />
 
-| Action | macOS | Windows/Linux |
-|--------|-------|---------------|
-| Open Panel | `Cmd+Esc` | `Ctrl+Esc` |
-| New Session | `Cmd+Shift+Esc` | `Ctrl+Shift+Esc` |
-| Insert File Reference | `Cmd+Option+K` | `Alt+Ctrl+K` |
+| Action | Command Palette (`OpenCode` Category) | macOS | Windows/Linux |
+|--------|---------------------------------------|-------|---------------|
+| Open / Focus Panel | `OpenCode: Open Terminal` | `Cmd+Esc` | `Ctrl+Esc` |
+| New Session Terminal | `OpenCode: New OpenCode Terminal` | `Cmd+Shift+Esc` | `Ctrl+Shift+Esc` |
+| Insert File Reference | `OpenCode: Add Filepath to Terminal` | `Cmd+Option+K` | `Alt+Ctrl+K` |
 
 ### Feature Descriptions
 
-- **Open Panel**: Opens the OpenCode terminal, or focuses an existing session
-- **New Session**: Starts a new OpenCode session (even if one exists)
-- **Insert File Reference**: Inserts the current file reference, formatted as `@File#L37-42`
+- **Open Panel** (`opencode.openTerminal`): Focuses an existing `opencode` terminal if one is open, or opens a split terminal (`ViewColumn.Beside`) running `opencode` with `OPENCODE_CALLER=vscode`
+- **New Session** (`opencode.openNewTerminal`): Opens a fresh split `opencode` terminal even when one already exists (also available as an editor title-bar button)
+- **Insert File Reference** (`opencode.addFilepathToTerminal`): Sends the workspace-relative path and selected lines to the active `opencode` terminal using v2 mention syntax (without auto-submitting), e.g., `@File#37-42`
 
 ---
 
 ## Usage Workflow
 
-1. `Cmd+Esc` to open the OpenCode panel
+1. Press `Cmd+Esc` / `Ctrl+Esc` to open the split OpenCode terminal
 2. Select code in the editor
-3. `Cmd+Option+K` to insert a file reference
-4. Type your question, press Enter to send
+3. Press `Cmd+Option+K` / `Alt+Ctrl+K` to insert a v2 line-range mention
+4. Type your prompt and press Enter
 
-### Context Awareness
+### Line-Range Selection Format (v2 Syntax)
 
-The extension automatically shares your current selection or tab with OpenCode, no manual copy-paste needed.
+The extension reads your current selection inside the open workspace and emits v2 `@path#start-end` syntax (dropping the legacy v1 `#L` prefix, and excluding an empty trailing line when a selection ends at column 0):
+
+| Selection | Emitted Reference | Meaning |
+|-----------|-------------------|---------|
+| Line 10 | `@file.ts#10` | Single line |
+| Lines 10–20 | `@file.ts#10-20` | Multi-line range |
+| No selection | `@file.ts` | Entire file |
 
 ---
 
 ## External Editor Configuration
 
-When you use the `/editor` or `/export` commands in the TUI, OpenCode opens an external editor.
+When you run `/editor` (or press `<leader>e`) in the TUI to compose a long prompt, OpenCode checks **`$VISUAL`** first and falls back to **`$EDITOR`** (`/export` in v2 opens the built-in export modal to save Markdown or copy directly).
 
 ### Linux / macOS
 
@@ -157,22 +169,17 @@ Add to your PowerShell profile to make it permanent.
 
 ## Troubleshooting
 
-### Extension Not Auto-Installing
+### `Cmd+Option+K` / `Alt+Ctrl+K` Does Nothing
 
-Ensure the following conditions are met:
+Verify these three conditions from the extension source:
 
-1. Run `opencode` in VS Code's **integrated terminal** (not an external terminal)
-2. The IDE CLI is installed:
-   - VS Code: `code` command available
-   - Cursor: `cursor` command available
-   - Windsurf: `windsurf` command available
-   - VSCodium: `codium` command available
+1. **The active terminal must be named `opencode`** (created by `Cmd+Esc` / `Ctrl+Esc`, not a regular `bash`/`zsh` terminal where you manually ran `opencode`)
+2. **The active file must belong to an open Workspace folder**: unsaved untitled tabs or files outside a workspace folder are ignored
+3. **No keybinding conflict**: open Keyboard Shortcuts (`Cmd+K Cmd+S` / `Ctrl+K Ctrl+S`) and search `opencode.addFilepathToTerminal`
 
-If the CLI is not installed:
-- `Cmd+Shift+P` (macOS) / `Ctrl+Shift+P` (Windows)
-- Search for "Shell Command: Install 'code' command in PATH"
+### Terminal Says `opencode: command not found`
 
-3. VS Code has permission to install extensions
+The VS Code extension launches your local `opencode` binary—make sure the OpenCode CLI is installed and available on the `PATH` used by VS Code's integrated terminal. If `code` itself is missing from `PATH`, run `Shell Command: Install 'code' command in PATH` from the VS Code Command Palette.
 
 ---
 
@@ -180,10 +187,10 @@ If the CLI is not installed:
 
 | Symptom | Cause | Solution |
 |---------|-------|----------|
-| Extension didn't auto-install | Not running in integrated terminal | Run `opencode` in VS Code's built-in terminal |
-| Shortcuts not working | Conflict with other extensions | Check keyboard shortcut settings, modify conflicts |
-| Editor won't open | EDITOR variable not set | Set `export EDITOR="code --wait"` |
-| Editor closes immediately | Missing `--wait` flag | Add the `--wait` parameter |
+| `Cmd+Option+K` won't insert reference | Active terminal wasn't opened by the extension, or file isn't in a workspace | Launch via `Cmd+Esc` / `Ctrl+Esc` inside an open project folder |
+| Shortcuts not working | Conflict with another extension or OS shortcut | Search `OpenCode` in VS Code Keyboard Shortcuts and rebind |
+| `/editor` won't open | Neither `$VISUAL` nor `$EDITOR` is set | Set `export EDITOR="code --wait"` (or `VISUAL`) |
+| Editor returns immediately | Missing `--wait` flag | Pass `--wait` for GUI editors |
 
 ---
 
@@ -208,3 +215,21 @@ You learned:
 ## Next Lesson Preview
 
 > In the next lesson, we'll learn about the ACP Protocol, enabling you to use OpenCode in Zed, JetBrains, Neovim, and other editors.
+
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations</strong></summary>
+
+> Verified against OpenCode `v2.6.7` (VS Code extension `2.6.4`)
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| Extension commands (`OpenCode` category), keybindings & ID (`sst-dev.opencode`) | [`sdks/vscode/package.json`](https://github.com/anomalyco/opencode/blob/v2.6.7/sdks/vscode/package.json#L2-L84) | 2-84 |
+| Split terminal launch, terminal focus & `OPENCODE_CALLER=vscode` | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/sdks/vscode/src/extension.ts#L8-L63) | 8-63 |
+| v2 selection formatting (`@path#start-end` & column-0 end handling) | [`sdks/vscode/src/extension.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/sdks/vscode/src/extension.ts#L65-L102) | 65-102 |
+| TUI `/editor` reading `$VISUAL` / `$EDITOR` | [`packages/tui/src/editor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/tui/src/editor.ts#L14-L16) | 14-16 |
+
+</details>
