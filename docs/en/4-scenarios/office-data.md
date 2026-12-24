@@ -103,8 +103,6 @@ In OpenCode `v2.5.1`, the AI mainly relies on these four built-in tools behind t
 
 ## Follow Along
 
-<AdInArticle />
-
 ### Step 1: Audit Data Structure and Align Metric Definitions
 
 **Why**  
@@ -155,6 +153,8 @@ If finance sent a PDF statement or back-office screenshot (up to 20 MiB), skip m
 :::
 
 ---
+
+<AdInArticle />
 
 ### Step 3: Filter by Criteria and Export Safely
 

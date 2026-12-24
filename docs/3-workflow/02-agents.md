@@ -89,8 +89,6 @@ Agent 就像你的 AI 团队成员，每个人有不同的专长：
 
 ### 内置 Agent 速览
 
-<AdInArticle />
-
 | Agent | 类型 | 擅长 | 默认权限 |
 |-------|------|------|---------|
 | Build | Primary | 全能开发（默认主 Agent） | 全能（可读写文件、执行命令） |
@@ -127,6 +125,8 @@ OpenCode 还有 3 个隐藏的内部 Agent，自动在后台工作：
 在 Build Agent 和 Plan Agent 之间切换。
 
 按 <kbd>Tab</kbd> 键切换。
+
+<AdInArticle />
 
 ### 第 3 步：调用 Explore Agent
 

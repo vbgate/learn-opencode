@@ -95,8 +95,6 @@ prerequisite:
 
 ## 跟我做
 
-<AdInArticle />
-
 ### 第 1 步：准备术语表
 
 **为什么**  
@@ -146,6 +144,8 @@ prerequisite:
 2. 保持原文段落结构
 3. 保存为 paper_cn.md
 ```
+
+<AdInArticle />
 
 ### 第 4 步：润色提升可读性
 

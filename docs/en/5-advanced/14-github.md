@@ -171,8 +171,6 @@ Built-in commands go through a separate RPC endpoint, `session.command`, which y
 
 ### 3. Automated Reviews with GitHub Actions
 
-<AdInArticle />
-
 The CI pattern in the official `v2.5.1` docs revolves around a single command: `opencode run --standalone`. Add workflow permissions and a step to post the comment, and you have an automated PR reviewer.
 
 **Auto-Review on PR Open or Update**
@@ -239,6 +237,8 @@ Why each piece is written this way:
 ::: warning Fork PRs Will Not Trigger This Workflow
 On `pull_request` events, runs triggered by forks do not receive repository secrets and get a read-only token. As a result, this workflow only reviews PRs opened from branches within the same repository. To review PRs from external contributors, use the comment-triggered workflow below.
 :::
+
+<AdInArticle />
 
 **Comment-Triggered Reviews with Author Permission Checks**
 

@@ -132,8 +132,6 @@ OpenCode `v2.5.1` TUI 共内置 **34 款静态主题**（2 款 v2 原生主题 +
 
 ## 配置默认主题（`cli.json`）与 v1 迁移
 
-<AdInArticle />
-
 从 OpenCode v2 开始，所有 CLI / TUI 界面配置统一保存在 **`~/.config/opencode/cli.json`**（取代 v1 时代的 `tui.json` / `tui.jsonc`），支持 JSONC 注释与尾逗号。
 
 路径遵循 XDG 规范（`$XDG_CONFIG_HOME/opencode/cli.json`），也可以通过环境变量 `OPENCODE_CONFIG_DIR` 覆盖配置目录，或通过 `OPENCODE_CLI_CONFIG_CONTENT` 注入 JSON 内容进行运行时覆盖合并。
@@ -200,6 +198,8 @@ vim .opencode/themes/my-theme.json
 
 - **v2 原生格式（推荐）**：顶层包含 `base` 与至少一个模式（`light` 和 / 或 `dark`），基于 9 级色阶与语义 Token，能完整控制弹窗表面、查找高亮、按钮交互状态。
 - **v1 兼容格式（轻量上手）**：顶层包含 `theme`（以及可选的 `defs`），加载时由 `@opencode/theme/tui` 自动转换为 v2 Token，老主题文件零修改即可继续使用。
+
+<AdInArticle />
 
 ### 方式一：v2 原生主题 Schema（推荐）
 

@@ -65,7 +65,6 @@ Key takeaways from this lesson:
 ---
 
 ## Core Concept
-<AdInArticle />
 
 ### Why Initialization Is Needed
 
@@ -171,6 +170,8 @@ This is an SST v3 monorepo with TypeScript. The project uses bun workspaces for 
 Check if this content is correct. To learn more about global rule priority, `CLAUDE.md` fallback, and hot-reload behavior, see [2.4 Global Rules Configuration](/en/2-daily/04-global-rules) or inspect [`packages/core/src/instructions/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/instructions/index.ts).
 
 ---
+
+<AdInArticle />
 
 ### Advanced: Loading More Rules with opencode.json
 

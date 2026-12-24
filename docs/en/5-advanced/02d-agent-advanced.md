@@ -102,8 +102,6 @@ They noticed that models kept making mistakes with relative paths after the Agen
 
 ## Prompt Engineering
 
-<AdInArticle />
-
 ### Understand How `system` Works in v2.5.1
 
 In v2.5.1, the Markdown body of an Agent file becomes its `system` prompt. In source code, `decode()` passes `markdown.content` directly as `system`, rather than appending it to the built-in system prompt.
@@ -358,6 +356,8 @@ The v2.5.1 built-in model catalog marks whether each model supports `temperature
 :::
 
 ---
+
+<AdInArticle />
 
 ## Advanced Configuration Techniques
 

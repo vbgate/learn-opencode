@@ -70,8 +70,6 @@ prerequisite:
 
 ## 核心思路
 
-<AdInArticle />
-
 ### TUI 界面导览
 
 启动 OpenCode 后，你会看到这样的界面：
@@ -151,6 +149,8 @@ prerequisite:
 | `/` | 调用斜杠命令 | `/help` 查看帮助、`/settings` 打开设置 |
 
 ---
+
+<AdInArticle />
 
 ## 跟我做
 

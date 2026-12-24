@@ -72,7 +72,6 @@ prerequisite:
 ---
 
 ## 核心思路
-<AdInArticle />
 
 ### 为什么需要多个会话
 
@@ -209,6 +208,8 @@ v2.5.1 的 `/new` 不接受参数，不能靠它命名。命名的活交给 `/re
 | <kbd>Esc</kbd> | 关闭列表 |
 
 开着标签页的时候，还能用 <kbd>Ctrl</kbd>+<kbd>Tab</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> 在已打开的标签间切换，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> 恢复刚关掉的标签。
+
+<AdInArticle />
 
 ### 第 4 步：撤销上一条消息
 

@@ -171,8 +171,6 @@ gh pr diff 123 | opencode run "审查这个 diff" > review.md
 
 ### 3. GitHub Actions 自动审查
 
-<AdInArticle />
-
 `v2.5.1` 官方文档里的 CI 写法只围绕一条命令：`opencode run --standalone`。在它的基础上补上权限和贴评论的步骤，就成了一个会贴评论的自动审查。
 
 **PR 打开或更新时自动审查**
@@ -239,6 +237,8 @@ jobs:
 ::: warning 来自 fork 的 PR 不会触发它
 `pull_request` 事件下，来自 fork 的运行拿不到仓库的 secrets，令牌也是只读的。所以这个 workflow 只会审查仓库内部分支提出的 PR。想审查外部贡献者的 PR，用下面的评论触发。
 :::
+
+<AdInArticle />
 
 **评论触发，并校验谁在触发**
 

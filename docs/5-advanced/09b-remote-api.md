@@ -165,8 +165,6 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 
 ## 核心接口分组总览
 
-<AdInArticle />
-
 `packages/protocol/src/api.ts` 将服务端全部路由按业务域拆分为独立分组。日常集成最常用的分组如下：
 
 | 分组 | 路径前缀 | 典型用途 |
@@ -285,6 +283,8 @@ curl -sS -u "$AUTH" \
 ```
 
 ---
+
+<AdInArticle />
 
 ## 3. Agent、Model、Skill、MCP、Config 与 Command 查询
 

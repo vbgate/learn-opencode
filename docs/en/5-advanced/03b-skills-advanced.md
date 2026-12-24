@@ -37,8 +37,6 @@ Key takeaways from this lesson:
 - Systematically test and validate Skills
 - Draw from real-world examples to refine your own Skills
 
-<AdInArticle />
-
 ---
 
 ## Three-Layer Progressive Disclosure Structure
@@ -348,6 +346,8 @@ description: Extract tables from PDFs and convert them to CSV for data analysis 
 | Trigger scenarios | "When filling PDF forms" |
 | Target workflow | "For data analysis workflows" |
 | Scope boundaries | "Not for simple PDF viewing" |
+
+<AdInArticle />
 
 ### Step 4: Write Main Instructions
 

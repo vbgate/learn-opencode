@@ -93,10 +93,11 @@ prerequisite:
 - Python 项目中，**`ruff` 排在 `uv` 之前**；Ruby 项目中，**`rubocop` 排在 `standardrb` 之前**。
 :::
 
+<AdInArticle />
+
 ---
 
 ## 工作原理
-<AdInArticle />
 
 当 OpenCode 通过内置写入工具修改文件时，会按以下流程自动格式化：
 

@@ -160,8 +160,6 @@ export default Plugin.define({
 
 ### Step 2: Intercept Sensitive Files with `tool.execute.before`
 
-<AdInArticle />
-
 **Why**  
 In `PluginHooks`, **only `tool`'s `execute.before` hook allows rejecting a call via the failure channel**. When a Promise plugin calls `throw new Error(...)`, the adapter automatically wraps it as a `Tool.Error`, blocking that single tool invocation and handing the error message back to the model without aborting the session.
 
@@ -273,6 +271,8 @@ export default Plugin.define({
 File reads execute without prompting, while shell commands containing `rm -rf` are rejected outright with your explanation.
 
 ---
+
+<AdInArticle />
 
 ### Step 5: Enhance Compaction and Shell Environments with `session.compaction` and `shell.create.before`
 

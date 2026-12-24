@@ -293,9 +293,9 @@ Several safeguards operate automatically under the hood:
 
 ---
 
-## Tool Permission Management
-
 <AdInArticle />
+
+## Tool Permission Management
 
 MCP tool permission action names follow the unified `{normalized_server_name}_{normalized_tool_name}` convention (any character other than a letter, digit, underscore, or hyphen is replaced with an underscore).
 

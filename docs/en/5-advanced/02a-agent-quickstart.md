@@ -116,8 +116,6 @@ Understanding how subagents execute prevents common mistakes when designing mult
 
 ## Built-in Agents in Detail
 
-<AdInArticle />
-
 OpenCode `v2.5.1` ships with 4 user-visible Agents and 3 hidden internal Agents. Before built-in and user configurations are applied, every Agent starts from `Agent.Info.default` as its permission baseline (`*: allow`, reading `*.env` / `*.env.*` set to `ask`, and reading `*.env.example` set to `allow`).
 
 ### User-Visible Agents
@@ -244,6 +242,8 @@ You are a technical documentation specialist who turns complex concepts into cle
 - Match the style of existing project documentation
 - When context is missing, list what needs to be clarified first
 ```
+
+<AdInArticle />
 
 ### Native Permissions in Markdown
 

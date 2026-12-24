@@ -124,7 +124,6 @@ opencode
 ```
 
 ### 第 3 步：建立话题库
-<AdInArticle />
 
 **为什么**  
 话题标签决定曝光，提前整理好省得每次找。
@@ -196,6 +195,8 @@ opencode
 ```
 
 ---
+
+<AdInArticle />
 
 ## 📋 魔法 Prompt
 

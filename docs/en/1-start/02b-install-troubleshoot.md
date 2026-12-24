@@ -114,8 +114,6 @@ If `opencode --version` prints `1.x.x`, both v1 and v2 are installed on your mac
 
 ## Issue 2: Network Error / Download Timeout
 
-<AdInArticle />
-
 **Symptoms:**
 
 ```text
@@ -190,6 +188,8 @@ GitHub limits anonymous API requests to 60 per hour. Because the official OpenCo
 2. Or wait an hour and retry
 
 ---
+
+<AdInArticle />
 
 ## Issue 4: Missing `tar` or `postinstall script was not run`
 

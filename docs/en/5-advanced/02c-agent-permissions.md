@@ -196,8 +196,6 @@ When migrating an older Markdown Agent, convert everything in one pass: move `pe
 
 ## Built-in Agent Permission Matrix
 
-<AdInArticle />
-
 OpenCode `v2.6.3` ships with 4 visible built-in Agents (plus 3 hidden internal Agents), each configured by core plugins:
 
 | Capability / Action | `build` (primary) | `plan` (primary) | `general` (subagent) | `explore` (subagent) |
@@ -265,6 +263,8 @@ There are also three changes here that are easy to confuse with v1:
 ```
 
 ---
+
+<AdInArticle />
 
 ## Fine-Grained Agent-Level Control for Core Tools
 

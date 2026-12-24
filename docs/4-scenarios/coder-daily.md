@@ -116,8 +116,6 @@ prerequisite:
 
 ### 第 2 步：制定功能方案
 
-<AdInArticle />
-
 **为什么**
 写代码前先想清楚方案。
 
@@ -154,6 +152,8 @@ prerequisite:
 第二步：在用户注册成功后调用邮件服务
 @src/controllers/auth.ts 在 register 函数成功后添加发送欢迎邮件的逻辑
 ```
+
+<AdInArticle />
 
 ### 第 4 步：定位 Bug
 

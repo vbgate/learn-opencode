@@ -46,7 +46,6 @@ prerequisite:
 ---
 
 ## 跟我做
-<AdInArticle />
 
 OpenCode v2 提供三种主流安装方式，任选其一即可：
 
@@ -163,6 +162,8 @@ brew install opencode
 :::
 
 ---
+
+<AdInArticle />
 
 ### Windows 用户补充说明
 

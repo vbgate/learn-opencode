@@ -194,8 +194,6 @@ opencode service restart
 
 ## 模型配置问题
 
-<AdInArticle />
-
 ### Q: API Key 设置了但提示"认证失败"
 
 **A**: 按下面 4 步快速核对：
@@ -293,6 +291,8 @@ opencode mini -m anthropic/claude-sonnet-4-6
 - 旧版单数 `provider` 加 `options` 写法加载时仍会自动兼容转换，但新配置统一按上面的复数 `providers` + `settings` 写法来写。详见 [5.1a 配置基础](../5-advanced/01a-config-basics) 和 [配置详解](./config-ref)。
 
 ---
+
+<AdInArticle />
 
 ## 权限问题
 

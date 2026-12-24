@@ -85,8 +85,6 @@ Drop `.ts` / `.js` single files or plugin subdirectories into the conventional d
 
 ### 2. Loading from npm or Git Packages
 
-<AdInArticle />
-
 Declare package specs under **`plugins`** in `opencode.json`. Entries can be plain strings, objects carrying `options`, or `-`-prefixed entries that disable inherited or auto-discovered plugins:
 
 ```jsonc
@@ -357,6 +355,8 @@ In **`v2.5.0`**, OpenCode closed off a batch of bypass techniques targeting `plu
     - Meanwhile, `deny` rules match against both the resolved canonical target and the raw spec as written in config, so blocklisting by raw URL continues to work as expected.
 4. **Whenever any `plugin.use` `deny` rule exists, unparseable specs are always blocked**
     - If a plugin spec cannot even be parsed by `npm-package-arg` (for instance, `@acme/approved@bad tag`), `Npm.installs()` returns `undefined`. As long as the policy list contains at least one rule with `action: "plugin.use"` and `effect: "deny"`, OpenCode unconditionally rejects the plugin (`{ blocked: true }`)—it is never allowed through.
+
+<AdInArticle />
 
 ### Recommended Configuration: Team Plugin Allowlist
 

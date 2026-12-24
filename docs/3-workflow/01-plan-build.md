@@ -125,7 +125,6 @@ Plan Agent 通过**权限隔离 + 系统指令**双保险保护你的代码：
 ---
 
 ## 可用工具
-<AdInArticle />
 
 Plan Agent 和 Build Agent 共享一套内置工具，差别在于写入权限受 Plan 规则拦截：
 
@@ -158,6 +157,8 @@ Plan Agent 和 Build Agent 共享一套内置工具，差别在于写入权限�
 | `subagent` | 派发后台并发子代理；Plan 模式指令禁止让子代理修改项目文件 |
 
 ---
+
+<AdInArticle />
 
 ## 配置说明（可选）
 

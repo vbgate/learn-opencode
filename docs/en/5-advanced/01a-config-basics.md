@@ -178,7 +178,6 @@ Both JSON and JSONC (JSON with comments) are supported:
 ---
 
 ## Model Configuration
-<AdInArticle />
 
 ### Default Model `model`
 
@@ -304,6 +303,8 @@ v1's `enabled_providers` and `disabled_providers` are automatically converted in
 For rule details, see the [Configuration Reference](/en/appendix/config-ref).
 
 ---
+
+<AdInArticle />
 
 ## Update Policy
 

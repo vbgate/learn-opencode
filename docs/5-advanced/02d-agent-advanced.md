@@ -102,8 +102,6 @@ function foo() {
 
 ## Prompt 工程
 
-<AdInArticle />
-
 ### 先弄清 `system` 在 v2.5.1 里怎么用
 
 v2.5.1 里，Markdown Agent 的正文就是它的 `system`。源码 `decode()` 把 `markdown.content` 作为 `system` 传进去，而不是追加到内置提示词后面。
@@ -358,6 +356,8 @@ v2.5.1 内置的模型目录给每个模型标了是否支持 `temperature`。�
 :::
 
 ---
+
+<AdInArticle />
 
 ## 高级配置技巧
 

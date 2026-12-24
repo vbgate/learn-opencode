@@ -66,8 +66,6 @@ Key takeaways from this lesson:
 
 ## Core Concepts
 
-<AdInArticle />
-
 OpenCode `v2.5.1` no longer ships GitHub / GitLab as closed black-box plugins. Instead, it boils everything down to a set of general-purpose, transparent building blocks:
 
 ```text
@@ -172,6 +170,8 @@ A breakdown of the key pieces:
 2. **The right way to review external contributors' PRs**: switch to the `issue_comment` event so a repository maintainer triggers the run manually with a comment after confirming the code is harmless, and verify in the first step with `actions/github-script` that the commenter is an `admin` or `write` collaborator on the repository. For the complete YAML with the permission check, see [5.14 GitHub Integration](/en/5-advanced/14-github).
 3. **Grant only minimal `permissions`**: never take the lazy route with `permissions: write-all`, and never stuff secrets unrelated to the current step into `env`.
 :::
+
+<AdInArticle />
 
 ### Walkthrough 2: When Should You Add `--auto` to a Pipeline?
 

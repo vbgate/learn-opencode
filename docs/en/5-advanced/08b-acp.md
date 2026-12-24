@@ -102,8 +102,6 @@ Add the following to `~/.config/zed/settings.json`:
 
 ### Usage
 
-<AdInArticle />
-
 1. Open the Zed Command Palette
 2. Run `agent: new thread`
 3. Select **OpenCode** from the Agent dropdown menu
@@ -136,6 +134,8 @@ Edit Zed's `keymap.json`:
 ```
 
 ---
+
+<AdInArticle />
 
 ## JetBrains IDE Configuration
 

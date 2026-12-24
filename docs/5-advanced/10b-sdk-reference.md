@@ -65,8 +65,6 @@ prerequisite:
 
 `OpenCode.make(options)` 返回的 `OpenCodeClient` 在 `v2.5.1` 暴露以下全部 **28 个顶层模块**（共 207 个方法）：
 
-<AdInArticle />
-
 | 模块 | 方法数 | 职责 | 源码行号（`generated/client.ts`） |
 | --- | --- | --- | --- |
 | `server` | 3 | 服务信息、配对码生成与兑换 | `L554-576` |
@@ -344,6 +342,8 @@ for (const skill of skills) {
 > 如需通过 API 动态修改部分全局配置字段（`shell`、`agents.<name>.model`、`experimental.mcp_apps`/`env_secrets`），请调用 `client.experimental.config.update(...)`。
 
 ---
+
+<AdInArticle />
 
 ## MCP 服务器管理
 

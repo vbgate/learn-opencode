@@ -61,8 +61,6 @@ prerequisite:
 
 ## SDK 架构概览与选型
 
-<AdInArticle />
-
 OpenCode v2 的编程生态把「远程通信」和「进程内嵌入」解耦成了两个接口高度一致的 Promise-first 包，底层共享同一套 `/api/*` 契约和事件类型：
 
 ```text
@@ -320,6 +318,8 @@ await client.session.remove({ sessionID: session.id })
 ```
 
 ---
+
+<AdInArticle />
 
 ### 第 2 步：发送消息并读取回复
 

@@ -72,7 +72,6 @@ Key takeaways from this lesson:
 ---
 
 ## Core Concepts
-<AdInArticle />
 
 ### Why Multiple Sessions?
 
@@ -209,6 +208,8 @@ Actions inside the list:
 | <kbd>Esc</kbd> | Close the list |
 
 When tabs are enabled, you can also cycle through open tabs with <kbd>Ctrl</kbd>+<kbd>Tab</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>, or reopen the most recently closed tab with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>.
+
+<AdInArticle />
 
 ### Step 4: Undo the Last Message
 

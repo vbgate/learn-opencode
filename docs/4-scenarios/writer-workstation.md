@@ -162,8 +162,6 @@ temperature: 0.8
 
 ### 第 2 步：创建写作 Skill
 
-<AdInArticle />
-
 **为什么**  
 Skill 封装复杂的写作指令，一键调用。
 
@@ -218,6 +216,8 @@ description: 生成详细的小说角色卡
 ### 标志性特征
 - 口头禅或小动作
 ```
+
+<AdInArticle />
 
 ### Skill 权限控制
 

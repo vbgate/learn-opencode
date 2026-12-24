@@ -85,8 +85,6 @@ OpenCode 支持三种加载来源：自动扫描的插件目录、配置文件�
 
 ### 2. 从 npm 或 Git 包加载
 
-<AdInArticle />
-
 在 `opencode.json` 中使用 **`plugins`** 字段声明包名，支持直接写字符串，或写成带 `options` 的对象，也可以用 `-` 前缀关闭已继承或自动发现的插件：
 
 ```jsonc
@@ -357,6 +355,8 @@ export default Plugin.define({
     - 另外，`deny` 规则会同时比对「解析后的规范目标」和「配置里写的原始 spec」，确保按原始 URL 写黑名单也能生效。
 4. **只要存在任意 `plugin.use` `deny` 规则，无法解析的 spec 一律拦截**
     - 如果某条插件写法连 `npm-package-arg` 都解析不了（例如 `@acme/approved@bad tag`），`Npm.installs()` 返回 `undefined`。此时只要策略列表里存在任何一条 `action: "plugin.use"` 且 `effect: "deny"` 的规则，OpenCode 直接拦截该插件（`{ blocked: true }`），绝不放行。
+
+<AdInArticle />
 
 ### 推荐配置示例：团队插件白名单
 

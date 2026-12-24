@@ -282,6 +282,8 @@ opencode mcp list
 - 输入 **`/status`**（或按默认快捷键 <kbd>Ctrl</kbd>+<kbd>X</kbd> 松开再按 <kbd>S</kbd>）：弹出状态面板，一眼列出当前目录所有 MCP 服务器的连接状态与报错详情。
 - 输入 **`/mcps`**：打开交互式 MCP 管理弹窗，可按 <kbd>Space</kbd> 临时开关服务器、查看失败原因或手动重连。
 
+<AdInArticle />
+
 ### 在 OpenCode 中测试
 
 保存配置后 OpenCode 会自动监听文件变更并重载 MCP（不需要为了普通改配置手动重启）。在对话里直接输入：
@@ -397,8 +399,6 @@ opencode mcp list
 ---
 
 ## 实战示例
-
-<AdInArticle />
 
 ### 示例 1：查看浏览器标签页
 

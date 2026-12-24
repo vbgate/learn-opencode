@@ -232,9 +232,9 @@ OpenCode v2 把切换主 Agent（例如在 **Build** 与 **Plan** 之间切换�
 | `terminal.select` / `terminal.close` | `<leader>down` / `<leader>up` | 选择终端 / 关闭终端面板 |
 | `media.pip.toggle` / `media.pip.expand` / `media.pip.close` | `<leader>p` / `<leader>o` / `none` | 画中画播放暂停 / 展开 / 关闭 |
 
-### 会话与标签页管理
-
 <AdInArticle />
+
+### 会话与标签页管理
 
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |

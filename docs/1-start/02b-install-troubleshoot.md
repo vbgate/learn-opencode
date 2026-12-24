@@ -114,8 +114,6 @@ fish_add_path $HOME/.opencode/bin
 
 ## 问题 2：网络错误 / 下载超时
 
-<AdInArticle />
-
 **症状：**
 
 ```text
@@ -190,6 +188,8 @@ GitHub API 对匿名请求限制为 60 次/小时。OpenCode v2 官方脚本和 
 2. 或者等待一小时后重试
 
 ---
+
+<AdInArticle />
 
 ## 问题 4：提示缺少 `tar`，或报错 `postinstall script was not run`
 

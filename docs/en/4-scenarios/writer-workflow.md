@@ -86,7 +86,6 @@ Key takeaways from this lesson:
 ---
 
 ## Follow Along
-<AdInArticle />
 
 ### Step 1: Create a Writing Project Folder
 
@@ -116,6 +115,8 @@ I want to write an article about "Pros and Cons of Remote Work", targeting workp
 ```
 
 **You should see**: AI outputs the article framework and outline, but creates no files
+
+<AdInArticle />
 
 ### Step 3: Discuss and Refine the Outline
 

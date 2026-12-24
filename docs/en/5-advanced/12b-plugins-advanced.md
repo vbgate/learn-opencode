@@ -113,8 +113,6 @@ Early v1 plugins only distinguished between "event hooks" and "functional hooks.
 
 ## Event Stream Subscription (`ctx.event.subscribe`)
 
-<AdInArticle />
-
 In `v2.6.3`, events are no longer delivered via an `event: async ({ event }) => ...` callback, and the payload property has been unified from `event.properties` to **`event.data`**. Call `ctx.event.subscribe()` to obtain an async iterable, passing `types` for server-side filtering and automatic TypeScript narrowing:
 
 ```ts
@@ -267,6 +265,8 @@ In `v2.6.3`, runtime hooks are organized across **6 runtime domains** (`packages
 | `shell.env` | Native v2 hook (expanded) | `ctx.shell.hook("create.before", fn)`: customize `command`, `cwd`, `timeout`, and `shell` in addition to `env` |
 | `command.execute.before`, `experimental.text.complete`, `experimental.compaction.autocontinue`, `experimental.provider.small_model` | **No direct v2 equivalent** | Redesign around your actual intent using `ctx.command.transform`, `session.prompt`, or model/event APIs |
 | — (New in v2) | Native / experimental v2 hooks | `session`: `fork`, `generate`, `title`, `http.request`/`http.response`, `retry`, `experimental.model.resolve`, `experimental.ws.*`, `experimental.step`, `experimental.idle`; `aisdk`: `sdk`/`language`; `experimental.push`: `send` |
+
+<AdInArticle />
 
 ### Essential Functional Hooks in Practice
 

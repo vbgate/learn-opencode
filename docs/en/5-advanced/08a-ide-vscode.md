@@ -71,7 +71,6 @@ cursor --install-extension sst-dev.opencode
 ---
 
 ## Keyboard Shortcuts & Command Palette
-<AdInArticle />
 
 | Action | Command Palette (`OpenCode` Category) | macOS | Windows/Linux |
 |--------|---------------------------------------|-------|---------------|
@@ -105,6 +104,8 @@ The extension reads your current selection inside the open workspace and emits v
 | No selection | `@file.ts` | Entire file |
 
 ---
+
+<AdInArticle />
 
 ## External Editor Configuration
 
@@ -205,7 +206,7 @@ The VS Code extension launches your local `opencode` binary—make sure the Open
 
 You learned:
 
-1. VS Code extension installation methods (automatic/manual)
+1. VS Code extension installation methods (Extensions Marketplace / `code --install-extension sst-dev.opencode`)
 2. Common keyboard shortcuts (open panel, new session, insert reference)
 3. External editor configuration (multi-platform support)
 4. Common troubleshooting

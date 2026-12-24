@@ -271,9 +271,9 @@ MCP 服务器本身怎么配置，见 [5.7a MCP 基础](./07a-mcp-basics)。
 
 ---
 
-## SKILL.md 格式
-
 <AdInArticle />
+
+## SKILL.md 格式
 
 ### Frontmatter 字段说明
 

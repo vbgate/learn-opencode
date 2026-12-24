@@ -79,7 +79,7 @@ if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo true)" = "fals
   node -e '
     const fs = require("fs");
     const { execFileSync } = require("child_process");
-    const out = execFileSync("git", ["log", "--format=COMMIT %ct", "--name-only", "--", "docs/"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const out = execFileSync("git", ["log", "--format=COMMIT %at", "--name-only", "--", "docs/"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     const map = {};
     let cur = 0;
     for (const raw of out.split(/\r?\n/)) {

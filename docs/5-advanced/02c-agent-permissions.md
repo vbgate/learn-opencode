@@ -196,8 +196,6 @@ permissions:
 
 ## 内置 Agent 的真实权限矩阵
 
-<AdInArticle />
-
 OpenCode `v2.6.3` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 Agent），各自权限均由源码插件定义：
 
 | 能力 / 动作 | `build`（primary） | `plan`（primary） | `general`（subagent） | `explore`（subagent） |
@@ -265,6 +263,8 @@ OpenCode `v2.6.3` 内置了 4 个常用可见 Agent（以及 3 个隐藏内部 A
 ```
 
 ---
+
+<AdInArticle />
 
 ## 核心工具的 Agent 级精细控制
 

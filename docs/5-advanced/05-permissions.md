@@ -196,8 +196,6 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 
 ## 常用权限动作（`action`）清单
 
-<AdInArticle />
-
 在 `v2.5.1` 中，所有权限动作都统一写成 `{ "action": "...", "resource": "...", "effect": "..." }`，不再像 v1 那样区分「支持对象语法」和「仅支持简单语法」。
 
 ### 核心内置工具动作
@@ -271,6 +269,8 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 2. **`artifact_publish` 强制显式授权**：`artifact_publish` 属于源码中的 `explicitActions`。就算命中了前面的 `{ "action": "*", "resource": "*", "effect": "allow" }`，也不会自动放行，必须有显式指名 `"action": "artifact_publish"` 的 `allow` 规则（或用户点击「始终允许」保存对应目标）才免询问。
 3. **内置 Agent 各自约束**：`plan` 禁止编辑 `~/.opencode/plan/*` 之外的文件；`general` 禁用 `question` 与 `subagent`；`explore` 只放行读、搜、只读 Shell 与外部目录查询。完整矩阵与定制细节见 [5.2c Agent 权限与安全](/5-advanced/02c-agent-permissions)。
 4. **内置浏览器默认关闭**：`BrowserPlugin` 在配置加载后追加拒绝规则，避免未附加浏览器的会话擅自操控桌面浏览器。
+
+<AdInArticle />
 
 ### 外部目录访问控制（`external_directory`）
 

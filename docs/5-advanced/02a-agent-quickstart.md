@@ -116,8 +116,6 @@ OpenCode 支持三种 `mode`：
 
 ## 内置 Agent 详解
 
-<AdInArticle />
-
 OpenCode `v2.5.1` 内置了 4 个用户可见 Agent 和 3 个隐藏内部 Agent。每个 Agent 在加载内置与用户配置前，都以 `Agent.Info.default` 为权限基线（`*: allow`，读取 `*.env` / `*.env.*` 为 `ask`，读取 `*.env.example` 为 `allow`）。
 
 ### 用户可见的 Agent
@@ -244,6 +242,8 @@ request:
 - 保持与项目现有文档一致的风格
 - 缺少上下文时，先列出需要补充的信息
 ```
+
+<AdInArticle />
 
 ### Markdown 中的原生权限配置
 

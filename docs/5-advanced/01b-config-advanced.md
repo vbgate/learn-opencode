@@ -54,7 +54,6 @@ prerequisite:
 ---
 
 ## 界面配置
-<AdInArticle />
 
 ### `cli.json`：终端界面只认这一份
 
@@ -509,6 +508,8 @@ opencode service set port 4096
 - 列表每 10 分钟刷新一次，配置、Key 或登录状态变化时也会刷新；网关宕机时沿用上次的列表。
 
 内置的 `litellm`、`kong`、`portkey`、`bifrost` Provider 自己发现模型，会忽略 `discovery`。其中 `litellm` 和 `kong` 默认可用，`portkey` 和 `bifrost` 仍需开启同名实验开关。
+
+<AdInArticle />
 
 #### 实时模型 `realtime`
 

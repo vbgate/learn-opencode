@@ -125,7 +125,6 @@ Plan Agent protects your repository with a dual safeguard: **permission isolatio
 ---
 
 ## Available Tools
-<AdInArticle />
 
 Plan Agent and Build Agent share the same built-in toolset; the difference is that Plan's permission rules block source-file writes:
 
@@ -158,6 +157,8 @@ Plan Agent and Build Agent share the same built-in toolset; the difference is th
 | `subagent` | Dispatch concurrent background subagents; Plan mode instructions forbid asking subagents to modify project files |
 
 ---
+
+<AdInArticle />
 
 ## Configuration (Optional)
 

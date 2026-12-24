@@ -1,6 +1,6 @@
 ---
 title: "OpenCode 更新日志"
-description: "OpenCode 中文版本更新记录，汇总各版本发布日期、新功能与问题修复。"
+description: "OpenCode 中文版本更新日志总览：按 Minor 版本聚合记录 v2 与 v1 各版本发布日期、核心新功能、破坏性变更与升级指引。"
 ---
 
 # 更新日志

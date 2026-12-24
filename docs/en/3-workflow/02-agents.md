@@ -89,8 +89,6 @@ Agents are like your AI team members, each with different specializations:
 
 ### Built-in Agents Overview
 
-<AdInArticle />
-
 | Agent | Type | Specializes In | Default Permissions |
 |-------|------|------|---------|
 | Build | Primary | Full-stack development (default Primary Agent) | Full access (can read/write files, execute commands) |
@@ -127,6 +125,8 @@ Look at the status bar, it will display the current Agent name (e.g., `Build` or
 Switch between Build Agent and Plan Agent.
 
 Press <kbd>Tab</kbd> to switch.
+
+<AdInArticle />
 
 ### Step 3: Invoke Explore Agent
 

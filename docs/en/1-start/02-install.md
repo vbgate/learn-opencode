@@ -46,7 +46,6 @@ Installing OpenCode takes just three steps:
 ---
 
 ## Follow Along
-<AdInArticle />
 
 OpenCode v2 offers three primary installation methods—pick whichever fits your environment:
 
@@ -163,6 +162,8 @@ To avoid conflicting with the legacy OpenCode 1.x formula (`anomalyco/tap/openco
 :::
 
 ---
+
+<AdInArticle />
 
 ### Notes for Windows Users
 

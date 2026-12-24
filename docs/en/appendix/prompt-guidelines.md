@@ -94,7 +94,6 @@ Confirm before completion:
 ---
 
 ## 🏷️ Placeholder Specification
-<AdInArticle />
 
 ### Syntax
 
@@ -105,6 +104,8 @@ Confirm before completion:
 | **With Default Value** | `[Variable Name=Default]` | `[Style=Casual]` |
 | **Choose One** | `[Option1/Option2/Option3]` | `[Fantasy/Urban/Romance]` |
 | **Text Block** | `[Paste Area Description]` | `[Paste Code]` |
+
+<AdInArticle />
 
 ### Example Comparison
 

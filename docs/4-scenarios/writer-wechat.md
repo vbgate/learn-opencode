@@ -140,7 +140,6 @@ temperature: 0.8
 :::
 
 ### 第 3 步：批量生成选题日历
-<AdInArticle />
 
 **为什么**  
 一次规划一个月，避免每天想选题的焦虑。
@@ -208,6 +207,8 @@ temperature: 0.8
 ```
 
 ---
+
+<AdInArticle />
 
 ## 📋 魔法 Prompt
 

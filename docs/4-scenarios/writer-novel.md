@@ -1,5 +1,5 @@
 ---
-title: A6 小说创作(进阶)
+title: "用 OpenCode 写长篇小说：多文件管理、角色卡与人设一致性"
 subtitle: 多文件管理、角色卡、人设一致
 course: OpenCode 中文实战课
 stage: 第四阶段
@@ -7,7 +7,7 @@ lesson: "A6"
 duration: 25 分钟
 practice: 30 分钟
 level: 进阶
-description: 用 OpenCode 管理小说多文件章节、维护角色卡、保持人设一致性，提升小说创作效率。
+description: "用 OpenCode AI 辅助写长篇小说：拆解多文件章节结构、建立角色卡与世界观设定集、自动保持人设与伏笔一致性，大幅提升长篇创作效率。"
 tags:
   - 小说
   - 角色
@@ -137,8 +137,6 @@ prerequisite:
 
 ### 第 3 步：设计章节大纲
 
-<AdInArticle />
-
 **为什么**  
 有大纲才能保持情节连贯。
 
@@ -167,6 +165,8 @@ prerequisite:
 - 控制在 3000 字左右
 - 保存为 chapters/第一章.md
 ```
+
+<AdInArticle />
 
 ### 第 5 步：写人物对话
 

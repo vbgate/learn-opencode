@@ -144,8 +144,9 @@ For each issue, output in the following format:
 
 Reference (for Agent Markdown frontmatter and permissions/tools syntax, see [5.2a Create Your First Agent](/en/5-advanced/02a-agent-quickstart) and [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)).
 
-### Step 2: Create Security Auditor Agent
 <AdInArticle />
+
+### Step 2: Create Security Auditor Agent
 
 **Why**  
 Security audits require a specialized perspective.

@@ -63,8 +63,6 @@ After working with dozens of engineering teams to build production Agents, Anthr
 
 ### 3. Carefully Design Tool Interfaces (ACI)
 
-<AdInArticle />
-
 > "Invest as much effort in designing the Agent-Computer Interface (ACI) as you would in Human-Computer Interface (HCI)."
 
 **In practice**:
@@ -387,6 +385,8 @@ Their descriptions say it plainly: for everyday delegation use the built-in `sub
 **The `subagent_join` experimental flag.** It makes the work owned by a subagent join up before it reports: it adds a `persistent` parameter to `shell`, and processes marked with it keep running after the session reports, left for whoever needs them later; at the same time the `wait` tool is no longer offered. It is off by default in releases.
 
 ---
+
+<AdInArticle />
 
 ## Three Core Agent Components
 

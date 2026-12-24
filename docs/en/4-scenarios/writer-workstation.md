@@ -162,8 +162,6 @@ You are an experienced novel writing mentor, skilled in:
 
 ### Step 2: Create a Writing Skill
 
-<AdInArticle />
-
 **Why**  
 Skills package complex writing instructions for one-click invocation.
 
@@ -218,6 +216,8 @@ Generate complete character cards based on user-provided character types.
 ### Signature Traits
 - Catchphrases or mannerisms
 ```
+
+<AdInArticle />
 
 ### Skill Permission Control
 

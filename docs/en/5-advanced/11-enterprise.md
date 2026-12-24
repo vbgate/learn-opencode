@@ -78,8 +78,6 @@ OpenCode's core is open source and runs locally by default, never storing your s
 
 ## Data Security and Session Sharing Changes
 
-<AdInArticle />
-
 ### Data Processing Boundaries
 
 **OpenCode does not store your code or context data.** All session history lives in a local SQLite database (`opencode.db`), and model requests go straight to the AI provider or internal corporate AI gateway you configured.
@@ -166,6 +164,8 @@ We'll walk through the complete `/.well-known/opencode` server-side setup, clien
 If your team works in a fully air-gapped or strictly isolated intranet, go straight to **[Air-Gapped / Intranet Deployment](/en/4-scenarios/coder-intranet)**.
 
 ---
+
+<AdInArticle />
 
 ## Core Governance Pillar 3: OS-Level Managed Configuration
 

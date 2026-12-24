@@ -131,8 +131,6 @@ Execute the commit:
 
 ### Step 3: Generate PR Description
 
-<AdInArticle />
-
 **Why**  
 Clear PR descriptions help reviewers understand.
 
@@ -157,6 +155,8 @@ Based on the above commit history, generate a PR description:
 ## Related Issues
 (related issue numbers)
 ```
+
+<AdInArticle />
 
 ### Step 4: Use /undo to Revert
 

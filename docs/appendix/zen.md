@@ -29,8 +29,6 @@ OpenCode Zen 是一个 AI 网关，让你可以访问这些模型。
 
 ## 使用方法
 
-<AdInArticle />
-
 OpenCode Zen 像其他提供商一样工作：
 
 1. 登录 [OpenCode Zen 控制台](https://console.opencode.ai)，添加付款信息，复制 API 密钥
@@ -71,6 +69,8 @@ OpenCode Zen 像其他提供商一样工作：
 | Big Pickle | big-pickle | `https://opencode.ai/zen/v1/chat/completions` | `@ai-sdk/openai-compatible` |
 
 OpenCode 配置中的模型 ID 使用格式 `opencode/<model-id>`。例如 GPT 5.1 Codex 使用 `opencode/gpt-5.1-codex`。
+
+<AdInArticle />
 
 ### 获取模型列表
 

@@ -168,8 +168,6 @@ After `compaction.auto` is set to `false`, only `manual` can trigger compaction;
 
 Models with unknown window sizes (neither `context` nor `input` in the catalog) have an infinite threshold and never auto-trigger; they compact only after the provider rejects a request. When that does happen, the summary request sizes its target against an assumed window of 200,000 (`UNKNOWN_WINDOW`).
 
-<AdInArticle />
-
 ### Since v2.6: Long-Context Models Are Capped Earlier by Default
 
 Before `v2.6.0`, 1M-window Claude models didn't auto-compact until roughly 850,000 tokens. But Claude resends the entire conversation on every step, and Anthropic bills every token: a session allowed to grow to 850k spends roughly twice as much context per step as one compacted at around 367k. Anthropic's own default for these models is also to compact at 367k. So OpenCode uses two built-in plugins to align the default caps with the official ones:
@@ -292,6 +290,8 @@ OpenCode `v2.6.0`–`v2.6.6` briefly included an opt-in `idle_compaction` experi
 ::: details Don't Be Fooled by the Name `compaction-background.ts`
 The name looks a lot like "background compaction", but it actually handles something else: once the `compaction_jobs` experimental switch is turned on (`OPENCODE_FLAGS=compaction_jobs` or the config `experimental.compaction_jobs: true`), it writes the session's still-running background tasks (up to 20, with shell commands truncated to 200 characters) into the checkpoint's `<background-work>` block at compaction time; the subagent list is written into a separate `<subagents>` block by another file, `compaction-subagents.ts`. That way the Agent still knows which work is unfinished after compaction. The code that actually writes summaries ahead of time is in `precompute()` in `compaction.ts`.
 :::
+
+<AdInArticle />
 
 ### Too Many or Too-Large Attachments? Trim Media First, Then Compact
 

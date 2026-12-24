@@ -113,8 +113,6 @@ OpenCode `v2.6.3` ships with 253 configurable TUI keybindings. This lesson hand-
 
 ## 15 Essential Shortcuts
 
-<AdInArticle />
-
 ### 🔥 Tier 1: Daily Essentials (6)
 
 Memorize these 6 first and everyday chatting immediately feels effortless (press <kbd>Enter</kbd> to send a message):
@@ -167,6 +165,8 @@ These 4 are especially handy during long conversations, terminal tasks, and copy
 > Two bonus shortcuts worth keeping handy: <kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>B</kbd> toggles the right info sidebar, and <kbd>Ctrl</kbd>+<kbd>T</kbd> cycles the active model's reasoning variant (Reasoning Effort).
 >
 > `v2.6.3` also added a handy new pair: <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd> (`session.message.user.previous` / `next`) jump backward and forward between **the user messages you sent**, which saves a lot of digging when you want to revisit one of your own prompts in a long conversation. `Super` is `Cmd` on macOS and the `Win` key on Linux / Windows; if your desktop environment has claimed this combo, rebind it in `cli.json`.
+
+<AdInArticle />
 
 ### 🧑‍💻 For Programmers: Input Box Readline Shortcuts
 

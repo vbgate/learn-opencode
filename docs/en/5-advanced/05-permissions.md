@@ -196,8 +196,6 @@ In addition, the legacy v1 environment variable `OPENCODE_PERMISSION` is no long
 
 ## Common Permission Actions (`action`)
 
-<AdInArticle />
-
 In `v2.5.1`, every permission action uses the uniform `{ "action": "...", "resource": "...", "effect": "..." }` format—there is no longer a split between "object syntax" and "simple syntax" as in v1.
 
 ### Core Built-in Tool Actions
@@ -271,6 +269,8 @@ On top of that baseline, OpenCode `v2.5.1` applies several built-in guardrails:
 2. **Explicit authorization for `artifact_publish`**: `artifact_publish` belongs to `explicitActions` in core. Even if an earlier rule matches `{ "action": "*", "resource": "*", "effect": "allow" }`, publishing will not auto-approve unless an explicit `"action": "artifact_publish"` allow rule exists (or the user saves that target with "Always allow").
 3. **Built-in Agent restrictions**: `plan` denies edits outside `~/.opencode/plan/*`; `general` denies `question` and `subagent`; `explore` allows only read, search, read-only Shell, and external directory lookups. See [5.2c Agent Permissions & Security](/en/5-advanced/02c-agent-permissions) for the full matrix and customization details.
 4. **Built-in browser disabled by default**: `BrowserPlugin` appends a deny rule after config loading so sessions without an attached browser tab cannot drive the desktop browser.
+
+<AdInArticle />
 
 ### External Directory Access Control (`external_directory`)
 

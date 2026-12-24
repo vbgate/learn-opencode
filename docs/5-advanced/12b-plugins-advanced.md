@@ -113,8 +113,6 @@ export default {
 
 ## 三、事件流订阅（`ctx.event.subscribe`）
 
-<AdInArticle />
-
 在 `v2.6.3` 中，事件不再通过 `event: async ({ event }) => ...` 回调接收，字段名也从 `event.properties` 统一为 **`event.data`**。通过 `ctx.event.subscribe()` 获取异步迭代器，并传入 `types` 做服务端类型过滤与 TypeScript 自动窄化：
 
 ```ts
@@ -267,6 +265,8 @@ export default Plugin.define({
 | `shell.env` | v2 原生 Hook（能力扩展） | `ctx.shell.hook("create.before", fn)`：除 `env` 外还可改 `command`、`cwd`、`timeout`、`shell` |
 | `command.execute.before`、`experimental.text.complete`、`experimental.compaction.autocontinue`、`experimental.provider.small_model` | **v2 无直接对应钩子** | 需按真实意图改用 `ctx.command.transform`、`session.prompt`、模型/事件 API 重新设计 |
 | —（v2 新增） | v2 原生 / 实验性 Hook | `session`：`fork`、`generate`、`title`、`http.request`/`http.response`、`retry`、`experimental.model.resolve`、`experimental.ws.*`、`experimental.step`、`experimental.idle`；`aisdk`：`sdk`/`language`；`experimental.push`：`send` |
+
+<AdInArticle />
 
 ### 关键功能钩子实战速览
 

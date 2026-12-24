@@ -197,8 +197,6 @@ v2.6.3 还给命令面板（`command.palette.show`）新增了 `Ctrl+Shift+P` �
 
 ## OpenCode Desktop 常用快捷键速查
 
-<AdInArticle />
-
 OpenCode Desktop 从 `v2.6.3` 的源码看已是原生 Rust 应用（代码位于 `packages/desktop/`），采用平台标准修饰键（macOS 为 `Cmd`，Windows / Linux 为 `Ctrl`），并且支持在 **Settings › Shortcuts** 里按分组搜索、可视化重新录制所有快捷键（最多 4 个键的和弦；`Esc` 停止录制，单独按 `Backspace` / `Delete` 解绑，Reset to defaults 一键还原）。想深入了解 Home 视图、内置浏览器、持久化终端与独立设置窗的完整玩法，可以继续看 [2.7 OpenCode Desktop 桌面端实战](/2-daily/07-desktop-app)。
 
 ### 全局工作台、Agent 与搜索
@@ -243,6 +241,8 @@ OpenCode Desktop 从 `v2.6.3` 的源码看已是原生 Rust 应用（代码位�
 | 直达第 1 ～ 9 个标签页 | `Cmd+1` ～ `Cmd+9` | `Ctrl+1` ～ `Ctrl+9` |
 | 导航历史后退 / 前进 | `Cmd+[` / `Cmd+]` | `Ctrl+[` / `Ctrl+]` |
 | 重命名会话 / 归档会话 | `Ctrl+R` / `Cmd+Shift+S` | `Ctrl+R` / `Ctrl+Shift+S` |
+
+<AdInArticle />
 
 ### 内置浏览器（Built-in Browser）
 

@@ -51,8 +51,6 @@ OpenCode 官方提供两档开箱即用的托管入口，免去逐个申请海�
 
 ## 国产模型
 
-<AdInArticle />
-
 ### DeepSeek（深度求索）
 
 国内直连，性价比高。
@@ -404,6 +402,8 @@ export GITLAB_INSTANCE_URL=https://gitlab.company.com
 **获取 API Key**：[console.groq.com](https://console.groq.com)
 
 ---
+
+<AdInArticle />
 
 ### Cerebras
 

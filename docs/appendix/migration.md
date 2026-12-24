@@ -53,8 +53,6 @@ v2 把「盯进度」和「跑巡检」这两件累活交给了引擎自己干�
 - 你可以继续在主会话里推进其他不重叠任务，或者把 `sessionID` 再传回 `subagent` 发送补充指令。
 - 每当子代理进入空闲（idle）状态，结果会通过 `<background-result kind="subagent">` 自动回传到父会话。
 
-<AdInArticle />
-
 ### 4. 多模态创作与交互式 Artifacts
 
 - **原生生图与视频生成**：连接支持生图模型的 Provider 后，`generate_image` 默认可用（可用 `experimental.image_generate.model` 指定默认模型），后台生成完成后自动通知并给出保存路径；连接支持视频模型的 Provider 后，`generate_video` 支持提示词、首尾帧和参考素材后台渲染视频并自动落盘。
@@ -153,6 +151,8 @@ opencode upgrade --major
 :::
 
 ---
+
+<AdInArticle />
 
 ## 必须注意的破坏性变更与避坑清单
 

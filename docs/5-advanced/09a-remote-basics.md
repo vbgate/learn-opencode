@@ -135,8 +135,6 @@ OpenCode v2 采用「服务端 + 多客户端」架构。你平时直接敲 `ope
 
 ## 启动前台服务器：`opencode serve`
 
-<AdInArticle />
-
 想在远程主机或终端前台直接拉起服务，用 `opencode serve`。它不需要额外命令就能同时服务 HTTP API 和浏览器 Web 界面。
 
 ### 基本命令与全部选项
@@ -273,6 +271,8 @@ opencode service set env HTTPS_PROXY http://proxy.corp:8080
 opencode service unset port              # 清除自定义端口，恢复默认
 opencode service unset env HTTPS_PROXY   # 移除单个环境变量
 ```
+
+<AdInArticle />
 
 ### 全部可配置键说明
 

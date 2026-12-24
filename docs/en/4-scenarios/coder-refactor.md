@@ -85,8 +85,6 @@ Key takeaways from this lesson:
 
 ## Follow Along
 
-<AdInArticle />
-
 ### Step 1: Identify Code Smells
 
 **Why**
@@ -144,6 +142,8 @@ Analyze the code's edge cases and supplement the following tests:
 3. Type errors (passing wrong types)
 4. Concurrency scenarios (if async operations exist)
 ```
+
+<AdInArticle />
 
 ### Step 5: Run Tests to Verify
 

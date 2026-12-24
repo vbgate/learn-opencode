@@ -51,8 +51,6 @@ OpenCode usage is identical on both platforms. If you've already read [5.14 GitH
 
 ## GitLab CI/CD Pipeline Walkthrough
 
-<AdInArticle />
-
 ### Step 1: Configure CI/CD Authentication Variables
 
 In `v2.5.1`, OpenCode stores credentials in a SQLite database (`opencode.db`) and **no longer uses legacy `OPENCODE_AUTH_JSON` or manually created `~/.local/share/opencode/auth.json` files**. On a GitLab Runner, choose between two standard authentication methods:
@@ -73,6 +71,8 @@ Merge Requests opened from external fork repositories can carry a modified `.git
 - Mark sensitive variables as **Protected** so they are only injected on protected branches or maintainer-approved pipelines
 - Or restrict automatic triggering via `rules` to internal MRs from the same project (`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID`)
 :::
+
+<AdInArticle />
 
 ### Step 2: Enforce Read-Only Permissions in the Repository (Recommended)
 

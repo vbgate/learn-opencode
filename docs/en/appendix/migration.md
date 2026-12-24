@@ -53,8 +53,6 @@ Starting in `v2.3.0`, invoking a subagent (`subagent`) no longer blocks your mai
 - You can continue working on non-overlapping tasks in the main session, or pass that `sessionID` back into `subagent` to send follow-up instructions.
 - Whenever a subagent goes idle, its results are delivered back to the parent session automatically via `<background-result kind="subagent">`.
 
-<AdInArticle />
-
 ### 4. Multimodal Creation & Interactive Artifacts
 
 - **Native image & video generation**: Once you connect a provider with image-capable models, `generate_image` is available by default (set a default model with `experimental.image_generate.model`), notifying you with the saved file path when background generation finishes. When connected to a video-capable provider, `generate_video` renders videos in the background from prompts, start/end frames, and reference assets, saving the output directly to disk.
@@ -153,6 +151,8 @@ A small set of v1-only fields are no longer supported in v2. During normalizatio
 :::
 
 ---
+
+<AdInArticle />
 
 ## Breaking Changes & Gotchas to Watch For
 

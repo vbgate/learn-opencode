@@ -51,8 +51,6 @@ OpenCode offers two ready-to-use official hosted tiers so you don't have to set 
 
 ## Chinese Models
 
-<AdInArticle />
-
 ### DeepSeek
 
 Direct access from mainland China with strong price-performance.
@@ -416,6 +414,8 @@ Ultra-fast inference with support for Qwen3 Coder 480B.
 **Get API Key**: [inference.cerebras.ai](https://inference.cerebras.ai)
 
 ---
+
+<AdInArticle />
 
 ### Fireworks AI
 

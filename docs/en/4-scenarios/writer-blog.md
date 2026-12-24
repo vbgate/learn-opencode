@@ -140,7 +140,6 @@ Every time you write, AI will automatically follow this style — no need to rep
 :::
 
 ### Step 3: Batch Generate Topic Calendar
-<AdInArticle />
 
 **Why**  
 Plan a month at once, avoid daily topic anxiety.
@@ -177,6 +176,8 @@ Series plan:
 - Article 4: How to Navigate Difficult Conversations
 - Article 5: Build Your Personal Brand Through Communication
 ```
+
+<AdInArticle />
 
 ### Step 5: Generate Articles Using Asset Library
 

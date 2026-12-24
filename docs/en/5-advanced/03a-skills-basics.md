@@ -271,9 +271,9 @@ For how to configure the MCP servers themselves, see [5.7a MCP Basics](/en/5-adv
 
 ---
 
-## SKILL.md Format
-
 <AdInArticle />
+
+## SKILL.md Format
 
 ### Frontmatter Fields
 

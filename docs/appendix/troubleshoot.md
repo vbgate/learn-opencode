@@ -378,6 +378,8 @@ OpenCode 每次发请求都会把**当前会话保存在 `opencode.db` 中的完
    - 调大后若报错变成 `Provider request failed with HTTP 504`，说明是**上游 Provider 自己的网关超时**（而非 OpenCode 本机断连），建议精简图片附件、执行 `/compact` 或切换 Provider。
 4. **本地抓原始 400 响应体（不泄露隐私）**：当上游只返回泛化的 `param: messages` 时，可写一个本地插件放进 `~/.config/opencode/plugins/`，挂载 `http.response` Hook 仅在 `status === 400` 时把上游原始错误 JSON 写入本地日志定位具体字段。
 
+<AdInArticle />
+
 ### 8. Desktop `v2.6` 报 `No compatible browser engine is available` 或老旧 CPU 启动崩溃 {#desktop-browser-engine-mismatch}
 
 **症状**：
@@ -489,7 +491,6 @@ opencode service restart
 ---
 
 ## 认证问题
-<AdInArticle />
 
 ### API Key 无效
 

@@ -165,8 +165,6 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 
 ## Core Endpoint Groups Overview
 
-<AdInArticle />
-
 `packages/protocol/src/api.ts` organizes all server routes into domain-specific groups. The most commonly used groups for day-to-day integrations are:
 
 | Group | Path Prefix | Typical Use Cases |
@@ -285,6 +283,8 @@ curl -sS -u "$AUTH" \
 ```
 
 ---
+
+<AdInArticle />
 
 ## 3. Agent, Model, Skill, MCP, Config, and Command Discovery
 

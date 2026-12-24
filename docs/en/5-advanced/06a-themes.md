@@ -132,8 +132,6 @@ If you connect from an older terminal that doesn't support palette queries, sele
 
 ## Configuring the Default Theme (`cli.json`) and v1 Migration
 
-<AdInArticle />
-
 Starting in OpenCode v2, all CLI/TUI interface settings live in **`~/.config/opencode/cli.json`** (replacing v1's `tui.json` / `tui.jsonc`), with JSONC comment and trailing-comma support.
 
 The path follows the XDG specification (`$XDG_CONFIG_HOME/opencode/cli.json`). You can also override the configuration directory with `OPENCODE_CONFIG_DIR`, or inject runtime JSON overrides merged on top via `OPENCODE_CLI_CONFIG_CONTENT`.
@@ -193,6 +191,8 @@ vim .opencode/themes/my-theme.json
 - After editing an existing custom theme JSON file, send a `SIGUSR2` signal to the running OpenCode TUI process to rescan theme files without exiting your session.
 - If a custom theme JSON has an invalid field or references a missing color, the TUI won't crash—it displays an error toast (`Failed to load theme: <name>`) and automatically falls back to `opencode`.
 :::
+
+<AdInArticle />
 
 ### Two Valid Schemas for Custom Themes
 

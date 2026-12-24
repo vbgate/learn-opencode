@@ -197,8 +197,6 @@ When the TUI displays a permission prompt bar, use the following keys to respond
 
 ## OpenCode Desktop Shortcuts Reference
 
-<AdInArticle />
-
 Going by the `v2.6.3` source, OpenCode Desktop is now a native Rust application (code lives in `packages/desktop/`). It uses platform-standard modifiers (`Cmd` on macOS, `Ctrl` on Windows / Linux) and lets you search by category and visually re-record every shortcut under **Settings › Shortcuts** (chords of up to 4 keys; `Esc` stops recording, pressing `Backspace` / `Delete` on its own unbinds, and Reset to defaults restores everything in one click). To dive deeper into the Home view, built-in browser, persistent terminal, and standalone Settings window, continue with [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app).
 
 ### Global Workbench, Agent & Search
@@ -226,6 +224,8 @@ Going by the `v2.6.3` source, OpenCode Desktop is now a native Rust application 
 | **Input & Run** | Hex voice dictation | `Cmd+Shift+M` | `Ctrl+Shift+M` |
 | **Input & Run** | Stop generation / send blocking tool to background | `Esc` (or `Ctrl+G`) / `Ctrl+B` | `Esc` / `Ctrl+B` |
 | **Input & Run** | Auto-accept permissions for the current project | `Cmd+Shift+A` | `Ctrl+Shift+A` |
+
+<AdInArticle />
 
 ### Session & Sidebar Tabs
 

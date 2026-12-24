@@ -133,8 +133,6 @@ nix run github:anomalyco/opencode#desktop
 
 ## Windows
 
-<AdInArticle />
-
 ::: info Windows 安装渠道说明
 按照 OpenCode v2.6.3 官方说明，OpenCode v2 **暂不直接维护 Windows 社区包管理器**（官方 WinGet 清单 `Anomaly.OpenCode` 也处于等待审核、暂未自动提交状态）。Windows 用户最稳妥的是用 **`npm` / `pnpm` / `bun`** 安装 `@opencode/cli@latest`，或在 **Git Bash** 里运行官方一键脚本。
 :::
@@ -190,6 +188,8 @@ scoop install git
 iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
 ```
 :::
+
+<AdInArticle />
 
 ### Chocolatey（第三方社区维护）
 

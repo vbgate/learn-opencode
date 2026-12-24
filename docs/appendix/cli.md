@@ -354,8 +354,6 @@ opencode pair --remote --yes
 
 ## 管理命令
 
-<AdInArticle />
-
 ### opencode auth
 
 管理集成与凭证。凭证由服务端存进数据库，不再是 `auth.json`。
@@ -417,6 +415,8 @@ opencode models | grep ^anthropic/
 ```
 
 ---
+
+<AdInArticle />
 
 ### opencode mcp
 

@@ -160,8 +160,6 @@ export default Plugin.define({
 
 ### 第 2 步：用 `tool.execute.before` 拦截敏感文件
 
-<AdInArticle />
-
 **为什么**  
 在 `PluginHooks` 源码设计中，**只有 `tool` 域的 `execute.before` 允许以失败通道拒绝调用**。在 Promise 插件里直接 `throw new Error(...)`，适配器会自动把它封装成 `Tool.Error`，拦下这次工具调用并把错误文本交给模型，而不会中断整条会话。
 
@@ -273,6 +271,8 @@ export default Plugin.define({
 读取文件不再弹出审批确认，而包含 `rm -rf` 的 Shell 命令会被直接拒掉并附带拦截说明。
 
 ---
+
+<AdInArticle />
 
 ### 第 5 步：用 `session.compaction` 与 `shell.create.before` 增强压缩和 Shell 环境
 

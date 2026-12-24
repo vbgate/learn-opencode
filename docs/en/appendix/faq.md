@@ -194,8 +194,6 @@ Configure `providers.<id>.settings.tls` in `opencode.json` and reference your PE
 
 ## Model Configuration Issues
 
-<AdInArticle />
-
 ### Q: API Key is set, but authentication still fails
 
 **A**: Run through these 4 checks:
@@ -293,6 +291,8 @@ A couple of notes:
 - Legacy singular `provider` + `options` syntax is still auto-converted on load for backward compatibility, but write all new configurations using plural `providers` + `settings`. See [5.1a Configuration Basics](/en/5-advanced/01a-config-basics) and [Configuration Reference](/en/appendix/config-ref).
 
 ---
+
+<AdInArticle />
 
 ## Permission Issues
 

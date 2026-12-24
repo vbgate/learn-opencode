@@ -105,8 +105,6 @@ You don't need to memorize tool parameters—just describe what you want in plai
 
 ### Step 1: Audit the Folder First (Look, Don't Touch)
 
-<AdInArticle />
-
 **Why**  
 Without knowing what unusual filenames exist or how deeply subfolders are nested, letting AI make changes immediately can miss files or trigger name collisions.
 
@@ -147,6 +145,8 @@ The AI automatically uses `read` to list directories and `glob` to group files b
 :::
 
 ---
+
+<AdInArticle />
 
 ### Step 2: Batch Rename (Verify the Mapping Table First, Then Execute)
 

@@ -71,7 +71,6 @@ cursor --install-extension sst-dev.opencode
 ---
 
 ## 快捷键与命令面板
-<AdInArticle />
 
 | 功能 | 命令面板名称（`OpenCode` 分组） | macOS | Windows/Linux |
 |------|-------------------------------|-------|---------------|
@@ -93,6 +92,8 @@ cursor --install-extension sst-dev.opencode
 2. 在编辑器中选中目标代码
 3. 按 `Cmd+Option+K` / `Alt+Ctrl+K` 插入带行号的相对路径引用
 4. 补一句具体诉求，回车发送
+
+<AdInArticle />
 
 ### 选中行自动感应（v2 语法）
 
@@ -219,7 +220,7 @@ $env:EDITOR = "code --wait"
 
 你学会了：
 
-1. VS Code 扩展的安装方式（自动/手动）
+1. VS Code 扩展的安装方式（扩展市场 / `code --install-extension sst-dev.opencode`）
 2. 常用快捷键（打开面板、新建会话、插入引用）
 3. 外部编辑器配置（支持多平台）
 4. 常见问题排查

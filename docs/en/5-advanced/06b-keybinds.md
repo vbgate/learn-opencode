@@ -232,9 +232,9 @@ Every key name and default below has been verified against the OpenCode `v2.6.3`
 | `terminal.select` / `terminal.close` | `<leader>down` / `<leader>up` | Select terminal / close terminal panel |
 | `media.pip.toggle` / `media.pip.expand` / `media.pip.close` | `<leader>p` / `<leader>o` / `none` | PiP play/pause / expand / close |
 
-### Session & Tab Management
-
 <AdInArticle />
+
+### Session & Tab Management
 
 | Key Name | Default | Description |
 | --- | --- | --- |

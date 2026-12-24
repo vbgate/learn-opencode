@@ -135,8 +135,6 @@ If you read older `v1` remote-mode guides, or are upgrading from `v2.5.x`, note 
 
 ## Starting a Foreground Server: `opencode serve`
 
-<AdInArticle />
-
 To start a server directly in the foreground on a remote host or in a terminal, use `opencode serve`. No extra command is needed to serve both the HTTP API and the browser Web UI.
 
 ### Syntax and All Options
@@ -273,6 +271,8 @@ opencode service set env HTTPS_PROXY http://proxy.corp:8080
 opencode service unset port              # Clear the custom port and restore the default
 opencode service unset env HTTPS_PROXY   # Remove a single environment variable
 ```
+
+<AdInArticle />
 
 ### All Configurable Keys
 

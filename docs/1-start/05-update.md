@@ -1,5 +1,5 @@
 ---
-title: 版本更新与升级：日常更新与 v1 升 v2
+title: "OpenCode 怎么更新与升级：/update、opencode upgrade 与 v1 升 v2"
 subtitle: 掌握 /update、opencode upgrade、通道隔离与桌面端更新机制
 course: OpenCode 中文实战课
 stage: 第一阶段
@@ -7,7 +7,7 @@ lesson: "1.5"
 duration: 5 分钟
 practice: 3 分钟
 level: 新手
-description: 了解 OpenCode v1.19+ 与 v2.6.3 真实更新机制：使用 /update 和 opencode upgrade 日常升级、v1 通道隔离与 --major 升 v2 路径、Desktop 差量更新、后台下载提示以及 update 策略配置。
+description: "一步学会 OpenCode 更新与跨版本升级：使用 /update 与 opencode upgrade 日常更新、v1 通道隔离与 --major 升 v2、桌面端差量更新及自动更新策略配置。"
 tags:
   - 更新
   - 升级
@@ -83,7 +83,6 @@ prerequisite:
 ---
 
 ### 第 2 步：用终端命令 `opencode upgrade` 日常升级
-<AdInArticle />
 
 如果你还没启动 TUI，或者想指定某个具体版本号，直接在终端运行 `opencode upgrade`（也可以使用别名 `opencode update`）：
 
@@ -155,6 +154,8 @@ opencode upgrade --major
 > 升级到 v2 之后，后续 `2.x` 小版本更新就恢复使用普通的 `/update` 或 `opencode upgrade` 了。配置、Agent、命令、Skill 这些文件的兼容情况见 [迁移指南](/appendix/migration)。
 
 ---
+
+<AdInArticle />
 
 ### 第 4 步：OpenCode Desktop 桌面端的更新方式
 

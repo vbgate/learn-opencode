@@ -54,7 +54,6 @@ Key takeaways from this lesson:
 ---
 
 ## Interface Configuration
-<AdInArticle />
 
 ### `cli.json`: The Only File the Terminal UI Reads
 
@@ -509,6 +508,8 @@ Key points:
 - The list refreshes every 10 minutes, and also whenever the configuration, a key, or the login state changes; if the gateway is down, the last list is kept in use.
 
 The built-in `litellm`, `kong`, `portkey`, and `bifrost` Providers discover their models themselves and ignore `discovery`. Of these, `litellm` and `kong` are available by default, while `portkey` and `bifrost` still require their respective experimental flags to be enabled.
+
+<AdInArticle />
 
 #### Realtime Models `realtime`
 

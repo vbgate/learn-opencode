@@ -133,8 +133,6 @@ nix run github:anomalyco/opencode#desktop
 
 ## Windows
 
-<AdInArticle />
-
 ::: info Windows Installation Channels Note
 Per the OpenCode v2.6.3 official documentation, OpenCode v2 **does not yet directly maintain Windows community package managers** (the official WinGet manifest `Anomaly.OpenCode` is also pending review and is not yet auto-submitted). The most reliable ways to install on Windows are **`npm` / `pnpm` / `bun`** with `@opencode/cli@latest`, or running the official one-line script inside **Git Bash**.
 :::
@@ -190,6 +188,8 @@ If your PowerShell is running as **Administrator**, install Scoop with this comm
 iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
 ```
 :::
+
+<AdInArticle />
 
 ### Chocolatey (Third-Party Community-Maintained)
 

@@ -66,8 +66,6 @@ prerequisite:
 
 ## 核心思路
 
-<AdInArticle />
-
 OpenCode `v2.5.1` 不再把 GitHub / GitLab 做成封闭黑盒插件，而是收拢成一套通用、透明的积木：
 
 ```text
@@ -172,6 +170,8 @@ jobs:
 2. **审查外部贡献者 PR 的正确做法**：改用 `issue_comment` 事件，让仓库维护者在确认代码无害后手动评论触发，并在第一步用 `actions/github-script` 校验评论者是仓库 `admin` 或 `write` 协作者。完整带权限校验的 YAML 见 [5.14 GitHub 集成](/5-advanced/14-github)。
 3. **只给最小 `permissions`**：永远不要偷懒写 `permissions: write-all`，也不要把和当前步骤无关的 secret 塞进 `env`。
 :::
+
+<AdInArticle />
 
 ### 实战 2：何时在流水线里加 `--auto`？
 

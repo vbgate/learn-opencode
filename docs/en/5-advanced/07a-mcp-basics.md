@@ -183,8 +183,6 @@ A local MCP server runs as a child process on your machine (or in the correspond
 
 ### Configuration Options
 
-<AdInArticle />
-
 | Option | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `type` | `"local"` | ✓ | - | Must be `"local"` |
@@ -258,6 +256,8 @@ Remote MCP servers connect over the Streamable HTTP protocol, which makes them a
   }
 }
 ```
+
+<AdInArticle />
 
 ### Configuration Options
 

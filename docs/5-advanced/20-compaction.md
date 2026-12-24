@@ -168,8 +168,6 @@ window = min(limit.input, limit.context)      # 输入窗口
 
 窗口大小未知的模型（目录里既没有 `context` 也没有 `input`）阈值为无穷大，永远不会自动触发，只有厂商拒收后才会压缩。真到了那一步，摘要请求会按 200,000 的假定窗口（`UNKNOWN_WINDOW`）来定目标大小。
 
-<AdInArticle />
-
 ### v2.6 起：长上下文模型默认提前收口
 
 `v2.6.0` 之前，1M 窗口的 Claude 模型要到约 850,000 token 才自动压缩。但 Claude 每一步都会把整段对话重发一遍，Anthropic 按全部 token 计费：一个放到 850k 的会话，每步付出的上下文约等于一个在 367k 附近压缩过的会话的两倍。Anthropic 自己给这些模型的默认值也是在 367k 压缩。于是 OpenCode 用两个内置插件，把默认上限对齐到了官方：
@@ -292,6 +290,8 @@ OpenCode 把对话改写成一段纯文本记录（不含媒体和思考过程�
 ::: details 别被 compaction-background.ts 的名字骗了
 这个名字很像「后台压缩」，其实它管的是另一件事：打开 `compaction_jobs` 实验开关后（`OPENCODE_FLAGS=compaction_jobs` 或配置 `experimental.compaction_jobs: true`），压缩时它会把本会话仍在运行的后台任务（最多 20 个，shell 命令截到 200 字符）写进 checkpoint 的 `<background-work>` 块；子代理列表由另一个文件 `compaction-subagents.ts` 写进单独的 `<subagents>` 块。这样压缩后 Agent 还知道有哪些活没干完。真正提前写摘要的代码在 `compaction.ts` 的 `precompute()` 里。
 :::
+
+<AdInArticle />
 
 ### 附件太多太大？先裁媒体，再压缩
 

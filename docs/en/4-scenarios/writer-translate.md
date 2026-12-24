@@ -95,8 +95,6 @@ Glossary Preparation → Section Translation → Terminology Unification → Fin
 
 ## Follow Along
 
-<AdInArticle />
-
 ### Step 1: Prepare a Glossary
 
 **Why**  
@@ -132,6 +130,8 @@ Please translate the following English paragraph with these requirements:
 Original text:
 {paste English paragraph}
 ```
+
+<AdInArticle />
 
 ### Step 3: Full Document Translation
 

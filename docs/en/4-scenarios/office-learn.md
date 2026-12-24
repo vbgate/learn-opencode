@@ -128,8 +128,6 @@ I have zero programming background and want to learn coding to boost my producti
 
 ### Step 2: Learn Your First Concept
 
-<AdInArticle />
-
 **Why**  
 Start from the fundamentals and build up one concept at a time.
 
@@ -141,6 +139,8 @@ I'm starting to learn Python. Please teach me from the very basics:
 2. Give me a simple, concrete example
 3. Give me a short hands-on exercise to try
 ```
+
+<AdInArticle />
 
 ### Step 3: Write Code Hands-On
 

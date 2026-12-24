@@ -29,8 +29,6 @@ OpenCode Zen is an AI gateway that gives you access to these models.
 
 ## How to Use
 
-<AdInArticle />
-
 OpenCode Zen works like other providers:
 
 1. Log in to the [OpenCode Zen Console](https://console.opencode.ai), add payment information, and copy your API key
@@ -71,6 +69,8 @@ You can also access models through the following API endpoints:
 | Big Pickle | big-pickle | `https://opencode.ai/zen/v1/chat/completions` | `@ai-sdk/openai-compatible` |
 
 Model IDs in OpenCode configuration use the format `opencode/<model-id>`. For example, GPT 5.1 Codex uses `opencode/gpt-5.1-codex`.
+
+<AdInArticle />
 
 ### Getting the Model List
 

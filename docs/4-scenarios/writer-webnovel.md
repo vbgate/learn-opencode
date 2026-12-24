@@ -100,8 +100,6 @@ prerequisite:
 
 ## 跟我做
 
-<AdInArticle />
-
 ### 第 1 步：设计金手指
 
 **为什么**  
@@ -136,6 +134,8 @@ prerequisite:
 - 章末钩子
 - 字数建议 3000 字/章
 ```
+
+<AdInArticle />
 
 ### 第 3 步：生成第一章正文
 

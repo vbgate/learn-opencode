@@ -131,8 +131,6 @@ prerequisite:
 
 ### 第 3 步：生成 PR 描述
 
-<AdInArticle />
-
 **为什么**  
 清晰的 PR 描述帮助 reviewer 理解。
 
@@ -157,6 +155,8 @@ prerequisite:
 ## 相关 Issue
 （关联的 issue 编号）
 ```
+
+<AdInArticle />
 
 ### 第 4 步：使用 /undo 撤销
 

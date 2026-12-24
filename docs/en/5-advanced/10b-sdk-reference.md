@@ -65,8 +65,6 @@ Before looking up individual modules, keep these 4 universal rules in mind—the
 
 The `OpenCodeClient` returned by `OpenCode.make(options)` exposes all **28 top-level modules** (207 endpoint methods total) in `v2.5.1`:
 
-<AdInArticle />
-
 | Module | Methods | Responsibility | Source Lines (`generated/client.ts`) |
 | --- | --- | --- | --- |
 | `server` | 3 | Server metadata, pairing code generation, and token redemption | `L554-576` |
@@ -344,6 +342,8 @@ for (const skill of skills) {
 > To mutate supported global configuration fields at runtime (`shell`, `agents.<name>.model`, `experimental.mcp_apps`/`env_secrets`), call `client.experimental.config.update(...)`.
 
 ---
+
+<AdInArticle />
 
 ## MCP Server Management
 

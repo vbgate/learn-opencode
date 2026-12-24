@@ -96,8 +96,6 @@ Manual Steps → One-Click Command → Reusable Script → Native Automation / C
 
 ## Follow Along
 
-<AdInArticle />
-
 ### Step 1: Describe Your Repetitive Task (Define Rules First, Execute Second)
 
 **Why**  
@@ -154,6 +152,8 @@ Invoke the command in the TUI:
 > - The Markdown body is the prompt template: `$1` and `$2` are replaced positionally, while `$ARGUMENTS` expands to all passed arguments.
 > - ``!`date +%Y-%m-%d` `` runs the shell command in the project root and injects its output into the prompt.
 > - Heads-up: `evaluateTemplate()` in `v2.5.1` no longer expands static `@path/to/file` references inside command templates. If a command needs to inspect a rules file, mention the file path in the prompt body so AI reads it with the `read` tool.
+
+<AdInArticle />
 
 #### Method 2: JSONC Configuration in `opencode.json`
 

@@ -311,6 +311,8 @@ const cleanProseSegment = (chunk: string, siteOrigin: string, currentRel: string
   out = out.replace(/<(?:AdInArticle|AdSlot|AdSupport|GroupInvite)\b[^>]*\/?>/gi, '')
   // Strip pure layout wrapper <div> / </div> tags while preserving inner Markdown content
   out = out.replace(/<\/?div\b[^>]*>/gi, '')
+  // Strip VitePress custom heading anchors like `## Title {#custom-id}` from prose headings
+  out = out.replace(/^(#{1,6}[ \t]+[^\n]+?)[ \t]+\{#[a-zA-Z0-9_-]+\}[ \t]*$/gm, '$1')
   // Convert HTML <img> tags (including multiline tags) to clean Markdown images with absolute URLs
   out = convertHtmlImgTags(out, siteOrigin, currentRel)
   // Convert all remaining relative / root-relative Markdown & HTML links to absolute URLs

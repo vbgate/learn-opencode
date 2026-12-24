@@ -7,7 +7,7 @@ lesson: "1.5"
 duration: "5 min"
 practice: "3 min"
 level: "Beginner"
-description: "Master how OpenCode v1.19+ and v2.6.3 handle updates: /update, opencode upgrade, v1 channel isolation with --major, Desktop delta updates, and update policies."
+description: "Step-by-step OpenCode update and upgrade guide: /update, opencode upgrade, v1 channel isolation with --major to v2, Desktop delta updates, and update policies."
 tags:
   - "Update"
   - "Upgrade"
@@ -83,7 +83,6 @@ If the background service is still on the old version after you've updated the C
 ---
 
 ### Step 2: Run Routine Upgrades from the Terminal with `opencode upgrade`
-<AdInArticle />
 
 If you haven't started the TUI yet, or want to target a specific version number, run `opencode upgrade` directly in the terminal (the alias `opencode update` also works):
 
@@ -155,6 +154,8 @@ Newer 1.x releases (`v1.19.6` is the reference version) separate the 1.x and 2.x
 > Once you're on v2, later `2.x` minor updates go back to the regular `/update` or `opencode upgrade`. For compatibility details on config, Agent, command, and Skill files, see the [Migration Guide](/en/appendix/migration).
 
 ---
+
+<AdInArticle />
 
 ### Step 4: How OpenCode Desktop Updates Work
 

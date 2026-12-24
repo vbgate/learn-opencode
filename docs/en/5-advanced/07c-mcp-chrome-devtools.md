@@ -321,6 +321,8 @@ Open `/mcps` in the TUI and press <kbd>Space</kbd> to disconnect and reconnect. 
 
 ---
 
+<AdInArticle />
+
 ## What This MCP Can Actually Do
 
 Don't think of it as just "giving AI a browser." Its real strengths break down into three categories.
@@ -397,8 +399,6 @@ The real leverage comes from chaining actions together (and with Code Mode, runn
 ---
 
 ## Practical Examples
-
-<AdInArticle />
 
 ### Example 1: List Open Browser Tabs
 

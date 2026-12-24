@@ -229,9 +229,9 @@ If a direct tool accepts a single required string argument (such as a ticket ID 
 
 ---
 
-## `ToolContext` Execution Context and Cooperative Cancellation
-
 <AdInArticle />
+
+## `ToolContext` Execution Context and Cooperative Cancellation
 
 The `ToolContext` passed to Promise tool handlers `execute(input, context)` (`packages/plugin/src/promise/tool.ts`) changed significantly from v1:
 

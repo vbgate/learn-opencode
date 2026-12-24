@@ -114,8 +114,6 @@ Scene 1: INT. COFFEE SHOP - DAY
 
 ## Follow Along
 
-<AdInArticle />
-
 ### Step 1: Write the Story Synopsis
 
 **Why**  
@@ -132,6 +130,8 @@ Help me brainstorm a 10-minute short film synopsis:
 
 Summarize the entire story in one paragraph
 ```
+
+<AdInArticle />
 
 ### Step 2: Generate Scene Breakdown
 

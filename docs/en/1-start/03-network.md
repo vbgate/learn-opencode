@@ -132,9 +132,9 @@ For corporate/school proxies, consult your IT department.
 
 ---
 
-### Step 1: Test if the Proxy Works
-
 <AdInArticle />
+
+### Step 1: Test if the Proxy Works
 
 First, confirm the proxy itself is functional.
 

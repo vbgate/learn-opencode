@@ -61,8 +61,6 @@ This lesson is aligned strictly with OpenCode **`v2.5.1`** source code. If you a
 
 ## SDK Architecture Overview and Package Selection
 
-<AdInArticle />
-
 OpenCode v2's programmatic ecosystem decouples remote communication from in-process embedding into two Promise-first packages with nearly identical interfaces, backed by the same `/api/*` contract and event types:
 
 ```text
@@ -320,6 +318,8 @@ Title: API performance audit, cumulative cost: $0
 ```
 
 ---
+
+<AdInArticle />
 
 ### Step 2: Send Prompts and Read Replies
 

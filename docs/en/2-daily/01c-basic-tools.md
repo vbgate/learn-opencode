@@ -86,8 +86,6 @@ The answers to all of these lie in AI's built-in tools. Spend a few minutes lear
 
 ## Core Concepts
 
-<AdInArticle />
-
 In OpenCode `v2.5.1`, the tools AI works with most day to day fall into the **5 groups of high-frequency direct tools** below (9 tools in total, provisioned automatically according to the model):
 
 | Group | Tools | What They Do | Analogy |
@@ -176,6 +174,8 @@ Create a hello.txt in the project root with the content "Hello OpenCode"
 ::: tip 💡 Good Habit: Have AI Read an Existing File Before Changing It
 `v2.5.1` has removed the v1-era hard rule that you must call `read` before writing or you'd get a `must read first` error. Even so, when it comes to actually changing an existing file, reminding AI to read first and then edit is still a good habit: it keeps AI from overwriting existing code from memory. If only a few lines are changing, AI prefers `edit`, which is up next.
 :::
+
+<AdInArticle />
 
 ### Step 3: Have AI Edit Files Precisely (`edit` and `patch`)
 

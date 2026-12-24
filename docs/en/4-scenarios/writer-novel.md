@@ -1,5 +1,5 @@
 ---
-title: "A6 Novel Writing (Advanced)"
+title: "AI Novel Writing with OpenCode: Chapters, Character Cards & Continuity"
 subtitle: "Multi-file management, character cards, character consistency"
 course: "OpenCode Practical Course"
 stage: "Stage 4"
@@ -7,7 +7,7 @@ lesson: "A6"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Use OpenCode to manage novel multi-file chapters, maintain character cards, and keep character consistency to improve novel writing efficiency."
+description: "Write long-form novels with OpenCode: organize multi-file chapters, maintain character cards and story bibles, and keep character continuity consistent."
 tags:
   - novel
   - character
@@ -137,8 +137,6 @@ Switch to Build mode and have AI save the character card as `characters/protagon
 
 ### Step 3: Design Chapter Outline
 
-<AdInArticle />
-
 **Why**  
 Having an outline maintains plot coherence.
 
@@ -151,6 +149,8 @@ Based on the three-act structure, help me design an outline for the first 5 chap
 - Chapter objective (what plot to advance/what information to reveal)
 - End-of-chapter suspense
 ```
+
+<AdInArticle />
 
 ### Step 4: Write Chapter One
 

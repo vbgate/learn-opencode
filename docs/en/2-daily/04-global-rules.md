@@ -132,8 +132,6 @@ Any single rule file exceeding **512 KB** is automatically skipped by OpenCode t
 
 ## Follow Along
 
-<AdInArticle />
-
 ::: tip 💡 Core Idea
 **Don't leave OpenCode!** Asking the AI directly to create and update your rule files is the fastest, cleanest workflow.
 :::
@@ -209,6 +207,8 @@ Update my global rule file ~/.config/opencode/AGENTS.md to:
 ```
 
 **You should see**: The AI updates `~/.config/opencode/AGENTS.md` and begins following these constraints on subsequent messages.
+
+<AdInArticle />
 
 ### Step 4: (Optional) Create Project and Subdirectory Rules
 

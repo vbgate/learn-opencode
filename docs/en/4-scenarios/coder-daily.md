@@ -116,8 +116,6 @@ Dive into a specific file:
 
 ### Step 2: Plan Feature Implementation
 
-<AdInArticle />
-
 **Why**
 Think through the plan before writing code.
 
@@ -154,6 +152,8 @@ After confirming Step 1 is complete:
 Step 2: Call email service after successful user registration
 @src/controllers/auth.ts Add logic to send welcome email after successful register function
 ```
+
+<AdInArticle />
 
 ### Step 4: Locate Bug
 

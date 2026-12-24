@@ -102,8 +102,6 @@ OpenCode 仓库早期曾捆绑过独立的 Zed 扩展，现已移除。在 `v2.5
 
 ### 使用方式
 
-<AdInArticle />
-
 1. 打开 Zed 命令面板
 2. 执行 `agent: new thread`
 3. 在 Agent 下拉菜单中选择 **OpenCode**
@@ -136,6 +134,8 @@ OpenCode 仓库早期曾捆绑过独立的 Zed 扩展，现已移除。在 `v2.5
 ```
 
 ---
+
+<AdInArticle />
 
 ## JetBrains IDE 配置
 

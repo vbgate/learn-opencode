@@ -132,8 +132,6 @@ At least 2-3 of each type
 
 ### Step 3: Write AIDA-Structured Copy
 
-<AdInArticle />
-
 **Why**  
 Structured copy is more persuasive.
 
@@ -163,6 +161,8 @@ Based on the previous copy, generate 3 variant versions:
 
 Save as copy/AB-test-versions.md
 ```
+
+<AdInArticle />
 
 ### Step 5: Complete Copy Suite
 

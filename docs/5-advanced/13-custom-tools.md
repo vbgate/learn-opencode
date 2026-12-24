@@ -229,9 +229,9 @@ export default Plugin.define({
 
 ---
 
-## 三、`ToolContext` 执行上下文与协作取消
-
 <AdInArticle />
+
+## 三、`ToolContext` 执行上下文与协作取消
 
 Promise 工具的 `execute(input, context)` 收到的 `ToolContext`（`packages/plugin/src/promise/tool.ts`）与 v1 变化很大，逐项核对如下：
 

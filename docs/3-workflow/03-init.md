@@ -65,7 +65,6 @@ prerequisite:
 ---
 
 ## 核心思路
-<AdInArticle />
 
 ### 为什么需要初始化
 
@@ -171,6 +170,8 @@ This is an SST v3 monorepo with TypeScript. The project uses bun workspaces for 
 检查这些内容是否正确。想进一步了解全局规则优先级、`CLAUDE.md` 兼容与热重载机制，可阅读 [2.4 全局规则配置](/2-daily/04-global-rules) 或查阅源码 [`packages/core/src/instructions/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/instructions/index.ts)。
 
 ---
+
+<AdInArticle />
 
 ### 进阶：使用 opencode.json 加载更多规则
 

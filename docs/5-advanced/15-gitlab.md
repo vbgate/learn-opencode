@@ -51,8 +51,6 @@ OpenCode 可以通过标准 GitLab CI/CD 流水线或 GitLab Duo 接入 GitLab �
 
 ## GitLab CI/CD 流水线实战
 
-<AdInArticle />
-
 ### 第 1 步：配置 CI/CD 认证变量
 
 在 `v2.5.1` 中，OpenCode 凭据已迁移至 SQLite 数据库，**不再使用旧版 `OPENCODE_AUTH_JSON` 或手写 `~/.local/share/opencode/auth.json`**。在 GitLab Runner 中有两种标准认证方式：
@@ -73,6 +71,8 @@ OpenCode 可以通过标准 GitLab CI/CD 流水线或 GitLab Duo 接入 GitLab �
 - 敏感变量开启 **Protected**，仅在受保护分支或经过维护者审核的流水线中注入
 - 或通过 `rules` 限制只对本仓库内部 MR（`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID`）自动触发
 :::
+
+<AdInArticle />
 
 ### 第 2 步：在仓库中限制只读权限（推荐）
 

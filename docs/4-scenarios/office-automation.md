@@ -1,5 +1,5 @@
 ---
-title: "C4 自动化脚本"
+title: "OpenCode 自动化脚本与定时任务：自定义命令与 /automation 实战"
 subtitle: "解放重复劳动"
 course: "OpenCode 中文实战课"
 stage: "第四阶段"
@@ -7,7 +7,7 @@ lesson: "C4"
 duration: "20 分钟"
 practice: "25 分钟"
 level: "进阶"
-description: "用 AI 帮你写自动化脚本、自定义命令和原生定时自动化，解放重复劳动，提升办公效率。"
+description: "用 OpenCode 编写可测试的办公自动化脚本、自定义命令与原生 /automation 定时任务，结合 opencode run 与 MCP 自动完成重复办公流程。"
 tags:
   - 自动化
   - 脚本
@@ -96,8 +96,6 @@ prerequisite:
 
 ## 跟我做
 
-<AdInArticle />
-
 ### 第 1 步：描述你的重复任务（先要"规则"，再要"执行"）
 
 **为什么**
@@ -154,6 +152,8 @@ model: anthropic/claude-sonnet-4-5
 > - 命令文件的正文就是模板，`$1`、`$2` 会按参数顺序替换，`$ARGUMENTS` 代表全部参数。
 > - ``!`date +%Y-%m-%d` `` 会在项目根目录执行 shell 命令，并把输出拼进提示词。
 > - 注意：`v2.5.1` 的 `evaluateTemplate()` 不再展开模板里的静态 `@path/to/file`；如果命令需要读取某个规则文件，直接在正文写明文件路径让 AI 用 `read` 工具读取即可。
+
+<AdInArticle />
 
 #### 方法二：在 `opencode.json` 里用 JSONC 配置命令
 

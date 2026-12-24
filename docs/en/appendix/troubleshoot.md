@@ -379,6 +379,8 @@ On every turn, OpenCode replays the **entire persisted session history from `ope
    - If raising `headerTimeout` turns the error into `Provider request failed with HTTP 504`, the **provider's own gateway timed out** (not OpenCode)—reduce attached images, run `/compact`, or switch providers.
 4. **Capture opaque 400 bodies locally**: When a provider returns a generic `param: messages` rejection, a tiny local plugin in `~/.config/opencode/plugins/` using the `http.response` hook can log the raw upstream error JSON on `status === 400` without sharing private session data.
 
+<AdInArticle />
+
 ### 8. Desktop `v2.6` Reports `No compatible browser engine is available` or Crashes on Older CPUs {#desktop-browser-engine-mismatch}
 
 **Symptoms**:
@@ -490,7 +492,6 @@ opencode service restart
 ---
 
 ## Authentication Issues
-<AdInArticle />
 
 ### Invalid API Key
 

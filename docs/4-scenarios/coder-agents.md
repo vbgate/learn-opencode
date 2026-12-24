@@ -144,8 +144,9 @@ permission:
 
 参考（Agent Markdown 字段与权限/工具配置详见 [5.2a 创建第一个 Agent](/5-advanced/02a-agent-quickstart) 与 [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts)）。
 
-### 第 2 步：创建 Security Auditor Agent
 <AdInArticle />
+
+### 第 2 步：创建 Security Auditor Agent
 
 **为什么**  
 安全审计需要专门的视角。

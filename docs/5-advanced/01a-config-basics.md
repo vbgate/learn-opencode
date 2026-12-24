@@ -1,5 +1,5 @@
 ---
-title: "5.1a 配置基础"
+title: "OpenCode 配置基础：opencode.json 与 cli.json 9 层加载全解"
 subtitle: "opencode.json 核心配置"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
@@ -178,7 +178,6 @@ OPENCODE_CONFIG_CONTENT='{"model":"anthropic/claude-haiku-4-5"}' opencode
 ---
 
 ## 模型配置
-<AdInArticle />
 
 ### 默认模型 `model`
 
@@ -304,6 +303,8 @@ v1 的 `enabled_providers`、`disabled_providers` 会被自动转成顶层 `poli
 规则细节见 [配置详解](/appendix/config-ref)。
 
 ---
+
+<AdInArticle />
 
 ## 更新策略
 

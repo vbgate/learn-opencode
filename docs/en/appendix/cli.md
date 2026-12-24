@@ -354,8 +354,6 @@ opencode pair --remote --yes
 
 ## Management Commands
 
-<AdInArticle />
-
 ### opencode auth
 
 Manage integrations and credentials. Credentials are stored by the server in its database rather than in `auth.json`.
@@ -397,6 +395,8 @@ opencode auth switch anthropic
 The hidden `opencode login` command is an alias for `auth login`.
 
 ---
+
+<AdInArticle />
 
 ### opencode models
 

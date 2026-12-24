@@ -93,10 +93,11 @@ When the same file extension matches more than one formatter, OpenCode tries the
 - In Python projects, **`ruff` comes before `uv`**; in Ruby projects, **`rubocop` comes before `standardrb`**.
 :::
 
+<AdInArticle />
+
 ---
 
 ## How It Works
-<AdInArticle />
 
 When OpenCode modifies a file through its built-in write tools, it formats automatically following this flow:
 

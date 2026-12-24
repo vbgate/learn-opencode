@@ -113,8 +113,6 @@ OpenCode `v2.6.3` 内置了 253 个可配置 TUI 键绑定，本课按三个标�
 
 ## 精选 15 个快捷键
 
-<AdInArticle />
-
 ### 🔥 第一梯队：每天必用（6 个）
 
 先记住这 6 个，日常对话立马顺手很多（发送消息直接按 <kbd>Enter</kbd>）：
@@ -167,6 +165,8 @@ v2.6.3 又给命令面板（`command.palette.show`）加了两个默认键：除
 > 顺手多记两个常用键：<kbd>Ctrl</kbd>+<kbd>X</kbd> → <kbd>B</kbd> 切换右侧信息侧边栏，<kbd>Ctrl</kbd>+<kbd>T</kbd> 切换当前模型的推理变体（Reasoning Effort）。
 >
 > v2.6.3 还新增了一对好用的键：<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd>（`session.message.user.previous` / `next`）在**你发过的用户消息**之间前后跳转，长对话里回头找自己某条提示词很省事。`Super` 在 macOS 上是 `Cmd`，在 Linux / Windows 上是 `Win` 键；如果这个组合被你的桌面环境占了，可以去 `cli.json` 改绑。
+
+<AdInArticle />
 
 ### 🧑‍💻 程序员专属：输入框 Readline 快捷键
 

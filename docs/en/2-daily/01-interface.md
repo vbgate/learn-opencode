@@ -70,8 +70,6 @@ This lesson focuses on the terminal TUI (verified against OpenCode `v2.5.1` sour
 
 ## Core Concepts
 
-<AdInArticle />
-
 ### TUI Interface Tour
 
 After launching OpenCode, you'll see an interface laid out like this:
@@ -151,6 +149,8 @@ In OpenCode v2, TUI client settings have been consolidated from the legacy `tui.
 | `/` | Invoke slash commands | `/help` for help, `/settings` to open settings |
 
 ---
+
+<AdInArticle />
 
 ## Follow Along
 
