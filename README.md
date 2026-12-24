@@ -7,7 +7,8 @@
   
   <br>
   
-  <a href="https://learnopencode.com/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=home" target="_blank">🌐 在线阅读</a> ·
+  <a href="https://learnopencode.com/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=home" target="_blank">🌐 中文在线阅读</a> ·
+  <a href="https://learnopencode.com/en/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=en_home" target="_blank">🌍 English Tutorial</a> ·
   <a href="https://learnopencode.com/community?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opencode_start&amp;utm_content=community" target="_blank">💬 加入社群</a> ·
   <a href="https://github.com/vbgate/learn-opencode">⭐ Star 支持</a>
 
@@ -32,7 +33,14 @@
 | 跑本地模型或连接另一台机器 | [Ollama 本地接入](https://learnopencode.com/1-start/04g-ollama?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=ollama) · [远程连接和配对](https://learnopencode.com/5-advanced/09a-remote-basics?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=remote) |
 | 解决消息发送失败或 MCP 断连 | [常见报错排查](https://learnopencode.com/appendix/troubleshoot?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=errors) |
 
-**English** · [Quick start](https://learnopencode.com/en/1-start/?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_start) · [Compare coding tools](https://learnopencode.com/en/1-start/01a-tool-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_tools) · [Compare model costs](https://learnopencode.com/en/1-start/04k-model-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_costs)
+## 🌍 English Guide (OpenCode v2.6.7)
+
+| What you want to do | Direct guide |
+| --- | --- |
+| Start from scratch & install OpenCode v2 | [English Home](https://learnopencode.com/en/?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_home) · [Quick Start](https://learnopencode.com/en/1-start/?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_start) · [Installation](https://learnopencode.com/en/1-start/02-install?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_install) |
+| Compare tools & model pricing | [OpenCode vs Claude Code vs Codex CLI](https://learnopencode.com/en/1-start/01a-tool-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_tools) · [Model Costs](https://learnopencode.com/en/1-start/04k-model-comparison?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_costs) |
+| Native Rust Desktop, Ollama & MCP | [Rust Desktop & Built-in Browser](https://learnopencode.com/en/2-daily/07-desktop-app?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_desktop) · [Local Ollama](https://learnopencode.com/en/1-start/04g-ollama?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_ollama) · [MCP & Code Mode](https://learnopencode.com/en/5-advanced/07a-mcp-basics?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_mcp) |
+| Fix 400 / timeout / browser engine errors | [Troubleshooting Guide](https://learnopencode.com/en/appendix/troubleshoot?utm_source=github&utm_medium=referral&utm_campaign=opencode_start&utm_content=en_errors) · [Agent-ready `llms.txt`](https://learnopencode.com/en/llms.txt) |
 
 ---
 
