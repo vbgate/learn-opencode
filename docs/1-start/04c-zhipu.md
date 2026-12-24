@@ -21,6 +21,11 @@ prerequisite:
 
 已经订阅了智谱编程套餐，先在 `/connect` 里找 **Zhipu AI Coding Plan**。如果你只想按量试几次，选 **Zhipu AI**，先看[模型费用对比](./04k-model-comparison)。
 
+::: tip 💡 准备开通智谱 GLM Coding Plan？
+- **高频写代码推荐套餐**：通过[智谱 GLM Coding Plan 开通入口（含本站邀请码）](https://www.bigmodel.cn/glm-coding?ic=PNSI6JU6FP)查看最新档位与优惠（价格与活动以智谱官方结算页为准；开通后在 OpenCode 中选 `Zhipu AI Coding Plan` 即可使用 `glm-5.4` / `glm-5.3-flash`）。
+- **低频试用选按量**：直接看[三家国内模型按量费用对比](./04k-model-comparison)，再按下方步骤用普通 API Key 接入。
+:::
+
 ## 第 1 步　确认密钥来自哪个入口
 
 本文使用智谱中国大陆平台。下表按 [OpenCode v2.6.6 模型目录](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt)列出示例。Z.AI 国际平台有独立入口。

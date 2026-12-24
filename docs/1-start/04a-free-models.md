@@ -21,6 +21,12 @@ prerequisite:
 
 > 适合：你想 **0 成本、0 配置** 先跑通 OpenCode 的第一次对话，再决定后续要不要升级 OpenCode Go 或接入国内模型。
 
+::: tip ⚡ 10 秒直接跑起来（不用注册、不用填 Key）
+1. 在项目目录打开终端，直接运行 `opencode`
+2. 输入 `/models`，选带 `Free` 标识的模型（国内推荐优先试 `opencode/deepseek-v4.1-flash-free`）
+3. 直接发第一句话开始写代码。**免费额度用完或写大项目卡限时**，一步对照切换：[DeepSeek / 智谱 / MiniMax 费用实测对比](./04k-model-comparison) · [智谱 GLM 编程套餐](./04c-zhipu) · [MiniMax M Plan](./04d-minimax) · [DeepSeek 按量接入](./04b-deepseek)
+:::
+
 安装 OpenCode 后，哪怕不注册账号、不填 API Key，它也会自动开启内置的免费模型通道（`opencode` 提供商，自动以匿名 `public` 模式加载 `$0` 免费模型），装完就能直接开聊。
 
 ---

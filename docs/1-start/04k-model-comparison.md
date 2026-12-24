@@ -55,7 +55,7 @@ tags:
 - **每月预算 10 元左右**。先用按量 API 做一周记录。按上表的用量，100 次 DeepSeek Flash 任务约 2.8～5.6 元。长会话、多次重试或读取大量文件会改变这个结果。
 - **每天多轮使用**。用上个月的实际 API 账单与套餐续订价对比。比如按量花了 40 元，若某套餐续订价为 60 元，且完成的任务数量与质量相同，继续按量每月可省 20 元。这个例子中的 60 元是假设值。
 
-[智谱 GLM Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/overview) 有 5 小时和每周积分上限。[MiniMax M Plan](https://platform.minimax.cn/docs/m-plan/intro) 的限制取决于档位和模型。购买前要看忙碌时段的额度能否支持你完成一项任务，还要确认是否允许额外付费。已有订阅时，检查模型前缀是否为 `zhipuai-coding-plan/` 或 `minimax-cn-coding-plan/`。上表的普通 API 前缀适用于按量入口。
+[智谱 GLM Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/overview) 有 5 小时和每周积分上限（完整配置与开通入口见[智谱接入教程](./04c-zhipu)）。[MiniMax M Plan](https://platform.minimax.cn/docs/m-plan/intro) 的限制取决于档位和模型（完整配置与开通入口见[MiniMax 接入教程](./04d-minimax)）。购买前要看忙碌时段的额度能否支持你完成一项任务，还要确认是否允许额外付费。已有订阅时，检查模型前缀是否为 `zhipuai-coding-plan/` 或 `minimax-cn-coding-plan/`。上表的普通 API 前缀适用于按量入口。
 
 ## 用同一道题测两款模型
 

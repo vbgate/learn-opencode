@@ -21,6 +21,11 @@ prerequisite:
 
 If you have a coding subscription, look for **Zhipu AI Coding Plan** in `/connect`. For occasional metered use, [compare API costs](./04k-model-comparison) and choose **Zhipu AI**.
 
+::: tip 💡 Signing up for Zhipu GLM Coding Plan?
+- **Daily coding subscription**: Check current tiers and checkout pricing via the [Zhipu GLM Coding Plan signup link (community referral)](https://www.bigmodel.cn/glm-coding?ic=PNSI6JU6FP), then choose `Zhipu AI Coding Plan` in `/connect` for `glm-5.4` / `glm-5.3-flash`.
+- **Light metered use**: [Compare DeepSeek, MiniMax, and Zhipu metered rates](./04k-model-comparison) first, then follow Step 1 below.
+:::
+
 ## Step 1. Check where your key was issued
 
 This guide covers Zhipu’s mainland China platform. The international Z.AI platform has separate providers. The examples come from the [OpenCode v2.6.6 model catalog](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt).

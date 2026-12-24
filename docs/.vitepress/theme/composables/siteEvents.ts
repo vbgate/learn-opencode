@@ -7,7 +7,7 @@ type AdEvent = 'ad_slot_near' | 'ad_slot_wait_width' | 'ad_slot_queued' | 'ad_sl
 type SiteEvents = Record<AdEvent, { placement: AdPlacement }> & {
   partner_click: { partner: 'zhipu' | 'minimax' }
   next_lesson: { destination: string }
-  community_open: { channel: 'community' | 'vip' }
+  community_open: { channel: 'community' | 'vip' | 'enterprise' }
   group_invite_save: { group_number: number }
 }
 
@@ -30,8 +30,9 @@ function handleLink(event: MouseEvent) {
   if (partner) return trackSiteEvent('partner_click', { partner })
   if (link.origin !== location.origin) return
   if (link.pathname === '/community' || link.pathname === '/en/community') {
-    if (link.pathname === location.pathname && link.hash !== '#vip') return
-    return trackSiteEvent('community_open', { channel: link.hash === '#vip' ? 'vip' : 'community' })
+    const channel = link.hash === '#enterprise' ? 'enterprise' : link.hash === '#vip' ? 'vip' : 'community'
+    if (link.pathname === location.pathname && channel === 'community') return
+    return trackSiteEvent('community_open', { channel })
   }
   if (link.matches('.pager-link.next')) trackSiteEvent('next_lesson', { destination: link.pathname })
 }

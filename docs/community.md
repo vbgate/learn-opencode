@@ -34,6 +34,10 @@ import GroupInvite from './.vitepress/theme/components/GroupInvite.vue'
 
 需要优先答疑、深入交流工作流或一对一沟通，可以[添加上方微信](#contact)，备注「OpenCode VIP」了解付费群的服务内容与费用。公开教程和普通群继续免费。
 
+### 企业团队内训与内网落地 {#enterprise}
+
+如果你的团队正在推进 OpenCode 私有化部署、内网 AI 网关接入（LiteLLM / Kong / 自签 CA）、权限安全策略或全员 AI 编程工作流培训，可以[添加上方微信](#contact)，备注「OpenCode 企业落地」交流具体需求与可行方案。
+
 ## 公众号与 QQ 群
 
 <div class="qrcode-section">

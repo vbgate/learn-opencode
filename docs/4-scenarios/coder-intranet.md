@@ -305,6 +305,10 @@ registry = "http://npm-mirror.company.internal/"
 
 > 如果你想更进一步，把认证也集中管理（让团队不用每人手动配 Token），可以学习 **[5.11a 企业认证集成](../5-advanced/11a-enterprise-auth)**。
 
+::: tip 🏢 正在推进团队内网落地或企业内训？
+如果你在公司内部推广 OpenCode 时遇到内网网关、合规策略、自签证书或团队上手培训问题，欢迎前往 [社群与企业落地交流](/community#enterprise) 联系沟通，也欢迎把本页直接收藏到团队内部 Wiki。
+:::
+
 ---
 
 ## 附录：源码参考

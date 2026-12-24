@@ -22,6 +22,11 @@ prerequisite:
 
 [MiniMax 国内订阅说明](https://platform.minimax.cn/docs/m-plan/intro)使用 **M Plan** 这个名称。在 [OpenCode v2.6.6 的模型目录](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt)里，国内套餐入口显示为 **MiniMax Token Plan (minimax.cn)**。搜索 `MiniMax` 即可找到相关入口。
 
+::: tip 💡 准备开通 MiniMax M Plan 国内编程套餐？
+- **高频写代码推荐订阅**：通过 [MiniMax M Plan 开通入口（含本站邀请码）](https://platform.minimaxi.com/subscribe/token-plan?code=2OOzWR9jAE&source=link)查看档位与优惠（链接沿用旧域名，活动资格与价格以官方结算页为准；开通后在 OpenCode 中选 `MiniMax Token Plan (minimax.cn)` 即可使用 `MiniMax-M4` / `MiniMax-M3.1-Flash`）。
+- **低频试用选按量**：先看[三家国内模型按量费用对比](./04k-model-comparison)，按下方步骤用普通 API Key 接入。
+:::
+
 ## 第 1 步　按账号地区和付费方式选入口
 
 | 账号与付费方式 | OpenCode 中的名称 | 提供商 ID |

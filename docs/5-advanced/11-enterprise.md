@@ -343,6 +343,10 @@ registry=https://your-company.jfrog.io/api/npm/npm-virtual/
 
 ## 附录：源码参考
 
+::: tip 🏢 正在推进企业级安全治理或团队落地？
+如果你的团队正在规划 OpenCode 托管策略（`policies`）、SSO/OIDC 统一认证、企业 AI 网关接入或内部培训，欢迎前往 [社群与企业落地交流](/community#enterprise) 联系沟通。
+:::
+
 <details>
 <summary><strong>点击展开查看源码位置</strong></summary>
 

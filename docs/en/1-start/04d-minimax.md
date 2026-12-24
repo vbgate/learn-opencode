@@ -22,6 +22,11 @@ prerequisite:
 
 [MiniMax’s mainland subscription guide](https://platform.minimax.cn/docs/m-plan/intro) calls the subscription **M Plan**. The [OpenCode v2.6.6 catalog](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/models-dev/snapshot.txt) lists the mainland subscription as **MiniMax Token Plan (minimax.cn)**. Search for `MiniMax` to see the available providers.
 
+::: tip 💡 Signing up for MiniMax M Plan (Mainland China)?
+- **Daily coding subscription**: Check current tiers and checkout pricing via the [MiniMax M Plan signup link (community referral)](https://platform.minimaxi.com/subscribe/token-plan?code=2OOzWR9jAE&source=link), then select `MiniMax Token Plan (minimax.cn)` in `/connect` for `MiniMax-M4` / `MiniMax-M3.1-Flash`.
+- **Light metered use**: [Compare DeepSeek, MiniMax, and Zhipu metered rates](./04k-model-comparison) first, then follow Step 1 below.
+:::
+
 ## Step 1. Match your region and billing method
 
 | Account and billing | Display name in OpenCode | Provider ID |
