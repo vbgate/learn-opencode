@@ -228,17 +228,14 @@ export default defineConfig({
   },
 
   head: [
-    // 基础站点级标签（页面专属 og:title / og:description / JSON-LD 统一由 transformHead 按页动态生成，避免重复）
+    // 基础站点级标签（页面专属 author / og:title / og:image / og:description / JSON-LD 统一由 transformHead 按页动态生成，避免重复）
     ['link', { rel: 'icon', href: '/favicon.png', type: 'image/png' }],
     ['meta', { name: 'theme-color', content: '#10b981' }],
-    ['meta', { name: 'author', content: 'OpenCode 中文社区' }],
 
-    // Open Graph / Twitter 通用卡片配置
-    ['meta', { property: 'og:image', content: 'https://learnopencode.com/og-image.png' }],
+    // Open Graph / Twitter 固定维度配置
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:image', content: 'https://learnopencode.com/og-image.png' }],
 
     // Google Analytics 仅在主域名加载。先初始化事件队列，以便记录 AdSense 脚本加载结果。
     ['script', {}, `
@@ -290,8 +287,14 @@ export default defineConfig({
       : []
     const keywords = Array.from(new Set([...pageTags, ...baseKeywords])).join(',')
 
-    // Canonical & 页面专属 OG / Twitter Meta（消除全站重复 Meta）
+    const ogImageUrl = isEn ? `${SITE_ORIGIN}/og-image-en.png` : `${SITE_ORIGIN}/og-image.png`
+    const ogImageAlt = isEn
+      ? 'OpenCode Practical Guide - AI Coding Agent Tutorial'
+      : 'OpenCode 中文教程 - AI 编程助手实战指南'
+
+    // Canonical & 页面专属 OG / Twitter Meta（消除全站重复 Meta，中英文分图）
     head.push(['link', { rel: 'canonical', href: canonicalUrl }])
+    head.push(['meta', { name: 'author', content: isEn ? 'OpenCode Community' : 'OpenCode 中文社区' }])
     head.push(['meta', { name: 'keywords', content: keywords }])
     head.push(['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }])
     head.push(['meta', { property: 'og:locale', content: isEn ? 'en_US' : 'zh_CN' }])
@@ -299,8 +302,11 @@ export default defineConfig({
     head.push(['meta', { property: 'og:url', content: canonicalUrl }])
     head.push(['meta', { property: 'og:title', content: fullTitle }])
     head.push(['meta', { property: 'og:description', content: pageDesc }])
+    head.push(['meta', { property: 'og:image', content: ogImageUrl }])
+    head.push(['meta', { property: 'og:image:alt', content: ogImageAlt }])
     head.push(['meta', { name: 'twitter:title', content: fullTitle }])
     head.push(['meta', { name: 'twitter:description', content: pageDesc }])
+    head.push(['meta', { name: 'twitter:image', content: ogImageUrl }])
 
     // 结构化数据 JSON-LD：首页输出 WebSite，内页输出 BreadcrumbList + TechArticle
     if (isHome) {
@@ -342,7 +348,7 @@ export default defineConfig({
           url: canonicalUrl,
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
           inLanguage: isEn ? 'en-US' : 'zh-CN',
-          image: `${SITE_ORIGIN}/og-image.png`,
+          image: ogImageUrl,
           author: org,
           publisher: org,
         }
@@ -456,9 +462,10 @@ export default defineConfig({
 
   themeConfig: {
     logo: {
-      light: '/logo-light.png',  // 浅色主题 → 浅色背景 logo
-      dark: '/logo-dark.png',    // 深色主题 → 深色背景 logo
-    },
+      light: { src: '/logo-light.png', width: 24, height: 24 },
+      dark: { src: '/logo-dark.png', width: 24, height: 24 },
+      alt: 'OpenCode',
+    } as any,
 
     nav: [
       { text: '开始学习', link: '/1-start/' },
