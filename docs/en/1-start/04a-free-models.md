@@ -21,6 +21,12 @@ prerequisite:
 
 > Best for: Getting your **first OpenCode conversation running at zero cost with zero configuration**, before deciding whether to upgrade to OpenCode Go or connect another provider.
 
+::: tip ⚡ Start in 10 Seconds (No Sign-Up, No API Key)
+1. Open your terminal inside any project directory and run `opencode`
+2. Run `/models` and pick any model marked `Free` (recommended defaults: `opencode/big-pickle` or `opencode/deepseek-v4.1-flash-free`)
+3. Send your first prompt right away. **When you hit free limits or work on larger projects**, compare and switch in one step: [DeepSeek / Zhipu / MiniMax Cost Comparison](./04k-model-comparison) · [Zhipu GLM Coding Plan](./04c-zhipu) · [MiniMax M Plan](./04d-minimax) · [DeepSeek Pay-As-You-Go](./04b-deepseek)
+:::
+
 Even without registering an account or entering an API key, OpenCode automatically enables its built-in free model channel right after installation (the `opencode` provider automatically loads `$0` free models in anonymous `public` mode), so you can start chatting immediately.
 
 ---

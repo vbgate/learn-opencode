@@ -306,6 +306,10 @@ You learned how to:
 
 > Want to take enterprise rollout even further with centralized authentication (so teammates don't have to manage tokens by hand)? Continue to **[5.11a Enterprise Authentication Integration](/en/5-advanced/11a-enterprise-auth)**.
 
+::: tip 🏢 Rolling Out OpenCode on a Corporate Intranet?
+If your team is setting up an internal AI gateway, compliance policies, self-signed CAs, or internal workshops, reach out via [Community & Enterprise Rollout](/en/community#enterprise)—and feel free to bookmark this page in your internal engineering Wiki.
+:::
+
 ---
 
 ## Appendix: Source Code Reference

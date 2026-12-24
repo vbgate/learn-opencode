@@ -545,6 +545,10 @@ opencode auth list
 >
 > 下一课：**[5.12a 插件基础](./12a-plugins-basics)**。
 
+::: tip 🏢 需要推进 `/.well-known/opencode` 或企业 OIDC 统一认证落地？
+如果团队在对接内部 IdP、MDM / Windows 组策略下发或私有 AI 网关集成时需要落地咨询与内训支持，欢迎前往 [社群与企业落地交流](/community#enterprise) 联系沟通。
+:::
+
 ---
 
 ## 附录：源码参考

@@ -545,6 +545,10 @@ You learned how to:
 >
 > Next: **[5.12a Plugin Basics](/en/5-advanced/12a-plugins-basics)**.
 
+::: tip 🏢 Deploying `/.well-known/opencode` or Enterprise OIDC?
+If your team needs guidance on corporate IdP integration, MDM / Windows Group Policy rollout, or private AI gateways, reach out via [Community & Enterprise Rollout](/en/community#enterprise).
+:::
+
 ---
 
 ## Appendix: Source Code Reference

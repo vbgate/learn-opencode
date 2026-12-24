@@ -55,7 +55,7 @@ Prices checked on December 20, 2026. Check the current rates at [DeepSeek](https
 - **Around 10 CNY per month.** Track a week of metered use first. At the example volumes above, 100 DeepSeek Flash tasks would cost 2.8–5.6 CNY. Long sessions, retries and large files can change that figure.
 - **Several sessions a day.** Compare your actual monthly API bill with the subscription renewal price. If metered use cost 40 CNY and a plan would cost 60 CNY for the same number and quality of completed tasks, metered use would save 20 CNY. The plan price here is hypothetical.
 
-[Zhipu GLM Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/overview) has five-hour and weekly credit limits. [MiniMax M Plan](https://platform.minimax.cn/docs/m-plan/intro) limits depend on the tier and model. Check whether you can finish a typical work session within the limits and whether extra billing is enabled. For mainland subscriptions, check the prefix for `zhipuai-coding-plan/` or `minimax-cn-coding-plan/`. The table above uses metered providers.
+[Zhipu GLM Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/overview) has five-hour and weekly credit limits (see our [Zhipu GLM setup guide](./04c-zhipu) for full configuration and signup). [MiniMax M Plan](https://platform.minimax.cn/docs/m-plan/intro) limits depend on the tier and model (see our [MiniMax setup guide](./04d-minimax) for full configuration and signup). Check whether you can finish a typical work session within the limits and whether extra billing is enabled. For mainland subscriptions, check the prefix for `zhipuai-coding-plan/` or `minimax-cn-coding-plan/`. The table above uses metered providers.
 
 ## Compare two models on the same task
 

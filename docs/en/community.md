@@ -75,6 +75,10 @@ OpenCode is open source and we welcome contributions!
 
 <a href="https://github.com/anomalyco/opencode/blob/main/CONTRIBUTING.md" class="link-button">Read Contributing Guide</a>
 
+## Enterprise Training & Intranet Rollout {#enterprise}
+
+Rolling out OpenCode across an engineering team—including air-gapped intranets, internal AI gateways (LiteLLM / Kong / self-signed CA), centralized `policies`, or team onboarding workshops? Reach out via [GitHub Discussions](https://github.com/vbgate/learn-opencode/discussions) or connect with our maintainers on the [Chinese community & enterprise contact page](/community#enterprise).
+
 ## Community Guidelines
 
 <div class="rules-section">
@@ -146,7 +150,7 @@ OpenCode is open source and we welcome contributions!
   color: white;
   padding: 0.6rem 1.5rem;
   border-radius: 8px;
-  font-weight: 2000+;
+  font-weight: 600;
   text-decoration: none;
   transition: background 0.2s ease;
 }
@@ -207,7 +211,7 @@ OpenCode is open source and we welcome contributions!
   color: white;
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
-  font-weight: 2000+;
+  font-weight: 600;
   text-decoration: none;
   margin: 1rem 0;
   transition: opacity 0.2s ease;

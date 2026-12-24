@@ -339,6 +339,10 @@ registry=https://your-company.jfrog.io/api/npm/npm-virtual/
 >
 > Next lesson: **[5.11a Enterprise Auth Integration](/en/5-advanced/11a-enterprise-auth)**.
 
+::: tip 🏢 Planning Enterprise Governance or Team Onboarding?
+If your organization is rolling out OpenCode managed `policies`, SSO/OIDC identities, internal AI gateways, or team workshops, reach out via [Community & Enterprise Rollout](/en/community#enterprise).
+:::
+
 ---
 
 ## Appendix: Source Code Reference
