@@ -693,6 +693,8 @@ OpenCode 把终端进程交给了独立的轻量守护进程 `opencode-pty`（`P
 | 按 `Cmd+Shift+M` 没反应，也找不到麦克风按钮 | 本机没有安装 Hex | 安装 Hex 后重试；没有 Hex 时听写功能整体隐藏 |
 | 想用引用弹窗只发一条批注，按 `Enter` 却只是保存没发出去 | 在批注编辑弹窗里 `Enter` 是保存批注 | 按 `Cmd+Enter`（Win/Linux 为 `Ctrl+Enter`）即可单独发送该条引用，且保留主输入框草稿 |
 | 删 Worktree 时提示跳过 | 目标 Worktree 处于活跃状态、仍关联会话，或存在未提交 / 未合并改动 | 先切出该目录、处理完未提交代码再删，避免误丢改动 |
+| 权限确认条容易误点成「Always allow」而非「Allow once」 | `v2.6` 桌面端权限拆分按钮中「Allow once」收在下拉菜单里（上游 [#72109](https://github.com/anomalyco/opencode/issues/72109) 正在推进交换主按钮） | 审批高危命令前先展开下拉确认选 **Allow once**；更稳妥的做法是在 `opencode.json` 的 `permissions` 规则数组里按最小权限预先固化允许与询问策略（参见 [5.5 权限控制](/5-advanced/05-permissions)） |
+| Linux 桌面端报 `No compatible browser engine is available` | Arch / CachyOS 等发行版包提前从新 tag 构建，与线上稳定版引擎清单修订号短暂错配（上游 [#74651](https://github.com/anomalyco/opencode/issues/74651)） | 暂不需要内置浏览器时可在 `opencode.json` 加 `"plugins": ["-opencode.browser"]`，或改用官方 Release 安装包，详见[故障排除第 8 节](/appendix/troubleshoot#desktop-browser-engine-mismatch) |
 
 ---
 

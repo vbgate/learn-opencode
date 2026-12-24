@@ -12,6 +12,8 @@ description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Chec
 - `command not found` — [locate the executable](../1-start/02b-install-troubleshoot).
 - A single provider fails — [check connectivity and access](../1-start/03-network).
 - [`Failed to send prompt`](#prompt-failed) — send a short message without attachments in a new session and look up the error reference in the logs.
+- [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) — test `/new` to isolate session-history poisoning, then recover with `/compact` or tune `headerTimeout`.
+- [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) — common on Linux distro builds packaged ahead of the engine feed; see Section 8.
 - [Missing local Ollama models](../1-start/04g-ollama#check-local) — list models on the host running the service.
 - [Web UI pairing failed](../5-advanced/09a-remote-basics) — check whether you are using a foreground instance or the background service.
 
@@ -340,6 +342,59 @@ Anthropic is overloaded (529). Claude Code exhausted its retries. Try again shor
      }
    }
    ```
+
+### 7. Long Sessions Failing with `400 invalid_request_error (param: messages)`, `multimodal input is not supported`, or `Timed out waiting for response headers` {#session-history-400-timeout}
+
+**Symptoms**:
+- A plain-text follow-up repeatedly fails with `provider.invalid-request · 400 (type: invalid_request_error, param: messages)` or `400 multimodal input is not supported by this chat renderer`
+- Requests stall for 5 minutes and fail with `AI.Error: Timed out waiting for response headers`
+- A fresh `/new` session in the same project works fine, yet **neither `/fork` nor a full `opencode uninstall` + reinstall fixes the stuck session**
+
+**Root Cause (The Hidden Mechanism)**:
+On every turn, OpenCode replays the **entire persisted session history from `opencode.db`—including screenshots, attachments, and tool outputs from dozens of turns ago**:
+- `opencode uninstall` intentionally preserves `opencode.db`, and `/fork` copies the exact same history, so neither removes a "poisoned" turn;
+- If an earlier image part is rejected after a backend switch to text-only, a tool result carries malformed bytes, or a 200k+ token + image payload takes longer than 5 minutes for a slow gateway to start responding, every subsequent message in that session fails the same way.
+
+**Four-Step Diagnosis & Recovery**:
+
+1. **Isolate with `/new` first**: Send a short text prompt in a new session. If `/new` succeeds, the issue is **session history or large-payload timeout**, not a broken install.
+2. **Try `/compact` before abandoning the session**:
+   - When historical images trigger `multimodal input is not supported` or bloat the payload, running `/compact` replaces older turns (and inline images) with a clean text summary and typically restores the session immediately.
+   - If `/compact` itself returns `400` (because compaction also sends the offending history), run `/undo` to step back past the bad turn, or run `opencode session export <sessionID>` to inspect the trailing messages and oversized base64 parts.
+3. **Separate client header timeout from upstream gateway `504` (`headerTimeout`)**:
+   - In OpenCode `v2.6.7`, **`headerTimeout` defaults to 5 minutes (`300,000 ms`)**—automatically raised to **10 minutes (`600,000 ms`)** only for catalog model families prefixed with `gemini` or `deepseek`. `chunkTimeout` defaults to **15 minutes (`900,000 ms`)**, and whole-request `timeout` is unbounded by default.
+   - If large contexts legitimately take longer on third-party gateways (such as NVIDIA NIM or custom relays), override them per provider in `opencode.json` (milliseconds, or `false` to disable):
+     ```jsonc
+     {
+       "providers": {
+         "nvidia": {
+           "settings": {
+             "headerTimeout": 600000,
+             "chunkTimeout": 900000
+           }
+         }
+       }
+     }
+     ```
+   - If raising `headerTimeout` turns the error into `Provider request failed with HTTP 504`, the **provider's own gateway timed out** (not OpenCode)—reduce attached images, run `/compact`, or switch providers.
+4. **Capture opaque 400 bodies locally**: When a provider returns a generic `param: messages` rejection, a tiny local plugin in `~/.config/opencode/plugins/` using the `http.response` hook can log the raw upstream error JSON on `status === 400` without sharing private session data.
+
+### 8. Desktop `v2.6` Reports `No compatible browser engine is available` or Crashes on Older CPUs {#desktop-browser-engine-mismatch}
+
+**Symptoms**:
+- On Linux Desktop, the built-in browser fails with `No compatible browser engine is available for this build (needs revision X, manifest serves Y)` (seen on distro packages such as Arch / CachyOS built from tag `v2.6.7` ahead of the stable engine feed; tracked upstream in [#74651](https://github.com/anomalyco/opencode/issues/74651))
+- On Intel macOS (`x64`) or older Linux machines, `v2.6+` Desktop crashes on launch (e.g., `SIGBUS`) or is rejected by the installer
+
+**Cause & Solutions**:
+1. **Browser engine feed mismatch**: `v2.6` Desktop downloads a matching sandboxed browser engine revision on demand. When a distro package is compiled from a fresh tag before the stable feed publishes that revision, the installer refuses to launch an incompatible engine.
+   - **Immediate workaround**: If you don't need the built-in browser right now, disable the browser plugin in `opencode.json` to keep using chat and terminals cleanly:
+     ```jsonc
+     {
+       "plugins": ["-opencode.browser"]
+     }
+     ```
+   - **Permanent fix**: Use the official GitHub Releases build or wait for the matching engine feed revision to roll out.
+2. **Verify `v2.6` OS & CPU minimums**: Native Rust + Rune Desktop requires **macOS 13.0+ (Intel Macs require `AVX`)**, **Windows 10 1803+**, and **Linux `glibc 2.31+` (`x64` CPUs require `SSE4.2` + `POPCNT`)**. On older hardware, use the native TUI (`opencode`) or access `opencode serve` from a standard browser.
 
 ---
 
@@ -1011,6 +1066,8 @@ If none of the steps above resolve your issue:
 | Diagnostic commands (`debug paths` / `debug config` / `service status` / `--print-logs`) | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
 | Unified log append, 50 MiB in-place truncation & `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
 | Empty response detection and continuation limit (`v2.6.5`) | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
+| Provider `headerTimeout` (5 min default, 10 min for `gemini`/`deepseek`) & `chunkTimeout` (15 min) | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
+| Local plugin `http.response` hook & Desktop browser engine revision check (`v2.6.7`) | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
 | API exponential backoff retry, 1-hour unreachable window & timeout cap | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | Context overflow, payload-too-large & media-limit error patterns | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | Tool output truncation (2,000 lines / 50 KiB / 7-day retention) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

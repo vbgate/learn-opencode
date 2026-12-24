@@ -12,6 +12,8 @@ description: "从第一条错误定位 OpenCode 安装、模型权限、发送�
 - `command not found` 或找不到命令，先[查实际安装路径](../1-start/02b-install-troubleshoot)。
 - 只有一个提供商超时或拒绝访问，先[区分连接与授权问题](../1-start/03-network)。
 - [`Failed to send prompt`](#prompt-failed) 先在新会话发一条不带附件的短消息，再对照日志里的错误编号。
+- [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) 先开 `/new` 判断是否属于「长会话历史污染」，再用 `/compact` 或调整 `headerTimeout`。
+- [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) 常见于 Linux 发行版提前从源码 tag 打包，详见第 8 节。
 - [本地 Ollama 不显示](../1-start/04g-ollama#check-local)，从服务所在机器验证模型列表。
 - [Web UI 无法配对](../5-advanced/09a-remote-basics)，先分清前台实例和后台服务。
 
@@ -339,6 +341,59 @@ Anthropic is overloaded (529). Claude Code exhausted its retries. Try again shor
      }
    }
    ```
+
+### 7. 长会话反复报 `400 invalid_request_error (param: messages)` / `multimodal input is not supported` / `Timed out waiting for response headers` {#session-history-400-timeout}
+
+**症状**：
+- 明明这轮只发了一句纯文本，却反复收到 `provider.invalid-request · 400 (type: invalid_request_error, param: messages)`，或 `400 multimodal input is not supported by this chat renderer`
+- 请求卡住整整 5 分钟后报 `AI.Error: Timed out waiting for response headers`
+- 同一项目新开 `/new` 一切正常，但**当前会话即使用 `/fork` 甚至 `opencode uninstall` 重装依然复现**
+
+**核心原因（最容易忽略的机制）**：
+OpenCode 每次发请求都会把**当前会话保存在 `opencode.db` 中的完整历史消息（含几十轮前的内联截图、附件和工具输出）重新打包发给模型**。因此：
+- `opencode uninstall` 默认保留本地 `opencode.db`，`/fork` 也会原样复制这段历史，两者都清不掉“历史污染”；
+- 只要某条历史记录里夹带了不兼容内容（例如之前发过的图片在切到纯文本后端后被拒、个别工具输出含非法字符/过大载荷），或者 200k+ token + 图片让上游网关 5 分钟内还没吐出响应头，这一整个会话就会卡死。
+
+**四步排查与恢复**：
+
+1. **先用 `/new` 隔离定位**：新建空会话发一句纯文本。如果 `/new` 正常、仅旧会话报错，100% 是**历史消息问题或大上下文超时**，无需卸载重装。
+2. **优先用 `/compact` 抢救上下文**：
+   - 当会话因历史图片被纯文本路由拒绝（`multimodal input is not supported`）或历史载荷过重时，执行 `/compact` 会把旧对话（含历史内联图片）浓缩为纯文本摘要，通常执行后立刻恢复可用。
+   - 如果 `/compact` 自身也报 400（说明压缩请求同样带上了损坏消息），先用 `/undo` 撤回最近一两轮工具调用，或用 `opencode session export <sessionID>` 导出 JSON 检查末尾消息与超大 base64 附件。
+3. **区分本机等待超时 vs 上游网关超时（`headerTimeout`）**：
+   - OpenCode `v2.6.7` 默认 **首响应头超时 `headerTimeout` 为 5 分钟（`300,000 ms`）**（仅目录 `family` 属于 `gemini*` / `deepseek*` 的模型默认放宽到 **10 分钟 `600,000 ms`**），流式分块超时 `chunkTimeout` 默认 **15 分钟（`900,000 ms`）**，总时长 `timeout` 默认不限。
+   - 如果大上下文在第三方中转 / NVIDIA 等较慢网关上触发 `Timed out waiting for response headers`，可在 `opencode.json` 为该 Provider 单独拉长（单位毫秒，设 `false` 可关闭）：
+     ```jsonc
+     {
+       "providers": {
+         "nvidia": {
+           "settings": {
+             "headerTimeout": 600000,
+             "chunkTimeout": 900000
+           }
+         }
+       }
+     }
+     ```
+   - 调大后若报错变成 `Provider request failed with HTTP 504`，说明是**上游 Provider 自己的网关超时**（而非 OpenCode 本机断连），建议精简图片附件、执行 `/compact` 或切换 Provider。
+4. **本地抓原始 400 响应体（不泄露隐私）**：当上游只返回泛化的 `param: messages` 时，可写一个本地插件放进 `~/.config/opencode/plugins/`，挂载 `http.response` Hook 仅在 `status === 400` 时把上游原始错误 JSON 写入本地日志定位具体字段。
+
+### 8. Desktop `v2.6` 报 `No compatible browser engine is available` 或老旧 CPU 启动崩溃 {#desktop-browser-engine-mismatch}
+
+**症状**：
+- Linux 桌面端打开内置浏览器时报错：`No compatible browser engine is available for this build (needs revision X, manifest serves Y)`（常见于 Arch / CachyOS 等发行版提前从源码 tag 打包 `v2.6.7` 的情况，对应上游 [#74651](https://github.com/anomalyco/opencode/issues/74651)）
+- macOS Intel（x64）或较旧 Linux 机器安装 `v2.6+` Desktop 后直接崩溃（如 `SIGBUS`）或被安装器拒绝
+
+**原因与解决方案**：
+1. **浏览器引擎版本错配**：`v2.6` 桌面端会在启动后从在线清单拉取匹配修订号的沙箱浏览器引擎；当第三方发行版包基于刚打的 tag 构建、而稳定版引擎清单尚未推送对应 revision 时，就会触发该报错。
+   - **立即可用的绕过**：如果暂时不需要内置浏览器，在 `opencode.json` 中关闭浏览器插件即可消除报错并正常使用对话/终端：
+     ```jsonc
+     {
+       "plugins": ["-opencode.browser"]
+     }
+     ```
+   - **彻底解决**：改用 GitHub Releases 官方安装包，或等待对应通道引擎清单同步后再升级。
+2. **核对 `v2.6` 硬件与系统硬门槛**：原生 Rust + Rune 桌面端要求 **macOS 13.0+（Intel Mac 需支持 `AVX`）**、**Windows 10 1803+**、**Linux `glibc 2.31+`（x64 CPU 需支持 `SSE4.2` + `POPCNT`）**。老旧硬件不满足指令集时，请改用原生 TUI（`opencode`）或通过浏览器访问 `opencode serve`。
 
 ---
 
@@ -1010,6 +1065,8 @@ opencode mcp list
 | 诊断命令（`debug paths` / `debug config` / `service status` / `--print-logs`） | [`paths.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/paths.ts#L8-L23) / [`config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/debug/config.ts#L10-L18) / [`status.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/handlers/service/status.ts#L8-L14) / [`commands.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli/src/commands/commands.ts#L8-L20) | 8-23 / 10-18 / 8-14 / 8-20 |
 | 日志统一追加、50 MiB 原地裁剪与 `OPENCODE_LOG_LEVEL` | [`packages/util/src/observability/logging.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/util/src/observability/logging.ts#L9-L14) | 9-14, 59-62, 164-173 |
 | 空回复判定与自动续答上限（`v2.6.5`） | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
+| Provider `headerTimeout`（默认 5 分钟、`gemini`/`deepseek` 10 分钟）与 `chunkTimeout`（15 分钟） | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
+| 本地插件 `http.response` Hook 与桌面端浏览器引擎修订号校验（`v2.6.7`） | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
 | API 指数退避重试、不可达 1 小时窗口与超时上限 | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | 上下文溢出、请求体过大与媒体限额错误模式 | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | 工具输出截断（2,000 行 / 50 KiB / 7 天保留） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |
