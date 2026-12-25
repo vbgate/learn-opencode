@@ -45,6 +45,8 @@ features:
       src: /icons/code.svg
     title: Source Code Analysis
     details: Not made-up tutorials. Every feature is analyzed based on official OpenCode source code.
+    link: /en/changelog/
+    linkText: v2.6 Changelog
   - icon:
       src: /icons/files.svg
     title: Multi-file Context
@@ -61,7 +63,7 @@ features:
 
 ## Where do you need help?
 
-[Fix an install](./1-start/02b-install-troubleshoot) · [Compare coding tools](./1-start/01a-tool-comparison) · [Compare model costs](./1-start/04k-model-comparison) · [Use Ollama](./1-start/04g-ollama) · [Troubleshoot errors](./appendix/troubleshoot)
+[Start with free models](./1-start/04a-free-models) · [Fix an install](./1-start/02b-install-troubleshoot) · [Compare model costs](./1-start/04k-model-comparison) · [VS Code extension](./5-advanced/08a-ide-vscode) · [MCP basics](./5-advanced/07a-mcp-basics) · [Enterprise & LiteLLM](./5-advanced/11-enterprise) · [Troubleshoot errors](./appendix/troubleshoot)
 
 ## New in OpenCode v2.6
 

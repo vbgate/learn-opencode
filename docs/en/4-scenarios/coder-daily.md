@@ -1,24 +1,26 @@
 ---
-title: "B1 Everyday Development with OpenCode"
-subtitle: "Understanding Code, Writing Features, Fixing Bugs"
+title: "B1 Everyday Engineering Workflow: Reading Code, Shipping Features & Fixing Bugs"
+subtitle: "From @explore onboarding to Plan → Build → test gates → independent diff review"
 course: "OpenCode Practical Course"
 stage: "Stage 4"
 lesson: "B1"
-duration: "20 minutes"
+duration: "25 minutes"
 practice: "25 minutes"
 level: "Advanced"
-description: "Learn an OpenCode development workflow: use Plan Agent to understand code, Build Agent to implement features, and AI to diagnose and fix bugs efficiently."
+description: "Master a reliable OpenCode v2 daily coding workflow: onboard fast with @explore, align architecture in Plan mode (Shift+Tab), ship features in verified small steps, fix bugs repro-first, and run unbiased @general git diff reviews."
 tags:
-  - "Code"
-  - "Development"
+  - "Development Workflow"
   - "Bug Fixing"
+  - "Subagents"
+  - "Engineering"
 prerequisite:
   - "3.1 Plan vs Build"
+  - "3.2 Understanding Agents"
 ---
 
-# B1 Developer Daily
+# B1 Everyday Engineering Workflow
 
-> 💡 **One-line summary**: Use Plan Agent to understand code, use Build Agent to write features and fix bugs.
+> 💡 **TL;DR**: Don't dump vague tickets into one giant chat—run **`@explore` discovery → `Plan` alignment → `Build` small verified steps → `/undo` snapshot safety net → fresh `@general` `git diff` review** to turn daily coding into a fast, reversible engineering loop.
 
 ## 📝 Course Notes
 
@@ -32,319 +34,172 @@ Key takeaways from this lesson:
 
 ## What You'll Be Able to Do
 
-- Quickly understand unfamiliar codebases
-- Use AI to assist in developing new features
-- Efficiently locate and fix bugs
-- Master the Plan → Build development workflow
-
----
-
-## Your Current Struggles
-
-- Taking over unfamiliar projects, spending hours reading code
-- Not knowing where to start when adding new features
-- Difficulty locating bugs, unsure where the problem lies
-
----
-
-## When to Use This Approach
-
-- When you need: AI to boost your daily development efficiency
-- And you don't want to: Write and search everything manually
+- Onboard onto an unfamiliar repo in 10 minutes with `@explore` without polluting your primary context window
+- Use `Shift+Tab` to separate read-only architecture alignment (`Plan`) from small-step implementation (`Build`)
+- Fix production bugs reliably with a **Repro-First loop** (failing test → minimal fix → green regression suite)
+- Combine `@path#start-end`, Shell mode (`!`), `/undo` file snapshots, and unbiased `@general` diff reviews
 
 ---
 
 ## 🎒 Before You Start
 
-> Make sure you've completed the following:
-
-- [ ] Completed [3.1 Plan vs Build](../3-workflow/01-plan-build)
-- [ ] Have a code project ready
+- [ ] Completed [3.1 Plan vs Build](../3-workflow/01-plan-build) and [3.2 Understanding Agents & Background Subagents](../3-workflow/02-agents)
+- [ ] Have a Git-initialized repository ready (`/undo` file rollback relies on Git and default `snapshots: true`)
 
 ---
 
-## Core Concept
+## The OpenCode v2 Daily Engineering Loop
 
-### Development Workflow
-
+```text
+1. @explore codebase map (isolated child context)
+        ↓
+2. Plan architecture & test criteria (Shift+Tab, read-only)
+        ↓
+3. Build in small verified steps (Shift+Tab, /undo anytime)
+        ↓
+4. Fresh @general subagent reviews git diff (zero confirmation bias)
 ```
-Understand Code(Plan) → Plan Solution(Plan) → Implement Feature(Build) → Verify & Test(Build)
-```
 
-### Three Common Scenarios
+### Daily High-Frequency Controls (Verified in `v2.6.7`)
 
-| Scenario | Recommended Agent | Typical Operations |
+| Action | How to Trigger | Engineering Purpose |
 | --- | --- | --- |
-| Understand code | Plan | @file analysis, @explore exploration |
-| Write new feature | Build | Step-by-step implementation, iterative changes |
-| Fix bug | Plan→Build | Analyze root cause first, then fix |
-
-### Syntax Quick Reference (Only These Four Are Used in This Lesson)
-
-- `@path`: Include file content in the conversation
-- `!command`: Execute command in TUI and include output in the conversation
-- `/undo`: Undo the last conversation change and roll back related file modifications (requires Git repository)
-- `/redo`: Restore the conversation content and related files that were just undone
-
-For detailed syntax, see: https://opencode.ai/docs/tui
-
-> If you set `"snapshots": false` in the main configuration (plural key in OpenCode `v2.5.1`; legacy `"snapshot"` is auto-migrated), `/undo` and `/redo` still move the conversation boundary, but they do not restore files. Source references: [`session/revert.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/revert.ts) and [`schema/config.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/schema/src/config.ts).
+| Pin exact code ranges | `@src/auth.ts#40-85` | Feed exact lines directly without manual copy-paste |
+| Switch Primary Agent | <kbd>Shift</kbd>+<kbd>Tab</kbd> (`agent.cycle`) | Toggle between read-only `Plan` and executable `Build` |
+| Parallel discovery / review | `@explore ...` / `@general ...` | Keep heavy searches and unbiased reviews in background child sessions (`↓` picker, `Ctrl+D` interrupt) |
+| Run shell commands into context | Press `!` on empty input | Run `npm test` or `git diff --stat` and hand real output to the model |
+| Instant rollback | `/undo` / `/redo` | Rewind both chat state and edited files to the previous user turn (requires Git & `snapshots` enabled) |
 
 ---
 
-## Follow Along
+## Playbook 1: Onboard onto an Unfamiliar Repo in 10 Minutes
 
-### Step 1: Quickly Understand Code
+Avoid asking *"explain this whole repo"* in your main session—dozens of raw file reads will bloat your context permanently. Delegate broad mapping to **`@explore`** first, then inspect only the files you're actually modifying:
 
-**Why**
-The first step in taking over a project is understanding the code structure.
-
-Switch to Plan Agent:
-
-```
-@explore Help me understand the overall structure of this project, including:
-1. Main directories and functional modules
-2. Entry files and core workflows
-3. Technology stack and frameworks used
+```text
+@explore Map this repository's core architecture and return concise findings with exact paths:
+1. Entrypoints, router registration, and configuration loading
+2. Database and external API integration layer
+3. Local dev, build, and test commands (verify from package.json / Makefile)
 ```
 
-Dive into a specific file:
+Then zoom into the exact flow you're touching:
 
-```
-@src/services/auth.ts What's the logic of this authentication module? List all exported functions and their purposes
-```
-
-### Step 2: Plan Feature Implementation
-
-**Why**
-Think through the plan before writing code.
-
-Continue in Plan Agent:
-
-```
-I want to add an "email notification" feature to this project that sends a welcome email after a user successfully registers.
-Please help me analyze:
-1. Which files need to be modified
-2. Recommended implementation approaches (2-3 options)
-3. Pros and cons of each approach
-4. Which approach you recommend and why
+```text
+@src/services/order.ts @src/routes/order.ts
+Trace the end-to-end "create order → reserve inventory → webhook callback" path and flag where transactions or idempotency keys are enforced.
 ```
 
-### Step 3: Implement Feature Step by Step
-
-**Why**
-Break complex features into small steps to reduce the risk of errors.
-
-Switch to Build Agent:
-
-```
-Implement the email notification feature according to approach 1:
-
-Step 1: Create email service module src/services/email.ts
-- Use nodemailer
-- Support SMTP configuration
-- Export sendEmail function
-```
-
-After confirming Step 1 is complete:
-
-```
-Step 2: Call email service after successful user registration
-@src/controllers/auth.ts Add logic to send welcome email after successful register function
-```
+---
 
 <AdInArticle />
 
-### Step 4: Locate Bug
+## Playbook 2: Ship a Feature (Lock Boundaries in `Plan`, Build Incrementally)
 
-**Why**
-Understand the problem before fixing the bug.
+### Step 1: Switch to `Plan` (`Shift+Tab`) and Align Before Editing
 
-Switch to Plan Agent:
-
-```
-Users report "page keeps loading after login", please help me analyze:
-1. What are the possible causes
-2. How to investigate (give specific steps)
-3. Which file is most likely to have the problem
+```text
+Feature: send a welcome email asynchronously after user signup—email failures must never block signup.
+Do not edit any files yet. Inspect our auth and queue modules, then propose:
+1. Exact files to modify or create
+2. How this fits existing error handling, config loading, and logging conventions
+3. Unit tests needed to prove both happy-path delivery and graceful degradation on failure
 ```
 
-### Step 5: Fix Bug
+Resolve ambiguities (SMTP config reuse, retry policy, logging level) while still read-only.
 
-**Why**
-Fix only after you've clearly located the issue.
+### Step 2: Switch to `Build` (`Shift+Tab`) and Ship Verified Steps
 
-Switch to Build Agent:
+For changes spanning 3+ files, split foundation work from wiring:
 
+```text
+Implement the agreed plan in two steps:
+Step 1: Create src/services/email.ts and src/services/email.test.ts (mock SMTP transport; cover success, timeout, and missing config). Run the test file and stop to report once green.
 ```
-@src/hooks/useAuth.ts Problem located here:
-- isLoading is not reset to false after successful login
-- Please fix this issue
+
+Once Step 1 is green, wire it in:
+
+```text
+Step 2: Wire async email dispatch into the success path of register() in @src/controllers/auth.ts so delivery errors log a warning without failing the 201 response. Add an integration test and run the full test suite.
+```
+
+::: tip 💡 Don't Patch on Top of a Bad Turn—Use `/undo`
+If an edit drifts off-spec or pulls in an unwanted dependency, don't spend 4 turns arguing over the broken diff. Run **`/undo`** to roll back both the conversation and file patches cleanly, tighten your constraint, and re-run once.
+:::
+
+---
+
+## Playbook 3: Repro-First Bug Fixing (Never Guess-Patch)
+
+The fastest way to break production is pasting half an error and accepting a speculative fix. Always run a **Repro-First** sequence:
+
+### Step 1: Give Real Evidence & Rank Root Causes in `Plan`
+
+Use `!` to capture live command/test output into the chat, then ask `Plan` to rank hypotheses:
+
+```text
+Bug report: after login succeeds, the UI stays stuck on a loading spinner until a manual page refresh.
+Files: @src/hooks/useAuth.ts @src/api/session.ts
+Repro: login returns HTTP 200 and immediately triggers a route transition.
+
+Do not edit yet—rank the top 2–3 root-cause hypotheses with exact line references and how to verify each.
+```
+
+### Step 2: Switch to `Build`, Write a Failing Repro Test First, Then Fix
+
+```text
+For hypothesis #1 (unmounted state / missed isLoading reset on redirect):
+1. Add a test in @src/hooks/useAuth.test.ts that reliably reproduces the bug and run it to confirm it fails (red)
+2. Apply the smallest targeted fix without refactoring unrelated code
+3. Re-run this test and the full suite to confirm everything passes (green)
+```
+
+Watching a test go **red → green** proves you fixed the actual root cause and permanently prevents regressions.
+
+---
+
+## Playbook 4: Fresh-Eyes `git diff` Review Before Committing
+
+After 15 turns of implementing a feature, your primary thread is biased toward its own code. Launch an independent `@general` subagent with zero prior context:
+
+```text
+@general Ignore our earlier discussion. Run git diff and audit every change from scratch:
+1. Check for null/race bugs, unhandled promise rejections, resource leaks, and auth bypasses
+2. Flag broken public signatures, unnecessary dependencies, or missing tests
+3. Report only real defects grouped by Severity/Suggestion with exact file paths and line numbers
 ```
 
 ---
 
-## 📋 Magic Prompts
+## When to Level Up to `/goal` or `Git Worktree`
 
-### 🔍 Code Explanation
-> Expected result: Clear explanation of code logic, helping understand unfamiliar code
-
-```
-## Role
-You are a senior technical documentation engineer, skilled at explaining complex code in simple terms.
-
-## Task
-Explain the code provided by the user, helping them understand its functionality, principles, and potential issues.
-
-## Input Information
-### Required
-- Programming Language: [Language]
-- Code: @[file path] or [paste code]
-
-### Optional
-- Reader Level: [Beginner/Intermediate/Advanced] (Default: Intermediate)
-- Focus Areas: [Specific aspects you want to understand?]
-
-## Output Format
-1. **One-line Summary** (≤50 characters)
-2. **Block-by-block Explanation**: Code snippet (with line numbers) + Purpose + Principle
-3. **Key Concepts**: Design patterns/algorithms/language features involved
-4. **Potential Issues**: 🔴Critical / 🟡Suggested / 🟢Tip
-5. **Usage Example**: How to call this code
-
-## Constraints
-- ✅ Explain progressively, from shallow to deep
-- ✅ Add analogies for beginners
-- ✅ Keep technical terms in English, explain in native language
-- ❌ Avoid only saying "what it does" without "why"
-- ❌ Avoid assuming the reader knows advanced concepts
-```
-
-### ⚡ Feature Implementation
-> Expected result: Step-by-step implementation of new features, each step verifiable
-
-```
-## Role
-You are a full-stack developer, skilled at translating requirements into runnable code.
-
-## Task
-Implement complete features step by step based on requirements description.
-
-## Input Information
-### Required
-- Requirements Description: [Describe the feature you want]
-- Programming Language: [Language]
-
-### Optional
-- Framework: [Framework?]
-- Related Dependencies: [Installed dependencies?]
-- Constraints: [Performance/compatibility requirements?]
-
-## Output Format
-Each step outputs:
-1. **Step Goal**: What this step accomplishes
-2. **Code Implementation**: Complete runnable code
-3. **Verification Method**: How to confirm this step succeeded
-4. **Next Step Preview**: What comes next
-
-## Constraints
-- ✅ Code must be directly runnable
-- ✅ Include necessary error handling
-- ✅ Clear and standardized naming
-- ✅ Wait for user confirmation after each step before continuing
-- ❌ Avoid outputting too much code at once
-- ❌ Avoid over-engineering
-```
-
-### 🐛 Bug Localization
-> Expected result: Systematic analysis and root cause identification
-
-```
-## Role
-You are a senior troubleshooting engineer, skilled at reverse-engineering root causes from symptoms. Clear troubleshooting approach and rigorous hypothesis testing.
-
-## Task
-Analyze the bug described by the user, locate possible causes, and provide fix solutions.
-
-## Input Information
-### Required
-- Problem Description: [Describe the issue phenomenon]
-- Expected Behavior: [What it should be]
-- Actual Behavior: [What it actually is]
-
-### Optional
-- Reproduction Steps: [How to reproduce?]
-- Related Code: @[file path?]
-- Error Message: [Error logs?]
-- Environment Info: [Runtime environment?]
-- Attempted Solutions: [What have you tried?]
-
-## Output Format
-1. **Problem Summary**: One-sentence summary of core symptoms
-2. **Root Cause Analysis**: Sorted by likelihood from high to low
-   | Rank | Possible Cause | Likelihood | Evidence |
-3. **Verification Methods**: Verification steps for each cause
-4. **Fix Solutions**:
-   - Temporary Fix: Quick stopgap
-   - Permanent Fix: Thorough repair
-   - Prevention Measures: Avoid recurrence
-
-## Constraints
-- ✅ Sort by likelihood, verify most likely first
-- ✅ Verification methods must be specific and executable
-- ✅ Fix solutions must consider side effects
-- ❌ Avoid making too many changes at once
-- ❌ Avoid giving answers without explaining reasons
-```
+- **Well-defined multi-step ticket with automated test criteria**: Use [3.4 Goal Mode & Background Agents](../3-workflow/04-goal-mode) so an independent Reviewer verifies completion end-to-end.
+- **Two independent tasks at once (e.g., hotfix + feature)**: Avoid `git stash` juggling—spin up isolated branches with [5.25 Git Worktree](../5-advanced/25-git-worktree).
 
 ---
 
-## Agent Switching and Session Navigation (Scenario Course Quick Reference)
+## Checkpoint ✅
 
-- Main Agents (`build` / `plan`): Switch with `Tab`; reverse switch with `Shift+Tab`.
-- Agent List: `<leader>a` (default leader is `ctrl+x`, i.e., press `ctrl+x` then `a`).
-- Sub-session navigation: `Right` moves to the next child session, `Left` moves to the previous child session, and `Up` returns to the parent session. These three actions use the arrow keys directly by default; you do not press the Leader key first.
-
-For a complete keybinding list: see [5.6b Keybindings](../5-advanced/06b-keybinds).
-
----
-
-## Checklist ✅
-
-> All items must be completed before proceeding
-
-- [ ] Used @explore to understand project structure
-- [ ] Used Plan Agent to create feature plan
-- [ ] Used Build Agent to implement features step by step
-- [ ] Know how to use Plan+Build to fix bugs
+- [ ] Mapped an unfamiliar repo using `@explore` without bloating your primary session
+- [ ] Completed a `Plan` → `Build` → test-gate feature cycle with `Shift+Tab`
+- [ ] Fixed a bug using a red → green reproduction test
+- [ ] Audited your own `git diff` with an independent `@general` subagent before committing
 
 ---
 
 ## Common Pitfalls
 
-| Symptom | Cause | Solution |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| AI starts changing code immediately | In Build Agent | Switch to Plan Agent first for analysis |
-| Feature works but breaks other things | Didn't implement step by step | Confirm after each step before continuing |
-| Bug location inaccurate | Insufficient information | Provide complete error messages and reproduction steps |
-
----
-
-## Lesson Summary
-
-You learned:
-
-1. Using Plan Agent to understand code and create plans
-2. Using Build Agent to implement features step by step
-3. Using Plan→Build workflow to fix bugs
-4. Combining @explore and @file references
+| AI edits 8 files immediately on a vague prompt | Prompted directly in `Build` mode | Switch to `Plan` (`Shift+Tab`) first to agree on scope |
+| `/undo` rewinds chat but leaves files unchanged | Not a Git repo, or `"snapshots": false` in `opencode.json` | Initialize Git and keep `snapshots` enabled |
+| Fixing one bug introduces two regressions | Speculative fix + drive-by refactors without a repro test | Require a failing repro test first and constrain edits to the minimal fix |
+| Responses degrade after 30 turns | Main context filled with raw search/log dumps | Offload search to `@explore`; start a fresh `/new` session per ticket (or `/compact`) |
 
 ---
 
 ## Next Lesson Preview
 
-> In the next lesson, we'll learn about code refactoring and test generation to improve code quality.
-
----
-
-📚 **More Complete Templates**: [Prompt Template Library](../appendix/prompts)
+> Next in **B2 Refactoring & Testing**, learn how to wrap legacy code in characterization tests first, refactor safely in small verified steps, and systematically cover edge cases.
+>
+> Next lesson: **[B2 Refactoring & Testing](./coder-refactor)**.

@@ -45,6 +45,8 @@ features:
       src: /icons/code.svg
     title: 基于源码解读
     details: 不是瞎编的教程，每个功能都基于 OpenCode 官方源码分析
+    link: /changelog/v2.6
+    linkText: 查看 v2.6 变更
   - icon:
       src: /icons/files.svg
     title: 多文件上下文
@@ -61,7 +63,7 @@ features:
 
 ## 第一次用 OpenCode，先解决哪个问题？
 
-[安装失败](./1-start/02b-install-troubleshoot) · [选择编程工具](./1-start/01a-tool-comparison) · [比较国内模型费用](./1-start/04k-model-comparison) · [连接 Ollama](./1-start/04g-ollama) · [排查常见报错](./appendix/troubleshoot)
+[免费模型 0 配置上手](./1-start/04a-free-models) · [安装失败排查](./1-start/02b-install-troubleshoot) · [比较国内模型费用](./1-start/04k-model-comparison) · [VS Code 扩展](./5-advanced/08a-ide-vscode) · [MCP 基础](./5-advanced/07a-mcp-basics) · [企业内网与 LiteLLM](./5-advanced/11-enterprise) · [排查常见报错](./appendix/troubleshoot)
 
 ## OpenCode v2.6 旗舰专题
 
@@ -117,7 +119,7 @@ features:
     <span class="path-icon">💻</span>
     <h3>程序员</h3>
     <p class="path-duration">约 5-6 小时</p>
-    <p class="path-desc">必修 + 开发专线（B1-B5），用 AI 提升开发效率</p>
+    <p class="path-desc">必修 + 开发专线（B1-B6），用 AI 提升开发效率与团队落地</p>
     <span class="path-cta">开始学习 →</span>
   </a>
   <a href="/4-scenarios/office-files" class="path-card">
