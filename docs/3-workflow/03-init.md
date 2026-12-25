@@ -1,24 +1,25 @@
 ---
-title: 项目初始化：让 AI 读懂你的项目
-subtitle: 用 /init 生成项目规则
+title: "项目初始化与 AGENTS.md 瘦身指南：让 AI 真正读懂项目"
+subtitle: "用 /init 生成精炼规则、子目录按需懒加载与防上下文腐化实战"
 course: OpenCode 中文实战课
 stage: 第三阶段
 lesson: "3.3"
-duration: 10 分钟
+duration: 12 分钟
 practice: 15 分钟
 level: 新手
-description: 使用 /init 命令生成 AGENTS.md 规则文件，让 AI 自动了解你的项目规范和技术栈，避免重复介绍项目。
+description: "掌握 OpenCode v2.6.7 的 /init 原地生成与更新、AGENTS.md 优先级与子目录懒加载、100ms 差量热重载，以及强模型时代给旧规则瘦身、防止一路按 Yes 失控与上下文腐化的实战方法。"
 tags:
   - 初始化
   - AGENTS.md
   - 项目规则
+  - 上下文工程
 prerequisite:
   - 3.2 认识 Agent
 ---
 
 # 项目初始化：让 AI 读懂你的项目
 
-> 💡 **一句话总结**：用 `/init` 命令生成 AGENTS.md，让 AI 了解你的项目规范和偏好。
+> 💡 **一句话总结**：用 `/init` 生成一份**只写高信号事实**的 `AGENTS.md`，善用子目录按需懒加载，别用几百行保姆式旧规则把强模型越教越笨。
 
 ## 📝 课程笔记
 
@@ -32,328 +33,197 @@ prerequisite:
 
 ## 学完你能做什么
 
-- 理解为什么需要项目初始化
-- 用 `/init` 生成项目规则文件
-- 审核和调整生成的规则
-- 知道规则文件放在哪里
+- 用 `/init` 为新项目生成精炼的 `AGENTS.md`，或对已有臃肿规则做**原地瘦身与纠偏**
+- 搞懂 `v2.6.7` 的规则加载顺序、**子目录按需懒加载**、**编辑后差量热重载**与单文件 `512 KiB` 上限
+- 避开真实开发中最常见的两大坑：**旧规则过厚拖累强模型**、**一路按 Yes + 改十轮导致上下文腐化**
 
 ---
 
 ## 你现在的困境
 
-- 每次对话都要重新介绍项目背景
-- AI 不知道项目用什么技术栈、代码风格是什么
-- 希望 AI 能"记住"项目规范
-
----
-
-## 什么时候用这一招
-
-- 当你需要：让 AI 自动了解项目背景和规范
-- 而且不想：每次对话都从"这是一个 React 项目..."开始
+- 每次新开会话都要重新交代技术栈、测试命令和目录边界
+- 仓库里攒了几百行历史 `AGENTS.md` / `Skill`，换上强模型后反而觉得它变慢、变死板甚至互相打架
+- 改一个小功能一路按 Yes，连着修十来轮细节后，AI 开始改东忘西、越改越乱
 
 ---
 
 ## 🎒 开始前的准备
 
-> 确保你已经完成以下事项：
-
 - [ ] 完成了 [3.2 认识 Agent](./02-agents)
-- [ ] 有一个真实项目目录
-- [ ] 在项目根目录下启动 OpenCode
+- [ ] 有一个真实项目目录，并在项目根目录下启动 `opencode`
 
 ---
 
 ## 核心思路
 
-### 为什么需要初始化
+### 规则文件加载顺序与热更新机制（v2.6.7 源码实测）
 
-没有初始化时，你每次对话都要告诉 AI：
-- 这是什么项目
-- 用什么技术栈
-- 代码风格是什么
-- 有什么特殊规范
+OpenCode `v2.6.7` 按以下层次发现并合并规则文件：
 
-初始化后，这些信息会保存在 `AGENTS.md` 文件里，AI 每次都会自动读取。
+| 层次 | 路径 | 说明 |
+| --- | --- | --- |
+| **全局规则** | `~/.config/opencode/AGENTS.md`（不存在时回退 `~/.claude/CLAUDE.md`） | 跨项目个人偏好；设为 `$OPENCODE_CONFIG_DIR` 时随目录生效 |
+| **项目与祖先规则** | 从当前启动目录向上遍历至仓库根，每层优先读 `AGENTS.md`，同目录没有时回退 `CLAUDE.md` | 团队共享的项目事实与验证命令 |
+| **配置附加规则** | `opencode.json` 中的 `instructions`（支持相对路径、glob、绝对路径、`~/` 与 `http(s)://` URL） | 远程 URL 仅在配置加载时拉取（5 秒超时），失败会保留上一次成功副本 |
+| **子目录懒加载** | 当 AI 用 `read` 读取子目录文件或 `cd` 切换目录时，自动沿路向上发现并注入该子目录的 `AGENTS.md` | **无需把所有子模块规则全堆进根目录**，用到了才注入，省上下文 |
 
-### 规则文件位置
-
-OpenCode 会按以下顺序查找规则文件：
-
-| 位置 | 作用范围 |
-|-----|---------|
-| `项目根目录/AGENTS.md` | 当前项目 |
-| `项目根目录/CLAUDE.md` | 兼容 Claude Code |
-| `~/.config/opencode/AGENTS.md` | 全局（所有项目） |
-| `~/.claude/CLAUDE.md` | 全局（兼容 Claude Code） |
-| `$OPENCODE_CONFIG_DIR/AGENTS.md` | 全局（通过环境变量指定） |
-
-::: tip 💡 查找机制
-OpenCode 会从当前目录开始向上遍历，直到工作目录（worktree）的根目录，找到的第一个规则文件会被使用。全局规则会与项目规则合并。
+::: tip v2.6.7 三个容易忽略的工程细节
+1. **改完规则不用重启会话**：文件监听器带 `100ms` 防抖，修改 `AGENTS.md` 后会自动向会话注入**差量 diff**（`renderUpdate`），只传改动的行。
+2. **会话压缩不会重复膨胀**：`/compact` 压缩历史时，明确把 `AGENTS.md` 排除在摘要之外，因为下一轮会自动重新注入最新版本。
+3. **超大文件会被跳过**：单份规则文件超过 `512 KiB`（`MAX_BYTES`）会被直接忽略，防止巨型文档挤爆上下文。
 :::
 
 ---
 
 ## 跟我做
 
-### 第 1 步：进入项目目录
-
-**为什么**  
-在项目根目录下初始化，生成的规则才是针对这个项目的。
+### 第 1 步：在项目根目录运行 `/init`
 
 ```bash
 cd ~/your-project
 opencode
 ```
 
-### 第 2 步：执行初始化
+在 TUI 输入框里输入 `/init`（无默认快捷键，需手动输入），也可以直接附带聚焦方向：
 
-**为什么**  
-让 AI 分析项目并生成规则文件。
-
-输入：
-
-```
-/init
+```text
+/init 重点写清 lint -> typecheck -> test 的验证顺序和 monorepo 目录边界，删掉过时描述
 ```
 
-**你应该看到**：AI 开始分析项目结构、技术栈、代码风格
+在 `v2.6.7` 的内置 `/init` 提示词里，核心准绳非常克制——**「每一行都要回答：不写这句话，Agent 是不是大概率会猜错？如果不是，就删掉。拿不准就省略。」**
 
-#### 高级用法
-
-> 无默认快捷键，需手动输入 `/init`
-
-**带参数执行**：
-
-```
-/init 特别关注 TypeScript 类型安全和错误处理
-```
-
-`/init` 命令会：
-- 扫描项目文件和目录结构
-- 检测构建、测试、lint 命令
-- 分析代码风格和命名规范
-- 如果发现 Cursor 规则（`.cursor/rules/`、`.cursorrules`）或 Copilot 规则（`.github/copilot-instructions.md`），会自动整合
-- 如果 `AGENTS.md` 已存在，会改进而非覆盖
-- 生成约 150 行的规则文件，确保内容精炼实用
-
-### 第 3 步：审核生成的规则
-
-**为什么**  
-AI 生成的规则可能不完全准确，需要人工审核。
-
-AI 会生成一个 `AGENTS.md` 文件，内容类似：
-
-```markdown
-# SST v3 Monorepo Project
-
-This is an SST v3 monorepo with TypeScript. The project uses bun workspaces for package management.
-
-## Project Structure
-
-- `packages/` - Contains all workspace packages (functions, core, web, etc.)
-- `infra/` - Infrastructure definitions split by service (storage.ts, api.ts, web.ts)
-- `sst.config.ts` - Main SST configuration with dynamic imports
-
-## Code Standards
-
-- Use TypeScript with strict mode enabled
-- Shared code goes in `packages/core/` with proper exports configuration
-- Functions go in `packages/functions/`
-- Infrastructure should be split into logical files in `infra/`
-
-## Monorepo Conventions
-
-- Import shared modules using workspace names: `@my-app/core/example`
-```
-
-检查这些内容是否正确。想进一步了解全局规则优先级、`CLAUDE.md` 兼容与热重载机制，可阅读 [2.4 全局规则配置](/2-daily/04-global-rules) 或查阅源码 [`packages/core/src/instructions/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/instructions/index.ts)。
-
----
+执行 `/init` 时，OpenCode 会：
+- 优先读**可执行事实源**（`package.json` / `pyproject.toml` / CI workflow / lockfile / Makefile），当文档与脚本冲突时以脚本为准；
+- 整合已有规则（`AGENTS.md`、`CLAUDE.md`、`.github/copilot-instructions.md` 等）；
+- 如果 `AGENTS.md` 已存在，会**原地改进、删除废话和过时声明**，而不是盲目重写。
 
 <AdInArticle />
 
-### 进阶：使用 opencode.json 加载更多规则
+### 第 2 步：人工审核，只留「AI 猜不到的硬事实」
 
-除了 `AGENTS.md`，你还可以在配置中指定额外的规则文件：
+一份高质量的 `AGENTS.md` 通常很短，重点写清楚下面 4 类信息：
+
+```markdown title="AGENTS.md"
+# Orders Service
+
+## 验证命令（必须按顺序执行）
+- 单测：`pnpm --filter @app/orders test -- path/to/file.test.ts`
+- 全量校验：`pnpm lint && pnpm typecheck && pnpm test`
+
+## 目录边界与陷阱
+- `packages/schema/` 修改后必须运行 `pnpm codegen`，禁止手改 `generated/`
+- 集成测试依赖本地 Redis（默认 `127.0.0.1:6379`），CI 环境变量见 `.env.example`
+
+## 改动纪律
+- 只修改与当前任务直接相关的文件，不顺手重排无关导入或格式化全文件
+- 涉及数据库迁移或对外接口字段变更前，先给出影响范围清单再动手
+```
+
+想深入查看全局规则、禁用 `CLAUDE.md` 回退等选项，可延伸阅读 [2.4 全局规则配置](/2-daily/04-global-rules)。
+
+---
+
+## 为什么规则越写越厚，AI 反而越改越呆？
+
+这是很多长期用户换上 2026 年强模型（如 `gpt-6.3-astra`、`DeepSeek V4 Pro`、`GLM-5.4` 等）后最常踩的坑：**拿过去伺候弱模型写的「几百行保姆式规则 + 十几个重叠 Skill」，原封不动喂给新一代强模型。**
+
+强模型对指令遵循度极高——例如 `v2.6.7` 中针对 `gpt-6.2` / `gpt-6.3` 的系统提示词会严格按 `AGENTS.md` 与 `SKILL.md` 决定是否派发子 Agent。如果规则里塞满过时套话、相互矛盾的约束或大段代码教程，后果就是：**每轮白烧 Token、模型过度谨慎反复请示、或者卡在互相冲突的规则之间原地打转。**
+
+### 给旧 `AGENTS.md` 与 `Skill` 做一次体检（删 vs 留）
+
+| 应该果断删掉 / 移走 | 应该精炼保留在 `AGENTS.md` |
+| --- | --- |
+| 通用编程鸡汤（「写干净可维护的代码」「遵循 SOLID 原则」） | **非显而易见的精确命令**（单测怎么只跑一个文件、构建/代码生成先后顺序） |
+| 完整目录树清单（代码一改就过时，AI 自己 `glob` 更快） | **反直觉的仓库约定**（哪个目录是自动生成的别手改、哪套配置是只读的） |
+| 早已修复或换框架的历史补丁说明、重复写三遍的禁止事项 | **环境前置与踩坑点**（必须先起哪个服务、哪个环境变量决定连测试库） |
+| 只在某一个子模块才用到的长篇规范 | **拆到对应子目录的 `packages/<name>/AGENTS.md`**，交给 v2.6.7 自动懒加载 |
+
+::: tip 30 秒原地瘦身法
+直接在仓库里运行一次带约束的 `/init`：
+```text
+/init 审计现有 AGENTS.md：对照当前真实代码和脚本，删除过时声明、通用编程套话和完整目录树，只保留验证命令、目录边界与反直觉陷阱，控制在 60 行以内。
+```
+:::
+
+### 防止「一路按 Yes 失控」与「改十轮变智障」的三条铁律
+
+很多「AI 越改越傻」并不是模型退步，而是**长会话上下文腐化（Context Rot）**叠加**缺少验证护栏**：
+
+1. **先 `Plan` 对齐边界，再放手 `Build`**：拿到模糊需求别一上来就在 `Build` 里一路按 Yes。按 `Shift+Tab` 切到 `Plan`，先让它写出**要改哪几个文件、不改哪些文件、用哪条命令验收**，确认无误再切回 `Build` 执行。
+2. **把「验收命令」写死进 `AGENTS.md`**：有了明确的 `lint -> typecheck -> test` 命令，AI 改完能自己跑测试闭环，而不是靠你肉眼盯 10 轮样式和报错。
+3. **超过 3 轮反复打补丁，果断 `/undo` 或 `/new` 重来**：同一处细节改到第 4 轮还没收敛时，历史对话里已经塞满错误尝试和过期 diff，继续追问只会把模型拖进死胡同。把提炼出的**真实根因 + 复现条件**写成 5 行提示词，`/new` 开一个干净会话，往往一轮就能解决。
+
+---
+
+## 进阶：多包仓库与 `opencode.json` 外链规则
+
+### Monorepo 优先用子目录 `AGENTS.md`（按需懒加载）
+
+在 `v2.6.7` 中，把前端规范放进 `packages/web/AGENTS.md`、把后端规范放进 `packages/api/AGENTS.md` 是更省上下文的做法——当会话只改后端代码时，前端规则根本不会进入上下文；一旦 AI `read` 了 `packages/web/` 下的文件，OpenCode 会自动注入 `packages/web/AGENTS.md`。
+
+### 需要强制全局加载时，再用 `opencode.json` 的 `instructions`
+
+如果你希望无论读哪个文件都**无条件加载**团队公共规范或远程文档，再在 `opencode.json` 中显式配置 `instructions`：
 
 ```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
     "CONTRIBUTING.md",
-    "docs/guidelines.md",
-    "packages/*/AGENTS.md"
+    "~/team-rules/security-baseline.md",
+    "https://example.com/company-coding-standards.md"
   ]
 }
 ```
 
-**`instructions` 支持的特性**：
+### 在 `AGENTS.md` 里做按需索引（而非全量内联）
 
-- **相对路径**：从项目目录向工作目录根查找，支持 glob 模式
-- **Glob 模式**：如 `packages/*/AGENTS.md` 匹配多个文件
-- **绝对路径**：直接指定完整路径
-- **URL**：支持 `https://` 或 `http://` 加载远程规则（5 秒超时）
-- **Home 目录**：以 `~/` 开头自动展开
-
-示例：
-
-```json title="opencode.json"
-{
-  "instructions": [
-    "~/team-rules/typescript.md",
-    "https://example.com/company-coding-standards.md",
-    "docs/**/*.md"
-  ]
-}
-```
-
-所有通过 `instructions` 指定的文件会与 `AGENTS.md` 合并。
-
----
-
-### 第 4 步：修改规则（如有需要）
-
-**为什么**  
-补充 AI 没发现的规范，或修正错误。
-
-用编辑器打开 `AGENTS.md`，添加你的补充：
-
-```markdown
-## Additional Rules
-- Always use Chinese comments
-- Prefer async/await over callbacks
-- Error messages should be user-friendly
-```
-
-### 第 5 步：验证规则生效
-
-**为什么**  
-确认 AI 真的读取了你的规则。
-
-输入：
-
-```
-这个项目用的什么技术栈？
-```
-
-**你应该看到**：AI 回答的内容应该和 AGENTS.md 里定义的一致
-
----
-
-## 规则文件的加载和合并
-
-### 加载顺序
-
-OpenCode 按以下顺序加载规则：
-
-1. **项目规则**：从当前目录向上遍历到工作目录根，查找 `AGENTS.md` 或 `CLAUDE.md`
-2. **全局规则**：加载 `~/.config/opencode/AGENTS.md` 或 `~/.claude/CLAUDE.md`
-3. **自定义配置目录**：如果设置了 `OPENCODE_CONFIG_DIR` 环境变量，加载其中的 `AGENTS.md`
-4. **配置规则**：加载 `opencode.json` 中 `instructions` 指定的所有文件
-
-::: tip 💡 URL 超时
-`instructions` 支持从远程 URL 加载规则文件，但会使用 5 秒超时限制。
-:::
-
-### 合并机制
-
-所有找到的规则文件会被合并后一起提供给 AI。这意味着：
-
-- 你可以在项目级规则中定义通用规范
-- 在全局规则中定义个人偏好
-- 在 `instructions` 中引用团队共享的标准文档
-- 规则之间互不覆盖，全部生效
-
----
-
-## 团队协作
-
-### 提交 AGENTS.md 到 Git
-
-::: tip 💡 团队协作
-将项目的 `AGENTS.md` 提交到版本控制，确保团队成员使用相同的项目规范。
-:::
-
-### Monorepo 的处理
-
-对于 Monorepo 项目，建议使用 `instructions` 配置统一加载所有子项目的规则：
-
-```json title="opencode.json"
-{
-  "instructions": ["packages/*/AGENTS.md"]
-}
-```
-
-这样每个子项目可以有自己的规则，同时又能被统一加载。
-
----
-
-## 进阶技巧：在 AGENTS.md 中引用外部文件
-
-虽然 OpenCode 不会自动解析文件引用，但你可以在 `AGENTS.md` 中显式指示 AI 读取外部文件：
+对于很长的专题文档（如接口规范、发布 SOP），不要整篇粘贴进 `AGENTS.md`，只留一行索引指针，让 AI 碰到相关任务时再用 `read` 工具按需查阅：
 
 ```markdown title="AGENTS.md"
-# 项目规则
-
-## 外部文件引用
-
-当遇到文件引用（如 `@docs/xxx.md`）时，使用 Read 工具按需加载：
-- 不要预先加载所有引用，按实际需要懒加载
-- 加载后的内容作为必须遵守的指令
-- 必要时递归加载引用
-
-## 技术规范
-
-TypeScript 风格：@docs/typescript-guidelines.md
-React 组件模式：@docs/react-patterns.md
-REST API 设计：@docs/api-standards.md
-测试策略：@test/testing-guidelines.md
+## 专题文档索引（按需阅读，勿预先全读）
+- REST API 错误码与分页规范：`docs/api-standards.md`
+- 数据库迁移与回滚检查清单：`docs/db-migration.md`
 ```
-
-这种方式让你可以：
-- 创建模块化、可复用的规则文件
-- 通过符号链接或 Git submodule 在项目间共享规则
-- 保持 `AGENTS.md` 简洁，同时引用详细指南
-- 确保只在需要时才加载相关规则
 
 ---
 
 ## 检查点 ✅
 
-> 全部通过才能继续
-
-- [ ] `/init` 能成功生成 AGENTS.md
-- [ ] 文件内容正确描述了项目
-- [ ] AI 能回答关于项目的问题
+- [ ] `/init` 已生成或原地精简出清晰的 `AGENTS.md`
+- [ ] `AGENTS.md` 里写明了可执行的验证命令（单测 / lint / typecheck）与禁止越界的目录
+- [ ] 没有把大段通用套话或全仓库目录树塞进根目录规则，子模块规则拆分在对应子目录
+- [ ] 新开会话提问「这个项目改完代码要跑哪几条验证命令？」，AI 回答与 `AGENTS.md` 一致
 
 ---
 
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|-----|-----|
-| AI 不遵守规则 | 可能没在项目目录下启动 | 确认当前目录有 AGENTS.md |
-| 规则内容不对 | AI 分析错误 | 手动修改 AGENTS.md |
-| 想用全局规则 | 每个项目都适用 | 放到 `~/.config/opencode/AGENTS.md` 或 `~/.claude/CLAUDE.md` |
-| 规则没生效 | 配置文件路径错误 | 检查 `opencode.json` 中的 `instructions` 路径 |
-| 多个项目共用规则 | 复制规则文件不方便 | 使用 `instructions` 配置或符号链接 |
+| --- | --- | --- |
+| AI 不遵守规则 | 没在项目目录启动，或同目录同时有 `AGENTS.md` 与 `CLAUDE.md` 但规则写在后者 | 确认启动路径；有 `AGENTS.md` 时不会再回退读同目录 `CLAUDE.md` |
+| 规则改了但没重启生效吗？ | 担心缓存未刷新 | `v2.6.7` 自带 `100ms` 防抖热重载并差量同步，直接保存即可 |
+| 超大规范文件似乎被无视 | 单文件超过 `512 KiB` 硬上限 | 拆分为子目录 `AGENTS.md` 或保留目录索引按需 `read` |
+| 连续改 8～10 轮后越改越乱 | 上下文被失败 diff 污染（上下文腐化） | 总结根因后 `/undo` 或 `/new` 重开干净会话，并用 `Shift+Tab` 先过 `Plan` |
 
 ---
 
 ## 本课小结
 
-你学会了：
+1. `/init` 的核心原则是**只写 AI 会猜错的高信号事实**，已有 `AGENTS.md` 时支持原地纠偏与瘦身。
+2. `v2.6.7` 支持项目/全局合并、**子目录按需懒加载**、**编辑后差量热重载**，并在 `/compact` 时自动去重、跳过超过 `512 KiB` 的文件。
+3. 强模型时代要定期给旧 `AGENTS.md` / `Skill` 瘦身，并配合 `Plan` 对齐边界 + 验证命令闭环 + 3 轮不收敛果断 `/new`，彻底告别「一路 Yes 失控」。
 
-1. 为什么需要项目初始化（避免重复介绍项目）
-2. 用 `/init` 生成 AGENTS.md，包括带参数和快捷键
-3. 规则文件的查找位置和加载顺序
-4. 使用 `opencode.json` 的 `instructions` 加载更多规则
-5. 规则文件的合并机制（项目 + 全局 + 配置）
-6. 团队协作：提交 AGENTS.md 到 Git、Monorepo 处理
-7. 在 AGENTS.md 中引用外部文件的方法
+<details>
+<summary>OpenCode v2.6.7 源码依据</summary>
 
-🎉 **恭喜你完成了必修阶段！** 接下来可以根据你的身份选择场景实战课程。
+- [`/init` 内置提示词（精炼与原地瘦身原则）](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/command/initialize.txt)
+- [规则发现顺序与差量热更新 `renderUpdate`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/instruction-discovery.ts#L127-L159)
+- [全局/配置规则监听与 5 秒 URL 超时](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/config/plugin/instruction.ts#L165-L245)
+- [子目录懒加载与 `MAX_BYTES = 512 KiB` 上限](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/instructions.ts#L22-L185)
+- [会话压缩时排除 `AGENTS.md` 防重复膨胀](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/compaction.ts#L245-L266)
+
+</details>
 
 ---
 
