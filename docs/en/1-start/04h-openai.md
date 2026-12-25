@@ -1,345 +1,196 @@
 ---
-title: "Connect to OpenAI (GPT-5.2 / Codex)"
-subtitle: "The world's most well-known AI model provider"
-course: "OpenCode Practical Guide"
-stage: "Phase 1"
+title: "Connect OpenAI to OpenCode: ChatGPT Plan, Device Code, API Key & Persistent Variant"
+subtitle: "Native WebSocket transport, headless SSH login, and v2.6.7 model guide"
+course: "OpenCode Practical Course"
+stage: "Stage 1"
 lesson: "1.4h"
 duration: "10 minutes"
 practice: "5 minutes"
 level: "Beginner"
-description: "Connect to OpenAI using ChatGPT subscription or API Key to access the latest models like GPT-5.2 and Codex."
+description: "Connect OpenAI to OpenCode v2 using ChatGPT Plus/Pro OAuth (browser or SSH device code) or OPENAI_API_KEY, pick flagship gpt-6.x models, enable the Persistent variant, and troubleshoot proxy/port issues."
 tags:
   - "Model"
   - "OpenAI"
-  - "GPT-5.2"
-  - "Codex"
   - "ChatGPT"
+  - "Codex"
+  - "Responses API"
 prerequisite:
   - "1.2 Installation"
   - "1.3 Network Configuration"
 ---
 
-# Connect to OpenAI (GPT-5.2 / Codex)
+# Connect OpenAI (ChatGPT Subscription / API Key)
 
-> Estimated time: 10 minutes
+> 💡 **TL;DR**: OpenCode v2 lets you connect OpenAI via your **ChatGPT Plus / Pro subscription** (browser OAuth locally or headless Device Code over SSH) or a standard **`OPENAI_API_KEY`**, with WebSocket transport by default and the `Persistent` variant for long multi-step coding tasks.
 
-OpenAI is the company behind ChatGPT, providing some of the most powerful AI models available. **GPT-5.2**, released in December 2025, is the current flagship model, while **GPT-5.2-Codex** is a version specifically optimized for coding tasks.
-
-::: warning Note for users in China
-OpenAI requires a proxy to access. Please complete [1.3 Network Configuration](./03-network) first.
-
-If you can't set up the network, consider using domestic alternatives like [Zhipu](./04c-zhipu) or [DeepSeek](./04b-deepseek).
+::: warning Proxy Note for Restricted Networks
+Connecting to `auth.openai.com`, `chatgpt.com`, or `api.openai.com` from restricted regions requires a proxy—complete [1.3 Network Configuration](./03-network) first, or use a local/regional model like [Ollama](./04g-ollama) or [DeepSeek](./04b-deepseek).
 :::
 
 ---
 
-## What You'll Be Able to Do
+## What You'll Learn
 
-- Log in to OpenCode directly with a ChatGPT subscription
-- Or connect to OpenAI with an API Key
-- Use the latest models like GPT-5.2 and GPT-5.2-Codex
-
----
-
-## Two Login Methods
-
-| Method | Best for | Advantages |
-|--------|----------|------------|
-| **ChatGPT Subscription** (Recommended) | Existing Plus/Pro members | Use directly, no extra cost |
-| **API Key** | Users without subscription | Pay-as-you-go, pay only for what you use |
+- Choose the right OpenAI auth flow: local browser OAuth, headless SSH device code, or `OPENAI_API_KEY`
+- Understand which models are visible under ChatGPT subscription sign-in vs. API Key billing
+- Turn on the **`Persistent` variant** (`v2.6.7`) so long engineering tasks run through to verified completion
+- Fix common callback port conflicts (`1455` / `1457`), WebSocket proxy failures, and quota errors
 
 ---
 
-## Method 1: ChatGPT Subscription Login (Recommended)
+## Three Ways to Connect
 
-If you're already a **ChatGPT Plus** ($20/month) or **ChatGPT Pro** ($200/month) subscriber, you can log in directly with your subscription without needing to purchase API separately.
+| Method | Best For | Backend Endpoint | Key Differences |
+| --- | --- | --- | --- |
+| **ChatGPT Plan (Browser OAuth)** | Local workstation with ChatGPT Plus / Pro | `https://chatgpt.com/backend-api/codex` (auto `zstd` compression + `remote_compaction_v2`) | Uses subscription allowance instead of API credits; limited to the Codex-eligible catalog; local cost stats show `$0` |
+| **ChatGPT Plan (Device Code)** | SSH servers, Docker containers, headless Linux | Same backend; auth via `https://auth.openai.com/codex/device` | No local browser required—enter the one-time code on any phone or laptop |
+| **OpenAI API Key** | Full 75-model API catalog or pay-as-you-go billing | `https://api.openai.com` (supports custom `baseURL`) | Accesses the complete API catalog and custom enterprise gateways; billed per token |
+
+---
+
+## Method 1: ChatGPT Subscription Sign-In (Local & SSH)
 
 ### 🎒 Before You Start
 
-- [ ] Completed [1.2 Installation](./02-install), able to run `opencode`
-- [ ] Completed [1.3 Network Configuration](./03-network) (required for users in China)
-- [ ] Have a ChatGPT Plus or Pro subscription
+- [ ] OpenCode v2 installed (`opencode --version` works)
+- [ ] Working access to `auth.openai.com` and `chatgpt.com`
+- [ ] Active ChatGPT Plus or Pro subscription
 
-### Follow Along
+### Local Browser OAuth
 
-#### Step 1: Start OpenCode
+1. Launch `opencode`, run `/connect`, and select **OpenAI**.
+2. Choose browser sign-in (`Codex browser (legacy)` / ChatGPT OAuth).
+3. OpenCode binds a local callback listener on port **`1455`** (automatically falling back to **`1457`** if busy) and opens the OpenAI authorization page in your browser.
+4. Sign in and authorize; the window confirms success and stores auto-refreshing OAuth tokens locally.
+
+### Headless / SSH Server Sign-In (Device Code)
+
+When running OpenCode over SSH or inside a container where `localhost:1455` isn't reachable from your browser, pick **`Codex device code (legacy)`** under `/connect` → **OpenAI**:
+
+1. The terminal displays `https://auth.openai.com/codex/device` and a one-time code (`Enter code: XXXX-XXXX`).
+2. Open that URL in any browser on your laptop or phone, sign in, and enter the code.
+3. OpenCode finishes polling automatically and saves your credential in SQLite.
+
+---
+
+## Method 2: OpenAI API Key (Pay-As-You-Go)
+
+1. Create a key at [OpenAI Platform API Keys](https://platform.openai.com/api-keys) (copy it immediately—it is shown only once) and verify billing credit at [Billing](https://platform.openai.com/settings/organization/billing).
+2. Run `/connect` → **OpenAI** → paste your API Key, or export the environment variable:
 
 ```bash
+export OPENAI_API_KEY="sk-xxxxxxxxxxxxxxxxxxxxxxxx"
 opencode
-```
-
-#### Step 2: Connect to OpenAI
-
-Enter:
-
-```
-/connect
-```
-
-Use arrow keys to find **OpenAI**, press Enter.
-
-#### Step 3: Select Login Method
-
-You'll see the login method selection:
-
-```
-┌ Select auth method
-│
-│ ChatGPT Plus/Pro (Recommended)
-│ Create an API Key
-│ Manually enter API Key
-└
-```
-
-Select **ChatGPT Plus/Pro**, press Enter.
-
-#### Step 4: Browser Authorization
-
-OpenCode will automatically open your browser and redirect to the OpenAI login page.
-
-1. Log in with your ChatGPT account
-2. Click **Authorize**
-3. After seeing "Authorization successful", return to the terminal
-
-#### Step 5: Verify Success
-
-Back in OpenCode, you'll see:
-
-```
-✓ Login successful
-```
-
-Now enter `/models`, and you should see all OpenAI models! If you've just enabled a new model but the list hasn't updated, run `opencode reload` in your system terminal to reload the background service, then return to `/models`.
-
----
-
-## Method 2: API Key Login
-
-If you don't have a ChatGPT subscription, you can use the API Key method with pay-as-you-go pricing.
-
-### 🎒 Before You Start
-
-- [ ] Completed [1.2 Installation](./02-install)
-- [ ] Completed [1.3 Network Configuration](./03-network) (required for users in China)
-- [ ] Have an international payment method (Visa / Mastercard)
-
-### Follow Along
-
-#### Step 1: Register an OpenAI Account
-
-Visit: https://platform.openai.com
-
-Click **Sign up** and follow the prompts to register and log in.
-
-#### Step 2: Get Your API Key
-
-1. After logging in, click **API keys** in the left menu
-2. Or visit directly: https://platform.openai.com/api-keys
-3. Click **Create new secret key**
-4. Give your key a name (like `opencode`)
-5. **Copy and save immediately**
-
-::: warning Shown only once!
-The API Key will only be displayed once. You won't be able to see it after closing the window. Please copy it to a safe place immediately.
-:::
-
-#### Step 3: Add Credits
-
-1. Visit: https://platform.openai.com/settings/organization/billing
-2. Click **Add payment method**
-3. Add a credit card and add credits (we recommend starting with $5 to try it out)
-
-#### Step 4: Connect in OpenCode
-
-Start OpenCode and enter:
-
-```
-/connect
-```
-
-Select **OpenAI**, then choose **Manually enter API Key**.
-
-Paste your API Key:
-
-```
-┌ API key
-│ sk-xxxxxxxxxxxxxxxxxxxxxxxx
-└ Press Enter to confirm
 ```
 
 ---
 
 <AdInArticle />
 
-## Selecting a Model
+## Choosing a Model (Verified Against OpenCode `v2.6.7`)
 
-After successfully connecting, enter:
+Run `/models` after signing in (if a newly enabled model doesn't appear yet, run `opencode reload` in a terminal). Core models in OpenCode `v2.6.7` (featuring **1.05M context / 128K output** and `low`–`max` reasoning effort):
 
-```
-/models
-```
+| Model ID | ChatGPT Plan | Reasoning Effort | Best For |
+| --- | :---: | --- | --- |
+| `openai/gpt-6.3-astra` | ✅ | `low`–`max` + **`persistent`** | Flagship model for architecture, multi-file refactors, and long autonomous tasks |
+| `openai/gpt-6.2-sol` | ✅ | `low`–`max` | Daily coding driver balancing speed and accuracy |
+| `openai/gpt-6.2-astra` | ✅ | `low`–`max` | Deep debugging and complex multi-step changes |
+| `openai/gpt-6.1-terra` | ✅ | `none` / `low`–`max` | High-throughput everyday tasks, docs, and quick Q&A |
+| `openai/gpt-6-luna` / `gpt-5.6-luna` | ✅ | `low`–`max` | Lightweight edits and fast turnaround |
+| `openai/gpt-image-2` | ✅ | Image generation / editing | Multimodal image creation and edits |
 
-You'll see OpenAI's model list. Here are the latest model recommendations as of January 2026:
-
-### GPT-5.2 Series (Latest Flagship)
-
-| Model | Features | Best for |
-|-------|----------|----------|
-| `gpt-5.2-chat-latest` (Instant) | Fast response, daily use | Q&A, documentation, translation |
-| `gpt-5.2` (Thinking) | Deep thinking, complex tasks | Analysis, planning, difficult problems |
-| `gpt-5.2-pro` | Most powerful and precise | Professional work, research |
-| `gpt-5.2-codex` | **Code specialized** | Writing code, refactoring, debugging |
-
-### Which to Choose?
-
-- **Daily use**: `gpt-5.2-chat-latest` (fast)
-- **Complex tasks**: `gpt-5.2` (powerful)
-- **Coding**: `gpt-5.2-codex` (specialized)
-
-Use arrow keys to select, press Enter to confirm.
+::: tip 💡 Why Are Some Older or Pro Models Hidden Under ChatGPT Sign-In?
+In `packages/core/src/plugin/provider/openai.ts`, ChatGPT OAuth sessions filter models against the `openai-codex` subscription list from `models.dev`: legacy `gpt-5.5` and older models plus `pro`-only reasoning modes are rejected by the ChatGPT Codex backend and hidden automatically. Use an API Key if you need the full 75-model API catalog.
+:::
 
 ---
 
-## GPT-5.2-Codex Deep Dive
+## Power Feature: The `Persistent` Variant (`v2.6.7`)
 
-### What is GPT-5.2-Codex?
+On large tasks that require *implement → run tests → fix failures → re-verify*, standard turns sometimes pause too early and wait for you to say "keep going".
 
-GPT-5.2-Codex is a **specialized coding model** released by OpenAI on December 18, 2025. It's built on GPT-5.2 with further optimization specifically for software engineering tasks.
+In `v2.6.7`, OpenCode exposes the **`persistent` variant** for supporting OpenAI Responses API models (such as `gpt-6.3-astra`):
 
-Its features include:
+- **How to enable**: Select `openai/gpt-6.3-astra` and press <kbd>Ctrl</kbd>+<kbd>T</kbd> until the status bar shows `persistent` (or reference `openai/gpt-6.3-astra#persistent` directly).
+- **How it works**: The built-in `opencode.provider.openai.persistent-reminders` plugin injects persistent-mode instructions prompting the model to verify and finish in-scope steps before ending its turn—while still honoring explicit pauses, budgets, and stop requests.
 
-- **Long-running tasks**: Supports context compression, can handle large codebases
-- **Large-scale refactoring**: Excellent at code migration, refactoring, and other complex tasks
-- **Enhanced visual understanding**: Can understand designs, screenshots, and technical diagrams
-- **Cybersecurity capabilities**: Outstanding performance in vulnerability discovery and code auditing
+### High-Signal Prompt Template
 
-### When to Use Codex?
-
-| Scenario | Recommended Model | Reason |
-|----------|------------------|--------|
-| Writing complex features | ✅ GPT-5.2-Codex | Good long-running task support |
-| Large-scale refactoring | ✅ GPT-5.2-Codex | Specifically optimized |
-| Code migration | ✅ GPT-5.2-Codex | Can handle large codebases |
-| Debugging | ✅ GPT-5.2-Codex | Deeper understanding of code logic |
-| Daily Q&A | GPT-5.2 Instant | Faster |
-| Writing documentation | GPT-5.2 Instant | General capabilities sufficient |
-
-**Simply put**: Use Codex for coding, use GPT-5.2 Instant for everything else.
-
-### Switch to Codex
-
-Enter:
-
-```
-/models
-```
-
-Use arrow keys to find `openai / gpt-5.2-codex`, press Enter to confirm.
-
-### Try Codex Hands-on
-
-After switching to Codex, try this prompt:
-
-```
-Help me write a Node.js function that:
-1. Reads all .md files in a specified directory
-2. Extracts the title from each file (the first line starting with #)
-3. Generates a table of contents index file called index.md
-```
-
-You'll find that Codex is particularly clear when understanding multi-step tasks, and the generated code structure is excellent.
-
-### Codex Usage Tips
-
-**1. Provide enough context**
-
-The more Codex understands your project, the more accurate its output. Use `@` to reference relevant files:
-
-```
+```text
 @src/routes/user.ts @src/middleware/auth.ts
 
-Help me add permission checking to the user routes
-```
-
-**2. Describe your goals clearly**
-
-Don't just say "optimize this function", be clear about what to optimize:
-
-```
-This function has performance issues and is slow with large data.
-Please optimize it with these goals:
-1. Reduce database query count
-2. Add caching
-3. Keep the existing interface unchanged
-```
-
-**3. Let it analyze before acting**
-
-For complex tasks, you can ask Codex to analyze first:
-
-```
-First analyze the code structure of this module, then tell me how you plan to refactor it
-```
-
-After it finishes analyzing and you confirm the direction is right, then let it take action.
-
-**4. Leverage visual capabilities**
-
-Codex can understand screenshots and design files. You can:
-
-```
-@design.png
-
-Implement the page based on this design
+Add fine-grained authorization checks to the user routes:
+1. Inspect existing middleware conventions first without breaking current signatures
+2. Implement the checks and add unit tests covering authorized, unauthorized, and unauthenticated cases
+3. Run the test suite and report a concise summary only after all tests pass
 ```
 
 ---
 
-## Checklist ✅
+## Custom `baseURL` & Transport Settings (Proxies / Gateways)
 
-- [ ] Can see OpenAI models in `/models`
-- [ ] Can send messages and receive AI responses
-- [ ] Can switch to the GPT-5.2-Codex model
+If you route OpenAI through an internal proxy or OpenAI-compatible gateway, configure `providers.openai` in `opencode.json`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "openai": {
+      "settings": {
+        "baseURL": "https://your-openai-proxy.example.com/v1",
+        "transport": "http" // Fall back to HTTP if your proxy does not support WebSocket upgrades
+      }
+    }
+  }
+}
+```
+
+*(By default `transport` is `"websocket"`. When a custom `baseURL` is configured, OpenCode automatically disables ChatGPT-specific `zstd` request encoding so standard reverse proxies can forward payloads cleanly.)*
+
+---
+
+## Checkpoint ✅
+
+- [ ] Connected via ChatGPT subscription (browser or device code) or `OPENAI_API_KEY`
+- [ ] Confirmed `openai/gpt-6.3-astra` or another OpenAI model appears in `/models` and replies normally
+- [ ] Tested switching reasoning variants (including `persistent`) via <kbd>Ctrl</kbd>+<kbd>T</kbd>
 
 ---
 
 ## Troubleshooting
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| No response after browser authorization | Network issue | Check proxy, refresh and retry |
-| `connection timeout` | Network issue | Check proxy configuration, see [1.3 Network Configuration](./03-network) |
-| `API key invalid` | Key copied incorrectly | Copy again, make sure there are no extra spaces |
-| `insufficient_quota` | Insufficient balance | Add credits in OpenAI console |
-| Page won't load | Proxy not on or unstable | Try a different proxy node |
-
----
-
-## Pricing
-
-### ChatGPT Subscription Users
-
-- **Plus**: $20/month, includes all GPT-5.2 series models
-- **Pro**: $200/month, higher usage limits, access to GPT-5.2 Pro
-
-### API Users
-
-Pay per token (1 token ≈ 0.75 English words ≈ 0.5 Chinese characters):
-
-| Model | Input Price | Output Price |
-|-------|-------------|--------------|
-| gpt-5.2 / gpt-5.2-chat-latest | $1.75/million | $14/million |
-| gpt-5.2-pro | $21/million | $168/million |
-
-Typical daily usage is around $0.1-0.5.
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `OpenAI browser login needs local port 1455 or 1457` | Both callback ports are already occupied locally | Free port `1455`/`1457`, or pick `Codex device code (legacy)` |
+| Browser redirect to `localhost:1455` fails over SSH | Remote server cannot reach your local browser | Use `Codex device code (legacy)` and enter the code from any browser |
+| Custom gateway fails with WebSocket upgrade error | Reverse proxy only forwards HTTP SSE | Set `"transport": "http"` under `providers.openai.settings` |
+| `connection timeout` | Proxy not active or blocked node | Check `HTTPS_PROXY` and see [1.3 Network Configuration](./03-network) |
+| `insufficient_quota` | OpenAI Platform account has no remaining credit | Add credit on OpenAI Platform Billing or switch to ChatGPT subscription login |
 
 ---
 
 ## Next Steps
 
-- Return to [1.4 Overview](./04-connect) to choose other models
-- Or proceed to [2.1 Interface & Basic Operations](../2-daily/01-interface) to learn more
+- Return to [1.4 Connect Models Overview](./04-connect) to compare other providers
+- Continue to [2.1 Interface & Basic Operations](../2-daily/01-interface) or [5.21 Thinking Depth & Variants](../5-advanced/21-thinking-depth)
 
-::: tip Having trouble?
-Stuck during configuration? [Join the community](/en/community) to connect with 2000+ fellow learners and get real-time help.
-:::
+---
+
+## Appendix: Source Code Reference
+
+<details>
+<summary><strong>Click to expand source code locations (OpenCode v2.6.7)</strong></summary>
+
+> Baseline version: OpenCode `v2.6.7`
+
+| Feature | File Path | Lines |
+| --- | --- | --- |
+| OAuth loopback ports (`1455` / `1457`), Codex endpoint & disallowed list | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L24-L44) | 24-44 |
+| Browser OAuth login & callback port fallback | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L62-L165) | 62-165 |
+| Headless device-code login (`https://auth.openai.com/codex/device`) | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L188-L246) | 188-246 |
+| `Persistent` variant instructions & reminder plugin (`opencode.provider.openai.persistent-reminders`) | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L250-L295) / [`L422-L434`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L422-L434) | 250-295, 422-434 |
+| Default `websocket` transport, ChatGPT `zstd` encoding & subscription model filter | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L395-L455) | 395-455 |
+| Dynamic subscription model tracking (`openai-codex` / `openai-chatgpt`) & context caps | [`packages/core/src/plugin/provider/openai-subscription-models.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai-subscription-models.ts#L18-L45) / [`openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai-context-caps.ts#L21-L42) | 18-45 / 21-42 |
+
+</details>

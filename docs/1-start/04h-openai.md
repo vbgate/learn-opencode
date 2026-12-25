@@ -1,345 +1,200 @@
 ---
-title: 连接 OpenAI（GPT-5.2 / Codex）
-subtitle: 全球最知名的 AI 模型提供商
+title: "OpenCode 接入 OpenAI：ChatGPT 订阅、Codex 设备码、API Key 与 Persistent 变体"
+subtitle: "v2.6.7 原生 WebSocket 传输、设备码远程登录与最新模型实操"
 course: OpenCode 中文实战课
 stage: 第一阶段
 lesson: "1.4h"
 duration: 10 分钟
 practice: 5 分钟
 level: 新手
-description: 使用 ChatGPT 订阅或 API Key 连接 OpenAI，使用 GPT-5.2、Codex 等最新模型。
+description: "手把手教你通过 ChatGPT 订阅（浏览器 OAuth / 远程 SSH 设备码）或 OPENAI_API_KEY 在 OpenCode v2 中接入 OpenAI 最新模型（gpt-6.3-astra、gpt-6.2-sol、gpt-6.1-terra 等），并掌握 Persistent 持久化变体与代理排障。"
 tags:
   - 模型
   - OpenAI
-  - GPT-5.2
-  - Codex
   - ChatGPT
+  - Codex
+  - Responses API
 prerequisite:
   - 1.2 安装
   - 1.3 网络配置
 ---
 
-# 连接 OpenAI（GPT-5.2 / Codex）
+# 连接 OpenAI（ChatGPT 订阅 / API Key）
 
-> 预计时间：10 分钟
+> 💡 **一句话总结**：在 OpenCode v2 中，你可以用 **ChatGPT Plus / Pro 订阅**（支持本机浏览器 OAuth 和远程服务器设备码两种登录）或 **OpenAI API Key** 接入最新 `gpt-6.x` 系列模型，默认走 WebSocket 传输，并可在长任务里开启 `Persistent` 变体。
 
-OpenAI 是 ChatGPT 背后的公司，提供目前最强的 AI 模型。2025年12月发布的 **GPT-5.2** 是当前最新的旗舰模型，而 **GPT-5.2-Codex** 则是专门为代码任务优化的版本。
+::: warning 国内用户网络前置
+访问 OpenAI 认证与 API 端点（`auth.openai.com`、`chatgpt.com`、`api.openai.com`）需要稳定代理，请先完成 [1.3 网络配置](./03-network)。
 
-::: warning 国内用户注意
-OpenAI 需要代理才能访问。请先完成 [1.3 网络配置](./03-network)。
-
-如果网络搞不定，建议使用 [智谱](./04c-zhipu) 或 [DeepSeek](./04b-deepseek) 等国产模型。
+如果不想折腾海外网络，国内直连推荐优先看 [智谱 GLM](./04c-zhipu)、[MiniMax](./04d-minimax)、[DeepSeek](./04b-deepseek) 或 [阿里云百炼 / 通义千问](./04i-alibaba)。
 :::
 
 ---
 
 ## 学完你能做什么
 
-- 用 ChatGPT 订阅直接登录 OpenCode
-- 或用 API Key 连接 OpenAI
-- 使用 GPT-5.2、GPT-5.2-Codex 等最新模型
+- 根据环境选对 OpenAI 登录方式：本机浏览器 OAuth、SSH 远程设备码（Device Code）或 `OPENAI_API_KEY`
+- 分清 ChatGPT 订阅账号与 API Key 各自可见的模型清单与配额机制
+- 在复杂长任务中开启 `v2.6.7` 支持的 **`Persistent` 变体**，避免模型中途提前收尾
+- 排查本地 OAuth 回调端口（`1455` / `1457`）占用、代理超时和自定义 `baseURL` 兼容性问题
 
 ---
 
-## 两种登录方式
+## 三种接入方式对比
 
-| 方式 | 适合谁 | 优点 |
-|------|--------|------|
-| **ChatGPT 订阅**（推荐） | 已有 Plus/Pro 会员 | 直接用，不用额外花钱 |
-| **API Key** | 没有订阅的用户 | 按量付费，用多少花多少 |
+| 接入方式 | 适合谁 | 走哪条后端 | 关键差异 |
+| --- | --- | --- | --- |
+| **ChatGPT 订阅（浏览器登录）** | 本机开发、已有 ChatGPT Plus / Pro | `https://chatgpt.com/backend-api/codex`（自动启用 `zstd` 压缩与 `remote_compaction_v2`） | 用订阅额度，不另扣 API 余额；只开放 Codex 订阅白名单模型，本地费用统计记为 `$0` |
+| **ChatGPT 订阅（设备码登录）** | SSH 远端机、容器、无桌面 Linux | 同上，授权地址 `https://auth.openai.com/codex/device` | 无需在远端开浏览器，终端显示设备码后在任意手机/电脑浏览器输入即可完成授权 |
+| **OpenAI API Key** | 需完整 75 个 API 模型或按量计费 | `https://api.openai.com`（支持自配 `baseURL`） | 开放完整 OpenAI API 目录（含老版本与企业自定义端点），按 Token 实耗计费 |
 
 ---
 
-## 方式一：ChatGPT 订阅登录（推荐）
-
-如果你已经是 **ChatGPT Plus**（$20/月）或 **ChatGPT Pro**（$200/月）用户，可以直接用订阅登录，不需要单独买 API。
+## 方式一：ChatGPT 订阅登录（本机 & SSH 远程）
 
 ### 🎒 开始前的准备
 
-- [ ] 完成了 [1.2 安装](./02-install)，能运行 `opencode`
-- [ ] 完成了 [1.3 网络配置](./03-network)（国内用户必须）
-- [ ] 有 ChatGPT Plus 或 Pro 订阅
+- [ ] 已安装 OpenCode v2（能运行 `opencode --version`）
+- [ ] 已配好可用代理（参考 [1.3 网络配置](./03-network)）
+- [ ] 拥有有效 ChatGPT 订阅账号
 
-### 跟我做
+### 本机浏览器 OAuth 登录
 
-#### 第 1 步：启动 OpenCode
+1. 启动 OpenCode 并输入 `/connect`，选择 **OpenAI**。
+2. 选择浏览器登录项（源码对应 `Codex browser (legacy)` / ChatGPT OAuth 入口）。
+3. OpenCode 会在本机启动临时回调监听（默认端口 **`1455`**，若被占用会自动回退到 **`1457`**），并在浏览器打开 OpenAI 授权页。
+4. 登录 ChatGPT 并点击同意，浏览器提示授权成功后自动回到终端。
+
+### SSH / 远端服务器设备码登录（无浏览器必看）
+
+如果你在远程 Linux 服务器、Docker 容器或云服务器里跑 OpenCode，无法打开本机 `localhost:1455` 回调，直接在 `/connect` → **OpenAI** 里选择 **`Codex device code (legacy)`**：
+
+1. 终端会给出授权网址 `https://auth.openai.com/codex/device` 和一组一次性设备码（`Enter code: XXXX-XXXX`）。
+2. 在你本地电脑或手机的浏览器打开该链接、登录 ChatGPT 并输入设备码。
+3. 终端自动轮询完成换票并保存凭据到 SQLite，之后自动续期。
+
+---
+
+## 方式二：API Key 按量接入
+
+没有 ChatGPT 订阅，或需要调用完整 API 模型 / 团队统一中转网关时，使用 API Key：
+
+1. 前往 [OpenAI Platform API Keys](https://platform.openai.com/api-keys) 创建新密钥并立刻复制保存（只展示一次），同时在 [Billing](https://platform.openai.com/settings/organization/billing) 确保账户有余额。
+2. 在 OpenCode 里执行 `/connect` → **OpenAI** → 输入 API Key；或直接通过环境变量注入：
 
 ```bash
+export OPENAI_API_KEY="sk-xxxxxxxxxxxxxxxxxxxxxxxx"
 opencode
-```
-
-#### 第 2 步：连接 OpenAI
-
-输入：
-
-```
-/connect
-```
-
-用方向键找到 **OpenAI**，按回车。
-
-#### 第 3 步：选择登录方式
-
-你会看到登录方式选择：
-
-```
-┌ Select auth method
-│
-│ ChatGPT Plus/Pro（推荐）
-│ Create an API Key
-│ Manually enter API Key
-└
-```
-
-选择 **ChatGPT Plus/Pro**，按回车。
-
-#### 第 4 步：浏览器授权
-
-OpenCode 会自动打开浏览器，跳转到 OpenAI 登录页面。
-
-1. 用你的 ChatGPT 账号登录
-2. 点击 **授权**
-3. 看到"授权成功"后，回到终端
-
-#### 第 5 步：验证成功
-
-回到 OpenCode，你会看到：
-
-```
-✓ Login successful
-```
-
-现在输入 `/models`，你应该能看到 OpenAI 的所有模型了！如果你刚开通了新模型但列表没更新，在系统终端运行 `opencode reload` 重载后台服务，再回到 `/models` 查看即可。
-
----
-
-## 方式二：API Key 登录
-
-如果你没有 ChatGPT 订阅，可以用 API Key 方式，按量付费。
-
-### 🎒 开始前的准备
-
-- [ ] 完成了 [1.2 安装](./02-install)
-- [ ] 完成了 [1.3 网络配置](./03-network)（国内用户必须）
-- [ ] 有境外支付方式（Visa / Mastercard）
-
-### 跟我做
-
-#### 第 1 步：注册 OpenAI 账号
-
-访问：https://platform.openai.com
-
-点击 **Sign up**，按提示注册并登录。
-
-#### 第 2 步：获取 API Key
-
-1. 登录后，点击左侧菜单的 **API keys**
-2. 或直接访问：https://platform.openai.com/api-keys
-3. 点击 **Create new secret key**
-4. 给 Key 起个名字（比如 `opencode`）
-5. **立刻复制保存**
-
-::: warning 只显示一次！
-API Key 只会显示一次，关掉窗口后就看不到了。请立刻复制到安全的地方。
-:::
-
-#### 第 3 步：充值
-
-1. 访问：https://platform.openai.com/settings/organization/billing
-2. 点击 **Add payment method**
-3. 添加信用卡并充值（建议先充 $5 试用）
-
-#### 第 4 步：在 OpenCode 中连接
-
-启动 OpenCode，输入：
-
-```
-/connect
-```
-
-选择 **OpenAI**，然后选择 **Manually enter API Key**。
-
-粘贴你的 API Key：
-
-```
-┌ API key
-│ sk-xxxxxxxxxxxxxxxxxxxxxxxx
-└ 按回车确认
 ```
 
 ---
 
 <AdInArticle />
 
-## 选择模型
+## 模型选择指南（核对 OpenCode `v2.6.7` 目录）
 
-连接成功后，输入：
+连接成功后运行 `/models`（如刚开通新权限未刷新，可在终端跑一次 `opencode reload`）。OpenCode `v2.6.7` 内置目录与 Codex 订阅列表包含以下主力模型（均支持 **1.05M 上下文 / 128K 输出** 与多档推理强度 `low`–`max`）：
 
-```
-/models
-```
+| 模型 ID | 订阅可用 | 推理档位 | 适用场景 |
+| --- | :---: | --- | --- |
+| `openai/gpt-6.3-astra` | ✅ | `low` ～ `max` + **`persistent`** | 当前旗舰主力，复杂架构设计、长链路工程任务与深度调试 |
+| `openai/gpt-6.2-sol` | ✅ | `low` ～ `max` | 综合编码与日常主力，速度与质量均衡 |
+| `openai/gpt-6.2-astra` | ✅ | `low` ～ `max` | 复杂推理与多文件重构 |
+| `openai/gpt-6.1-terra` | ✅ | `none` / `low` ～ `max` | 高吞吐日常开发、文档与轻量问答 |
+| `openai/gpt-6-luna` / `gpt-5.6-luna` | ✅ | `low` ～ `max` | 轻量日常编码与快速修改 |
+| `openai/gpt-image-2` | ✅ | 图像生成 / 编辑 | 配合多模态工作流生成与修改图片 |
 
-你会看到 OpenAI 的模型列表。以下是 2026年1月最新的模型推荐：
-
-### GPT-5.2 系列（最新旗舰）
-
-| 模型 | 特点 | 适合场景 |
-|------|------|----------|
-| `gpt-5.2-chat-latest` (Instant) | 快速响应，日常使用 | 问答、写文档、翻译 |
-| `gpt-5.2` (Thinking) | 深度思考，复杂任务 | 分析、规划、难题 |
-| `gpt-5.2-pro` | 最强最精准 | 专业工作、科研 |
-| `gpt-5.2-codex` | **代码专用** | 写代码、重构、调试 |
-
-### 如何选择？
-
-- **日常使用**：`gpt-5.2-chat-latest`（快）
-- **复杂任务**：`gpt-5.2`（强）
-- **写代码**：`gpt-5.2-codex`（专业）
-
-用方向键选择，按回车确认。
+::: tip 💡 为什么用 ChatGPT 订阅登录后看不到某些老模型或 Pro 模型？
+源码 `packages/core/src/plugin/provider/openai.ts` 会按 `models.dev` 下发的 `openai-codex` 订阅白名单过滤模型：ChatGPT 账号后端不接受 `gpt-5.5` 及更老模型，也会隐藏 `pro` 专属推理模式模型。这是官方订阅后端的硬限制；如需完整 75 个模型，请改用 API Key 方式接入。
+:::
 
 ---
 
-## GPT-5.2-Codex 详解
+## 进阶实战：开启 `Persistent` 持久化变体（`v2.6.7` 重点）
 
-### 什么是 GPT-5.2-Codex？
+做跨多个文件、需要“写完 → 跑测试 → 修报错 → 再复验”的大型工程任务时，普通模式下模型有时改完第一步就礼貌停下等你回复。
 
-GPT-5.2-Codex 是 OpenAI 在 2025年12月18日发布的**专业代码模型**，基于 GPT-5.2 进一步优化，专门针对软件工程任务。
+在 `v2.6.7` 中，OpenCode 为支持的 OpenAI Responses API 模型（如 `gpt-6.3-astra`）提供了 **`persistent` 变体**：
 
-它的特点是：
+- **如何开启**：选中 `openai/gpt-6.3-astra` 后，反复按 <kbd>Ctrl</kbd>+<kbd>T</kbd> 切换变体直到状态栏显示 `persistent`（或在 `/models` / 配置中指定 `openai/gpt-6.3-astra#persistent`）。
+- **底层机制**：开启后内置插件 `opencode.provider.openai.persistent-reminders` 会注入持久执行指令，促使模型在结束回合前自问“如果用户回一句‘继续’，下一步该做什么来验证或完善结果”，持续推进到目标验收通过或确实需要你决策为止，同时严格尊重你的暂停与停止指令。
 
-- **长时间任务**：支持上下文压缩，可以处理大型代码库
-- **大规模重构**：擅长代码迁移、重构等复杂任务
-- **更强的视觉理解**：能理解设计稿、截图、技术图表
-- **网络安全能力**：在漏洞发现、代码审计方面表现出色
+### 推荐高产 Prompt 写法
 
-### 什么时候用 Codex？
-
-| 场景 | 推荐模型 | 原因 |
-|------|----------|------|
-| 写复杂功能 | ✅ GPT-5.2-Codex | 长时间任务支持好 |
-| 大规模重构 | ✅ GPT-5.2-Codex | 专门优化过 |
-| 代码迁移 | ✅ GPT-5.2-Codex | 能处理大型代码库 |
-| 调试 bug | ✅ GPT-5.2-Codex | 理解代码逻辑更深 |
-| 日常问答 | GPT-5.2 Instant | 更快 |
-| 写文档 | GPT-5.2 Instant | 通用能力足够 |
-
-**简单说**：写代码用 Codex，其他用 GPT-5.2 Instant。
-
-### 切换到 Codex
-
-输入：
-
-```
-/models
-```
-
-用方向键找到 `openai / gpt-5.2-codex`，按回车确认。
-
-### 动手试试 Codex
-
-切换到 Codex 后，试试这个提示词：
-
-```
-帮我写一个 Node.js 函数，实现：
-1. 读取指定目录下所有 .md 文件
-2. 提取每个文件的标题（第一个 # 开头的行）
-3. 生成一个目录索引文件 index.md
-```
-
-你会发现 Codex 在理解多步骤任务时特别清晰，生成的代码结构也很好。
-
-### Codex 使用技巧
-
-**1. 给足上下文**
-
-Codex 越了解你的项目，输出越准确。用 `@` 引用相关文件：
-
-```
+```text
 @src/routes/user.ts @src/middleware/auth.ts
 
-帮我给用户路由添加权限检查
+给用户路由补齐细粒度权限校验：
+1. 先分析现有中间件和路由约定，不要破坏已有接口签名
+2. 实现校验逻辑并补充正常/越权/未登录三类单元测试
+3. 跑完测试并确认全部通过后再向我汇报改动摘要
 ```
 
-**2. 描述清楚目标**
+---
 
-不要说"优化一下这个函数"，要说清楚优化什么：
+## 自定义 `baseURL` 与传输层配置（企业/中转必看）
 
+如果你通过自建 OpenAI 兼容网关接入 OpenAI，可在 `opencode.json` 中显式配置 `providers.openai`：
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "openai": {
+      "settings": {
+        "baseURL": "https://your-openai-proxy.example.com/v1",
+        "transport": "http" // 若中转网关不支持 WebSocket，切回 http 即可
+      }
+    }
+  }
+}
 ```
-这个函数有性能问题，数据量大时很慢。
-请优化它，目标是：
-1. 减少数据库查询次数
-2. 添加缓存
-3. 保持原有的接口不变
-```
 
-**3. 让它先分析再动手**
-
-对于复杂任务，可以先让 Codex 分析：
-
-```
-先分析一下这个模块的代码结构，然后告诉我你打算怎么重构
-```
-
-等它分析完，你确认方向对了，再让它动手。
-
-**4. 利用视觉能力**
-
-Codex 能理解截图和设计稿，你可以：
-
-```
-@design.png
-
-按照这个设计稿实现页面
-```
+*(源码细节：默认 `transport` 为 `"websocket"`；使用自定义 `baseURL` 时，OpenCode 会自动关闭 ChatGPT 专属的 `zstd` 压缩头，避免普通反代无法解压请求体。)*
 
 ---
 
 ## 检查点 ✅
 
-- [ ] 能在 `/models` 里看到 OpenAI 的模型
-- [ ] 发送消息能收到 AI 回复
-- [ ] 能切换到 GPT-5.2-Codex 模型
+- [ ] 已通过 ChatGPT 订阅（浏览器或设备码）或 `OPENAI_API_KEY` 完成连接
+- [ ] 在 `/models` 中能看到 `openai/gpt-6.3-astra` 等主力模型并收到正常回复
+- [ ] 知道长任务可以用 <kbd>Ctrl</kbd>+<kbd>T</kbd> 切换 `persistent` 变体
 
 ---
 
 ## 踩坑提醒
 
 | 现象 | 原因 | 解决 |
-|-----|------|------|
-| 浏览器授权后没反应 | 网络问题 | 检查代理，刷新重试 |
-| `connection timeout` | 网络问题 | 检查代理配置，参考 [1.3 网络配置](./03-network) |
-| `API key invalid` | Key 复制错了 | 重新复制，确保没有多余空格 |
-| `insufficient_quota` | 余额不足 | 去 OpenAI 控制台充值 |
-| 页面打不开 | 代理没开或不稳定 | 换个代理节点试试 |
-
----
-
-## 费用说明
-
-### ChatGPT 订阅用户
-
-- **Plus**：$20/月，包含 GPT-5.2 全系列模型
-- **Pro**：$200/月，更高的使用额度，可用 GPT-5.2 Pro
-
-### API 用户
-
-按 token 计费（token ≈ 0.75 个英文单词 ≈ 0.5 个汉字）：
-
-| 模型 | 输入价格 | 输出价格 |
-|------|----------|----------|
-| gpt-5.2 / gpt-5.2-chat-latest | $1.75/百万 | $14/百万 |
-| gpt-5.2-pro | $21/百万 | $168/百万 |
-
-普通使用一天大概 $0.1-0.5。
+| --- | --- | --- |
+| 报错 `OpenAI browser login needs local port 1455 or 1457` | 本地 `1455` 和 `1457` 端口同时被其他进程占满 | 释放占用端口，或直接改选 `Codex device code (legacy)` 设备码登录 |
+| 远程 SSH 里浏览器授权打不开 `localhost:1455` | 远端服务器没有本地浏览器或未做端口转发 | 不要用浏览器登录，改选 `Codex device code (legacy)` 在本地浏览器输码即可 |
+| 自定义中转网关报 WebSocket 升级失败或 400 | 代理/网关只转发 HTTP SSE，不支持 WebSocket | 在 `opencode.json` 给 `providers.openai.settings` 加上 `"transport": "http"` |
+| `connection timeout` / 授权页打不开 | 代理未生效或节点被风控 | 检查终端 `HTTPS_PROXY` 配置并切换干净节点，参考 [1.3 网络配置](./03-network) |
+| `insufficient_quota` | API 平台账号未绑卡或余额耗尽 | 前往 OpenAI Platform Billing 充值，或改用 ChatGPT 订阅登录 |
 
 ---
 
 ## 下一步
 
-- 回到 [1.4 总览](./04-connect) 选择其他模型
-- 或进入 [2.1 界面与基础操作](../2-daily/01-interface) 学习更多用法
+- 回到 [1.4 连接模型总览](./04-connect) 对比其他模型路线
+- 或进入 [2.1 界面与基础操作](../2-daily/01-interface) 与 [5.21 思考深度与推理变体](../5-advanced/21-thinking-depth)
 
-::: tip 遇到问题？
-配置过程中卡住了？[加入社群](/community)，和 2000+ 同路人一起交流，实时答疑。
-:::
+---
+
+## 附录：源码参考
+
+<details>
+<summary><strong>点击展开查看源码位置（OpenCode v2.6.7）</strong></summary>
+
+> 基准版本：OpenCode `v2.6.7`
+
+| 功能 | 文件路径 | 行号 |
+| --- | --- | --- |
+| ChatGPT OAuth 本地端口（`1455` / `1457`）、Codex 端点与拒绝列表 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L24-L44) | 24-44 |
+| 浏览器 OAuth 登录与端口占用回退逻辑 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L62-L165) | 62-165 |
+| 远程 SSH 设备码登录（`https://auth.openai.com/codex/device`） | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L188-L246) | 188-246 |
+| `Persistent` 变体指令与持久化提醒插件（`opencode.provider.openai.persistent-reminders`） | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L250-L295) / [`L422-L434`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L422-L434) | 250-295, 422-434 |
+| 默认 `websocket` 传输、ChatGPT `zstd` 压缩与订阅白名单过滤 | [`packages/core/src/plugin/provider/openai.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai.ts#L395-L455) | 395-455 |
+| 订阅模型动态跟踪（`openai-codex` / `openai-chatgpt`）与上下文上限控制 | [`packages/core/src/plugin/provider/openai-subscription-models.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai-subscription-models.ts#L18-L45) / [`openai-context-caps.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/openai-context-caps.ts#L21-L42) | 18-45 / 21-42 |
+
+</details>
