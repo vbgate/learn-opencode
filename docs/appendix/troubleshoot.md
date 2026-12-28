@@ -612,6 +612,22 @@ opencode models
 
 ---
 
+### 自定义网关只显示手动添加的模型
+
+先运行 `opencode --version`。选一个网关会返回、自己没配置过的 ID，再运行 `opencode models --standalone`。在输出里找 `<providerID>/<那个 ID>`，同时检查网关访问日志中的 GET 路径和状态码。
+
+在 macOS arm64 上，用全新配置连接本地模拟网关，设置 `discovery.format` 为 `openai`，并手动添加一个别名。下面三次命令的退出码都是 0。
+
+| 版本 | 网关收到的请求 | 该 Provider 下的结果 |
+| --- | --- | --- |
+| 2.5.1 | 没有收到列表请求 | 只有别名 |
+| 2.6.7 | 列表返回 404 | 只有别名 |
+| 2.6.7 | 列表返回 200 和两个 ID | 别名和两个 ID |
+
+没有请求时，先确认当前版本支持[自定义网关发现](https://github.com/anomalyco/opencode/pull/71655)。收到 404 时，核对[列表路径](./providers)。例如 `baseURL` 以 `/openai/v1` 结尾，默认请求 `/openai/v1/models`，显式设置 `discovery.path` 为 `/models` 则请求根路径下的 `/models`。
+
+---
+
 ### 模型响应空白
 
 从 `v2.6.5` 起，如果模型以 `stop` 结束，既没有输出非空白文本，也没有调用工具，OpenCode 会自动要求模型继续回答，最多再试 2 次。这时先等它完成，无需重复发送问题。

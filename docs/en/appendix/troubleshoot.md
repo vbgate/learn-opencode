@@ -613,6 +613,22 @@ opencode models
 
 ---
 
+### A custom gateway shows only the model you added by hand
+
+Run `opencode --version`. Pick an ID the gateway returns that you never configured. Run `opencode models --standalone`, look for that ID under the gateway's provider prefix, and check the GET path and status in the gateway's access log.
+
+These runs used fresh profiles on macOS arm64, a local mock gateway, `discovery.format` set to `openai`, and one manual alias. All three commands exited with status 0.
+
+| Version | What reached the gateway | Models under that provider |
+| --- | --- | --- |
+| 2.5.1 | No list request | Alias only |
+| 2.6.7 | List request returned 404 | Alias only |
+| 2.6.7 | List request returned 200 with two IDs | Alias and both IDs |
+
+If no request arrived, check whether your version supports [custom gateway discovery](https://github.com/anomalyco/opencode/pull/71655). For a 404, check the [list path](./providers). When `baseURL` ends in `/openai/v1`, the default request goes to `/openai/v1/models`. Setting `discovery.path` to `/models` sends it to `/models` at the host root.
+
+---
+
 ### Empty Model Response
 
 In `v2.6.5` and later, if the model finishes with `stop` and produces neither non-whitespace text nor a tool call, OpenCode automatically asks it to continue up to twice. Wait for those attempts to finish before resending your prompt.
