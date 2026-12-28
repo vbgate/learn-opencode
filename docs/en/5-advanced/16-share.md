@@ -1,5 +1,5 @@
 ---
-title: "5.16 Session Sharing & Export"
+title: "OpenCode Session Export & Sharing: /export & session import"
 subtitle: "Why /share was removed and how to export Markdown/JSON or collaborate in OpenCode v2"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.16"
 duration: "15 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Learn what OpenCode v2 removed (/share, opncd.ai links) and how to export sessions and collaborate with /export, session export/import, serve, and pair."
+description: "How to export and share OpenCode v2 sessions after /share and opncd.ai removal: step-by-step guide to /export, session export/import, and serve/pair collaboration."
 tags:
   - "Session Sharing"
   - "Session Export"

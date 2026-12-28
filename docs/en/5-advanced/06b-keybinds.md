@@ -1,5 +1,5 @@
 ---
-title: "5.6b Keybindings: Custom TUI Shortcuts"
+title: "Customizing OpenCode Keybindings in cli.json (TUI Guide)"
 subtitle: "Build Fast Muscle Memory with Dot-Notation Keybinds in cli.json"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.6b"
 duration: "15 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Master OpenCode v2 keybindings: customize 253 dot-notation TUI shortcuts in cli.json, migrate from tui.json, and use Shift+Tab, Leader+T, Super+Alt+[ ]."
+description: "Customize OpenCode v2 TUI shortcuts in cli.json using dot-notation keybinds, migrate from tui.json, fix terminal/tmux conflicts, and master Leader & Agent shortcuts."
 tags:
   - "Keybindings"
   - "Productivity"

@@ -1,12 +1,12 @@
 ---
-title: "Connect to OpenCode remotely and troubleshoot Web UI pairing"
+title: "OpenCode Remote Mode & Web UI Pairing (opencode serve Guide)"
 subtitle: "Server startup, background service, remote connections, and secure networking"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
 lesson: "5.9a"
 duration: "30 minutes"
 level: "Advanced"
-description: "Choose opencode serve or the background service, confirm the listening address and resolve expired pairing links, browser and reverse proxy issues."
+description: "Run OpenCode remotely via opencode serve or background service, pair browsers and devices securely with opencode pair, and fix reverse proxy or expired link issues."
 tags:
   - "Server"
   - "Remote"

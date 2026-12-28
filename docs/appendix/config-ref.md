@@ -1,6 +1,6 @@
 ---
-title: "OpenCode 配置详解"
-description: "OpenCode v2 opencode.json 主配置与 ~/.config/opencode/cli.json 终端界面配置的完整参考手册：v2 原生键名、v1 自动兼容映射、受管配置与 Console 工作区配置、网关模型发现、上下文上限插件、MCP 连接池、plugin.use 策略及废弃字段说明。"
+title: "opencode.json 与 cli.json 配置详解（OpenCode v2 完整字段速查）"
+description: "OpenCode v2 配置文件完全参考手册：opencode.json 主配置与 cli.json 终端配置全字段速查，涵盖模型接入、MCP 服务器、权限策略、自定义网关发现与 v1 兼容迁移对照。"
 ---
 
 # OpenCode 配置详解

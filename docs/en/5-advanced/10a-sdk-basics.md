@@ -1,5 +1,5 @@
 ---
-title: "5.10a SDK Basics: @opencode/client & @opencode/sdk"
+title: "OpenCode SDK Tutorial: @opencode/client & @opencode/sdk"
 subtitle: "Control OpenCode Programmatically with @opencode/client and @opencode/sdk"
 course: "OpenCode Practical Course"
 stage: "Stage 5"
@@ -7,7 +7,7 @@ lesson: "5.10a"
 duration: "25 minutes"
 practice: "30 minutes"
 level: "Advanced"
-description: "Learn OpenCode v2 SDK basics: connect via @opencode/client or embed @opencode/sdk in-process, manage sessions, SSE events, errors, and v1 migration."
+description: "Build with the OpenCode v2 SDK: connect remotely via @opencode/client or embed @opencode/sdk in-process, with examples for sessions, SSE streaming, errors, and v1 migration."
 tags:
   - "SDK"
   - "Client"

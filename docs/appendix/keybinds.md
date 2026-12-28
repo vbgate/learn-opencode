@@ -1,6 +1,6 @@
 ---
-title: "快捷键速查表"
-description: "OpenCode v2 TUI、Desktop 桌面端与 IDE 扩展快捷键完整参考，含 cli.json 点号键名配置与旧版 tui.json 迁移说明"
+title: "OpenCode 快捷键速查表（TUI / Desktop / IDE 全平台）"
+description: "OpenCode v2 全平台快捷键一页速查：涵盖终端 TUI、Rust 桌面端与 IDE 扩展常用键位，附 cli.json 点号键名配置与旧版 tui.json 迁移对照。"
 ---
 
 # 快捷键速查表

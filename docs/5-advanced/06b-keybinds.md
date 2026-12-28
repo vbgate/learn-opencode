@@ -1,5 +1,5 @@
 ---
-title: "5.6b 快捷键"
+title: "OpenCode 自定义快捷键教程：cli.json 键位配置与防冲突"
 subtitle: "用 cli.json 点号键名打造高效肌肉记忆"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
@@ -7,7 +7,7 @@ lesson: "5.6b"
 duration: "15 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2 快捷键定制：在 cli.json 用点号键名自定义 253 个 TUI 键绑定、理解 v1 下划线迁移、熟练使用 Shift+Tab 切 Agent、Leader+T 终端切换、Super+Alt+[ ] 跳转用户消息、Media Viewer 与防冲突配置。"
+description: "手把手自定义 OpenCode v2 终端快捷键：在 cli.json 用点号键名改键、迁移旧版 tui.json、解决终端与 tmux 键位冲突，掌握 Shift+Tab 切 Agent 与 Leader 组合键。"
 tags:
   - "快捷键"
   - "效率"

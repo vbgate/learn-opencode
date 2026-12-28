@@ -1,5 +1,5 @@
 ---
-title: "5.10a SDK 基础：@opencode/client 与 @opencode/sdk 入门"
+title: "OpenCode SDK 入门：@opencode/client 与 @opencode/sdk 编程指南"
 subtitle: "用 @opencode/client 与 @opencode/sdk 编程控制 OpenCode"
 course: "OpenCode 中文实战课"
 stage: "第五阶段"
@@ -7,7 +7,7 @@ lesson: "5.10a"
 duration: "25 分钟"
 practice: "30 分钟"
 level: "进阶"
-description: "学习 OpenCode v2 编程入门：安装 @opencode/client 连接远程服务或用 @opencode/sdk 进程内嵌入运行时，掌握会话、消息、SSE 事件流、错误处理与资源释放，附 v1 迁移对照表。"
+description: "OpenCode v2 编程接入实战：用 @opencode/client 连接远程服务或用 @opencode/sdk 嵌入式运行，完整示例覆盖会话管理、消息、SSE 事件流与 v1 迁移对照。"
 tags:
   - "SDK"
   - "Client"
