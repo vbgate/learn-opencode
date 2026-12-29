@@ -72,7 +72,7 @@ Key takeaways from this reference:
 | `/worktrees` | None | None | Input box | Open the workspace / Git Worktree manager to switch directories or create a new Worktree |
 | `/editor` | None | `<leader>e` | Input box | Open an external editor (checking `$VISUAL` → `$EDITOR` in that order) to compose long prompts |
 | `/diff` | None | None | Global (built-in plugin) | Open or close the Diff Viewer to review code changes |
-| `/btw [question]` | None | None | In session (built-in plugin) | Ask a one-off side question based on the current session context, without writing to history or calling tools |
+| `/btw [question]` | `/side` (since `v2.7.0`) | None | In session (built-in plugin) | Ask a one-off side question based on the current session context, without writing to history or calling tools (turns into follow-up side threads with the `side_threads` experiment) |
 | `/terminal` | None | None (the panel is `<leader>t`) | In session (when persistent PTY is supported) | Create a new persistent terminal in the right-hand panel of the current session |
 
 ### 4. Appearance, System, and Service Management (13)
@@ -159,13 +159,13 @@ Interactively connect model providers, OpenCode Console, or other integration se
 - `/export` (`<leader>x`) opens the options dialog, where you can choose the `markdown` or `json` format, the save location (current directory or temp directory), and whether to include `Thinking` / `Tools` (Markdown) or enable `Sanitize` redaction (JSON); press `Enter` to save the file, or `c` to copy straight to the clipboard. See [5.16 Session Sharing & Export](/en/5-advanced/16-share).
 - `/copy` (`<leader>y`) copies the last assistant text reply directly.
 
-### `/btw`
+### `/btw` (alias `/side`)
 
 ```text
 /btw For the function you just changed, what does it return if passed an empty array?
 ```
 
-Use `/btw` when you want to ask a quick side question related to the current context without polluting the main conversation history or letting the model call tools and modify files. Running it without an argument opens an input dialog. The answer is shown in a dialog and doesn't remain in the session record after you close it.
+Use `/btw` (or `/side` since `v2.7.0`) when you want to ask a quick side question related to the current context without polluting the main conversation history or letting the model call tools and modify files. Running it without an argument opens an input dialog. The answer is shown in a dialog and doesn't remain in the session record after you close it. In `v2.7.0`, `/usage` also replaces the deprecated `model.dialog.usage` keybind (`ctrl+u`).
 
 ### `/editor`
 

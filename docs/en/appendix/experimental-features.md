@@ -1,17 +1,17 @@
 ---
-title: "OpenCode Experimental Features: v2.6.7"
-description: "Master OpenCode v2.6.7 experimental features: 26 feature flags, opt-in and local-build lists, graduated and removed flags, other settings, and where v1 experiments went."
+title: "OpenCode Experimental Features: v2.7.0"
+description: "Master OpenCode v2.7.0 experimental features: 22 feature flags, opt-in list, graduated and removed flags, other settings, and where v1 experiments went."
 ---
 
 # Experimental Features
 
-> Aligned with OpenCode `v2.6.7`: experimental features in `v2` are controlled by `OPENCODE_FLAGS` and the `experimental` field in `opencode.json`. This page rounds up every feature flag, the other experimental settings, and where v1 and retired experiments went.
+> Aligned with OpenCode `v2.7.0`: experimental features in `v2` are controlled by `OPENCODE_FLAGS` and the `experimental` field in `opencode.json`. This page rounds up every feature flag, the other experimental settings, and where v1 and retired experiments went.
 
 ## What Are Experimental Features?
 
-The `experimental` field in `v2.6.7` holds two kinds of entries:
+The `experimental` field in `v2.7.0` holds two kinds of entries:
 
-1. **Feature flags**: there are 26 in the registry, and each can be controlled with the `OPENCODE_FLAGS` environment variable. In config files, every flag except `rich_media` can be set with `experimental.<flag-name>`; `rich_media` only honors `cli.json` (see below). They are enabled by default in local and dev builds and disabled by default in release builds.
+1. **Feature flags**: there are 22 in the registry, and each can be controlled with the `OPENCODE_FLAGS` environment variable. In config files, every flag except `rich_media` can be set with `experimental.<flag-name>`; `rich_media` only honors `cli.json` (see below). They are enabled by default in local and dev builds and disabled by default in release builds.
 2. **Other experimental settings**: options such as `image_generate`, `video_generate`, and `subagent_depth`. These are settings rather than flags and are independent of the build channel.
 
 Experimental features may be incomplete, and their interfaces may change between releases. Guidelines for enabling them:
@@ -72,19 +72,18 @@ Whether a flag ends up enabled is decided in the following order:
 | 3 | `experimental.all_flags: true` | Equivalent to `OPENCODE_FLAGS=all`; setting it to `false` does not disable any flag |
 | 4 | Build default | Enabled in local and dev builds; disabled in release builds |
 
-Three exceptions:
+Two exceptions:
 
-- **Opt-in flags**: `todo` and `model_speeds` are not covered by `all` or `all_flags`; they must be named explicitly in `OPENCODE_FLAGS` or `experimental.<flag-name>` (former opt-in flags `codemode_wait`, `env_secrets`, and `idle_compaction` were removed in `v2.6.7`).
-- **Local builds only**: `opencode_api` is disabled in release builds no matter how you set it.
+- **Opt-in flags**: `todo` and `model_speeds` are not covered by `all` or `all_flags`; they must be named explicitly in `OPENCODE_FLAGS` or `experimental.<flag-name>` (former opt-in flags `codemode_wait`, `env_secrets`, and `idle_compaction` were removed in `v2.6.7`, and `opencode_api` graduated to always-on in `v2.7.0`).
 - **TUI flags**: `rich_media` is read by the TUI itself, which only looks at `OPENCODE_FLAGS` and the `experimental` object in `cli.json`—never at `opencode.json`. `all_flags` in `cli.json` and the TUI's own build channel also take part in resolution, so the TUI and the server can end up with different flag states.
 
 ---
 
 ## Experimental Feature List
 
-### Complete Feature Flag List (26)
+### Complete Feature Flag List (22)
 
-The table below follows the order of the `v2.6.7` registry (`ConfigFlag.registry`). "opt-in" in the Notes column means the flag is off by default in every build and must be named explicitly to be enabled.
+The table below follows the order of the `v2.7.0` registry (`ConfigFlag.registry`). "opt-in" in the Notes column means the flag is off by default in every build and must be named explicitly to be enabled.
 
 | Flag | Description | Notes |
 | --- | --- | --- |
@@ -95,36 +94,38 @@ The table below follows the order of the `v2.6.7` registry (`ConfigFlag.registry
 | `console_watches` | Watches Slack threads, GitHub PRs, Issues, commits, Actions, and MCP events through OpenCode Console, waking the session when something changes | |
 | `model_promotions` | Feeds model promotions from models.dev (limited-time free or discounted models) to the model picker | |
 | `model_speeds` | Merges a model's fast and slow service tiers (fast, flex, etc.) into a single "Speed" option for that model | opt-in |
+| `tool_updates` | Sends mid-conversation tool additions, removals, and replacements in place on supporting models, keeping the prompt cache intact | Added in `v2.7.0` |
 | `full_codemode` | Enables the full Code Mode | |
-| `subagent_join` | Lets subagent work join before it reports: a shell can be marked persistent so it keeps running after its session reports | Added after `v2.5.1` |
 | `codemode_repl` | Keeps top-level Code Mode declarations across multiple `execute` calls in the same session, persisted to SQLite | Requires `full_codemode` |
-| `codemode_shell_timeout` | Gives the `shell` tool in Code Mode a `timeout` parameter (default 10 minutes, max 2 hours) that stops the command when time is up and returns the output so far (`timedOut: true`) instead of letting it run until it exits | Added after `v2.5.1` |
 | `codemode_agents` | Use `agent()` for a subagent with tools or `llm()` to process text supplied by the script | Since `v2.6.5`, `llm()` is stateless. Include the context in the prompt. It creates no child session and records usage against the parent session. |
 | `machines` | Lets tool paths target another machine, e.g. `gpu:/work/train.py` | Required by `opencode machine` |
 | `home_memory` | Gives sessions a cross-project global `memory/`, `docs/`, and `scripts/` workspace, tidied by a daily maintenance session | |
 | `project_overlay` | Loads a personal project overlay from `~/.config/opencode/project/<project-id>/` that takes precedence over the repository's own `.opencode` | |
-| `opencode_api` | Lets Code Mode scripts call the OpenCode HTTP API via `fetch("opencode:///api/...")` | Local and dev builds only |
-| `compaction_jobs` | Lists a session's subagents and background tasks at compaction checkpoints so they can still be followed up after compaction | |
 | `sqlite_fts` | Builds a SQLite full-text index of session titles and messages in the background, enabling the `opencode.session.search` and `opencode.session.read` tools | The index is kept up to date once built, even if the flag is turned off |
-| `litellm_gateways` | Connect named LiteLLM gateways separately, each with its own browser sign-in and model catalog | Added in `v2.6.7` |
 | `portkey` | Offers Portkey in `/connect` and loads the models a Portkey API key can use, with limits, capabilities, and prices from models.dev | Added after `v2.5.1` |
 | `bifrost` | Offers Bifrost in `/connect` and loads the models a Bifrost virtual key can use from the gateway, with limits, prices, and capabilities from models.dev | Added after `v2.5.1` |
 | `browser_stream_tunnel` | Routes remote desktop browser traffic over a pre-warmed WebSocket transport | |
 | `rich_media` | Inline video playback in the TUI, a full-screen media viewer, picture-in-picture, and video attachments in prompts | Read on the TUI side; honors only `OPENCODE_FLAGS` and `cli.json` |
 | `mcp_apps` | Renders interactive views for MCP Apps (the `io.modelcontextprotocol/ui` extension) in the desktop app | |
-| `no_project` | Lets desktop sessions start without choosing a project, each with its own persistent working directory | Added after `v2.5.1` |
 | `sidebar_multi_select` | Lets the desktop and web sidebars select multiple sessions or tabs with shift-click and cmd/ctrl-click, then archive, delete, pin, mute, mark as read, regenerate titles, and close tabs in bulk | Added after `v2.5.1` |
+| `side_threads` | Turns `/btw` (`/side`) into follow-up side threads forked from the current context that can read, search, and browse, block edit tools, and hand work back to the main session | Added in `v2.7.0` |
 
-The server reports the 4 flags in the `ui` array to clients via `GET /api/experimental/flag`: `full_codemode`, `mcp_apps`, `sidebar_multi_select`, and `no_project`. You can inspect it with `opencode api get /api/experimental/flag`. On the server, `sidebar_multi_select` is used only for this report; the desktop sidebar reads the result to decide whether to enable multi-select.
+The server reports the 4 flags in the `ui` array to clients via `GET /api/experimental/flag`: `full_codemode`, `mcp_apps`, `sidebar_multi_select`, and `side_threads`. You can inspect it with `opencode api get /api/experimental/flag`. On the server, `sidebar_multi_select` is used only for this report; the desktop sidebar reads the result to decide whether to enable multi-select.
 
 ### ✅ Graduated and Removed Flags
 
-| Former flag | Status in `v2.6.7` |
+| Former flag | Status in `v2.7.0` |
 | --- | --- |
 | `mcp_skills` | **Graduated (`v2.6.0`)**: Skills provided by MCP servers through `io.modelcontextprotocol/skills` load by default as `<server>:<skill>` |
 | `identities` | **Graduated (`v2.6.0`)**: Top-level `identities`, `providers.<id>.identity`, and remote MCP `identity` work by default |
 | `litellm` | **Graduated (`v2.6.0`)**: LiteLLM appears in `/connect` by default; `kong` (Kong AI Gateway) is also offered by default |
 | `identity_status` | **Graduated (`v2.6.7`)**: OpenID Connect sign-in status in `/connect` and Desktop is enabled by default without a flag |
+| `subagent_join` | **Graduated (`v2.7.0`)**: Subagents wait for their background work before reporting, and `persistent: true` keeps long-running shells alive |
+| `codemode_shell_timeout` | **Graduated (`v2.7.0`)**: Code Mode `shell` commands default to a 10-minute `timeout` (pass `0` to disable) |
+| `opencode_api` | **Graduated (`v2.7.0`)**: Code Mode scripts can call allowlisted OpenCode API routes via `fetch("opencode:///api/...")`, gated by the `opencode_api` permission |
+| `compaction_jobs` | **Graduated (`v2.7.0`)**: Compaction checkpoints retain subagents and running background jobs by default |
+| `litellm_gateways` | **Graduated (`v2.7.0`)**: Multiple named LiteLLM gateways (`canonical: "litellm"`) are always enabled without a flag |
+| `no_project` | **Replaced (`v2.7.0`)**: Replaced by the experimental Desktop Home folder setting; `client.experimental.location.scratch` was removed |
 | `env_secrets` | **Removed (`v2.6.7`)**: Removed along with `Settings → Secrets`, `/secret`, `request_secret`, and stored values on upgrade; use environment variables or `{env:VAR}` / `{file:...}` instead |
 | `idle_compaction` | **Removed (`v2.6.7`)**: The idle-session pre-compaction experiment was removed |
 | `codemode_wait` (`wait`) | **Removed (`v2.6.7`)**: The background-job `wait` experiment was removed |
@@ -267,7 +268,7 @@ For the complete workflow, see [5.25 Git Worktree](/en/5-advanced/25-git-worktre
 
 ### 🧰 Code Mode (Graduated)
 
-MCP tools are invoked through Code Mode's `execute` by default—no flag required. Set `"codemode": false` per server to expose them directly again. For additional capabilities, enable the corresponding flags: `full_codemode`, `codemode_repl`, and `codemode_agents`, plus `subagent_join` and `codemode_shell_timeout`, which were added after `v2.5.1` (`codemode_wait` was removed in `v2.6.7`). See [5.7b Advanced MCP](/en/5-advanced/07b-mcp-advanced) for details.
+MCP tools are invoked through Code Mode's `execute` by default—no flag required. Set `"codemode": false` per server to expose them directly again. `subagent_join`, `codemode_shell_timeout`, and `opencode_api` all graduated to always-on in `v2.7.0`. For additional experimental capabilities, enable `full_codemode`, `codemode_repl`, or `codemode_agents`. See [5.7b Advanced MCP](/en/5-advanced/07b-mcp-advanced) for details.
 
 ---
 
@@ -352,7 +353,7 @@ The `experimental` object in `cli.json` also holds a few TUI-specific experiment
 
 ```bash
 # ═══════════════════════════════════════════════════════════════
-# OpenCode v2.6.7 feature flags
+# OpenCode v2.7.0 feature flags
 # Add to ~/.zshrc or ~/.bashrc, then source it
 # ═══════════════════════════════════════════════════════════════
 
@@ -392,11 +393,10 @@ export OPENCODE_FLAGS=artifacts,rich_media
 
 1. **Check the flag name**: separate flags in `OPENCODE_FLAGS` with ASCII commas, and add a `-` prefix to disable.
 2. **Opt-in flags ignore `all`**: `todo` and `model_speeds` must be named explicitly.
-3. **`opencode_api` is unavailable in release builds**: it only takes effect in local and dev builds.
-4. **TUI flags must be set in the right place**: `rich_media` reads `OPENCODE_FLAGS` and `cli.json`; setting it in `opencode.json` has no effect.
-5. **Make sure OpenCode has been restarted**: environment variables are read at process startup. After editing a config file, you can run `opencode reload`.
-6. **Server-side flags did not reach the background service**: when the background service is already running, an `OPENCODE_FLAGS` prefix on the command line has no effect. Run `opencode service restart` with it set, or use `opencode service set env OPENCODE_FLAGS ...` or the config file instead.
-7. **Verify the variable is set**:
+3. **TUI flags must be set in the right place**: `rich_media` reads `OPENCODE_FLAGS` and `cli.json`; setting it in `opencode.json` has no effect.
+4. **Make sure OpenCode has been restarted**: environment variables are read at process startup. After editing a config file, you can run `opencode reload`.
+5. **Server-side flags did not reach the background service**: when the background service is already running, an `OPENCODE_FLAGS` prefix on the command line has no effect. Run `opencode service restart` with it set, or use `opencode service set env OPENCODE_FLAGS ...` or the config file instead.
+6. **Verify the variable is set**:
 
    ```bash
    env | grep OPENCODE
@@ -438,8 +438,8 @@ Experimental features may have issues:
 
 | Behavior | Source | Lines |
 | --- | --- | --- |
-| `v2.6.7` feature flag registry (26 flags) and `ui`/`optInOnly`/`localOnly` lists | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/schema/src/config/flag.ts#L10-L65) | 10-65 |
-| `v2.6.7` `litellm_gateways` named gateway flag check | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/provider/litellm.ts#L134) | 134 |
+| `v2.7.0` feature flag registry (22 flags) and `ui`/`optInOnly`/`localOnly` lists | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/config/flag.ts#L10-L59) | 10-59 |
+| `v2.7.0` multiple named LiteLLM gateways always enabled (`canonical: "litellm"`) | [`packages/core/src/plugin/provider/litellm.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/provider/litellm.ts#L126-L150) | 126-150 |
 | Flag resolution: `OPENCODE_FLAGS`, `experimental.<flag>`, `all_flags`, build defaults | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L13-L66) | 13-66 |
 | `OPENCODE_FLAGS` is read from the server process environment | [`packages/core/src/flag/resolve.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/flag/resolve.ts#L17-L19) | 17-19 |
 | A newly spawned background service inherits the current environment; an already running service does not | [`packages/client/src/service-contender.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/client/src/service-contender.ts#L24-L34) | 24-34 |

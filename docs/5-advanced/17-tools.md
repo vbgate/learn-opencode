@@ -30,10 +30,10 @@ prerequisite:
 ::: info 🤔 v2 的两套工具暴露方式：直连 vs Code Mode
 和 v1 把所有工具一次性塞进模型上下文不同，OpenCode v2 默认同时使用两条通道：
 
-1. **直连工具（Direct）**：高频核心工具（如 `read`、`edit`、`write`/`patch`、`shell`、`glob`、`grep`、`webfetch`、`websearch`、`subagent`、`skill`、`question`）直接出现在模型原生工具列表中。
-2. **Code Mode 工具（通过 `execute` 沙箱调用）**：辅助类内置工具（如 `opencode.*`、`automation.*`、`browser.*`、`generate_image`）与 MCP 工具默认收进 Code Mode。模型通过 `execute` 工具运行简短的 JavaScript，在沙箱里用 `search(...)` 检索并用 `tools.<namespace>.<tool>(...)` 调用，既省上下文 token，又支持 `Promise.all` 并行组合。
+1. **直连工具（Direct）**：高频核心工具（如 `read`、`edit`、`write`/`patch`、`shell`、`glob`、`grep`、`websearch`、`subagent`、`skill`、`question`）直接出现在模型原生工具列表中。
+2. **Code Mode 工具（通过 `execute` 沙箱调用）**：辅助类内置工具（如 `opencode.*`、`automation.*`、`browser.*`、`generate_image`）、网页抓取 `fetch()`（原独立 `webfetch` 工具已于 `v2.7.0` 移除并迁入 Code Mode）、OpenCode 自身白名单 API 调用 `fetch("opencode:///api/...")` 以及 MCP 工具默认收进 Code Mode。模型通过 `execute` 工具运行简短的 JavaScript，在沙箱里用 `search(...)` 检索并用 `tools.<namespace>.<tool>(...)` 调用，既省上下文 token，又支持 `Promise.all` 并行组合。
 
-如果你在权限里拒绝了 `execute`，OpenCode 会自动把允许的 Code Mode 工具回退为直连工具；而开启实验开关 `full_codemode` 后，核心工具也会迁入 Code Mode，同时隐藏 `glob`、`grep`、`webfetch`。
+如果你在权限里拒绝了 `execute`，OpenCode 会自动把允许的 Code Mode 工具回退为直连工具（注意：从 `v2.7.0` 起自定义 Agent 若拒绝 `execute`，将无法再通过 Code Mode `fetch()` 直接抓取网页）；而开启实验开关 `full_codemode` 后，核心工具也会迁入 Code Mode，同时隐藏 `glob`、`grep`。
 :::
 
 ---
@@ -53,8 +53,7 @@ prerequisite:
 | `shell` | 在项目环境执行终端命令（原 v1 `bash`） | 默认启用；前台等待默认 2 分钟、最长 10 分钟，到点自动转后台。开启 `full_codemode` 后迁入 Code Mode |
 | `glob` | 按通配模式查找文件路径 | 默认启用；开启 `full_codemode` 时隐藏 |
 | `grep` | 用 ripgrep 搜索文件内容 | 默认启用；开启 `full_codemode` 时隐藏 |
-| `webfetch` | 抓取网页文本、Markdown 或 HTML | 默认启用；开启 `full_codemode` 时隐藏 |
-| `websearch` | 联网搜索（已转正） | 默认启用；顶层设 `"websearch": false` 时隐藏；开启 `full_codemode` 时改为固定在 Code Mode 目录 |
+| `websearch` | 联网搜索（已转正） | 默认启用；顶层设 `"websearch": false` 时隐藏；开启 `full_codemode` 时改为固定在 Code Mode 目录（注：独立 `webfetch` 工具已于 `v2.7.0` 移除，网页抓取改走 Code Mode `fetch()`） |
 | `subagent` | 在子会话后台运行专门 Agent（原 v1 `task`） | 默认启用；默认最多嵌套 2 层 |
 | `skill` | 按 ID 加载 Skill 指令与资源目录 | 默认启用 |
 | `question` | 向用户发起结构化选项提问 | 默认启用（`general` 子代理默认禁用） |
@@ -66,7 +65,7 @@ prerequisite:
 | `opencode.session.rename` / `interrupt` | 重命名或中断会话（中断会连带停掉它的后台命令和子代理） | 默认启用 |
 | `opencode.session.create` / `prompt` | 新建独立会话，或给另一个会话发指令 | 仅本地环境注册；`v2.6.3` 起默认启用，不需要实验开关（`experimental.session_tools` 已废弃）。`create` 固定在 Code Mode 目录 |
 | `opencode.session.move` | 将会话切换到另一个目录 | 仅本地主机环境可用 |
-| `opencode.worktree_create` / `worktree_list` / `worktree_remove` | 创建、列举、删除 Git Worktree | 仅本地主机环境可用；`worktree_remove` 复用 `edit` 权限 |
+| `opencode.worktree_create` / `worktree_list` / `worktree_remove` | 创建、列举、删除 Git Worktree | 仅本地主机环境可用；`worktree_create` 与 `worktree_remove` 均校验 `edit` 权限 |
 | `opencode.models` | 按类型（`chat`/`image`/`video`/`decision`）检索可用模型 | 默认启用 |
 | `opencode.list_mcp_events` / `list_mcp_resources` / `read_mcp_resource` | 查询 MCP 推送事件与资源 | 默认启用 |
 | `automation.create` / `list` / `pause` / `resume` / `delete` | 管理定时、Cron 与 MCP 事件自动化 | 顶层 `automations` 默认开启，设为 `false` 时注销 |
@@ -94,15 +93,13 @@ prerequisite:
 | `console_watch.watch` / `unwatch` / `watches` / `events` | Code Mode | `console_watches` | 通过 OpenCode Console 监听 Slack 线程、GitHub PR、Issue、提交和 Actions，以及 MCP 事件，变化时唤醒会话 |
 | `cd` 与 `machine.list` / `copy` / `move` / `forward` / `unforward` | Code Mode | `machines` | 跨机器切换路径、传文件与端口转发（`machine.*` 仅本机环境注册） |
 
-`v2.6.3` 的 Flag 注册表里，和 Code Mode、子代理相关的开关有下面几个，其中 `codemode_wait`、`codemode_shell_timeout`、`subagent_join` 是 `v2.6` 新增的。它们在正式版默认关闭：
+`v2.7.0` 起，此前实验性的 `subagent_join`（子代理汇报前等待后台任务与 `persistent: true` 常驻 shell）、`codemode_shell_timeout`（Code Mode `shell` 默认 10 分钟超时，传 `0` 禁用）与 `opencode_api`（Code Mode `fetch("opencode:///api/...")` 调用白名单 API）均已**转正并永久默认开启**，`codemode_wait` 已移除。当前与 Code Mode 相关的实验开关仅剩：
 
 | 开关 | 作用 |
 | --- | --- |
 | `full_codemode` | 完整 Code Mode（开发中）。核心工具迁入 Code Mode 并固定在目录里，脚本多出 `path` 和 `Bun` 全局，`execute` 多出 `timeout` 和 `background` 输入 |
 | `codemode_repl` | 持久 REPL。同一会话里 `execute` 的顶层声明跨调用保留，状态存进 SQLite，不常用的绑定懒加载。要求先开 `full_codemode` |
-| `codemode_wait` | 提供顶层 `wait` 工具。要求 `full_codemode`，并且每个渠道都要显式 opt-in |
-| `codemode_shell_timeout` | 给 Code Mode 里的 `shell` 加 `timeout`：默认 10 分钟，最长 2 小时。到点停止命令，带着已有输出和 `timedOut: true` 返回，而不是放任它跑到退出 |
-| `subagent_join` | 让子代理名下的工作在汇报前先汇合：给 `shell` 加 `persistent` 标记，让进程在会话汇报之后继续运行。开了它就不再提供 `wait` 工具 |
+| `codemode_agents` | 在 Code Mode 脚本里使用 `agent()` 派生子代理或用无状态 `llm()` 单次调用模型，支持按 Schema 校验返回结构 |
 
 ---
 
@@ -210,7 +207,7 @@ prerequisite:
 - **不可静态分析命令防护**：如果命令包含 `eval` 等动态执行写法导致扫描器无法分析，且当前策略配置了任何 `shell` 的 `deny` 规则，OpenCode 会直接报错拒绝执行；未配置 `deny` 规则时，也会触发通配 `external_directory` 检查且不允许保存为永久放行规则。
 - **环境变量注入**：自动注入 `OPENCODE_SESSION_ID`；`v2.6.4` 起管道式非交互命令还会默认设置 `TERM=dumb`、`NO_COLOR=1`、`COLORTERM=""`、`cat` 分页器、`GIT_TERMINAL_PROMPT=0`、`GIT_EDITOR=false`、`GIT_SEQUENCE_EDITOR=false`、`DEBIAN_FRONTEND=noninteractive` 与安静模式 Cargo/pip 标志，避免交互提示卡住（交互式 PTY 不受影响，Hook 或行内变量仍可覆盖）。
 - **大输出落盘**：完整输出写入后台文件，超限时默认从中间截断（同时保留头尾）并附带 `fullOutputPath`。
-- **Code Mode 里是另一套规则**：开了 `full_codemode` 后，Code Mode 里的 `shell` 默认没有 `timeout` 和 `background` 参数，命令一直运行到退出，也从不转入后台，所以返回结果里没有 `shellID` 和 `pid`。开了 `codemode_shell_timeout` 才会多出 `timeout`（默认 10 分钟，最长 2 小时），到点直接停止命令并让调用抛出错误，错误信息里带上已经输出的内容。开了 `subagent_join` 则会多出 `persistent` 参数。
+- **Code Mode 里是另一套规则（`v2.7.0` 转正）**：Code Mode 里的 `shell` 默认带 **10 分钟 `timeout`**（传入 `0` 可禁用超时），到点停止命令并返回已有输出；同时支持传入 **`persistent: true`** 将开发服务器等长驻进程标记为持久后台进程（无超时，且子代理向父会话汇报后仍保持运行）。普通非持久后台任务则会由子代理在汇报前自动等待汇合。
 
 :::
 
@@ -336,22 +333,15 @@ prerequisite:
 
 :::
 
-### webfetch
+### 网页抓取与 `opencode://` API（Code Mode `fetch()`，原 `webfetch`）
 
-以只读方式抓取指定 HTTP/HTTPS 网页内容，并转换为 Markdown、纯文本或原始 HTML。
+从 `v2.7.0` 起，独立的 `webfetch` 工具已移除，网页抓取统一迁入 Code Mode 沙箱里的 **`fetch()`**（支持传入 `AbortSignal` 取消请求），并同时支持通过 **`fetch("opencode:///api/...")`** 调用白名单内的 OpenCode 本地 HTTP API。
 
-::: details AI 调用参数与限制
+::: details 权限控制与安全限制（`v2.7.0`）
 
-| 参数 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `url` | string | 是 | 以 `http://` 或 `https://` 开头的网址（禁止在 URL 中内嵌用户名/密码） |
-| `format` | string | 否 | 返回格式：`markdown`（默认）、`text`、`html` |
-| `timeout` | number | 否 | 超时秒数，默认 `30` 秒，上限 `120` 秒 |
-
-**v2.6.3 安全与内容限制**：
-- **仅支持文本内容**：接受 `text/*`、JSON、XML、JavaScript 等文本 MIME 类型；遇到图片或二进制文件会直接报错拒绝（与 v1 不同，`v2.6.3` 的 `webfetch` 不再将网页图片转为 base64 附件，图片会报 `Unsupported fetched image content type: ...`，其余二进制报 `Unsupported fetched file content type: ...`）。
-- **手动跟踪重定向**：最多跟踪 `10` 次跳转（`MAX_REDIRECTS`），且每一跳目标 URL 都会重新校验 `webfetch` 的 `deny` 规则，防止被 302 绕过黑名单。
-- 响应体大小上限 `5 MiB`（`MAX_RESPONSE_BYTES`）；遇到 Cloudflare 挑战时会自动降级 User-Agent 重试一次。
+- **抓取外部网页（`http://` / `https://`）**：依然由原有的 `webfetch` 权限规则控制（支持按站点来源保存授权与逐跳重定向校验），无需改动已有 `webfetch` 白名单/黑名单配置。
+- **自定义 Agent 兼容提醒**：内置 `explore` 现已默认允许 `execute` 以便使用 `fetch()`；如果你在自定义 Agent 中显式设置了 `execute: deny`，需要放开 `execute` 才能直接抓取网页。
+- **调用内部 API（`opencode:///api/...`）**：仅暴露受控白名单路由（定义于 `packages/core/src/codemode/api.ts`，覆盖会话、自动化、后台任务、工作树、模型、MCP 与插件等），由新增的 **`opencode_api`** 权限管控（路由级匹配如 `POST /api/session`，跨目录同时校验 `external_directory`，内置 `plan` Agent 默认拒绝 `opencode_api`）。
 
 :::
 

@@ -669,12 +669,12 @@ LLM 可观测平台，提供日志、监控和分析。
 
 | 网关 | Provider ID | `v2.6.3` 状态 | 要点 |
 | --- | --- | --- | --- |
-| LiteLLM | `litellm` | 默认启用 | 环境变量 `LITELLM_API_KEY`（或 `LITELLM_PROXY_API_KEY`）、`LITELLM_BASE_URL`（或 `LITELLM_PROXY_URL`）；支持 LiteLLM 自己的浏览器登录（需 LiteLLM v1.99.0 及以上）和 `identity`；登录后列出当前用户所在团队可用的模型 |
+| LiteLLM | `litellm`（及任意 `"canonical": "litellm"` 命名网关） | 默认启用 | 环境变量 `LITELLM_API_KEY`（或 `LITELLM_PROXY_API_KEY`）、`LITELLM_BASE_URL`（或 `LITELLM_PROXY_URL`）；支持 LiteLLM 自己的浏览器登录（需 LiteLLM v1.99.0 及以上）和 `identity`；`v2.7.0` 起多命名 LiteLLM 网关已转正默认开启，可在 `providers` 下以 `"canonical": "litellm"` 同时接入多台独立登录与模型目录的 LiteLLM 代理 |
 | Kong AI Gateway | `kong` | 默认启用 | 环境变量 `KONG_API_KEY`、`KONG_BASE_URL`；API Key 通过 `apikey` 请求头发送；Kong 本身不列模型，路由把 `GET <route>/models` 转到 OpenAI 风格列表时才会自动发现，否则在 `models` 里手写 |
 | Portkey | `portkey` | 实验 | `experimental.portkey: true` 或 `OPENCODE_FLAGS=portkey`；环境变量 `PORTKEY_API_KEY`、`PORTKEY_BASE_URL`（自托管网关）；从 Model Catalog 读取 API Key 可用的模型 |
 | Bifrost | `bifrost` | 实验 | `experimental.bifrost: true` 或 `OPENCODE_FLAGS=bifrost`；环境变量 `BIFROST_API_KEY`（虚拟密钥）、`BIFROST_BASE_URL`；模型名形如 `<provider>/<model>` |
 
-LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当时还不存在。`v2.6.3` 里 LiteLLM 与 Kong 默认启用，`litellm` flag 已从源码删除；Portkey 与 Bifrost 默认关闭（正式版），需要上面的开关。四个网关都通过 `@opencode/ai/providers/openai-compatible` 调用。
+LiteLLM 在 `v2.5.1` 需要 `litellm` 实验 flag，Kong、Portkey、Bifrost 当时还不存在。`v2.6.3` 里 LiteLLM 与 Kong 默认启用，`v2.7.0` 进一步将多命名 LiteLLM 网关（原 `litellm_gateways`）转正默认开启，同时自定义 Provider/模型的 `headers` 现在会覆盖默认的鉴权头与 `content-type`；Portkey 与 Bifrost 默认关闭（正式版），需要上面的开关。四个网关都通过 `@opencode/ai/providers/openai-compatible` 调用。
 
 ### 自定义网关：动态模型发现 `discovery`
 

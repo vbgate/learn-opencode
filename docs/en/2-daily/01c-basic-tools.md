@@ -422,7 +422,7 @@ AI's workflow:
 | `Output truncated` appears, or the output is cut off | The file exceeds 2000 lines / 50 KiB, or the `shell` output exceeds the limit | A normal protection mechanism: when reading a file, AI pages through with `offset`; the command's full output has been saved to disk and AI can look at it as needed |
 | A long-running command reports moving to the background after 2 minutes | `shell` times out after 2 minutes by default, and a foreground command that times out automatically moves to the background and keeps running | Don't run it again; wait for the automatic notification when the background run finishes, or remind AI to raise `timeout` from the start / use background mode |
 | `glob` or `grep` can't find files in `dist/` or `build/` | The underlying `ripgrep` respects `.gitignore` by default | This is normal noise reduction; if you really need to search there, put an `.ignore` file in the project root with `!dist/` to let it through |
-| AI fails to open an image link with `webfetch` | `webfetch` in `v2.5.1` handles text pages only and doesn't pull images from pages | Drag local images straight into the conversation or read them with `read`; see [2.1d Multimodal Conversations & Interactive Publishing](/en/2-daily/01d-images) |
+| AI fails to fetch a web image link or reports `webfetch` unavailable | Starting in `v2.7.0`, the standalone `webfetch` tool was removed and moved to Code Mode `fetch()` (still gated by the `webfetch` permission; custom agents that deny `execute` must allow it to fetch URLs directly), and text page fetches do not ingest images | Drag local images straight into the conversation or read them with `read` (see [2.1d Multimodal Conversations & Interactive Publishing](/en/2-daily/01d-images)); see [5.5 Permissions & Security](/en/5-advanced/05-permissions) for `execute` / `webfetch` rules |
 | AI takes shortcuts with `cat` or `sed` on files | The prompt leans too heavily on terminal command-line style | Tell it directly: "use the `read` / `edit` tools, not `shell`" |
 
 ---
@@ -439,7 +439,7 @@ The core tools you'll use most day to day in OpenCode `v2.5.1`:
 | `shell` (formerly `bash`) | Runs terminal commands | Moves to the background after the default 2-minute timeout; native `background`; the old permission name `bash` remains backward compatible |
 | `glob` | Searches file names by wildcard pattern | Powered by `ripgrep`; capped at 100 results by default, hidden files not included |
 | `grep` | Searches file contents by regex or plain text | Powered by `ripgrep`; supports `literal` plain-text matching; capped at 100 results with a 50 KiB budget by default |
-| `webfetch` / `websearch` | Fetches web pages / searches the web | `websearch` is now stable and needs no `OPENCODE_ENABLE_EXA`; `webfetch` is limited to text pages |
+| Code Mode `fetch()` / `websearch` | Fetches web pages / searches the web | `websearch` is now stable and needs no `OPENCODE_ENABLE_EXA`; starting in `v2.7.0`, standalone `webfetch` moved into Code Mode `fetch()` (still gated by the `webfetch` permission) |
 
 Remember three practical habits:
 1. **Dedicated tools over `shell`**: leave reading, writing, editing, and searching to the dedicated tools; the terminal is only for running commands.

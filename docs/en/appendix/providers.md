@@ -669,12 +669,12 @@ Define how to obtain a token under the top-level `identities` key, then have pro
 
 | Gateway | Provider ID | `v2.6.3` Status | Key Points |
 | --- | --- | --- | --- |
-| LiteLLM | `litellm` | Enabled by default | Environment variables `LITELLM_API_KEY` (or `LITELLM_PROXY_API_KEY`) and `LITELLM_BASE_URL` (or `LITELLM_PROXY_URL`); supports LiteLLM's own browser login (requires LiteLLM v1.99.0 or later) and `identity`; after login, lists the models available to the current user's team |
+| LiteLLM | `litellm` (or any named provider with `"canonical": "litellm"`) | Enabled by default | Environment variables `LITELLM_API_KEY` (or `LITELLM_PROXY_API_KEY`) and `LITELLM_BASE_URL` (or `LITELLM_PROXY_URL`); supports LiteLLM's own browser login (requires LiteLLM v1.99.0 or later) and `identity`; since `v2.7.0`, multiple named LiteLLM gateways are always enabled so each gateway with `"canonical": "litellm"` gets its own sign-in and model catalog |
 | Kong AI Gateway | `kong` | Enabled by default | Environment variables `KONG_API_KEY` and `KONG_BASE_URL`; the API key is sent in the `apikey` request header; Kong does not list models itself, so they are discovered automatically only when a route forwards `GET <route>/models` to an OpenAI-style list—otherwise write them by hand under `models` |
 | Portkey | `portkey` | Experimental | `experimental.portkey: true` or `OPENCODE_FLAGS=portkey`; environment variables `PORTKEY_API_KEY` and `PORTKEY_BASE_URL` (self-hosted gateway); reads the models available to the API key from the Model Catalog |
 | Bifrost | `bifrost` | Experimental | `experimental.bifrost: true` or `OPENCODE_FLAGS=bifrost`; environment variables `BIFROST_API_KEY` (virtual key) and `BIFROST_BASE_URL`; model names have the form `<provider>/<model>` |
 
-In `v2.5.1`, LiteLLM required the `litellm` experimental flag, and Kong, Portkey, and Bifrost did not exist yet. In `v2.6.3`, LiteLLM and Kong are enabled by default and the `litellm` flag has been removed from the source code; Portkey and Bifrost are off by default (in stable releases) and need the switches above. All four gateways are called through `@opencode/ai/providers/openai-compatible`.
+In `v2.5.1`, LiteLLM required the `litellm` experimental flag, and Kong, Portkey, and Bifrost did not exist yet. In `v2.6.3`, LiteLLM and Kong are enabled by default; in `v2.7.0`, multiple named LiteLLM gateways (`litellm_gateways`) also graduated to always-on, and custom provider/model `headers` now override default auth and `content-type` headers. Portkey and Bifrost are off by default (in stable releases) and need the switches above. All four gateways are called through `@opencode/ai/providers/openai-compatible`.
 
 ### Custom Gateways: Dynamic Model Discovery with `discovery`
 

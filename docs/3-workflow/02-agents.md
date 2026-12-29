@@ -64,8 +64,8 @@ OpenCode v2 将 Agent 分为三类：面向你直接对话的 **Primary Agent**�
 | Agent | 模式（`mode`） | 定位与专长 | 默认权限边界（源码核对） |
 | --- | --- | --- | --- |
 | **Build** | `primary`（默认） | 全能主力开发者：读代码、改文件、跑命令、派发子代理 | 按你的全局/项目权限执行所有工具，允许 `question` 主动提问 |
-| **Plan** | `primary` | 只读规划与架构师：分析代码、讨论方案、先对齐再动手 | 明确 `edit: deny` 禁止改业务代码；仅当你明确要求落盘方案时，才允许写入 `~/.opencode/plan/*`，且不会让子代理代改文件 |
-| **Explore** | `subagent` | 只读代码库侦察兵：跨目录并行检索、快速给结论而非贴整文件 | 仅允许 `read` / `glob` / `grep` / `webfetch` / `websearch` / 只读 `shell`（读取 `*.env` 会弹窗确认，`*.env.example` 直接放行）；明确 `subagent: deny` 禁止套娃，禁止任何写文件操作 |
+| **Plan** | `primary` | 只读规划与架构师：分析代码、讨论方案、先对齐再动手 | 明确 `edit: deny` 禁止改业务代码、默认 `opencode_api: deny`（`v2.7.0` 起）；仅当你明确要求落盘方案时，才允许写入 `~/.opencode/plan/*`，且不会让子代理代改文件 |
+| **Explore** | `subagent` | 只读代码库侦察兵：跨目录并行检索、快速给结论而非贴整文件 | 仅允许 `read` / `glob` / `grep` / `execute`（`v2.7.0` 起默认允许，用于 Code Mode `fetch()`，仍受 `webfetch` 权限控制）/ `websearch` / 只读 `shell`（读取 `*.env` 会弹窗确认，`*.env.example` 直接放行）；明确 `subagent: deny` 禁止套娃，禁止任何写文件操作 |
 | **General** | `subagent` | 通用多步骤执行者：复杂调研、并行分包任务、独立模块改动 | 具备通用执行能力，但默认 `question: deny`（不直接打断用户提问，由主代理统筹沟通） |
 
 ::: tip 💡 为什么把搜索丢给 `@explore` 能省大量上下文？
@@ -91,7 +91,7 @@ OpenCode v2 将 Agent 分为三类：面向你直接对话的 **Primary Agent**�
 相比早期“派一个子代理就得傻等它跑完”的同步阻塞模式，OpenCode v2 的 `subagent` 工具采用**异步后台并发机制**：
 
 1. **派发即返回，不阻塞主对话**：主代理调用 `subagent` 工具后会立刻收到 `status: "running"` 和该子代理的 `sessionID`，可以同时启动 2–3 个互不重叠的子代理并行工作，或继续与你推进其他任务。
-2. **完成后自动唤醒回传**：子代理进入空闲状态时，系统会自动向父会话投递 `<background-result kind="subagent">` 结果消息，不需要轮询或手写 `sleep`。
+2. **完成后自动汇合并唤醒回传（`v2.7.0` 转正）**：子代理在向父会话汇报前会自动等待自己启动的后台命令和任务结束（如需让 dev server 等常驻进程在汇报后继续存活，可标记 `persistent: true`），完成后系统自动投递 `<background-result kind="subagent">` 结果消息，不需要轮询或手写 `sleep`。
 3. **支持对已有子代理追问**：主代理（或你指示主代理）可以带着原来的 `sessionID` 给正在运行或已经完成的子代理发送追问或调整方向，无需从头冷启动。
 4. **默认最大嵌套深度为 `2`**：源码 `subagent-depth.ts` 通过 `experimental.subagent_depth` 控制嵌套上限（默认 `2` 层），防止 Agent 无限套娃烧 Token；且 `Explore` 显式禁止再派发子代理。
 

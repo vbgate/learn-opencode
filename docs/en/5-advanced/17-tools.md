@@ -30,10 +30,10 @@ Tools are the hands and feet an LLM uses to work in your codebase and on your ma
 ::: info 🤔 How v2 Exposes Tools: Direct vs Code Mode
 Unlike v1, which loaded every tool into the model context in one go, OpenCode v2 uses two channels side by side by default:
 
-1. **Direct tools**: high-frequency core tools (such as `read`, `edit`, `write`/`patch`, `shell`, `glob`, `grep`, `webfetch`, `websearch`, `subagent`, `skill`, and `question`) appear directly in the model's native tool list.
-2. **Code Mode tools (called through the `execute` sandbox)**: supporting built-in tools (such as `opencode.*`, `automation.*`, `browser.*`, and `generate_image`) and MCP tools are tucked into Code Mode by default. The model runs short JavaScript through the `execute` tool, looking tools up with `search(...)` inside the sandbox and calling them with `tools.<namespace>.<tool>(...)`. This saves context tokens and allows parallel composition with `Promise.all`.
+1. **Direct tools**: high-frequency core tools (such as `read`, `edit`, `write`/`patch`, `shell`, `glob`, `grep`, `websearch`, `subagent`, `skill`, and `question`) appear directly in the model's native tool list.
+2. **Code Mode tools (called through the `execute` sandbox)**: supporting built-in tools (such as `opencode.*`, `automation.*`, `browser.*`, and `generate_image`), web fetching via `fetch()` (the standalone `webfetch` tool was removed in `v2.7.0` and moved into Code Mode), allowlisted OpenCode API calls via `fetch("opencode:///api/...")`, and MCP tools are tucked into Code Mode by default. The model runs short JavaScript through the `execute` tool, looking tools up with `search(...)` inside the sandbox and calling them with `tools.<namespace>.<tool>(...)`. This saves context tokens and allows parallel composition with `Promise.all`.
 
-If you deny `execute` in your permissions, OpenCode automatically falls back and re-exposes the permitted Code Mode tools as direct tools. Once the experimental `full_codemode` flag is enabled, the core tools move into Code Mode as well, and `glob`, `grep`, and `webfetch` are hidden at the same time.
+If you deny `execute` in your permissions, OpenCode automatically falls back and re-exposes the permitted Code Mode tools as direct tools (note: starting in `v2.7.0`, custom agents that deny `execute` must allow it to fetch URLs directly via Code Mode `fetch()`). Once the experimental `full_codemode` flag is enabled, the core tools move into Code Mode as well, and `glob` and `grep` are hidden at the same time.
 :::
 
 ---
@@ -53,8 +53,7 @@ Not every built-in tool shows up in every conversation. OpenCode assembles the t
 | `shell` | Runs terminal commands in the project environment (v1's `bash`) | Enabled by default; the foreground wait defaults to 2 minutes and caps at 10 minutes, after which the command automatically moves to the background. Moves into Code Mode when `full_codemode` is on |
 | `glob` | Finds file paths by wildcard pattern | Enabled by default; hidden when `full_codemode` is on |
 | `grep` | Searches file contents with ripgrep | Enabled by default; hidden when `full_codemode` is on |
-| `webfetch` | Fetches web pages as text, Markdown, or HTML | Enabled by default; hidden when `full_codemode` is on |
-| `websearch` | Searches the web (now a stable feature) | Enabled by default; hidden when `"websearch": false` is set at the top level; pinned in the Code Mode catalog instead when `full_codemode` is on |
+| `websearch` | Searches the web (now a stable feature) | Enabled by default; hidden when `"websearch": false` is set at the top level; pinned in the Code Mode catalog instead when `full_codemode` is on (note: standalone `webfetch` was removed in `v2.7.0`; use Code Mode `fetch()`) |
 | `subagent` | Runs a dedicated Agent in a background child session (v1's `task`) | Enabled by default; nests up to 2 levels by default |
 | `skill` | Loads a Skill's instructions and resource directory by ID | Enabled by default |
 | `question` | Asks the user structured multiple-choice questions | Enabled by default (disabled by default for the `general` subagent) |
@@ -66,7 +65,7 @@ Not every built-in tool shows up in every conversation. OpenCode assembles the t
 | `opencode.session.rename` / `interrupt` | Renames or interrupts a session (interrupting also stops its background commands and subagents) | Enabled by default |
 | `opencode.session.create` / `prompt` | Creates an independent session, or sends instructions to another session | Registered only in the local environment; enabled by default as of `v2.6.3`, with no experimental flag needed (`experimental.session_tools` is deprecated). `create` is pinned in the Code Mode catalog |
 | `opencode.session.move` | Moves a session to a different directory | Only available on the local host |
-| `opencode.worktree_create` / `worktree_list` / `worktree_remove` | Creates, lists, and removes Git worktrees | Only available on the local host; `worktree_remove` reuses the `edit` permission |
+| `opencode.worktree_create` / `worktree_list` / `worktree_remove` | Creates, lists, and removes Git worktrees | Only available on the local host; both `worktree_create` and `worktree_remove` check the `edit` permission |
 | `opencode.models` | Looks up available models by type (`chat`/`image`/`video`/`decision`) | Enabled by default |
 | `opencode.list_mcp_events` / `list_mcp_resources` / `read_mcp_resource` | Queries MCP push events and resources | Enabled by default |
 | `automation.create` / `list` / `pause` / `resume` / `delete` | Manages scheduled, cron, and MCP-event automations | The top-level `automations` option is on by default; setting it to `false` unregisters them |
@@ -94,15 +93,13 @@ These tools are off by default in stable releases and must be enabled through th
 | `console_watch.watch` / `unwatch` / `watches` / `events` | Code Mode | `console_watches` | Watches Slack threads, GitHub PRs, Issues, commits, and Actions runs, plus MCP events, through OpenCode Console and wakes the session when something changes |
 | `cd` and `machine.list` / `copy` / `move` / `forward` / `unforward` | Code Mode | `machines` | Switches the working directory across machines, transfers files, and forwards ports (`machine.*` is registered only in the local-machine environment) |
 
-In the `v2.6.3` flag registry, the switches related to Code Mode and subagents are the ones below; `codemode_wait`, `codemode_shell_timeout`, and `subagent_join` are new in `v2.6`. They are off by default in stable releases:
+As of `v2.7.0`, the former experimental flags `subagent_join` (subagents wait for background jobs before reporting, plus `persistent: true` shells), `codemode_shell_timeout` (10-minute default `timeout` on Code Mode `shell`, pass `0` to disable), and `opencode_api` (`fetch("opencode:///api/...")` allowlisted API calls) have **graduated to always-on**, and `codemode_wait` has been removed. The remaining Code Mode feature flags are:
 
 | Flag | Effect |
 | --- | --- |
 | `full_codemode` | Full Code Mode (in development). Core tools move into Code Mode and are pinned in the catalog, scripts gain the `path` and `Bun` globals, and `execute` gains `timeout` and `background` inputs |
 | `codemode_repl` | Persistent REPL. Top-level declarations in `execute` persist across calls within the same session, state is stored in SQLite, and rarely used bindings are lazy-loaded. Requires `full_codemode` to be on first |
-| `codemode_wait` | Provides the top-level `wait` tool. Requires `full_codemode`, and every channel must opt in explicitly |
-| `codemode_shell_timeout` | Adds a `timeout` to `shell` inside Code Mode: 10 minutes by default, 2 hours at most. When it expires, the command is stopped and the call returns with the output so far and `timedOut: true`, rather than letting it run until it exits |
-| `subagent_join` | Makes the work under a subagent converge before it reports back: adds a `persistent` flag to `shell` so processes keep running after the session reports. When it is on, the `wait` tool is no longer offered |
+| `codemode_agents` | Lets Code Mode scripts spawn subagents with `agent()` or make stateless single model calls with `llm()`, with optional schema validation |
 
 ---
 
@@ -210,7 +207,7 @@ Runs terminal commands in the project or a specified working directory and retur
 - **Guard for commands that cannot be statically analyzed**: if a command contains dynamic constructs such as `eval` that leave the scanner unable to analyze it, and the current policy has any `deny` rule for `shell` configured, OpenCode refuses to run it outright with an error. With no `deny` rule configured, it still triggers the wildcard `external_directory` check, and the approval cannot be saved as a permanent allow rule.
 - **Environment variable injection**: `OPENCODE_SESSION_ID` is injected automatically; since `v2.6.4`, pipe-backed shell commands also receive non-interactive defaults (`TERM=dumb`, `NO_COLOR=1`, `COLORTERM=""`, `cat` pagers, `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=false`, `GIT_SEQUENCE_EDITOR=false`, `DEBIAN_FRONTEND=noninteractive`, and quiet Cargo/pip flags) so commands don't hang on prompts (interactive PTYs are unchanged, and hooks or inline variables still override them).
 - **Large output spills to disk**: the full output is written to a background file; past the limit, output is truncated from the middle (keeping both head and tail) along with `fullOutputPath`.
-- **Code Mode plays by different rules**: once `full_codemode` is on, the `shell` inside Code Mode has no `timeout` or `background` parameters by default; the command runs until it exits and never moves to the background, so the returned result has no `shellID` or `pid`. Only with `codemode_shell_timeout` on does it gain a `timeout` (10 minutes by default, 2 hours at most); when the time is up, the command is stopped outright and the call throws an error whose message includes the output produced so far. With `subagent_join` on, it gains a `persistent` parameter.
+- **Code Mode rules (graduated in `v2.7.0`)**: Code Mode `shell` commands default to a **10-minute `timeout`** (pass `0` to disable) and support **`persistent: true`** to keep long-running processes such as dev servers alive with no timeout even after a subagent reports back. Non-persistent background work is awaited automatically before a subagent reports.
 
 :::
 
@@ -336,22 +333,15 @@ Searches file contents by regex or plain text using `ripgrep`, returning matchin
 
 :::
 
-### webfetch
+### Web Fetching & `opencode://` API (Code Mode `fetch()`, formerly `webfetch`)
 
-Fetches the content of a specified HTTP/HTTPS page in read-only mode and converts it to Markdown, plain text, or raw HTML.
+Starting in `v2.7.0`, the standalone `webfetch` tool was removed and replaced by **`fetch()`** inside Code Mode (with `AbortSignal` support), alongside **`fetch("opencode:///api/...")`** for calling allowlisted local OpenCode HTTP API routes.
 
-::: details AI Call Parameters and Limits
+::: details Permissions & Safety Limits (`v2.7.0`)
 
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `url` | string | Yes | URL starting with `http://` or `https://` (embedding a username/password in the URL is not allowed) |
-| `format` | string | No | Return format: `markdown` (default), `text`, or `html` |
-| `timeout` | number | No | Timeout in seconds; default `30` seconds, maximum `120` seconds |
-
-**v2.6.3 Safety and Content Limits**:
-- **Text content only**: accepts textual MIME types such as `text/*`, JSON, XML, and JavaScript; images and binary files are rejected outright with an error (unlike v1, `webfetch` in `v2.6.3` no longer converts page images into base64 attachments—images fail with `Unsupported fetched image content type: ...`, and other binary files with `Unsupported fetched file content type: ...`).
-- **Manual redirect following**: follows at most `10` hops (`MAX_REDIRECTS`), and the target URL of every hop is re-checked against the `deny` rules for `webfetch`, so a 302 cannot slip past the blocklist.
-- Response body size is capped at `5 MiB` (`MAX_RESPONSE_BYTES`); when a Cloudflare challenge is encountered, it automatically retries once with a downgraded User-Agent.
+- **External URLs (`http://` / `https://`)**: still gated by the `webfetch` permission (including site-level saved approvals and per-redirect checks), so existing `webfetch` allow/deny rules continue to work.
+- **Custom agent note**: built-in `explore` now allows `execute` by default so it can use `fetch()`. Custom agents that explicitly deny `execute` must allow it to fetch URLs directly.
+- **Internal OpenCode API (`opencode:///api/...`)**: exposes only a curated route allowlist (defined in `packages/core/src/codemode/api.ts` for sessions, automations, jobs, worktrees, models, MCP, plugins, etc.), controlled by the new **`opencode_api`** permission (route-level rules such as `POST /api/session`; cross-directory requests also check `external_directory`; built-in `plan` denies `opencode_api` by default).
 
 :::
 

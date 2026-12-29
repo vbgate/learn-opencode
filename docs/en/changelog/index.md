@@ -1,9 +1,19 @@
 ---
 title: "OpenCode Changelog"
-description: "What changed in OpenCode v2.6, including desktop shortcuts, remote GUI plugins, model defaults, and upgrade instructions."
+description: "What changed in OpenCode v2.7 and v2.6, including Code Mode opencode:// API calls, webfetch migration, subagent background job sync, named LiteLLM gateways, and desktop improvements."
 ---
 
 # Changelog
+
+## OpenCode v2.7 {#v2-7}
+
+OpenCode v2.7 unifies web fetching and internal API calls inside Code Mode, graduates five core workflow flags to always-on, and polishes Markdown tables and resilience on Desktop. See the [migration guide](../appendix/migration) before upgrading from v1.
+
+| Release | What changed |
+| --- | --- |
+| [v2.7.0](https://github.com/anomalyco/opencode/releases/tag/v2.7.0) · 2026-12-29 | [Code Mode](../5-advanced/17-tools) can call allowlisted OpenCode API routes via `fetch("opencode:///api/...")` gated by the new [`opencode_api` permission](../5-advanced/05-permissions) (`plan` denies it by default). Replaced the standalone `webfetch` tool with Code Mode `fetch()` (with `AbortSignal`), and enabled `execute` on built-in `explore` by default. Graduated `subagent_join` (with `persistent: true` shells), `codemode_shell_timeout` (10-minute default), `opencode_api`, [`compaction_jobs`](../5-advanced/20-compaction), and named [`litellm_gateways`](../appendix/providers) to always-on; removed `no_project` and `client.experimental.location.scratch`. [Desktop](../2-daily/07-desktop-app) adds balanced Markdown tables with live reflow, `Read more` folding for long prompts (>16 KiB / 200-line pastes attach as files), automatic CPU renderer fallback after repeated GPU crashes, and `aws-lc-rs` TLS. TUI adds `Revert (keep files)` and `/side` (alias for `/btw`). Disk and MCP skills now load before external plugins, and MCP event streams add polling fallback. |
+
+For the full breakdown in Chinese, see the [v2.7 overview](../../changelog/v2.7) or the [upstream releases](https://github.com/anomalyco/opencode/releases).
 
 ## OpenCode v2.6 {#v2-6}
 

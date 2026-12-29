@@ -203,11 +203,11 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 | `action` | 涵盖范围 | `resource` 匹配内容 | 备注 |
 | --- | --- | --- | --- |
 | `read` | `read` 工具（文件、目录、媒体、Skill 资源） | 项目内相对路径、项目外绝对路径或 `skill://...` | 默认 `*.env` / `*.env.*` 为 `ask`，`*.env.example` 为 `allow` |
-| `edit` | `edit`、`write`、`patch` 与 `opencode_worktree_remove` | 项目内相对路径或项目外绝对路径 | 禁止 `edit` 会同时隐藏这 4 个写入/删除工具 |
+| `edit` | `edit`、`write`、`patch` 与 `opencode_worktree_create` / `worktree_remove` | 项目内相对路径或项目外绝对路径 | 禁止 `edit` 会同时限制文件写入与工作树增删（`v2.7.0` 起 `worktree_create` 亦校验 `edit`） |
 | `shell` | `shell` 工具（原 `bash`） | 静态扫描拆分后的单条子命令文本 | 触发目录切换时还会先校验 `external_directory` |
 | `glob` | `glob` 工具 | 传入的 glob `pattern` | - |
 | `grep` | `grep` 工具 | 传入的检索 `pattern` | - |
-| `webfetch` | `webfetch` 工具（及 Code Mode `fetch`、媒体 URL 读取） | 完整 URL | 每次 HTTP 重定向跳转都会重新校验 `deny` 规则 |
+| `webfetch` | Code Mode `fetch()` 外部网页抓取与媒体 URL 读取（独立 `webfetch` 工具已于 `v2.7.0` 移除） | 完整 URL | 每次 HTTP 重定向跳转都会重新校验 `deny` 规则；自定义 Agent 若拒绝 `execute` 将无法直接抓取 URL |
 | `websearch` | `websearch` 工具 | 搜索查询词 `query` | 顶层设 `"websearch": false` 可彻底关闭 |
 | `subagent` | `subagent` 工具（原 `task`） | 目标子代理 ID（如 `explore`、`general`） | 被 `deny` 的子代理会从工具描述的可用列表中移除 |
 | `skill` | `skill` 工具（及读取 `skill://` 资源） | Skill ID（MCP 来源 Skill 同时校验 `<id>` 与 `<id>@<version>`） | 被 `deny` 的 Skill 会从 `<available_skills>` 中隐藏 |
@@ -219,7 +219,8 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 | --- | --- | --- | --- |
 | `external_directory` | 访问项目工作区之外的本地目录或远端机器路径 | 目标目录 glob（如 `/tmp/*`） | 见下方「外部目录访问控制」一节 |
 | `artifact_publish` | 发布交互式静态产物（`opencode.artifact_*`） | `<destination>:<visibility>` | **显式授权动作**：不吃 `action: "*"` 的 `allow`，必须显式指名放行 |
-| `execute` | Code Mode JavaScript 沙箱入口 | `"*"` | 设为全 `deny` 时，允许的 Code Mode 工具会自动回退为直连工具 |
+| `execute` | Code Mode JavaScript 沙箱入口 | `"*"` | 设为全 `deny` 时，允许的 Code Mode 工具会自动回退为直连工具；内置 `explore` 于 `v2.7.0` 起默认允许 `execute` |
+| `opencode_api` | Code Mode 通过 `fetch("opencode:///api/...")` 调用白名单 OpenCode API（`v2.7.0` 新增） | 路由模式（如 `POST /api/session`） | 独立于 `shell` 规则；内置 `plan` 默认拒绝；跨目录请求同时校验 `external_directory`；锁定型自定义 Agent 建议显式配置 |
 | `browser` | 桌面端内置浏览器全部 `browser.*` 工具 | 浏览器操作资源 | 默认受插件保护关闭，仅桌面端附加标签页后按会话放行 |
 | `generate_image` / `generate_video` | 原生生图、生视频工具 | 模型引用（如 `google/gemini-3-pro-image`） | 指定输出路径落盘时还会校验 `edit` 与 `external_directory` |
 | `<namespace>_<tool>` | Code Mode 命名空间内置工具 | 各工具自定义资源（如 `opencode_read_mcp_resource` 匹配 `<server>:<uri>`） | 命名空间里的 `.` 统一替换为 `_`，例如 `automation_create`、`opencode_list_mcp_events` |

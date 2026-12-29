@@ -74,7 +74,7 @@ This lesson walks you through the desktop app's high-frequency workflows from sc
 ## 🎒 Before You Start
 
 - [ ] OpenCode Desktop is installed (if you haven't yet, see the desktop section of [1.2 Installation: Done in 5 Minutes](/en/1-start/02-install)). System requirements since `v2.6`: **macOS 13.0+, Windows 10 1803+, Linux `glibc 2.31+`**
-- [ ] To try all the features in this lesson, upgrade both Desktop and your server to `v2.6.7` or later (see [1.5 Updating & Upgrading OpenCode](../1-start/05-update)). The two desktop update channels are **OpenCode** (`latest`) and **OpenCode Dev** (`dev`). The `beta` channel has been retired.
+- [ ] To try all the features in this lesson, upgrade both Desktop and your server to `v2.7.0` or later (see [1.5 Updating & Upgrading OpenCode](../1-start/05-update)). The two desktop update channels are **OpenCode** (`latest`) and **OpenCode Dev** (`dev`). The `beta` channel has been retired.
 - [ ] You have connected and configured at least one model (see [1.4 Connect a Model](/en/1-start/04-connect))
 - [ ] You are familiar with the basics of conversations and shortcuts (see [2.1 Interface & Basic Operations](/en/2-daily/01-interface) and [2.3 Essential Keyboard Shortcuts](/en/2-daily/03-shortcuts))
 
@@ -122,7 +122,14 @@ Keep this division of labor in mind, and every operation that follows falls natu
 
 ---
 
-## 1. Get This Straight First: v2.6 Replaced the Desktop's Foundation
+## 1. Get This Straight First: v2.6+ Replaced the Desktop's Foundation
+
+::: tip 🆕 Key Desktop & Web Upgrades in `v2.7.0`
+- **Adaptive Markdown tables**: balanced column sizing, clean breakout past narrow prose columns with soft edge fades, and live reflow as you resize panes.
+- **Long-prompt folding & large-paste attachments**: long user prompts fold behind **`Read more`** by default, and pastes over **16 KiB** or **200 lines** attach as text files to keep the composer responsive; OpenCode Web also supports pasting non-image files.
+- **Automatic CPU renderer fallback**: after repeated GPU launch crashes, Desktop automatically falls back to the CPU renderer with a recovery notice.
+- **Navigation & TLS**: flattened project switcher, middle-click to close drafts or quick-hide sessions, preserved scroll positions in Markdown preview and Media panels, `aws-lc-rs` TLS with P-521 root CA support, and an updated embedded browser engine.
+:::
 
 ### Electron Is Now History
 

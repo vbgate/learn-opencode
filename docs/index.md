@@ -1,13 +1,13 @@
 ---
 layout: home
 title: OpenCode 中文教程
-titleTemplate: AI 编程助手实战指南（已更新至 v2.6）
-description: OpenCode 中文实战教程（更新至 v2.6.7）。从零基础到进阶，手把手教你用原生 Rust 版 OpenCode Desktop、内置浏览器、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
+titleTemplate: AI 编程助手实战指南（已更新至 v2.7）
+description: OpenCode 中文实战教程（更新至 v2.7.0）。从零基础到进阶，手把手教你用原生 Rust 版 OpenCode Desktop、内置浏览器、Code Mode、/goal、/automation 与多模态写代码、改 Bug、自动化办公，支持 Claude Agent、DeepSeek、智谱、Ollama 等模型。
 
 hero:
   name: OpenCode
   text: 中文实战课
-  tagline: 完全免费 · 已全面同步至 v2.6 · 零基础学会用 AI 干实际工作
+  tagline: 完全免费 · 已全面同步至 v2.7 · 零基础学会用 AI 干实际工作
   actions:
     - theme: brand
       text: 开始学习

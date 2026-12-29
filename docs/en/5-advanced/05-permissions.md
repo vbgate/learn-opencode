@@ -203,11 +203,11 @@ In `v2.5.1`, every permission action uses the uniform `{ "action": "...", "resou
 | `action` | Scope | `resource` Value Matched | Notes |
 | --- | --- | --- | --- |
 | `read` | `read` tool (files, directories, media, Skill resources) | Project-relative path, external absolute path, or `skill://...` | Defaults to `ask` for `*.env` / `*.env.*`, and `allow` for `*.env.example` |
-| `edit` | `edit`, `write`, `patch`, and `opencode_worktree_remove` | Project-relative path or external absolute path | Denying `edit` hides all four write/remove tools at once |
+| `edit` | `edit`, `write`, `patch`, `opencode_worktree_create`, and `opencode_worktree_remove` | Project-relative path or external absolute path | Denying `edit` blocks file writes and worktree creation/removal (`worktree_create` checks `edit` since `v2.7.0`) |
 | `shell` | `shell` tool (formerly `bash`) | Individual subcommand text after static scanning | Directory changes also trigger an `external_directory` check first |
 | `glob` | `glob` tool | Passed glob `pattern` | - |
 | `grep` | `grep` tool | Passed search `pattern` | - |
-| `webfetch` | `webfetch` tool (plus Code Mode `fetch` and media URL reads) | Full URL | `deny` rules are re-evaluated on every HTTP redirect |
+| `webfetch` | Code Mode `fetch()` for external URLs and media URL reads (standalone `webfetch` tool removed in `v2.7.0`) | Full URL | `deny` rules are re-evaluated on every HTTP redirect; custom agents that deny `execute` must allow it to fetch URLs directly |
 | `websearch` | `websearch` tool | Search `query` string | Set top-level `"websearch": false` to disable completely |
 | `subagent` | `subagent` tool (formerly `task`) | Target subagent ID (e.g., `explore`, `general`) | Denied subagents are removed from the tool description's available list |
 | `skill` | `skill` tool (and reading `skill://` resources) | Skill ID (MCP-sourced Skills check both `<id>` and `<id>@<version>`) | Denied Skills are hidden from `<available_skills>` |
@@ -219,7 +219,8 @@ In `v2.5.1`, every permission action uses the uniform `{ "action": "...", "resou
 | --- | --- | --- | --- |
 | `external_directory` | Accessing local directories or remote machine paths outside the project workspace | Target directory glob (e.g., `/tmp/*`) | See "External Directory Access Control" below |
 | `artifact_publish` | Publishing interactive static artifacts (`opencode.artifact_*`) | `<destination>:<visibility>` | **Explicit-authorization action**: ignores wildcard `action: "*"` allows; must be allowed explicitly |
-| `execute` | Code Mode JavaScript sandbox entry point | `"*"` | When fully set to `deny`, permitted Code Mode tools automatically fall back to direct tools |
+| `execute` | Code Mode JavaScript sandbox entry point | `"*"` | When fully set to `deny`, permitted Code Mode tools automatically fall back to direct tools; built-in `explore` allows `execute` by default since `v2.7.0` |
+| `opencode_api` | Code Mode `fetch("opencode:///api/...")` calls to allowlisted OpenCode API routes (new in `v2.7.0`) | Route pattern (e.g., `POST /api/session`) | Separate from `shell` rules; denied by default on built-in `plan`; cross-directory requests also check `external_directory`; add explicit rules for locked-down custom agents |
 | `browser` | All built-in desktop browser `browser.*` tools | Browser operation resource | Disabled by default via plugin guard; allowed per session only when a desktop tab is attached |
 | `generate_image` / `generate_video` | Built-in image and video generation tools | Model reference (e.g., `google/gemini-3-pro-image`) | Writing output to a specified path also checks `edit` and `external_directory` |
 | `<namespace>_<tool>` | Code Mode namespaced built-in tools | Tool-specific resource (e.g., `opencode_read_mcp_resource` matches `<server>:<uri>`) | Dots `.` in the namespace become `_`, such as `automation_create` or `opencode_list_mcp_events` |

@@ -422,7 +422,7 @@ AI 的操作流程：
 | 提示 `Output truncated` 或输出被截断 | 文件超过 2000 行 / 50 KiB，或 `shell` 输出超限 | 正常保护机制：读文件时 AI 会用 `offset` 翻页；命令完整输出已落盘，AI 可按需查看 |
 | 耗时较长的命令 2 分钟后提示转入后台 | `shell` 默认超时 2 分钟，前台命令超时会自动转后台继续执行 | 别重复再跑一遍，等后台跑完自动通知；或提醒 AI 一开始就加大 `timeout` / 用后台模式 |
 | `glob` 或 `grep` 搜不到 `dist/`、`build/` 里的文件 | 底层 `ripgrep` 默认遵守 `.gitignore` | 这是正常降噪；确实要搜可在项目根目录放 `.ignore` 文件写 `!dist/` 放行 |
-| AI 用 `webfetch` 打开图片链接失败 | `v2.5.1` 的 `webfetch` 只处理文本类网页，不拉取网页图片 | 本地图片直接拖进对话或用 `read` 读取，详见 [2.1d 多模态对话与交互式发布](/2-daily/01d-images) |
+| AI 抓取网页图片链接失败或提示 `webfetch` 不可用 | `v2.7.0` 起独立 `webfetch` 工具已移除，网页抓取统一迁入 Code Mode `fetch()`（仍受 `webfetch` 权限控制，且自定义 Agent 若禁用 `execute` 会无法直接抓取）；同时文本网页抓取不拉取图片 | 本地图片直接拖进对话或用 `read` 读取，详见 [2.1d 多模态对话与交互式发布](/2-daily/01d-images)；权限调整见 [5.5 权限与安全](/5-advanced/05-permissions) |
 | AI 偷懒用 `cat` 或 `sed` 操作文件 | 提示词太偏向终端命令行风格 | 直接提醒它「用 `read` / `edit` 工具操作，别用 `shell`」 |
 
 ---
@@ -439,7 +439,7 @@ OpenCode `v2.5.1` 日常最常用的核心工具一览：
 | `shell`（原 `bash`） | 执行终端命令 | 默认 2 分钟超时转后台，原生 `background`，旧权限名 `bash` 向下兼容 |
 | `glob` | 按通配模式搜文件名 | 底层 `ripgrep`，默认上限 100 条、不含隐藏文件 |
 | `grep` | 按正则或纯文本搜文件内容 | 底层 `ripgrep`，支持 `literal` 纯文本匹配，默认上限 100 条、50 KiB 预算 |
-| `webfetch` / `websearch` | 抓取网页 / 联网搜索 | `websearch` 已转正无需 `OPENCODE_ENABLE_EXA`；`webfetch` 仅限文本网页 |
+| Code Mode `fetch()` / `websearch` | 抓取网页 / 联网搜索 | `websearch` 已转正无需 `OPENCODE_ENABLE_EXA`；`v2.7.0` 起独立 `webfetch` 已迁入 Code Mode `fetch()`（仍受 `webfetch` 权限保护） |
 
 记住三条实用习惯：
 1. **专用工具优先于 `shell`**：读、写、改、搜交给专用工具，终端只跑命令。

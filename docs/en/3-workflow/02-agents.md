@@ -63,8 +63,8 @@ OpenCode v2 organizes Agents into three layers: **Primary Agents** you talk to d
 | Agent | Mode | Role & Specialty | Default Permission Boundary (Verified in Source) |
 | --- | --- | --- | --- |
 | **Build** | `primary` (default) | Full-stack builder: reads/edits code, runs shell commands, delegates subagents | Executes tools per your global/project permissions; `question: allow` |
-| **Plan** | `primary` | Read-only architect: analyzes code, clarifies requirements, aligns on a plan before editing | Explicit `edit: deny` on project files; only allowed to write under `~/.opencode/plan/*` when you explicitly ask to save a plan, and will not delegate edits to subagents |
-| **Explore** | `subagent` | Read-only codebase scout: parallel search across directories, returns concise answers + paths | Allows only `read`, `glob`, `grep`, `webfetch`, `websearch`, and read-only `shell` (asks on `*.env`, allows `*.env.example`); explicit `subagent: deny` (no nested spawning) and zero file writes |
+| **Plan** | `primary` | Read-only architect: analyzes code, clarifies requirements, aligns on a plan before editing | Explicit `edit: deny` on project files and `opencode_api: deny` by default (since `v2.7.0`); only allowed to write under `~/.opencode/plan/*` when you explicitly ask to save a plan, and will not delegate edits to subagents |
+| **Explore** | `subagent` | Read-only codebase scout: parallel search across directories, returns concise answers + paths | Allows only `read`, `glob`, `grep`, `execute` (enabled by default since `v2.7.0` for Code Mode `fetch()`, still gated by `webfetch`), `websearch`, and read-only `shell` (asks on `*.env`, allows `*.env.example`); explicit `subagent: deny` (no nested spawning) and zero file writes |
 | **General** | `subagent` | Multi-step parallel worker: deep research, independent scoped tasks, parallel work units | General execution capability, with `question: deny` so it doesn't interrupt you directly while the parent coordinates |
 
 ::: tip 💡 Why Offloading Search to `@explore` Protects Your Context
@@ -90,7 +90,7 @@ When you delegate broad discovery to **`Explore`**, it searches inside a clean c
 Instead of blocking the entire session while a child agent runs, OpenCode v2's `subagent` tool runs **asynchronously in the background**:
 
 1. **Non-blocking launch**: Calling `subagent` immediately returns `status: "running"` and a `sessionID`, allowing the primary agent to fan out 2–3 non-overlapping subagents in parallel or keep working with you.
-2. **Automatic result delivery**: When a subagent finishes and goes idle, OpenCode delivers a `<background-result kind="subagent">` message straight back into the parent session—no polling or manual `sleep` needed.
+2. **Automatic join & result delivery (always on in `v2.7.0`)**: Subagents wait for their background work to finish before reporting back (mark long-running shells such as dev servers with `persistent: true` to keep them alive afterward), then OpenCode delivers `<background-result kind="subagent">` straight into the parent session—no polling or manual `sleep` needed.
 3. **Follow-ups on existing subagents**: The primary agent can send follow-up instructions or course corrections to a running or completed subagent by passing its `sessionID`, preserving all of its accumulated context.
 4. **Default nesting depth cap of `2`**: `subagent-depth.ts` enforces `experimental.subagent_depth` (default `2`) to prevent runaway recursive spawning, while `Explore` explicitly forbids spawning subagents at all.
 

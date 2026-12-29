@@ -287,8 +287,8 @@ OpenCode 把对话改写成一段纯文本记录（不含媒体和思考过程�
 `v2.6.0`～`v2.6.6` 曾提供 opt-in 实验开关 `idle_compaction`，用于在输入不少于 200,000 token 的空闲会话缓存即将过期前预生成摘要。**该实验已在 `v2.6.7` 正式移除**，不再提供或读取该开关；常规后台压缩（`compaction.background`）仍默认生效。
 :::
 
-::: details 别被 compaction-background.ts 的名字骗了
-这个名字很像「后台压缩」，其实它管的是另一件事：打开 `compaction_jobs` 实验开关后（`OPENCODE_FLAGS=compaction_jobs` 或配置 `experimental.compaction_jobs: true`），压缩时它会把本会话仍在运行的后台任务（最多 20 个，shell 命令截到 200 字符）写进 checkpoint 的 `<background-work>` 块；子代理列表由另一个文件 `compaction-subagents.ts` 写进单独的 `<subagents>` 块。这样压缩后 Agent 还知道有哪些活没干完。真正提前写摘要的代码在 `compaction.ts` 的 `precompute()` 里。
+::: details 压缩检查点如何保留后台任务与子代理（`v2.7.0` 默认开启）
+从 `v2.7.0` 起，原先的 `compaction_jobs` 实验项已**转正默认开启**（不再需要 `OPENCODE_FLAGS=compaction_jobs` 或 `experimental.compaction_jobs`）。压缩时，`compaction-background.ts` 会把本会话仍在运行的后台任务（最多 20 个，shell 命令截到 200 字符）写进 checkpoint 的 `<background-work>` 块，`compaction-subagents.ts` 则把活跃子代理写进 `<subagents>` 块，确保压缩后 Agent 仍清楚有哪些后台任务尚未结束；此外，手动中断会话也会同步停止正在进行的后台压缩。真正提前写摘要的代码在 `compaction.ts` 的 `precompute()` 里。
 :::
 
 <AdInArticle />

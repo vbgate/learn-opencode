@@ -2,12 +2,12 @@
 layout: home
 title: Learn OpenCode — Free v2 Tutorial for Beginners to Advanced
 titleTemplate: ":title"
-description: Learn what OpenCode is and how to use it from scratch (updated for v2.6.7). Free step-by-step tutorial covering CLI, Rust Desktop, MCP, Claude, DeepSeek, Ollama, and AI coding workflows.
+description: Learn what OpenCode is and how to use it from scratch (updated for v2.7.0). Free step-by-step tutorial covering CLI, Rust Desktop, Code Mode, MCP, Claude, DeepSeek, Ollama, and AI coding workflows.
 
 hero:
   name: OpenCode
   text: Practical Guide
-  tagline: Completely Free · Updated for OpenCode v2.6 · Learn AI Coding & Automation from Scratch
+  tagline: Completely Free · Updated for OpenCode v2.7 · Learn AI Coding & Automation from Scratch
   actions:
     - theme: brand
       text: Get Started

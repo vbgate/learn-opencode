@@ -287,8 +287,8 @@ To turn it off, write this in your config:
 OpenCode `v2.6.0`–`v2.6.6` briefly included an opt-in `idle_compaction` experiment that precomputed a summary for idle sessions with 200,000+ input tokens before the prompt cache expired. **This experiment was removed in `v2.6.7`**; standard background compaction (`compaction.background`) remains enabled by default.
 :::
 
-::: details Don't Be Fooled by the Name `compaction-background.ts`
-The name looks a lot like "background compaction", but it actually handles something else: once the `compaction_jobs` experimental switch is turned on (`OPENCODE_FLAGS=compaction_jobs` or the config `experimental.compaction_jobs: true`), it writes the session's still-running background tasks (up to 20, with shell commands truncated to 200 characters) into the checkpoint's `<background-work>` block at compaction time; the subagent list is written into a separate `<subagents>` block by another file, `compaction-subagents.ts`. That way the Agent still knows which work is unfinished after compaction. The code that actually writes summaries ahead of time is in `precompute()` in `compaction.ts`.
+::: details How Compaction Checkpoints Retain Background Jobs & Subagents (Always On in `v2.7.0`)
+Starting in `v2.7.0`, the former `compaction_jobs` experiment **graduated to always-on** (no `OPENCODE_FLAGS=compaction_jobs` or `experimental.compaction_jobs` needed). During compaction, `compaction-background.ts` records the session's running background tasks (up to 20, with shell commands truncated to 200 characters) in the checkpoint's `<background-work>` block, while `compaction-subagents.ts` records active subagents in `<subagents>`, so the agent still knows what work is in flight after compaction. Interrupting a session now also stops any in-progress background compaction. The code that precomputes summaries ahead of time lives in `precompute()` in `compaction.ts`.
 :::
 
 <AdInArticle />
