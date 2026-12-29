@@ -439,6 +439,9 @@
 /en/changelog/v2.6 /changelog/v2.6 301
 /en/changelog/v2.6.html /changelog/v2.6 301
 /en/changelog/v2.6.md /changelog/v2.6.md 301
+/en/changelog/v2.7 /changelog/v2.7 301
+/en/changelog/v2.7.html /changelog/v2.7 301
+/en/changelog/v2.7.md /changelog/v2.7.md 301
 
 # 2. Redirect legacy .jpeg study-note image URLs to their WebP replacements
 /images/1-start/claudecode-relay-notes.mini.jpeg /images/1-start/claudecode-relay-notes.mini.webp 301

@@ -123,9 +123,9 @@ OpenCode `v2.5.1` 内置了 4 个用户可见 Agent 和 3 个隐藏内部 Agent�
 | 名称 | 模式 | 权限与行为特点 | 说明 |
 | --- | --- | --- | --- |
 | `build` | `primary` | 沿用默认基线，显式放行 `question` | 默认开发 Agent，读写代码与执行命令 |
-| `plan` | `primary` | `edit: * -> deny`，仅放行 `~/.opencode/plan/*`；`question: allow` | 只读规划，不改动项目源码 |
-| `general` | `subagent` | `question: deny`、`subagent: deny` | 通用研究、多步任务与并行工作 |
-| `explore` | `subagent` | 以 `*: deny` 起步，仅放行 `shell`、`grep`、`glob`、`webfetch`、`websearch`、`read`（保留 `.env` 询问）与 `external_directory`，且 `subagent: deny` | 快速只读代码探索，自带专用搜索系统提示词 |
+| `plan` | `primary` | `edit: * -> deny`，仅放行 `~/.opencode/plan/*`；`question: allow`；`opencode_api: deny`（`v2.7.0` 起） | 只读规划，不改动项目源码 |
+| `general` | `subagent` | `question: deny`（可再派生子代理，受 `experimental.subagent_depth` 默认 2 层约束） | 通用研究、多步任务与并行工作 |
+| `explore` | `subagent` | 以 `*: deny` 起步，仅放行 `shell`、`grep`、`glob`、`execute`（`v2.7.0` 起默认，用于 Code Mode `fetch()` 抓网页）、`webfetch`、`websearch`、`read`（保留 `.env` 询问）与 `external_directory`，且 `subagent: deny` | 快速只读代码探索，自带专用搜索系统提示词 |
 
 > **关于 `explore` 的探索深度**：调用 `explore` 时可以在提示词里指定探索深度级别（来源：`packages/core/src/plugin/agent.ts:77`）：
 > - **`quick`**：基本搜索，快速定位目标文件

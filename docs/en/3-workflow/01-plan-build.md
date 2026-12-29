@@ -90,7 +90,8 @@ Plan Agent protects your repository with a dual safeguard: **permission isolatio
 | --- | --- | --- |
 | `edit` (covers `edit` / `write` / `patch`) | Allows only `~/.opencode/plan/*`; everything else is **`deny`** | `allow` |
 | `shell` (execute system commands) | Inherits default rules (can be refined via permission rules) | Inherits default rules |
-| `read` (files and directories), `grep`, `glob`, `webfetch`, `websearch` | `allow` (reading `.env` / `.env.*` defaults to `ask`; `.env.example` is `allow`) | Same as Plan |
+| `read` (files and directories), `grep`, `glob`, `execute` (incl. Code Mode `fetch()` for web pages), `websearch` | `allow` (reading `.env` / `.env.*` defaults to `ask`; `.env.example` is `allow`) | Same as Plan |
+| `opencode_api` (`fetch("opencode:///api/...")` inside Code Mode to call OpenCode's own API) | **`deny`** (default since `v2.7.0`) | Inherits default rules |
 | `question` (ask clarifying questions) | `allow` | `allow` |
 
 ::: warning ⚠️ Two Key Plan Mode Behaviors in OpenCode v2
@@ -135,7 +136,7 @@ Plan Agent and Build Agent share the same built-in toolset; the difference is th
 | `read` | Read file contents **or list directory entries** (v2 merges the legacy `list` capability into `read`) |
 | `grep` | Search file contents by regex or literal text |
 | `glob` | Find file paths using glob patterns |
-| `webfetch` | Fetch web page content |
+| Code Mode `fetch()` | Fetch web page content (the standalone `webfetch` tool was removed in `v2.7.0`; use the standard `fetch()` inside an `execute` script) |
 | `websearch` | Search the web for information |
 
 ### Write Tools (Full Project Access in Build; Restricted to `~/.opencode/plan/*` in Plan)

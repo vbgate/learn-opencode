@@ -82,7 +82,7 @@ prerequisite:
 | `read` | 读取 CSV/JSON、目录与多模态文件 | 支持文件与目录分页，`offset` 从 **1 开始（1-based）**，单次上限 **2000 行 / 50 KiB**；同时原生支持读取 **20 MiB 以内的 PDF 和常见图片**（对账单、报表截图都能直接看） |
 | `shell` | 运行 Python / Node / 命令行数据处理脚本 | 原 v1 的 `bash` 工具；支持 `workdir` 指定目录，默认超时 **2 分钟**（超时自动转入后台，跑完后通知你）；输出预览上限 **2000 行 / 50 KiB**，完整结果自动落盘保留 |
 | `write` / `edit` | 生成筛选结果、清洗脚本或 Markdown/HTML 报表 | 统一归入 `edit` 权限管控，建议始终导出为新文件，不覆写原始表 |
-| `webfetch` | 抓取公开网页或接口数据 | 仅支持 `http://` 与 `https://`（不允许 URL 带账号密码），默认返回 `markdown`（也支持 `text`/`html`），默认超时 **30 秒**（最大 **120 秒**），单次响应上限 **5 MiB**，最多跟随 10 次重定向 |
+| Code Mode `fetch()`（原 `webfetch`） | 抓取公开网页或接口数据 | `v2.7.0` 起独立 `webfetch` 工具已移除，改在 `execute` 脚本里用标准 `fetch()`：仅支持 `http://` 与 `https://`（不允许 URL 带账号密码），默认超时 **30 秒**，最多跟随 20 次重定向，返回原始 `Response`（不再自动转 Markdown） |
 
 ::: tip 💡 两种省心的「喂数据」方式
 - **终端（TUI）**：在数据目录里启动 `opencode`，输入 `@sales.csv` 即可引用文件；遇到几万行的大表，先让 AI 看前 100 行摸清列名，再用 `shell` 跑脚本算全量。
@@ -242,20 +242,20 @@ opencode
 
 ## 进阶：抓在线数据、固化脚本与定时出报
 
-### 1) 用 `webfetch` 抓取公开网页数据
+### 1) 用 Code Mode `fetch()` 抓取公开网页数据
 
-除了本地表格，也可以让 OpenCode 直接抓取公开网页里的表格或公告，转成结构化数据：
+除了本地表格，也可以让 OpenCode 直接抓取公开网页里的表格或公告，转成结构化数据。`v2.7.0` 起独立的 `webfetch` 工具已经移除，AI 会在 `execute` 脚本里用 `fetch()` 拿到页面后再解析：
 
 ```text
-用 webfetch 抓取 https://example.com/rates （换成你的目标网页）：
+帮我读取 https://example.com/rates 这个公开页面（换成你的目标网页）：
 1. 先告诉我拿到的内容摘要
 2. 提取页面里的核心数据表，清洗后保存为 online_data.csv
 ```
 
-::: tip 💡 `webfetch` 的几个边界（踩坑前先知道）
+::: tip 💡 `fetch()` 的几个边界（踩坑前先知道）
 - 仅支持 `http://` 和 `https://` 链接，且 URL 里不能直接写账号密码（如 `https://user:pass@...`）。
-- 支持 `markdown`（默认）、`text`、`html` 三种返回格式。
-- 默认超时 **30 秒**，最长可设 **120 秒**；单次响应上限 **5 MiB**，最多自动跟随 **10 次**重定向。需要登录态的后台页面不适合用 `webfetch`，先在浏览器导出 CSV/PDF 再拖进 OpenCode 会更稳。
+- 返回的是原始 HTML（旧 `webfetch` 的 `markdown`/`text`/`html` 格式参数已不存在），让 AI 在脚本里自己提取表格即可；想要干净的 Markdown 可以接 Firecrawl、Context7 这类 MCP 服务器。
+- 默认超时 **30 秒**（可在脚本里传 `AbortSignal` 放宽），最多自动跟随 **20 次**重定向，没有响应体大小上限。需要登录态的后台页面不适合用 `fetch()`，先在浏览器导出 CSV/PDF 再拖进 OpenCode 会更稳。
 :::
 
 ### 2) 用 `shell` 把分析流程固化成可复用脚本
@@ -288,7 +288,7 @@ opencode
 - [ ] 让 AI 写脚本通过 `shell` 完成全量精确统计（不是抽样心算）
 - [ ] 按条件筛选并导出成了不覆盖原表的新文件（且 Excel 打开中文不乱码）
 - [ ] 生成了至少一份可直接阅读的 Markdown 报表（或 HTML 图表看板）
-- [ ] 了解 `permissions` 护栏、`webfetch` 限制以及 `/automation` 定时出报思路
+- [ ] 了解 `permissions` 护栏、Code Mode `fetch()`（原 `webfetch`）的边界以及 `/automation` 定时出报思路
 
 ---
 
@@ -300,7 +300,7 @@ opencode
 | 计算口径算错了（比如把退单也算进来了） | 没先核对列名、单位和过滤条件 | 动手前先按 `Shift+Tab` 切 `plan` 模式，让 AI 复述每列含义与计算公式后再切回 `build` 执行 |
 | Excel 双击打开导出的 CSV 全是乱码 | 默认 UTF-8 无 BOM，Windows 版 Excel 容易误判编码 | 提示词里明确写「保存为 UTF-8 BOM 编码」 |
 | 原始数据表被意外改写了 | 没要求另存为新文件，也没开写入确认 | 提示词里声明「另存为新文件，不要改动原表」，并在 `permissions` 里给 `edit` 设 `ask` |
-| `webfetch` 报错抓不到页面 | 链接不是 `http/https`、带了登录凭据、需要网页登录，或响应超过 5 MiB | 确认是公开网页链接且大小在 5 MiB 以内；需登录的后台数据直接导出 CSV/PDF 后拖进 Desktop 处理 |
+| AI 不抓网页，或提示 `webfetch` 不可用 | `v2.7.0` 已移除独立 `webfetch` 工具；链接不是 `http/https`、带了登录凭据、需要网页登录，或自定义 Agent 显式 `execute: deny` | 公开页面让 AI 在脚本里用 `fetch()` 读；确认链接完整且无凭据；`execute: deny` 的 Agent 需放开 `execute`；需登录的后台数据直接导出 CSV/PDF 后拖进 Desktop 处理 |
 
 ---
 
@@ -309,7 +309,7 @@ opencode
 你学会了：
 
 1. 用「`Shift+Tab` 切 `plan` 体检口径 → `build` 跑脚本算全量 → 另存新表与报表」的稳妥流程处理数据
-2. 灵活组合 `read`（1-based 分页 + PDF/图片多模态直读）、`shell`、`write`/`edit` 与 `webfetch`
+2. 灵活组合 `read`（1-based 分页 + PDF/图片多模态直读）、`shell`、`write`/`edit` 与 Code Mode `fetch()`（原 `webfetch`）
 3. 用 `permissions` 规则数组护住原始数据、跨目录边界和 `.env` 密钥文件
 4. 配合 Desktop 拖拽和 `/automation`，把周报、月报变成省心的自动化流程
 
@@ -323,7 +323,7 @@ opencode
 
 ## 相关课程
 
-- [2.1c AI 的基础工具](../2-daily/01c-basic-tools) — 深入了解 `read`、`shell`、`webfetch` 的能力与限制
+- [2.1c AI 的基础工具](../2-daily/01c-basic-tools) — 深入了解 `read`、`shell`、Code Mode `fetch()` 的能力与限制
 - [2.7 桌面端 Desktop App](../2-daily/07-desktop-app) — 直接拖拽 CSV、PDF 与截图进对话框
 - [3.5 自动化任务](../3-workflow/05-automations) — 用 `/automation` 搭建周报、月报定时任务
 - [5.5 权限管控](../5-advanced/05-permissions) — 完整掌握 `permissions` 有序规则与安全护栏
@@ -341,8 +341,8 @@ opencode
 | --- | --- | --- |
 | `read` 工具参数（1-based `offset`、`limit` 默认/上限 2000） | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/read.ts#L18-L43) | 18-43 |
 | `read` 阈值（2000 行 / 50 KiB / 20 MiB PDF 与图片媒体） | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| `webfetch` 协议校验、格式、超时（30s/120s）与最多 10 次重定向 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L13-L32) / [`L69-L76`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L69-L76) | 13-32, 69-76 |
-| `webfetch` 单次响应 5 MiB 上限（`MAX_MARKDOWN_BYTES`） | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
+| Code Mode `fetch()`：协议校验、凭据拒绝、`webfetch` 权限断言、30 秒默认超时（`v2.7.0`，原 `webfetch` 工具已移除） | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L18-L139) | 18-139 |
+| `fetch()` 最多 20 次重定向、逐跳 deny 检查 | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L91-L152) | 91-152 |
 | `shell` 工具参数（`workdir`、默认 2 分钟超时与超时转后台） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L33-L79) | 33-79 |
 | 工具与 `shell` 输出截断（2000 行 / 50 KiB、完整结果落盘） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L15) / [`shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/shell.ts#L877-L881) | 13-15, 877-881 |
 | `write` 工具注册与 `edit` 权限归口 | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/write.ts#L15-L55) | 15-55 |
@@ -354,7 +354,7 @@ opencode
 
 **关键常量**：
 - `MAX_READ_LINES = 2_000` / `MAX_READ_BYTES = 50 * 1024` / `MAX_MEDIA_INGEST_BYTES = 20 * 1024 * 1024`：`read` 单次读取与媒体上限
-- `DEFAULT_TIMEOUT_SECONDS = 30` / `MAX_TIMEOUT_SECONDS = 120` / `MAX_REDIRECTS = 10` / `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024`：`webfetch` 超时、重定向与响应体上限
+- `TIMEOUT_MS = 30_000` / `MAX_REDIRECTS = 20`：Code Mode `fetch()` 的默认超时与重定向上限（`v2.7.0`）
 - `DEFAULT_TIMEOUT_MS = 120_000`：`shell` 默认前台超时（2 分钟），超时自动转后台
 - `"agent.cycle": "shift+tab"`：主 Agent（`build` ↔ `plan`）默认切换快捷键
 

@@ -239,6 +239,13 @@ import { ai, AI, ToolFailure } from "@opencode/ai/effect"
 
 | 变更项 | 引入版本 | 具体变化与应对 |
 |-------|---------|---------------|
+| 独立 `webfetch` 工具移除 | `v2.7.0` | 网页抓取统一走 Code Mode `fetch()`，仍由 `webfetch` 权限规则控制；内置 `explore` 已默认放行 `execute`，**自定义 Agent 若 `deny` 了 `execute` 需显式放行才能抓网页**（[#75741](https://github.com/anomalyco/opencode/pull/75741)、[#77063](https://github.com/anomalyco/opencode/pull/77063)） |
+| 新增 `opencode_api` 权限 | `v2.7.0` | Code Mode 里 `fetch("opencode:///api/...")` 调 OpenCode 自身 API 改用 `opencode_api`（resource 形如 `POST /api/session`），不再借 `shell` 规则；内置 `plan` 默认 `deny`。收紧了 `shell` 或用 `*: deny` 自定义 Agent 的团队要补一条 `opencode_api` 规则（[#76081](https://github.com/anomalyco/opencode/pull/76081)、[#76688](https://github.com/anomalyco/opencode/pull/76688)） |
+| 会话与 Worktree 工具开始权限断言 | `v2.7.0` | `opencode.session.create` / `prompt` / `rename` / `move` / `interrupt` 执行前都会 `permission.assert`（action 为下划线 ID，如 `opencode_session_prompt`），`worktree_create` 复用 `edit`。此前「写 `deny` 规则没反应」的现象已消失，但规则里的 action 必须写下划线名（[#77048](https://github.com/anomalyco/opencode/pull/77048)） |
+| `opencode api` 非 TTY 不补尾换行 | `v2.7.0` | stdout 不是终端时按字节原样输出，不再追加 `\n`；靠管道末尾换行的脚本需自行补（[#75796](https://github.com/anomalyco/opencode/pull/75796)） |
+| 一批实验开关转正并移除 | `v2.7.0` | `subagent_join`、`codemode_shell_timeout`、`opencode_api`、`compaction_jobs`、`litellm_gateways` 永久开启，`no_project` 被实验性 Desktop Home 文件夹设置取代；配置里残留的 `experimental.<flag>: false` 会被忽略（[#75744](https://github.com/anomalyco/opencode/pull/75744)、[#75716](https://github.com/anomalyco/opencode/pull/75716)） |
+| MCP 事件监听支持轮询回退 | `v2.7.0` | 服务器只提供 `poll` 投递时，`/automation` 事件监听自动改走 `events/poll`；`list_mcp_events` 同时列出 `push` 与 `poll` 事件（[#75813](https://github.com/anomalyco/opencode/pull/75813)） |
+| 实验性 `location.scratch` 端点移除 | `v2.7.0` | `POST /api/experimental/location/scratch` 与 SDK 的 `client.experimental.location.scratch` 已删除，仍在调用的脚本会收到 `404`（[#75716](https://github.com/anomalyco/opencode/pull/75716)） |
 | Web 浏览器重新配对 | `v2.6.0` | 从 `v2.5.x` 升级后，原配对 Cookie 失效。在服务器上重新运行 `opencode pair`，按[远程模式教程](../5-advanced/09a-remote-basics)连接浏览器 |
 | 代码自动化超时 | `v2.6.0` | 旧的 30 秒上限已取消。若程序依赖它自动停止，在[自动化任务](../3-workflow/05-automations)中显式设置 `"timeout": "30 seconds"` |
 | Google AI 套餐 | `v2.6.5` | 未指定默认模型时，新会话优先使用可用的 Gemini Helium。若想保留其他模型，请检查[模型配置](../1-start/04-connect) |

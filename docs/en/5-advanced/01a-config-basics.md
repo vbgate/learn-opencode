@@ -343,7 +343,7 @@ The native v2 syntax is an ordered array of rules, each rule with three fields:
 
 | Field | Description |
 | --- | --- |
-| `action` | Tool or action name: `read`, `edit`, `shell`, `subagent`, `glob`, `grep`, `webfetch`, `websearch`, `external_directory`, `skill`, etc.; `*` matches everything |
+| `action` | Tool or action name: `read`, `edit`, `shell`, `subagent`, `glob`, `grep`, `webfetch` (Code Mode `fetch()`), `websearch`, `execute` (the Code Mode sandbox), `opencode_api` (Code Mode calls to `opencode:///api/...`, since `v2.7.0`), `external_directory`, `skill`, etc.; `*` matches everything |
 | `resource` | Wildcard resource pattern: a file path or shell command text; `*` matches everything |
 | `effect` | `allow` permits automatically, `ask` prompts every time, `deny` refuses outright |
 

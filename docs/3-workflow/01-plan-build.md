@@ -90,7 +90,8 @@ Plan Agent 通过**权限隔离 + 系统指令**双保险保护你的代码：
 |------------|-----------|------------|
 | `edit`（涵盖 `edit` / `write` / `patch`） | 仅放行 `~/.opencode/plan/*`，其余全部 **`deny`** | `allow` |
 | `shell`（执行系统命令） | 继承默认规则（可配合权限规则细化控制） | 继承默认规则 |
-| `read`（含文件与目录）、`grep`、`glob`、`webfetch`、`websearch` | `allow`（读取 `.env` / `.env.*` 默认 `ask`，`.env.example` 为 `allow`） | 同左 |
+| `read`（含文件与目录）、`grep`、`glob`、`execute`（含 Code Mode `fetch()` 抓网页）、`websearch` | `allow`（读取 `.env` / `.env.*` 默认 `ask`，`.env.example` 为 `allow`） | 同左 |
+| `opencode_api`（Code Mode 里 `fetch("opencode:///api/...")` 调 OpenCode 自身 API） | **`deny`**（`v2.7.0` 起默认） | 继承默认规则 |
 | `question`（向你提问澄清） | `allow` | `allow` |
 
 ::: warning ⚠️ OpenCode v2 Plan 模式的两条关键行为
@@ -135,7 +136,7 @@ Plan Agent 和 Build Agent 共享一套内置工具，差别在于写入权限�
 | `read` | 读取文件内容**或列出目录条目**（v2 已合并旧版 `list` 能力） |
 | `grep` | 按正则或字面量搜索文件内容 |
 | `glob` | 按通配符模式查找文件路径 |
-| `webfetch` | 抓取网页内容 |
+| Code Mode `fetch()` | 抓取网页内容（`v2.7.0` 起独立 `webfetch` 工具已移除，在 `execute` 脚本里用标准 `fetch()`） |
 | `websearch` | 联网检索信息 |
 
 ### 写入工具（Build 默认全项目可用，Plan 仅限 `~/.opencode/plan/*`）

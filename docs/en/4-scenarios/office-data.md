@@ -82,7 +82,7 @@ In OpenCode `v2.5.1`, the AI mainly relies on these four built-in tools behind t
 | `read` | Reads CSV/JSON, directories, and multimodal files | Supports file and directory pagination with **1-based** `offset`, capped at **2,000 lines / 50 KiB** per call; also natively reads **PDFs and common images up to 20 MiB** (statements and table screenshots work out of the box). |
 | `shell` | Runs Python / Node / CLI data processing scripts | Replaces the v1 `bash` tool; supports `workdir` to target a directory, defaults to a **2-minute** timeout (automatically moving long commands to the background and notifying you when done), and caps output preview at **2,000 lines / 50 KiB** while saving full results to disk. |
 | `write` / `edit` | Writes filtered outputs, cleaning scripts, or Markdown/HTML reports | Governed uniformly under the `edit` permission; always export to new files instead of overwriting raw tables. |
-| `webfetch` | Fetches public web pages or HTTP endpoints | Supports `http://` and `https://` only (URLs cannot contain embedded credentials), defaults to `markdown` output (also supports `text`/`html`), defaults to a **30-second** timeout (max **120 seconds**), caps responses at **5 MiB**, and follows up to **10** redirects. |
+| Code Mode `fetch()` (formerly `webfetch`) | Fetches public web pages or HTTP endpoints | Since `v2.7.0` the standalone `webfetch` tool is gone; use the standard `fetch()` inside an `execute` script instead: `http://` and `https://` only (URLs cannot contain embedded credentials), **30-second** default timeout, up to **20** redirects, and the raw `Response` is returned (no automatic Markdown conversion). |
 
 ::: tip 💡 Two Painless Ways to Feed Data to OpenCode
 - **Terminal (TUI)**: Start `opencode` inside your data folder and type `@sales.csv` to reference the file. For large tables with tens of thousands of rows, let AI inspect the first 100 rows to confirm column names, then run a script via `shell` to compute across the entire file.
@@ -242,20 +242,20 @@ Convert @sales.csv as follows (leave the original file untouched):
 
 ## Advanced: Fetch Online Data, Reusable Scripts & Scheduled Reports
 
-### 1) Fetch Public Web Data with `webfetch`
+### 1) Fetch Public Web Data with Code Mode `fetch()`
 
-Beyond local spreadsheets, you can have OpenCode pull tables or announcements directly from public web pages and convert them into structured datasets:
+Beyond local spreadsheets, you can have OpenCode pull tables or announcements directly from public web pages and convert them into structured datasets. Since `v2.7.0` the standalone `webfetch` tool has been removed, so the AI fetches the page with `fetch()` inside an `execute` script and then parses it:
 
 ```text
-Use webfetch to retrieve https://example.com/rates (replace with your target URL):
+Read the public page at https://example.com/rates for me (replace with your target URL):
 1. First summarize the content you retrieved
 2. Extract the main data table, clean it up, and save it as online_data.csv
 ```
 
-::: tip 💡 Key `webfetch` Limits (Know Before You Hit Them)
+::: tip 💡 Key `fetch()` Limits (Know Before You Hit Them)
 - Supports `http://` and `https://` links only, and rejects URLs with embedded credentials (such as `https://user:pass@...`).
-- Supports three output formats: `markdown` (default), `text`, and `html`.
-- Default timeout is **30 seconds** (up to **120 seconds** max); single-response cap is **5 MiB**, with up to **10** automatic redirects. Authenticated back-office dashboards aren't a good fit for `webfetch`—export CSV/PDF from your browser first and drag it into OpenCode instead.
+- Returns raw HTML (the old `webfetch` `markdown`/`text`/`html` format parameters no longer exist); just have the AI extract the table in the script. For clean Markdown, connect an MCP server such as Firecrawl or Context7.
+- Default timeout is **30 seconds** (extend it by passing an `AbortSignal` in the script), with up to **20** automatic redirects and no response body size cap. Authenticated back-office dashboards aren't a good fit for `fetch()`—export CSV/PDF from your browser first and drag it into OpenCode instead.
 :::
 
 ### 2) Turn Your Analysis Flow into a Reusable Script with `shell`
@@ -288,7 +288,7 @@ Run `/automation` with no arguments anytime to list the current project's schedu
 - [ ] Had AI write and run a script via `shell` for exact full-dataset statistics (not sampling or mental math)
 - [ ] Filtered records and exported them to new files without overwriting the original table (and verified clean display in Excel)
 - [ ] Generated at least one readable Markdown report (or interactive HTML dashboard)
-- [ ] Understand `permissions` guardrails, `webfetch` limits, and how to schedule recurring reports with `/automation`
+- [ ] Understand `permissions` guardrails, the limits of Code Mode `fetch()` (formerly `webfetch`), and how to schedule recurring reports with `/automation`
 
 ---
 
@@ -300,7 +300,7 @@ Run `/automation` with no arguments anytime to list the current project's schedu
 | Metric logic was wrong (e.g., refunds counted toward revenue) | Skipped confirming column names, units, and filter conditions upfront | Press `Shift+Tab` into `plan` mode first, have AI restate every column's meaning and formula, then switch back to `build` to execute |
 | Exported CSV opens with garbled text in Excel | Plain UTF-8 without BOM is frequently misdetected by Windows Excel | Specify "save using UTF-8 with BOM encoding" in your prompt |
 | The raw data file was accidentally overwritten | Didn't require exporting to a new file and had no write confirmation enabled | State "save to a new file, never modify the original" in your prompt, and set `edit` to `ask` in `permissions` |
-| `webfetch` errors out when retrieving a page | URL isn't `http/https`, includes credentials, requires login, or exceeds the 5 MiB response cap | Verify it's a public URL under 5 MiB; for authenticated portals, export CSV/PDF from your browser and drag it into Desktop instead |
+| The AI won't fetch pages, or says `webfetch` is unavailable | The standalone `webfetch` tool was removed in `v2.7.0`; the URL isn't `http/https`, includes credentials, requires login, or a custom agent has an explicit `execute: deny` | For public pages, have the AI read them with `fetch()` in a script; make sure the URL is complete and credential-free; agents with `execute: deny` need `execute` allowed again; for authenticated portals, export CSV/PDF from your browser and drag it into Desktop instead |
 
 ---
 
@@ -309,7 +309,7 @@ Run `/automation` with no arguments anytime to list the current project's schedu
 You learned how to:
 
 1. Follow the safe data workflow: `Shift+Tab` into `plan` to verify definitions → run full-dataset scripts in `build` → export new tables and reports
-2. Combine `read` (1-based pagination + native PDF/image reading), `shell`, `write`/`edit`, and `webfetch` effectively
+2. Combine `read` (1-based pagination + native PDF/image reading), `shell`, `write`/`edit`, and Code Mode `fetch()` (formerly `webfetch`) effectively
 3. Protect raw datasets, cross-directory boundaries, and `.env` secrets using the `permissions` rule array
 4. Pair Desktop drag-and-drop with `/automation` to turn weekly and monthly reporting into a hands-off routine
 
@@ -323,7 +323,7 @@ You learned how to:
 
 ## Related Lessons
 
-- [2.1c AI's Basic Tools](/en/2-daily/01c-basic-tools) — Deep dive into the capabilities and limits of `read`, `shell`, and `webfetch`
+- [2.1c AI's Basic Tools](/en/2-daily/01c-basic-tools) — Deep dive into the capabilities and limits of `read`, `shell`, and Code Mode `fetch()`
 - [2.7 OpenCode Desktop & Built-in Browser](/en/2-daily/07-desktop-app) — Drag and drop CSVs, PDFs, and screenshots straight into the composer
 - [3.5 Automations](/en/3-workflow/05-automations) — Schedule recurring weekly and monthly reports with `/automation`
 - [5.5 Permission Control](/en/5-advanced/05-permissions) — Master ordered `permissions` rules and safety guardrails
@@ -341,8 +341,8 @@ You learned how to:
 | --- | --- | --- |
 | `read` tool parameters (1-based `offset`, `limit` default/cap 2,000) | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/read.ts#L18-L43) | 18-43 |
 | `read` thresholds (2,000 lines / 50 KiB / 20 MiB PDF and image media) | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
-| `webfetch` protocol validation, formats, timeout (30s/120s), and up to 10 redirects | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L13-L32) / [`L69-L76`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/webfetch.ts#L69-L76) | 13-32, 69-76 |
-| `webfetch` 5 MiB per-response cap (`MAX_MARKDOWN_BYTES`) | [`packages/core/src/tool/html-markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/html-markdown.ts#L50-L51) | 50-51 |
+| Code Mode `fetch()`: protocol validation, credential rejection, `webfetch` permission assertion, 30-second default timeout (`v2.7.0`; the former `webfetch` tool was removed) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L18-L139) | 18-139 |
+| `fetch()` up to 20 redirects with hop-by-hop deny checks | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L91-L152) | 91-152 |
 | `shell` tool parameters (`workdir`, default 2-minute timeout, auto-backgrounding) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/shell.ts#L33-L79) | 33-79 |
 | Tool and `shell` output truncation (2,000 lines / 50 KiB, full output persisted to disk) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L15) / [`shell.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/shell.ts#L877-L881) | 13-15, 877-881 |
 | `write` tool registration and `edit` permission mapping | [`packages/core/src/tool/plugin/write.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/write.ts#L15-L55) | 15-55 |
@@ -354,7 +354,7 @@ You learned how to:
 
 **Key Constants**:
 - `MAX_READ_LINES = 2_000` / `MAX_READ_BYTES = 50 * 1024` / `MAX_MEDIA_INGEST_BYTES = 20 * 1024 * 1024`: per-call text read and media ingestion limits for `read`
-- `DEFAULT_TIMEOUT_SECONDS = 30` / `MAX_TIMEOUT_SECONDS = 120` / `MAX_REDIRECTS = 10` / `MAX_MARKDOWN_BYTES = 5 * 1024 * 1024`: `webfetch` timeout, redirect, and response-body limits
+- `TIMEOUT_MS = 30_000` / `MAX_REDIRECTS = 20`: default timeout and redirect cap for Code Mode `fetch()` (`v2.7.0`)
 - `DEFAULT_TIMEOUT_MS = 120_000`: default foreground timeout for `shell` (2 minutes), after which commands automatically move to the background
 - `"agent.cycle": "shift+tab"`: default shortcut for cycling primary agents (`build` ↔ `plan`)
 

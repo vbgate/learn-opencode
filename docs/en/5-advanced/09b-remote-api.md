@@ -189,7 +189,10 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `GET` | `/auth/connect/:code` | `server.connect` | Redeems a pairing code. A browser sending `Accept: text/html` gets a `302` to `/#pair=<code>` (no cookie is set and the pairing code is not consumed); an API client whose `Accept` lacks `text/html` (officially `Accept: application/json`) gets `{ token }`, usable directly as the Basic Auth password |
 | `GET` | `/api/location` | `location.get` | Resolves the requested directory and its project metadata (`directory`, `project`) |
 | `POST` | `/api/location/reload` | `location.reload` | Disposes and rebuilds all loaded locations and reloads configuration (`204`) |
-| `POST` | `/api/experimental/location/scratch` | `experimental.location.scratch` | New in `v2.6`: creates a persistent scratch directory for project-less sessions and returns a `Location.PublicRef`; requires the `no_project` flag and returns `403` when it is off |
+
+::: tip `v2.7.0` removed `experimental.location.scratch`
+`POST /api/experimental/location/scratch`, added in `v2.6` to create a scratch directory for project-less sessions, was removed in `v2.7.0` together with the `no_project` flag ([#75716](https://github.com/anomalyco/opencode/pull/75716)); the experimental Desktop Home folder setting takes over. Scripts still calling it now get a `404`, and the matching `client.experimental.location.scratch` is gone from the SDK.
+:::
 
 ::: details The `server.connect` Description in `/openapi.json` Hasn't Caught Up
 In the `v2.6.4` spec file, the `server.connect` description still reads "Browsers receive a session cookie and a redirect to the web app". This is a stale comment; the actual behavior is defined by the server handler: browsers are only redirected—no cookie is involved anymore.
@@ -216,6 +219,16 @@ In the `v2.6.4` spec file, the `server.connect` description still reads "Browser
 | `POST` | `/api/session/:sessionID/compact` | `session.compact` | body: `{ id?, delivery? }`; queues context compaction, defaulting to `steer` priority |
 | `POST` | `/api/session/:sessionID/interrupt` | `session.interrupt` | query: `resume=true\|false`; interrupts the currently running Agent and returns `{ interrupted: boolean }` |
 | `GET` | `/api/session/:sessionID/diff` | `session.diff` | query: `from?`, `to?`, `context?`; returns structured per-turn file diffs |
+
+### `/btw` Side Threads (Experimental, `v2.7.0`)
+
+A one-off `/btw` question maps to three experimental server endpoints. They are always registered and depend on no flag; the `side_threads` experiment only decides whether the TUI's `/btw` command routes through them (when it is off, `/btw` stays a one-off answer that never enters history, while calling `side.create` directly still creates a thread).
+
+| Method | Path | Operation ID | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/experimental/session/:sessionID/side` | `experimental.session.side.create` | body: `{ question }`; forks the session's current context into a `/btw` side thread prompted with the question and returns `{ data: PublicSessionInfo }` once the question is queued. The thread blocks `edit` tools (`shell` follows the session's rules) and can hand work back to the main session |
+| `GET` | `/api/experimental/session/:sessionID/side` | `experimental.session.side.list` | Returns the session's `/btw` side threads (newest first) |
+| `GET` | `/api/experimental/session/:sessionID/side/metadata` | `experimental.session.side.metadata` | For a `/btw` thread returns `{ data: { mainSessionID, agent?, model? } \| null }`; an ordinary session or fork returns `null` |
 
 ### Sending Prompts, Commands, Shell, and Reading Messages
 
@@ -594,6 +607,7 @@ Handy tips:
   opencode api get /api/event | head -1
   ```
 - **Script-friendly error handling**: On any non-2xx response, the CLI prints the response body, writes `HTTP <status> <statusText>` to stderr, and exits with status `1`—ideal for CI scripts running under `set -e`.
+- **No trailing newline when stdout is not a TTY (since `v2.7.0`)**: The CLI only appends a newline when the body does not end in `\\n` **and** stdout is a terminal. Redirected to a file or piped, the body is written byte for byte, so `opencode api get "/api/fs/read?path=..." > a.png` downloads binary data without an extra byte and downstream tools such as `jq` or `sha256sum` never see a stray newline ([#75796](https://github.com/anomalyco/opencode/pull/75796)).
 
 ---
 
@@ -700,7 +714,9 @@ You learned:
 | Middleware resolving session working directory by `sessionID` | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
 | Server (`/api/info`, `/api/pair`, `/auth/connect/:code`) contract | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
 | `/auth/connect/:code` handling: `302` to `/#pair=<code>` for browsers, `{ token }` for APIs | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
-| Location (`/api/location`, `/api/location/reload`, `location.scratch`) contract | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
+| Location (`/api/location`, `/api/location/reload`) contract (`v2.7.0`, `location.scratch` removed) | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/location.ts#L37-L67) | 37-67 |
+| The three `/btw` side-thread endpoints (`side.create` / `side.list` / `side.metadata`) (`v2.7.0`) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/session.ts#L319-L371) / [`packages/server/src/handlers/session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/server/src/handlers/session.ts#L277-L311) | 319-371 / 277-311 |
+| `opencode api` skips the trailing newline when stdout is not a TTY (`v2.7.0`) | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/handlers/api.ts#L43-L73) | 43-73 |
 | Full Session routes (list, create, Prompt, Command, Fork, Revert, Wait, Export/Import, Asset, Form) | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015 (`session.asset`: 626-668) |
 | Cursor-paginated session message routes | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
 | Prompt input schema (`text`, `files`, `agents`, `skills`) | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |

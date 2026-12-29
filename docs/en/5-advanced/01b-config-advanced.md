@@ -565,7 +565,7 @@ The key name in `v2.6.3` is `permissions` (plural). Its value is an ordered arra
 }
 ```
 
-- `action`: the tool or action name, such as `"read"`, `"edit"`, `"shell"` (formerly `bash`), `"subagent"` (formerly `task`), `"glob"`, `"grep"`, `"webfetch"`, `"websearch"`, `"external_directory"`, `"skill"`, `"artifact_publish"`, or `"*"`.
+- `action`: the tool or action name, such as `"read"`, `"edit"`, `"shell"` (formerly `bash`), `"subagent"` (formerly `task`), `"glob"`, `"grep"`, `"webfetch"` (Code Mode `fetch()`), `"websearch"`, `"execute"` (the Code Mode sandbox), `"opencode_api"` (Code Mode calls to `opencode:///api/...`, since `v2.7.0`), `"external_directory"`, `"skill"`, `"artifact_publish"`, or `"*"`.
 - `resource`: a wildcard resource pattern (file paths support `~` and `$HOME` expansion; shell rules match command text).
 - `effect`: `"allow"` (permit automatically), `"ask"` (prompt every time), or `"deny"` (refuse outright).
 

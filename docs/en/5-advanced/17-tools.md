@@ -188,6 +188,7 @@ Runs terminal commands in the project or a specified working directory and retur
 | `workdir` | string | No | Working directory; defaults to the current session's working directory |
 | `timeout` | number | No | Timeout in milliseconds. The foreground wait defaults to `120000` (2 minutes) and **caps at `600000` (10 minutes)**. When the time is up, a foreground command automatically moves to the background; an explicit background command that carries a `timeout` is stopped when it expires |
 | `background` | boolean | No | When set to `true`, the command runs in the background immediately and returns a `shellID`; you are notified automatically when it finishes, with no need to append `&` |
+| `persistent` | boolean | No | Graduated in `v2.7.0`: set to `true` only when someone will use the process after the task finishes (such as a dev server); returns immediately and ignores `timeout`. Do not mark a background process started only to complete the current task |
 
 **Timeout rules (`v2.6.3`)**:
 
@@ -207,7 +208,7 @@ Runs terminal commands in the project or a specified working directory and retur
 - **Guard for commands that cannot be statically analyzed**: if a command contains dynamic constructs such as `eval` that leave the scanner unable to analyze it, and the current policy has any `deny` rule for `shell` configured, OpenCode refuses to run it outright with an error. With no `deny` rule configured, it still triggers the wildcard `external_directory` check, and the approval cannot be saved as a permanent allow rule.
 - **Environment variable injection**: `OPENCODE_SESSION_ID` is injected automatically; since `v2.6.4`, pipe-backed shell commands also receive non-interactive defaults (`TERM=dumb`, `NO_COLOR=1`, `COLORTERM=""`, `cat` pagers, `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=false`, `GIT_SEQUENCE_EDITOR=false`, `DEBIAN_FRONTEND=noninteractive`, and quiet Cargo/pip flags) so commands don't hang on prompts (interactive PTYs are unchanged, and hooks or inline variables still override them).
 - **Large output spills to disk**: the full output is written to a background file; past the limit, output is truncated from the middle (keeping both head and tail) along with `fullOutputPath`.
-- **Code Mode rules (graduated in `v2.7.0`)**: Code Mode `shell` commands default to a **10-minute `timeout`** (pass `0` to disable) and support **`persistent: true`** to keep long-running processes such as dev servers alive with no timeout even after a subagent reports back. Non-persistent background work is awaited automatically before a subagent reports.
+- **Code Mode rules (graduated in `v2.7.0`)**: Code Mode `shell` has no `background` parameter and defaults to a **10-minute `timeout`** (pass `0` to disable). When the time is up the command is stopped and **the call throws** (the script can `try/catch` it); the error reads like `` `npm test` was stopped at its 600-second timeout. If it needs longer, pass a larger timeout (or 0 for no timeout). `` and includes the output produced so far (`Output so far:`, or `It printed nothing.` when there was none, plus a `Full output:` path when the full output spilled to disk). It also supports **`persistent: true`** to keep long-running processes such as dev servers alive with no timeout even after a subagent reports back. Non-persistent background work is awaited automatically before a subagent reports.
 
 :::
 
@@ -521,7 +522,7 @@ If you want the AI to search certain build artifacts or directories that `.gitig
 | --- | --- |
 | Find files by name or directory structure | `glob` (or `read` to list a directory) |
 | Look up symbols, strings, or regexes in local source code | `grep` (supports `literal: true` for exact plain text) |
-| Check the latest API, an error, or the official docs for a third-party library | `websearch` to search + `webfetch` to fetch the doc page |
+| Check the latest API, an error, or the official docs for a third-party library | `websearch` to search + Code Mode `fetch()` to fetch the doc page |
 
 ### Working Around the Default `100`-Result Cap
 
@@ -560,17 +561,16 @@ If you want the AI to search certain build artifacts or directories that `.gitig
 | Per-model hiding and the `patch` routing policy | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
 | Default Code Mode membership and naming rules | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
 | Session tool snapshot assembly (reads the flags; offers `subagent` only while the depth ceiling has not been reached) | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| `shell` constants: 2-minute default, 10-minute foreground cap, 10 minutes and 2 hours for Code Mode | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
-| `shell` tool description (foreground timeout moves to the background) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
-| `shell` parameter schema and timeout notes | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
-| Code Mode `shell` inputs (with or without `timeout`, `persistent`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
-| `shell` output: `shellID`, `pid`, and other fields | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
-| Code Mode `shell` output omits `shellID` and `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
-| Timeout computation: foreground clamped to 10 minutes, background and Code Mode stopped at the deadline, automations never move to the background | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
-| Foreground timeout moving to the background and completion reporting | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
-| Cross-restart reattachment via `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
-| Error messages after a Code Mode or automation timeout | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
-| `shell` registration: moves into Code Mode and is pinned under `full_codemode` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
+| `shell` constants: 2-minute default, 10-minute foreground cap, 10 minutes for Code Mode (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L35-L38) | 35-38 |
+| `shell` tool description (direct: foreground timeout moves to the background; Code Mode: stopped and throws at the deadline) (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L53-L70) | 53-70 |
+| `shell` direct parameter schema (`command`, `workdir`, `timeout`, `background`) plus the `persistent` addition (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L71-L89) / [`shell-persistent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/shell-persistent.ts#L12-L21) | 71-89 / 12-21 |
+| Code Mode `shell` inputs (no `background`, `timeout` throws at the deadline, plus `persistent`) (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L91-L98) | 91-98 |
+| `shell` output: `shellID`, `pid`, and other fields (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L102-L128) | 102-128 |
+| Timeout computation: foreground clamped to 10 minutes, background and Code Mode stopped at the deadline, automations never move to the background (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L556-L565) | 556-565 |
+| A Code Mode or automation command stopped by its timeout fails the call with `ToolFailure` (the script may catch it) (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L735-L740) | 735-740 |
+| Error message after a Code Mode or automation timeout (includes `Output so far:`) (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L174-L184) | 174-184 |
+| Cross-restart reattachment via `reattach()` (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L358-L390) | 358-390 |
+| `shell` registration: moves into Code Mode and is pinned under `full_codemode`; direct calls use `PersistentInput` (`v2.7.0`) | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L905-L919) | 905-919 |
 | Portable shell permission scanner | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
 | `read` tool and pagination/media constants | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
 | `read` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
@@ -584,8 +584,8 @@ If you want the AI to search certain build artifacts or directories that `.gitig
 | `patch` moves into Code Mode under `full_codemode` | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
 | `glob` and `grep` search tools | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
 | `grep` parameters and render truncation | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
-| `webfetch` text limits and redirect validation | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
-| `webfetch` rejects images and binary content | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| Code Mode `fetch()`: per-redirect deny checks (up to 20) and the `opencode:` protocol split (`v2.7.0`) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L91-L152) | 91-152 |
+| Code Mode `fetch()`: `webfetch` permission assertion, per-redirect deny check, and the rejection error text (`v2.7.0`) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L83-L99) / [`141-L149`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L141-L149) | 83-99 / 141-149 |
 | `websearch` tool definition | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
 | `websearch` pinned in the Code Mode catalog under `full_codemode` | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
 | `subagent` tool definition, inputs, and description | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
@@ -618,19 +618,20 @@ If you want the AI to search certain build artifacts or directories that `.gitig
 | Code Mode modes (`full_codemode`, `codemode_agents`) and extensions | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
 | Tools without a Code Mode override keep their direct definition inside Code Mode | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
 | `ArrayBuffer` and TypedArray cannot be used as tool arguments | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
-| Flag registry (including `codemode_repl`, `codemode_wait`, `codemode_shell_timeout`, `subagent_join`) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| Flags that require explicit opt-in | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
+| Flag registry (`v2.7.0`: `full_codemode`, `codemode_repl`, `codemode_agents`, and more; `codemode_wait`, `codemode_shell_timeout`, and `subagent_join` have graduated and been removed) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/config/flag.ts#L10-L50) | 10-50 |
+| Flags that require explicit opt-in (`todo`, `model_speeds`) (`v2.7.0`) | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/config/flag.ts#L56) | 56 |
+| Changelog: standalone `webfetch` tool removed, `explore` allows `execute` by default, new `opencode_api` permission, 10-minute default timeout for Code Mode `shell` (`v2.7.0`) | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.7.0/CHANGELOG.md#L10-L27) | 10-27 |
 | Changelog: 10-minute foreground `shell` wait cap, `tools.shell()` omits `shellID` and `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L159-L161) | 159-161 |
 | Changelog: default subagent depth of 2, Code Mode upgrades | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L179-L180) | 179-180 |
 
 **Key Constants**:
 - `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`: the default 2-minute foreground wait for `shell`
 - `MAX_TIMEOUT_MS = 10 * 60 * 1_000`: the 10-minute cap on the foreground wait for `shell`; past it the command moves to the background
-- `CODEMODE_TIMEOUT_MS = 10 * 60 * 1_000`, `CODEMODE_MAX_TIMEOUT_MS = 2 * 60 * 60 * 1_000`: default and maximum timeout for the Code Mode `shell` under `codemode_shell_timeout`
+- `CODEMODE_TIMEOUT_MS = 10 * 60 * 1_000`: the default timeout for the Code Mode `shell` (graduated in `v2.7.0`, pass `0` to disable; there is no longer a `CODEMODE_MAX_TIMEOUT_MS` cap constant)
 - `MAX_WAIT_MS = 270_000`: the maximum single wait for the `wait` tool, about 4.5 minutes
 - `MAX_READ_LINES = 2000` / `MAX_READ_BYTES = 51200` / `MAX_MEDIA_INGEST_BYTES = 20971520`: per-page and media read limits for `read`
 - `DEFAULT_SEARCH_LIMIT = 100`: default maximum number of results for `glob` and `grep`
-- `MAX_RESPONSE_BYTES = 5242880` / `MAX_REDIRECTS = 10`: response size and redirect limits for `webfetch`
+- `TIMEOUT_MS = 30_000` / `MAX_REDIRECTS = 20`: the default timeout and redirect cap for Code Mode `fetch()` (`v2.7.0`, with no response body size limit)
 - `ToolOutput.MAX_LINES = 2000` / `ToolOutput.MAX_BYTES = 51200` / `ToolOutput.RETENTION = 7d`: generic tool-output truncation and on-disk retention period
 
 </details>

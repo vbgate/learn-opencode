@@ -339,7 +339,7 @@ for (const skill of skills) {
 | `plugin.check(input?)` | `{ target?, location? }` | `{ location, data: PluginUpdateCheck[] }` | 检查包插件是否有新版本 |
 | `plugin.update(input)` | `{ targets, location? }` | `void` | 触发指定包插件更新 |
 
-> 如需通过 API 动态修改部分全局配置字段（`shell`、`agents.<name>.model`、`experimental.mcp_apps`/`env_secrets`），请调用 `client.experimental.config.update(...)`。
+> 如需通过 API 动态修改部分全局配置字段（`shell`、`agents.<name>.model`、`experimental.mcp_apps`），请调用 `client.experimental.config.update(...)`。`Config.Patch` 目前只接受这三个字段；`v2.6.7` 已随 `env_secrets` 一起移除，不再出现在可更新范围里。
 
 ---
 

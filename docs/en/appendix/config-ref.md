@@ -396,7 +396,7 @@ Define custom agents or override built-in agents (such as `build`, `plan`, `expl
 **v2 key name**: `permissions` (ordered rule array where **later matches override earlier ones**; automatically compatible with legacy v1 `permission` object syntax).
 
 Each rule requires three fields:
-- `action`: Tool or action name, such as `"read"`, `"edit"`, `"shell"` (formerly `bash`), `"subagent"` (formerly `task`), `"glob"`, `"grep"`, `"webfetch"`, `"websearch"`, `"external_directory"`, `"skill"`, `"artifact_publish"`, or `"*"`.
+- `action`: Tool or action name, such as `"read"`, `"edit"`, `"shell"` (formerly `bash`), `"subagent"` (formerly `task`), `"glob"`, `"grep"`, `"webfetch"` (Code Mode `fetch()`), `"websearch"`, `"execute"` (the Code Mode sandbox), `"opencode_api"` (Code Mode calls to `opencode:///api/...`, since `v2.7.0`), `"external_directory"`, `"skill"`, `"artifact_publish"`, or `"*"`.
 - `resource`: Glob pattern matching the target resource (file paths expand `~` and `$HOME`; shell rules match command text).
 - `effect`: `"allow"` (auto-approve), `"ask"` (prompt every time), or `"deny"` (block outright).
 

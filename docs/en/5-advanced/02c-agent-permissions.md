@@ -20,7 +20,7 @@ prerequisite:
 
 # 5.2c Agent Permissions & Security
 
-> Precisely control which tools each Agent can call, which files it can modify, and which subagents it can spawn. This lesson is aligned with the OpenCode `v2.6.3` source code.
+> Precisely control which tools each Agent can call, which files it can modify, and which subagents it can spawn. This lesson is aligned with the OpenCode `v2.6.3` source code; the built-in Agent matrix, the `plan` rules, and the permission assertions for session and cross-session tools have been updated to `v2.7.0`.
 
 ## 📝 Course Notes
 
@@ -38,7 +38,7 @@ Key takeaways from this lesson:
 - Write fine-grained Agent-level rules for `edit`, `shell`, `skill`, `subagent`, `question`, `execute`, and more
 - Master `subagent` permission inheritance and the nesting depth limit set by `experimental.subagent_depth`
 - Directly reuse `v2.6.3`-standard templates for a read-only review Agent, a restricted deployment Agent, and team security orchestration
-- Tell which session tools are governed by permission rules and which are registered purely by runtime environment (the cross-session tools)
+- Tell which session tools go through permission assertions since `v2.7.0` (`opencode_session_*`), which are registered purely by runtime environment, and why rules must use the underscore action name
 
 ---
 
@@ -196,7 +196,7 @@ When migrating an older Markdown Agent, convert everything in one pass: move `pe
 
 ## Built-in Agent Permission Matrix
 
-OpenCode `v2.6.3` ships with 4 visible built-in Agents (plus 3 hidden internal Agents), each configured by core plugins:
+OpenCode `v2.7.0` ships with 4 visible built-in Agents (plus 3 hidden internal Agents), each configured by core plugins (the table below was verified against the `v2.7.0` source):
 
 | Capability / Action | `build` (primary) | `plan` (primary) | `general` (subagent) | `explore` (subagent) |
 | --- | --- | --- | --- | --- |
@@ -204,10 +204,12 @@ OpenCode `v2.6.3` ships with 4 visible built-in Agents (plus 3 hidden internal A
 | `edit` (`edit`/`write`/`patch`) | ✅ `allow` | ⚠️ **Allowed only under `~/.opencode/plan/*`; `deny` everywhere else** | ✅ `allow` | ❌ `deny` |
 | `shell` (terminal commands) | ✅ `allow` | ✅ `allow` (read-only by prompt constraint) | ✅ `allow` | ✅ `allow` (read-only by prompt constraint) |
 | `glob` / `grep` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
-| `webfetch` / `websearch` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
+| `webfetch` (Code Mode `fetch()`) / `websearch` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
 | `subagent` (spawning subagents) | ✅ `allow` | ✅ `allow` | ✅ `allow` (no longer denied by default since `v2.6.0`; still subject to the depth limit) | ❌ `deny` |
 | `question` (asking the user) | ✅ `allow` | ✅ `allow` | ❌ `deny` | ❌ `deny` |
-| `skill` / `execute` / MCP | ✅ `allow` | ✅ `allow` | ✅ `allow` | ❌ `deny` (starts from `*: deny`; `execute` is allowed once `full_codemode` is enabled) |
+| `execute` (Code Mode sandbox) | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` (allowed by default since `v2.7.0` for `fetch()`; no longer requires `full_codemode`) |
+| `opencode_api` (Code Mode calls to `opencode:///api/...`) | ✅ `allow` | ❌ **`deny`** (since `v2.7.0`) | ✅ `allow` | ❌ `deny` (starts from `*: deny`) |
+| `skill` / MCP tools | ✅ `allow` | ✅ `allow` | ✅ `allow` | ❌ `deny` (starts from `*: deny`; nested tools each check their own permission) |
 | `external_directory` | ✅ `allow` | ✅ `allow` | ✅ `allow` | ✅ `allow` |
 
 > 📝 **Three hidden built-in Agents**: `title` and `summary` both configure `{ action: "*", resource: "*", effect: "deny" }` (plain text generation with no tool access); `compaction` inherits the default rules (without an extra `question` rule).
@@ -230,18 +232,19 @@ To keep the old restriction, add the rule yourself:
 
 ### Deep Dive: How the `plan` Agent Protects Your Code
 
-`PlanPlugin` (`packages/core/src/plugin/plan.ts`) injects three targeted rules for `plan`:
+`PlanPlugin` (`packages/core/src/plugin/plan.ts`) injects four targeted rules for `plan`:
 
 ```jsonc
-// Rules appended by PlanPlugin (illustrative)
+// Rules appended by PlanPlugin (illustrative, v2.7.0)
 [
   { "action": "question", "resource": "*", "effect": "allow" },
   { "action": "edit", "resource": "*", "effect": "deny" },
-  { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" }
+  { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
+  { "action": "opencode_api", "resource": "*", "effect": "deny" }
 ]
 ```
 
-There are also three changes here that are easy to confuse with v1:
+There are also four changes here that are easy to confuse with v1:
 
 1. **Allows writes only inside `~/.opencode/plan/`**: Plan files can only be written under `~/.opencode/plan/*` in your home directory. Any `edit`, `write`, or `patch` against source files in the project is rejected, and the `execute.after` hook returns a clear error: `Cannot use <tool> to modify files outside the Plan directory`.
 2. **`plan_enter` and `plan_exit` have been removed**: `v2.6.3` no longer provides either tool. To enter `Plan` mode or switch back to `Build`, switch manually with `Shift+Tab` (`agent.cycle`) or `<leader>a` (`agent.list`).
@@ -261,6 +264,8 @@ There are also three changes here that are easy to confuse with v1:
   }
 }
 ```
+
+4. **`plan` denies `opencode_api` by default since `v2.7.0`**: Code Mode requests to `fetch("opencode:///api/...")` go through the new `opencode_api` permission (the resource looks like `POST /api/session`), and `plan` denies it outright, so the planning phase cannot create sessions, change config, or trigger commands through the API. Other Agents (including `build`) inherit `*: allow`; if you write `*: deny` for a custom Agent, remember to allow `opencode_api` separately if it needs to call the API from Code Mode.
 
 ---
 
@@ -402,30 +407,40 @@ Three pitfalls you are bound to run into:
 - **Hitting the limit fails outright**: The `subagent` tool returns `Subagent depth limit reached (2). Increase "experimental.subagent_depth" to allow nested subagents.` rather than silently degrading.
 - **Depth and permissions are two separate gates**: The built-in `general` can spawn subagents by default, but spawning down to the second level already hits the default depth; `explore` is rejected at the permission layer. To let `explore` spawn subagents as well, allow it explicitly in `agents.explore.permissions`; to tighten `general`, add a `{ "action": "subagent", "resource": "*", "effect": "deny" }` rule.
 
-### 5. Cross-Session Tools: Registered by Environment Only, Not Governed by Permission Rules
+### 5. Cross-Session Tools: Local-Only Registration + Depth Limit + Permission Assertion (since `v2.7.0`)
 
-`v2.6.3` has two tools that let one session act on another independent session:
+Two tools let one session act on another independent session:
 
-| Tool | Purpose |
-| --- | --- |
-| `opencode.session.create` | Creates an independent session in an existing directory, optionally with a first prompt |
-| `opencode.session.prompt` | Sends an instruction to another independent session, either immediately or queued until its current work finishes |
+| Tool | Purpose | Permission action (`v2.7.0`) | Resource |
+| --- | --- | --- | --- |
+| `opencode.session.create` | Creates an independent session in an existing directory, optionally with a first prompt | `opencode_session_create` | Absolute path of the target directory |
+| `opencode.session.prompt` | Sends an instruction to another independent session, either immediately or queued until its current work finishes | `opencode_session_prompt` | Target `sessionID` |
 
 Their gating is spelled out clearly in the source:
 
 - **Not controlled by any experimental flag**: `experimental.session_tools` is deprecated, and no code reads it.
 - **Registered only in local environments**: Non-local environments (such as workspace sandboxes) never see these two tools.
-- **No permission assertion**: The execution logic of these two tools contains no `permission.assert`, so a rule written with the dotted name `opencode.session.create` never matches any permission check—there is no prompt and no runtime interception.
-- **Subject to the depth limit**: Once the calling session reaches the `subagent_depth` limit, it fails with `Subagent depth limit reached (2), so this session can't reach other sessions.`.
-- **Built-in safety constraints**: A new session must be created in an existing directory; the specified Agent must be able to run on its own (hidden Agents and Agents in `subagent` mode do not qualify); and a session that carries restrictions creates new sessions with the same `session.permissions`.
+- **Permission assertion since `v2.7.0`** ([#77048](https://github.com/anomalyco/opencode/pull/77048)): Both tools now call `permission.assert` before executing, and the action name is the underscore registry ID (`opencode_session_create` / `opencode_session_prompt`). `v2.6.3` and earlier had no such step, so older write-ups claiming "a `deny` rule has no effect" are out of date. The assertion carries `save: ["*"]`, so choosing "Always allow" in the prompt saves a wildcard rule.
+- **`session.create` checks `external_directory` first**: When the target directory is outside the project (and not one of this project's worktrees), OpenCode prompts for `external_directory` approval before the `opencode_session_create` assertion; a missing directory fails with `Directory does not exist: <dir>`.
+- **Subject to the depth limit**: Once the calling session reaches the `subagent_depth` limit, it fails with `Subagent depth limit reached (2), so this session can't reach other sessions.`—this check runs before the permission assertion.
+- **Built-in safety constraints**: The specified Agent must be able to run on its own (hidden Agents and Agents in `subagent` mode do not qualify); and a session that carries restrictions creates new sessions with the same `session.permissions`.
 
-So to restrict them, you lower `experimental.subagent_depth` or avoid running in a local environment—not write permission rules.
+So there are now three ways to restrict them: write permission rules (using the underscore action name), lower `experimental.subagent_depth`, or avoid running in a local environment.
 
-::: details Can You Hide Them with a Rule Instead?
-The tool's ID in the registry swaps the dot for an underscore (`opencode_session_create`), and when the tool list is generated, tools with a blanket `deny` are filtered out by that ID; rule matching, however, does not translate between dots and underscores. This path is offered only as a lead from the source code and has not been verified at runtime. Using `subagent_depth` or the runtime environment to restrict them is still the recommended approach.
+```jsonc
+{
+  "permissions": [
+    { "action": "opencode_session_create", "resource": "*", "effect": "deny" },
+    { "action": "opencode_session_prompt", "resource": "*", "effect": "ask" }
+  ]
+}
+```
+
+::: details Why Write `opencode_session_create` Instead of `opencode.session.create` in Rules?
+The tool's ID in the registry swaps the namespace dot for an underscore (`opencode_session_create`), the `permission.assert` call uses that same action name, and rule matching does not translate between dots and underscores. A rule written with the dotted name never matches any permission check; a rule written with the underscore name hits both the runtime assertion and the tool-list filter (a tool with a blanket `deny` is hidden from that Agent's tool list).
 :::
 
-The other tools in the same namespace are each gated in their own way: `opencode.session.search` / `opencode.session.read` are controlled by the `sqlite_fts` flag; `opencode.session.rename` and `opencode.session.interrupt` likewise make no permission assertion; and `opencode.session.move` requires `external_directory` approval when moving a session outside the project (and not into one of this project's worktrees).
+The other tools in the same namespace also gained permission assertions in `v2.7.0`: `opencode.session.rename` (`opencode_session_rename`, resource is the target `sessionID`), `opencode.session.move` (`opencode_session_move`, resource is the target directory, with `external_directory` approval required first when moving outside the project), and `opencode.session.interrupt` (`opencode_session_interrupt`, resource is the target `sessionID`); `opencode.worktree_create` / `opencode.worktree_remove` reuse the `edit` permission. Only the read-only `opencode.worktree_list` and `opencode.models` make no assertion. `opencode.session.search` / `opencode.session.read` are still gated solely by the `sqlite_fts` flag.
 
 ---
 
@@ -610,7 +625,7 @@ opencode debug config
 | A subagent spawned by `general` cannot spawn further subagents | The default depth is 2, and the grandchild level is already the limit | Raise `experimental.subagent_depth` |
 | You raised the depth for `explore` but it still fails to spawn subagents | The built-in `explore` rules include `subagent: deny` | Explicitly allow the intended subagents in `agents.explore.permissions` |
 | You designed your orchestration around "`general` cannot spawn subagents" | The official `permissions.mdx` lags behind the source; `general` has been allowed since `v2.6.0` | If you want the old restriction back, add `subagent: deny` in `agents.general.permissions` |
-| A `deny` rule for `opencode.session.create` has no effect | The cross-session tools make no permission assertion; they are registered by environment and limited by depth only | Lower `experimental.subagent_depth`, or do not run in a local environment |
+| A `deny` rule for `opencode.session.create` has no effect | The rule uses the dotted name `opencode.session.create`; both the permission assertion and the tool-list filter match the underscore ID (and the assertion only exists since `v2.7.0`—older versions bypass permissions entirely) | Rewrite it as `{ "action": "opencode_session_create", "resource": "*", "effect": "deny" }`; to restrict by depth or environment instead, lower `experimental.subagent_depth` or do not run in a local environment |
 | You restricted `subagent` permissions, but users can still invoke `@some-agent` from the prompt box | `subagent` permissions govern only automatic tool calls by Agents | To disable an Agent completely, set `"disabled": true` under `agents.<name>` |
 | You assumed a custom subagent automatically inherits the parent Agent's `edit: deny` | Child sessions inherit only the parent's session-level `session.permissions`; base permissions come from the subagent's own definition | Write complete least-privilege rules for each custom subagent, or apply global hard constraints with `policies` |
 
@@ -630,7 +645,7 @@ You learned:
 2. **Two configuration formats**: the plural `agents.<name>.permissions` rule array in `opencode.json`, and pure v2 frontmatter for Markdown Agents—never mix `permissions` with the legacy `tools`/`temperature` keys in the same `.md` file
 3. **True boundaries of built-in Agents**: `plan` may edit only under `~/.opencode/plan/*` (and `plan_enter`/`plan_exit` have been removed); `general` disables only `question` and can spawn subagents since `v2.6.0`; `explore` starts from `*: deny`, allows only exploration tools, and explicitly denies `subagent`
 4. **Subagent isolation and depth**: the `subagent` tool always runs in the background by default; child sessions use their own `agent.permissions` and inherit the parent's `session.permissions`; nesting depth is controlled by `experimental.subagent_depth` (default `2`)
-5. **Cross-session tools**: `opencode.session.create` / `opencode.session.prompt` are governed by neither flags nor permission rules; they are registered only in local environments and limited by depth
+5. **Cross-session and session tools**: `opencode.session.create` / `prompt` / `rename` / `move` / `interrupt` all go through permission assertions since `v2.7.0` (the action is the underscore ID, e.g. `opencode_session_prompt`); `create` / `move` additionally need `external_directory` when leaving the project, and `create` / `prompt` are still registered only in local environments and limited by `subagent_depth`
 6. **Templates and debugging**: apply the read-only review, restricted deployment, and team separation-of-duties templates directly, and verify the final rule order with `opencode debug agents`
 
 ---
@@ -646,17 +661,19 @@ You learned:
 <details>
 <summary><strong>Click to expand source code locations</strong></summary>
 
-> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`)
+> Baseline version: OpenCode `v2.6.3` (commit `af61279cc079a90a911258eea4d20790a4ad2ac7`); rows marked `v2.7.0` were re-verified against `v2.7.0` (commit `0bca64a044`).
 
 | Feature | File Path | Lines |
 | --- | --- | --- |
 | `ConfigAgent.Info` Schema (including `permissions`, `request`, `system`, `disabled`) | [`packages/schema/src/config/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/agent.ts#L9-L27) | 9-27 |
 | `Agent.Info.default` default permission baseline (`*: allow` and the `.env` rules) | [`packages/schema/src/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/agent.ts#L48-L61) | 48-61 |
-| Built-in Agent definitions (`build`, `general`, `explore`, `compaction`, `title`, `summary`) | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L53-L125) | 53-125 |
-| `build`: the default primary Agent; allows `question` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L63-L68) | 63-68 |
-| `general`: denies only `question`; no `subagent: deny` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L70-L76) | 70-76 |
-| `explore`: starts from `*: deny`, explicitly denies `subagent`, and allows `execute` under `full_codemode` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/agent.ts#L78-L102) | 78-102 |
-| Built-in `plan` Agent permissions (edits allowed only under `~/.opencode/plan/*`) and the error-rewriting hook | [`packages/core/src/plugin/plan.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/plan.ts#L22-L50) | 22-50 |
+| Built-in Agent definitions (`build`, `general`, `explore`, `compaction`, `title`, `summary`) (`v2.7.0`) | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L52-L117) | 52-117 |
+| `build`: the default primary Agent; allows `question` (`v2.7.0`) | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L56-L61) | 56-61 |
+| `general`: denies only `question`; no `subagent: deny` (`v2.7.0`) | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L63-L69) | 63-69 |
+| `explore`: starts from `*: deny`, explicitly denies `subagent`, and allows `execute` by default since `v2.7.0` | [`packages/core/src/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L71-L92) | 71-92 |
+| Built-in `plan` Agent's four permission rules (including `opencode_api: deny`) and the error-rewriting hook (`v2.7.0`) | [`packages/core/src/plugin/plan.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/plan.ts#L33-L36) / [`40-50`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/plan.ts#L40-L50) | 33-36 / 40-50 |
+| `opencode_api` assertion for Code Mode `opencode://` requests (resource is `METHOD /path`) (`v2.7.0`) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L316-L325) | 316-325 |
+| Allowlist of API routes callable through `opencode://` and the allowed HTTP methods (`v2.7.0`) | [`packages/core/src/codemode/api.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/api.ts#L32-L90) | 32-90 |
 | Assembly order of global `permissions` and `agents.<id>.permissions` | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L63-L107) | 63-107 |
 | Expansion of `~` / `$HOME` in permission rules | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L111-L132) | 111-132 |
 | Markdown Agent discovery directories, the v2 `nativeKeys` check, and the v1 compatibility fallback | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L22-L34) / [`147-195`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/plugin/agent.ts#L147-L195) | 22-34 / 147-195 |
@@ -676,16 +693,18 @@ You learned:
 | `SubagentDepth.reached()`: walks the session tree up through `parentID` | [`packages/core/src/session/subagent-depth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/subagent-depth.ts#L8-L22) | 8-22 |
 | Top-level `subagent_depth` is deprecated and skipped | [`packages/core/src/config/normalize.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/config/normalize.ts#L46) | 46 |
 | `session_tools` is deprecated | [`packages/schema/src/config/experimental.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/experimental.ts#L17-L19) | 17-19 |
-| Cross-session tools are registered only in local environments | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L86-L96) | 86-96 |
-| Depth check and error for cross-session tools | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L74-L83) | 74-83 |
-| Constraints of `opencode.session.create`: directory, Agent, permission inheritance | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L99-L121) | 99-121 |
-| Definition of `opencode.session.prompt` | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/cross-session.ts#L130-L149) | 130-149 |
-| Test for cross-session tools being rejected by depth (default `2`) | [`packages/core/test/tool-cross-session.test.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/test/tool-cross-session.test.ts#L121-L142) | 121-142 |
-| Tool registry IDs swap namespace dots for underscores | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L408) | 403-408 |
-| Rule matching does not translate between dots and underscores | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/permission/policy.ts#L64-L67) | 64-67 |
-| `opencode.session.rename`, `opencode.session.move` (moving outside the project requires `external_directory` approval) | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L126-L187) | 126-187 |
-| `opencode.session.interrupt` | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-interrupt.ts#L33-L52) | 33-52 |
-| `opencode.session.search` / `read` gated by `sqlite_fts` | [`packages/core/src/tool/plugin/session-search.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/session-search.ts#L56-L88) | 56-88 |
+| Cross-session tools are registered only in local environments (`v2.7.0`) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/cross-session.ts#L91-L93) | 91-93 |
+| Depth check and error for cross-session tools (`v2.7.0`) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/cross-session.ts#L77-L86) | 77-86 |
+| `opencode.session.create`: `external_directory` first when leaving the project, then the `opencode_session_create` assertion; directory, Agent, and permission-inheritance constraints (`v2.7.0`) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/cross-session.ts#L102-L151) | 102-151 |
+| `opencode.session.prompt`: asserts `opencode_session_prompt` (`v2.7.0`) | [`packages/core/src/tool/plugin/cross-session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/cross-session.ts#L167-L191) | 167-191 |
+| Test for cross-session tools being rejected by depth (default `2`) (`v2.7.0`) | [`packages/core/test/tool-cross-session.test.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/test/tool-cross-session.test.ts#L114-L135) | 114-135 |
+| Tool registry IDs swap namespace dots for underscores (`v2.7.0`) | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/runtime.ts#L468) | 468 |
+| Rule matching compares actions exactly and does not translate between dots and underscores (`v2.7.0`) | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/policy.ts#L128-L139) | 128-139 |
+| A blanket `deny` action filters the tool out of the catalog (`isActionDenied`) (`v2.7.0`) | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L637-L646) / [`policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/policy.ts#L221-L224) | 637-646 / 221-224 |
+| `opencode.session.rename` (asserts `opencode_session_rename`) and `opencode.session.move` (`external_directory` first when leaving the project, then asserts `opencode_session_move`) (`v2.7.0`) | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/opencode.ts#L126-L200) | 126-200 |
+| `opencode.session.interrupt`: asserts `opencode_session_interrupt` (`v2.7.0`) | [`packages/core/src/tool/plugin/session-interrupt.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/session-interrupt.ts#L35-L58) | 35-58 |
+| `opencode.worktree_create` / `worktree_remove` reuse the `edit` permission (`v2.7.0`) | [`packages/core/src/tool/plugin/opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/opencode.ts#L201-L223) / [`239-271`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/opencode.ts#L239-L271) | 201-223 / 239-271 |
+| `opencode.session.search` / `read` gated by `sqlite_fts`, no permission assertion (`v2.7.0`) | [`packages/core/src/tool/plugin/session-search.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/session-search.ts#L66-L99) | 66-99 |
 | `skill` permission filtering and MCP versioned authorization | [`packages/core/src/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L87-L88) / [`330-335`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill.ts#L330-L335) / [`instructions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/skill/instructions.ts#L61-L68) | 87-88, 330-335 / 61-68 |
 | `edit`/`write`/`patch`/`worktree_remove` share the `edit` permission | [`packages/core/src/file-write.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/file-write.ts#L68-L80) / [`opencode.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/opencode.ts#L217-L246) | 68-80 / 217-246 |
 | Tools with `deny` are hidden from the list; tools fall back to direct calls when `execute` is denied | [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L620-L646) / [`809-816`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool.ts#L809-L816) | 620-646 / 809-816 |

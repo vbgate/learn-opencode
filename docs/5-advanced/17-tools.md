@@ -188,6 +188,7 @@ prerequisite:
 | `workdir` | string | 否 | 工作目录，默认当前会话工作目录 |
 | `timeout` | number | 否 | 超时毫秒数。前台等待默认 `120000`（2 分钟），**最长 `600000`（10 分钟）**。到点后前台命令自动转入后台；显式后台命令带 `timeout` 时，到点会被停止 |
 | `background` | boolean | 否 | 设为 `true` 时立即后台运行并返回 `shellID`，结束后自动通知，无需加 `&` |
+| `persistent` | boolean | 否 | `v2.7.0` 转正：仅当进程在任务结束后仍有人要用（如开发服务器）时设 `true`，立即返回且忽略 `timeout`；只为完成当前任务而起的后台进程不要标记 |
 
 **超时规则（`v2.6.3`）**：
 
@@ -207,7 +208,7 @@ prerequisite:
 - **不可静态分析命令防护**：如果命令包含 `eval` 等动态执行写法导致扫描器无法分析，且当前策略配置了任何 `shell` 的 `deny` 规则，OpenCode 会直接报错拒绝执行；未配置 `deny` 规则时，也会触发通配 `external_directory` 检查且不允许保存为永久放行规则。
 - **环境变量注入**：自动注入 `OPENCODE_SESSION_ID`；`v2.6.4` 起管道式非交互命令还会默认设置 `TERM=dumb`、`NO_COLOR=1`、`COLORTERM=""`、`cat` 分页器、`GIT_TERMINAL_PROMPT=0`、`GIT_EDITOR=false`、`GIT_SEQUENCE_EDITOR=false`、`DEBIAN_FRONTEND=noninteractive` 与安静模式 Cargo/pip 标志，避免交互提示卡住（交互式 PTY 不受影响，Hook 或行内变量仍可覆盖）。
 - **大输出落盘**：完整输出写入后台文件，超限时默认从中间截断（同时保留头尾）并附带 `fullOutputPath`。
-- **Code Mode 里是另一套规则（`v2.7.0` 转正）**：Code Mode 里的 `shell` 默认带 **10 分钟 `timeout`**（传入 `0` 可禁用超时），到点停止命令并返回已有输出；同时支持传入 **`persistent: true`** 将开发服务器等长驻进程标记为持久后台进程（无超时，且子代理向父会话汇报后仍保持运行）。普通非持久后台任务则会由子代理在汇报前自动等待汇合。
+- **Code Mode 里是另一套规则（`v2.7.0` 转正）**：Code Mode 里的 `shell` 没有 `background` 参数，默认带 **10 分钟 `timeout`**（传入 `0` 可禁用超时）。到点后命令被停止，**这次调用会抛出错误**（脚本里可以 `try/catch`），错误信息形如 `` `npm test` was stopped at its 600-second timeout. If it needs longer, pass a larger timeout (or 0 for no timeout). ``，并附带到点为止的已有输出（`Output so far:`，没输出则是 `It printed nothing.`，完整输出落盘时再给 `Full output:` 路径）。同时支持传入 **`persistent: true`** 将开发服务器等长驻进程标记为持久后台进程（无超时，且子代理向父会话汇报后仍保持运行）。普通非持久后台任务则会由子代理在汇报前自动等待汇合。
 
 :::
 
@@ -521,7 +522,7 @@ return results
 | --- | --- |
 | 按文件名或目录结构找文件 | `glob`（或 `read` 读取目录列表） |
 | 在本地源码里查符号、字符串或正则 | `grep`（支持 `literal: true` 精确纯文本） |
-| 查第三方库最新 API、报错或官方说明 | `websearch` 搜索 + `webfetch` 抓取文档页 |
+| 查第三方库最新 API、报错或官方说明 | `websearch` 搜索 + Code Mode `fetch()` 抓取文档页 |
 
 ### 应对默认 `100` 条结果上限
 
@@ -559,17 +560,16 @@ return results
 | 按模型隐藏与 `patch` 路由策略 | [`packages/core/src/tool/model-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/model-policy.ts#L1-L38) | 1-38 |
 | 默认 Code Mode 归属与命名规则 | [`packages/core/src/tool/runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/runtime.ts#L403-L410) | 403-410 |
 | 会话组装工具快照（读取开关，深度未触顶才提供 `subagent`） | [`packages/core/src/session/context.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/session/context.ts#L211-L250) | 211-250 |
-| `shell` 常量：默认 2 分钟、前台上限 10 分钟、Code Mode 10 分钟与 2 小时 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L35-L40) | 35-40 |
-| `shell` 工具描述（前台超时转后台） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L66-L87) | 66-87 |
-| `shell` 参数 Schema 与超时说明 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L92-L105) | 92-105 |
-| Code Mode 的 `shell` 入参（有无 `timeout`、`persistent`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L107-L118) | 107-118 |
-| `shell` 输出：`shellID`、`pid` 等字段 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L124-L150) | 124-150 |
-| Code Mode 的 `shell` 输出省略 `shellID` 与 `pid` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L152-L161) | 152-161 |
-| 超时计算：前台截到 10 分钟，后台与 Code Mode 到点停止，自动化不转后台 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L583-L606) | 583-606 |
-| 前台超时转后台与完成回传 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L798-L837) | 798-837 |
-| 跨重启续接 `reattach()` | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L399-L432) | 399-432 |
-| Code Mode 或自动化超时后的报错文案 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L207-L221) · [`L760-L769`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L760-L769) | 207-221 / 760-769 |
-| `shell` 注册：`full_codemode` 时迁入 Code Mode 并固定 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L927-L958) | 927-958 |
+| `shell` 常量：默认 2 分钟、前台上限 10 分钟、Code Mode 10 分钟（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L35-L38) | 35-38 |
+| `shell` 工具描述（直连：前台超时转后台；Code Mode：到点停止并抛错）（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L53-L70) | 53-70 |
+| `shell` 直连参数 Schema（`command`、`workdir`、`timeout`、`background`）与 `persistent` 追加（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L71-L89) / [`shell-persistent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/shell-persistent.ts#L12-L21) | 71-89 / 12-21 |
+| Code Mode 的 `shell` 入参（无 `background`，`timeout` 到点抛错，另加 `persistent`）（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L91-L98) | 91-98 |
+| `shell` 输出：`shellID`、`pid` 等字段（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L102-L128) | 102-128 |
+| 超时计算：前台截到 10 分钟，后台与 Code Mode 到点停止，自动化不转后台（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L556-L565) | 556-565 |
+| Code Mode 或自动化超时后抛出 `ToolFailure`（脚本可 catch）（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L735-L740) | 735-740 |
+| Code Mode 或自动化超时后的报错文案（附带 `Output so far:`）（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L174-L184) | 174-184 |
+| 跨重启续接 `reattach()`（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L358-L390) | 358-390 |
+| `shell` 注册：`full_codemode` 时迁入 Code Mode 并固定，直连用 `PersistentInput`（`v2.7.0`） | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/shell.ts#L905-L919) | 905-919 |
 | Portable shell 权限扫描器 | [`packages/core/src/shell/permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/shell/permissions.ts#L9-L63) | 9-63 |
 | `read` 工具与分页/媒体常量 | [`packages/core/src/tool/read-filesystem.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/read-filesystem.ts#L12-L21) | 12-21 |
 | `read` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/read.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/read.ts#L61-L63) | 61-63 |
@@ -583,8 +583,8 @@ return results
 | `patch` 在 `full_codemode` 下迁入 Code Mode | [`packages/core/src/tool/plugin/patch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/patch.ts#L63-L72) | 63-72 |
 | `glob` 与 `grep` 搜索工具 | [`packages/core/src/tool/plugin/glob.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/glob.ts#L16-L29) | 16-29 |
 | `grep` 参数与渲染截断 | [`packages/core/src/tool/plugin/grep.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/grep.ts#L17-L75) | 17-75 |
-| `webfetch` 文本限制与重定向校验 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L13-L76) | 13-76 |
-| `webfetch` 拒绝图片和二进制内容 | [`packages/core/src/tool/plugin/webfetch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/webfetch.ts#L116-L123) | 116-123 |
+| Code Mode `fetch()`：逐跳重定向校验（最多 20 次）与 `opencode:` 协议分流（`v2.7.0`） | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L91-L152) | 91-152 |
+| Code Mode `fetch()`：`webfetch` 权限断言、逐跳 deny 校验与拒绝后的错误文案（`v2.7.0`） | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L83-L99) / [`141-L149`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L141-L149) | 83-99 / 141-149 |
 | `websearch` 工具定义 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L13-L38) | 13-38 |
 | `websearch` 在 `full_codemode` 下固定在 Code Mode 目录 | [`packages/core/src/tool/plugin/websearch.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/websearch.ts#L51-L54) | 51-54 |
 | `subagent` 工具定义、入参与描述 | [`packages/core/src/tool/plugin/subagent.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/subagent.ts#L19-L68) | 19-68 |
@@ -617,19 +617,20 @@ return results
 | Code Mode 的模式（`full_codemode`、`codemode_agents`）与扩展 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L152-L163) · [`L208-L212`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L208-L212) | 152-163 / 208-212 |
 | Code Mode 里没有 Code Mode 覆盖的工具沿用直连定义 | [`packages/core/src/codemode/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/codemode/tool.ts#L1343-L1379) | 1343-1379 |
 | `ArrayBuffer` 与 TypedArray 不能作为工具参数 | [`packages/codemode/src/codemode/tool-runtime.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/codemode/src/codemode/tool-runtime.ts#L1038-L1066) | 1038-1066 |
-| Flag 注册表（含 `codemode_repl`、`codemode_wait`、`codemode_shell_timeout`、`subagent_join`） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L10-L63) | 10-63 |
-| 必须显式 opt-in 的 Flag | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/schema/src/config/flag.ts#L69-L75) | 69-75 |
+| Flag 注册表（`v2.7.0`：`full_codemode`、`codemode_repl`、`codemode_agents` 等；`codemode_wait`、`codemode_shell_timeout`、`subagent_join` 已转正并移除） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/config/flag.ts#L10-L50) | 10-50 |
+| 必须显式 opt-in 的 Flag（`todo`、`model_speeds`）（`v2.7.0`） | [`packages/schema/src/config/flag.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/schema/src/config/flag.ts#L56) | 56 |
+| 变更记录：独立 `webfetch` 工具移除、`explore` 默认放行 `execute`、新 `opencode_api` 权限、Code Mode `shell` 默认 10 分钟超时（`v2.7.0`） | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.7.0/CHANGELOG.md#L10-L27) | 10-27 |
 | 变更记录：前台 `shell` 等待上限 10 分钟、`tools.shell()` 省略 `shellID` 与 `pid` | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L159-L161) | 159-161 |
 | 变更记录：子代理默认深度 2、Code Mode 升级 | [`CHANGELOG.md`](https://github.com/anomalyco/opencode/blob/v2.6.3/CHANGELOG.md#L179-L180) | 179-180 |
 
 **关键常量**：
 - `DEFAULT_TIMEOUT_MS = 2 * 60 * 1_000`：`shell` 前台默认等待 2 分钟
 - `MAX_TIMEOUT_MS = 10 * 60 * 1_000`：`shell` 前台等待上限 10 分钟，超过即转后台
-- `CODEMODE_TIMEOUT_MS = 10 * 60 * 1_000`、`CODEMODE_MAX_TIMEOUT_MS = 2 * 60 * 60 * 1_000`：`codemode_shell_timeout` 下 Code Mode `shell` 的默认与最大超时
+- `CODEMODE_TIMEOUT_MS = 10 * 60 * 1_000`：Code Mode `shell` 的默认超时（`v2.7.0` 转正，传 `0` 禁用；不再有 `CODEMODE_MAX_TIMEOUT_MS` 上限常量）
 - `MAX_WAIT_MS = 270_000`：`wait` 工具单次最长等待，约 4.5 分钟
 - `MAX_READ_LINES = 2000` / `MAX_READ_BYTES = 51200` / `MAX_MEDIA_INGEST_BYTES = 20971520`：`read` 单页与媒体读取上限
 - `DEFAULT_SEARCH_LIMIT = 100`：`glob` 与 `grep` 默认最大返回条数
-- `MAX_RESPONSE_BYTES = 5242880` / `MAX_REDIRECTS = 10`：`webfetch` 响应体积与重定向上限
+- `TIMEOUT_MS = 30_000` / `MAX_REDIRECTS = 20`：Code Mode `fetch()` 的默认超时与重定向上限（`v2.7.0`，没有响应体大小上限）
 - `ToolOutput.MAX_LINES = 2000` / `ToolOutput.MAX_BYTES = 51200` / `ToolOutput.RETENTION = 7d`：通用工具输出截断与落盘保留期
 
 </details>

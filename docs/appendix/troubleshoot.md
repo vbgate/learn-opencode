@@ -1,6 +1,6 @@
 ---
 title: "OpenCode 常见报错排查：Failed to send prompt、Ollama 与 MCP"
-description: "从第一条错误定位 OpenCode 安装、模型权限、发送失败、空响应、附件和 MCP 断线问题，附日志位置及复查命令。"
+description: "从第一条错误定位 OpenCode 安装、模型权限、发送失败、空响应、附件、MCP 断线与 v2.7.0 找不到 webfetch 工具的问题，附日志位置及复查命令。"
 ---
 
 # 故障排除
@@ -14,6 +14,7 @@ description: "从第一条错误定位 OpenCode 安装、模型权限、发送�
 - [`Failed to send prompt`](#prompt-failed) 先在新会话发一条不带附件的短消息，再对照日志里的错误编号。
 - [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) 先开 `/new` 判断是否属于「长会话历史污染」，再用 `/compact` 或调整 `headerTimeout`。
 - [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) 常见于 Linux 发行版提前从源码 tag 打包，详见第 8 节。
+- [找不到 `webfetch` 工具 / 自定义 Agent 抓不到网页](#webfetch-missing-code-mode) 先确认是否已升级到 `v2.7.0`（独立工具已迁入 Code Mode `fetch()`），再检查该 Agent 是否 deny 了 `execute` 或 `webfetch`，详见第 9 节。
 - [本地 Ollama 不显示](../1-start/04g-ollama#check-local)，从服务所在机器验证模型列表。
 - [Web UI 无法配对](../5-advanced/09a-remote-basics)，先分清前台实例和后台服务。
 
@@ -396,6 +397,51 @@ OpenCode 每次发请求都会把**当前会话保存在 `opencode.db` 中的完
      ```
    - **彻底解决**：改用 GitHub Releases 官方安装包，或等待对应通道引擎清单同步后再升级。
 2. **核对 `v2.6` 硬件与系统硬门槛**：原生 Rust + Rune 桌面端要求 **macOS 13.0+（Intel Mac 需支持 `AVX`）**、**Windows 10 1803+**、**Linux `glibc 2.31+`（x64 CPU 需支持 `SSE4.2` + `POPCNT`）**。老旧硬件不满足指令集时，请改用原生 TUI（`opencode`）或通过浏览器访问 `opencode serve`。
+
+---
+
+### 9. 找不到 `webfetch` 工具，或自定义 Agent 抓不到网页（`v2.7.0`） {#webfetch-missing-code-mode}
+
+**症状**：
+- 升级到 `v2.7.0` 后让 AI「用 `webfetch` 打开这个网址」，AI 回答没有这个工具、无法访问网页
+- 自定义 Agent 里 AI 不再抓网页；如果模型仍尝试调用沙箱，会报 `Code Mode is disabled for this agent`
+- 配置里原来写的 `{ "action": "webfetch", ... }` 规则，不确定升级后还有没有用
+
+**原因**：`v2.7.0` 已删除独立的 `webfetch` 工具（上游 [#75741](https://github.com/anomalyco/opencode/pull/75741)），读网页改为在 Code Mode 的 `execute` 脚本里调用全局 `fetch()`，签名与浏览器 Web `fetch` 一致。所以网页抓取现在要**同时**满足两个条件：
+
+| 条件 | 控制的权限 | 不满足时的表现 |
+|------|-----------|--------------|
+| 能进 Code Mode 沙箱 | `execute` | `execute` 工具不会发给模型；若模型仍调用，报 `Code Mode is disabled for this agent` |
+| 能发 HTTP 请求 | `webfetch`（按 URL 匹配） | `execute` 的说明改为「HTTP `fetch` is denied by permission policy」，实际调用报 `Permission denied: webfetch` |
+
+**解决方案**：
+1. **不要再找 `webfetch` 工具**，直接让 AI「用 `fetch()` 读取这个 URL」。默认 `execute` 与 `webfetch` 都是允许的，不需要额外配置。
+2. **`webfetch` 权限规则原样沿用**：原有的 allow / ask / deny 列表继续生效，资源仍是完整 URL；每次重定向到新 URL 都会重新过一遍 deny 规则，「Always allow」依旧只保存当前站点，TUI 弹出的授权标题仍显示 `WebFetch <url>`。
+3. **自定义 Agent 用了 `*: deny` 再逐项放行**：必须同时放行 `execute` 和 `webfetch`，缺任何一个都抓不了网页。内置 `explore` 子代理自 `v2.7.0` 起已默认放行这两项，可以照抄：
+
+    ```jsonc
+    // ~/.config/opencode/opencode.json：只读研究型 Agent，允许搜代码 + 读网页
+    {
+      "agent": {
+        "researcher": {
+          "mode": "subagent",
+          "permissions": [
+            { "action": "*", "resource": "*", "effect": "deny" },
+            { "action": "read", "resource": "*", "effect": "allow" },
+            { "action": "grep", "resource": "*", "effect": "allow" },
+            { "action": "glob", "resource": "*", "effect": "allow" },
+            { "action": "execute", "resource": "*", "effect": "allow" },  // 没它就没有 fetch()
+            { "action": "webfetch", "resource": "*", "effect": "allow" }, // 没它 fetch() 会被拒
+            { "action": "websearch", "resource": "*", "effect": "allow" }
+          ]
+        }
+      }
+    }
+    ```
+4. **想禁网但保留沙箱**：只 deny `webfetch`，不要 deny `execute`。deny `execute` 会关掉整个 Code Mode——MCP、`opencode.*` 等工具会退回逐个直接调用（失去并行编排、更耗上下文），而 `fetch()` 这种只存在于沙箱里的全局会彻底消失。
+5. **拿回来的是原始 HTML**：`fetch()` 不再自动转 Markdown，也没有 5 MB 上限；要干净正文可在脚本里截取 `<main>`，或接 Firecrawl / Context7 这类 MCP。默认超时 30 秒，最多 20 次重定向。
+
+更多细节（原始 HTML 处理、Cloudflare 拦截、超时与重定向）见 [5.23 网络搜索与获取](../5-advanced/23-web-search) 第 3–7 节。
 
 ---
 
@@ -1084,6 +1130,7 @@ opencode mcp list
 | 空回复判定与自动续答上限（`v2.6.5`） | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
 | Provider `headerTimeout`（默认 5 分钟、`gemini`/`deepseek` 10 分钟）与 `chunkTimeout`（15 分钟） | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
 | 本地插件 `http.response` Hook 与桌面端浏览器引擎修订号校验（`v2.6.7`） | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
+| 独立 `webfetch` 工具移除、Code Mode `fetch()` 仍走 `webfetch` 权限、`execute` 被 deny 时报 `Code Mode is disabled for this agent`（`v2.7.0`） | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L82-L99) / [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L637-L651) / [`tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L823-L829) / [`plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L77-L91) | 82-99 / 637-651 / 823-829 / 77-91 |
 | API 指数退避重试、不可达 1 小时窗口与超时上限 | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | 上下文溢出、请求体过大与媒体限额错误模式 | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | 工具输出截断（2,000 行 / 50 KiB / 7 天保留） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

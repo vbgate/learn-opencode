@@ -267,7 +267,7 @@ OpenCode ships with the built-in `opencode.list_mcp_events` tool (permission act
 Check which push events the github MCP server supports
 ```
 
-AI calls `opencode.list_mcp_events({ server: "github" })`, which automatically **filters strictly for events supporting `push` delivery** and returns each event's full schema:
+AI calls `opencode.list_mcp_events({ server: "github" })`, which automatically **filters for events supporting `push` or `poll` delivery** (since `v2.7.0`, automations prefer `push` and fall back to polling when a server only offers `poll`; `webhook`-only events need an external callback and are not listed) and returns each event's full schema:
 
 - `server`: Configured MCP server name
 - `event`: Event name
@@ -287,6 +287,7 @@ Several safeguards operate automatically under the hood:
 
 - **Explicit authorization**: Event-based automations must be created in a local session and trigger an **`opencode_watch_mcp_event`** permission prompt scoped to the server name.
 - **Resumable streams & deduplication**: The stream uses heartbeat checks and exponential-backoff reconnection, persists the last processed `cursor`, and tracks the most recent 100 `eventId` values to avoid duplicate replays.
+- **Polling fallback when push is unavailable (since `v2.7.0`)**: Event watches first subscribe to the server's `events/stream` push stream; when a server declares only `poll` delivery for an event, the scheduler switches to `events/poll` with the same cursor, and `list_mcp_events` lists those events too ([#75813](https://github.com/anomalyco/opencode/pull/75813)).
 - **Zero-token sentinel scripts**: If you only care about high-severity events, pair `/automation` with a `code` action that inspects `input.event.data` inside the sandbox and returns `send` to wake AI only when your criteria match.
 
 > For the full `event` trigger schema, 32 KiB payload caps, prompt-injection isolation, and ready-to-use CI/alerting templates, see the dedicated guide: [Automations: Scheduled & Event-Driven Workflows with `/automation`](/en/3-workflow/05-automations).
@@ -670,7 +671,7 @@ Interact with a Slack workspace:
 | --- | --- | --- |
 | Local MCP has `pool: true`, yet still spawns one process per directory | No fixed `cwd` configured, so each directory resolves a different pool key | Add a fixed `"cwd": "~"` or absolute path, and confirm the server supports `2026-07-28` |
 | Want a dedicated remote MCP connection per project directory | Remote MCP pooling is enabled by default starting in v2.5.0 | Explicitly set `"pool": false` on that server |
-| `list_mcp_events` reports no available events | Server did not negotiate `2026-07-28`, or does not implement `push` delivery for `io.modelcontextprotocol/events` | Confirm the server supports MCP Events push delivery and `"protocol": "legacy"` is not forced |
+| `list_mcp_events` reports no available events | Server did not negotiate `2026-07-28`, or does not implement `push` / `poll` delivery for `io.modelcontextprotocol/events` (`webhook`-only events are not listed) | Confirm the server supports MCP Events push or poll delivery and `"protocol": "legacy"` is not forced |
 | MCP tools don't appear in the top-level tool list; only `execute` shows up | Code Mode is enabled by default in v2, placing tools inside the `execute` sandbox catalog | Expected behavior (saves tokens); set `"codemode": false` on that server if you want direct exposure |
 | MCP tools do not appear at all | Blocked by a global `permissions` rule or `disabled: true` | Check `permissions`, `agents.<name>.permissions`, and the `disabled` flag |
 | OAuth login fails or token stops working | Credentials expired, refresh rejected, or server doesn't support DCR | Run `opencode mcp logout <name> && opencode mcp auth <name>`; if DCR isn't supported, set `client_id` under `oauth` |
@@ -686,7 +687,7 @@ You learned:
 
 1. **Cross-Directory Connection Pooling (v2.2.6 / v2.5.0)**: Remote MCP servers share a single connection by default (opt out with `"pool": false`); local MCP servers stay isolated by default (enable sharing with a fixed `cwd` + `"pool": true`)
 2. **OAuth Authentication & Management**: Three-tier static `client_id` / CIMD / DCR strategy, SQLite credential persistence, and management via `opencode mcp list/auth/logout` and `/mcps`
-3. **MCP Push Events & Automations**: Discover `push` events with `opencode.list_mcp_events` and drive reactive workflows via `/automation`
+3. **MCP Push Events & Automations**: Discover events with `push` / `poll` delivery via `opencode.list_mcp_events` and drive reactive workflows via `/automation` (falls back to polling automatically in `v2.7.0` when push is unavailable)
 4. **Permissions & Code Mode**: Control `{server}_{tool}` actions with native v2 `permissions`, and understand default Code Mode orchestration plus `"codemode": false`
 5. **Extended Context**: Visibility-aware `<mcp_instructions>` injection alongside `list_mcp_resources` and `read_mcp_resource`
 6. **Recommended MCP Services**: Standard v2 templates for Sentry, Context7, Grep, Postgres, and more
@@ -730,7 +731,8 @@ You learned:
 | Pool key `key()`, rejected/legacy protocol downgrade, ref-counted release & missing local `cwd` warning | [`packages/core/src/mcp/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L50-L145) / [`L194-L334`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L194-L334) / [`L432-L460`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L432-L460) | 50-145, 194-334, 432-460 |
 | Pooling eligibility rules (remote default on, local requires `pool: true` on host, `identity` excluded) | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L912) / [`L1007-L1033`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L1007-L1033) | 904-912, 1007-1033 |
 | Event stream follower, cursor resumption & `SEEN_EVENTS = 100` deduplication | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L186-L187) / [`L358-L431`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L358-L431) | 186-187, 358-431 |
-| `opencode.list_mcp_events` tool & `push` event filtering | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/mcp-events.ts#L10-L72) | 10-72 |
+| `opencode.list_mcp_events` tool & `push` / `poll` event filtering (`v2.7.0`) | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/mcp-events.ts#L33-L72) | 33-72 |
+| MCP event stream: `events/stream` push first, `events/poll` fallback, and the rejection text when neither is offered (`v2.7.0`) | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L350-L360) / [`827-L830`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L827-L830) / [`automation/event.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/automation/event.ts#L16-L18) | 350-360 / 827-830 / 16-18 |
 | `/automation` event-trigger validation & `opencode_watch_mcp_event` permission approval | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L857-L887) / [`L1204-L1228`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L1204-L1228) | 857-887, 1204-1228 |
 | OAuth integration registration, static/CIMD/DCR selection & 30s proactive token refresh | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L589-L637) / [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L38-L48) / [`L624-L692`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L624-L692) | 589-637; 38-48, 624-692 |
 | Same-origin OAuth headers (`v2.6.5`) | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |

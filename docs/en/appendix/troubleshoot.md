@@ -1,6 +1,6 @@
 ---
 title: "Troubleshoot OpenCode Errors: Failed to Send Prompt, Ollama & MCP"
-description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Check server logs for details.', empty responses, missing Ollama models, and MCP disconnects with step-by-step log checks."
+description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Check server logs for details.', empty responses, missing Ollama models, MCP disconnects, and the removed webfetch tool (v2.7.0 Code Mode fetch()) with step-by-step log checks."
 ---
 
 # Troubleshooting
@@ -14,6 +14,7 @@ description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Chec
 - [`Failed to send prompt`](#prompt-failed) — send a short message without attachments in a new session and look up the error reference in the logs.
 - [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) — test `/new` to isolate session-history poisoning, then recover with `/compact` or tune `headerTimeout`.
 - [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) — common on Linux distro builds packaged ahead of the engine feed; see Section 8.
+- [`webfetch` tool not found, or a custom agent can't fetch pages](#webfetch-missing-code-mode) — confirm you upgraded to `v2.7.0` (the standalone tool moved into Code Mode `fetch()`), then check whether that agent denies `execute` or `webfetch`; see Section 9.
 - [Missing local Ollama models](../1-start/04g-ollama#check-local) — list models on the host running the service.
 - [Web UI pairing failed](../5-advanced/09a-remote-basics) — check whether you are using a foreground instance or the background service.
 
@@ -397,6 +398,51 @@ On every turn, OpenCode replays the **entire persisted session history from `ope
      ```
    - **Permanent fix**: Use the official GitHub Releases build or wait for the matching engine feed revision to roll out.
 2. **Verify `v2.6` OS & CPU minimums**: Native Rust + Rune Desktop requires **macOS 13.0+ (Intel Macs require `AVX`)**, **Windows 10 1803+**, and **Linux `glibc 2.31+` (`x64` CPUs require `SSE4.2` + `POPCNT`)**. On older hardware, use the native TUI (`opencode`) or access `opencode serve` from a standard browser.
+
+---
+
+### 9. `webfetch` Tool Not Found, or a Custom Agent Can't Fetch Web Pages (`v2.7.0`) {#webfetch-missing-code-mode}
+
+**Symptoms**:
+- After upgrading to `v2.7.0`, asking the AI to "open this URL with `webfetch`" gets a reply that no such tool exists and the page can't be reached
+- A custom agent stops fetching pages; if the model still tries to call the sandbox, the call fails with `Code Mode is disabled for this agent`
+- You have existing `{ "action": "webfetch", ... }` rules in config and aren't sure whether they still apply
+
+**Cause**: `v2.7.0` removed the standalone `webfetch` tool (upstream [#75741](https://github.com/anomalyco/opencode/pull/75741)). Reading a web page now means calling the global `fetch()` inside a Code Mode `execute` script, with the same signature as the browser's Web `fetch`. Web fetching therefore needs **both** of these conditions:
+
+| Condition | Permission that controls it | What you see when it's missing |
+|-----------|-----------------------------|-------------------------------|
+| Access to the Code Mode sandbox | `execute` | The `execute` tool is never sent to the model; a call that arrives anyway fails with `Code Mode is disabled for this agent` |
+| Permission to make HTTP requests | `webfetch` (matched on the URL) | The `execute` description switches to "HTTP `fetch` is denied by permission policy"; an actual call fails with `Permission denied: webfetch` |
+
+**Solutions**:
+1. **Stop looking for a `webfetch` tool.** Just ask the AI to "read this URL with `fetch()`". Both `execute` and `webfetch` are allowed by default; no config needed.
+2. **Existing `webfetch` permission rules carry over unchanged.** Your allow / ask / deny lists keep working and still match on the full URL; every redirect to a new URL is re-checked against deny rules, "Always allow" still saves only the current site, and the TUI prompt title still reads `WebFetch <url>`.
+3. **Custom agents that start from `*: deny` and allow-list actions** must allow **both** `execute` and `webfetch`; missing either one blocks page fetching. The built-in `explore` subagent allows both by default since `v2.7.0`, so you can copy its shape:
+
+    ```jsonc
+    // ~/.config/opencode/opencode.json: read-only research agent that can search code and read web pages
+    {
+      "agent": {
+        "researcher": {
+          "mode": "subagent",
+          "permissions": [
+            { "action": "*", "resource": "*", "effect": "deny" },
+            { "action": "read", "resource": "*", "effect": "allow" },
+            { "action": "grep", "resource": "*", "effect": "allow" },
+            { "action": "glob", "resource": "*", "effect": "allow" },
+            { "action": "execute", "resource": "*", "effect": "allow" },  // no sandbox, no fetch()
+            { "action": "webfetch", "resource": "*", "effect": "allow" }, // fetch() is rejected without it
+            { "action": "websearch", "resource": "*", "effect": "allow" }
+          ]
+        }
+      }
+    }
+    ```
+4. **To block the web but keep the sandbox**, deny only `webfetch`, not `execute`. Denying `execute` turns off Code Mode entirely: MCP, `opencode.*`, and similar tools fall back to one-by-one direct calls (no parallel composition, more context used), while sandbox-only globals such as `fetch()` disappear completely.
+5. **You get raw HTML back.** `fetch()` no longer converts to Markdown and has no 5 MB cap. For clean article text, have the script slice out `<main>`, or connect an MCP server such as Firecrawl or Context7. Default timeout is 30 seconds with at most 20 redirects.
+
+See [5.23 Web Search](../5-advanced/23-web-search) Sections 3–7 for raw-HTML handling, Cloudflare challenges, timeouts, and redirects.
 
 ---
 
@@ -1085,6 +1131,7 @@ If none of the steps above resolve your issue:
 | Empty response detection and continuation limit (`v2.6.5`) | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/step.ts#L431-L436) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L54-L58) / [`packages/core/src/session/runner/llm.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/session/runner/llm.ts#L517-L537) | 431-436 / 54-58 / 517-537 |
 | Provider `headerTimeout` (5 min default, 10 min for `gemini`/`deepseek`) & `chunkTimeout` (15 min) | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
 | Local plugin `http.response` hook & Desktop browser engine revision check (`v2.6.7`) | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
+| Standalone `webfetch` tool removal, Code Mode `fetch()` still gated by the `webfetch` permission, and `Code Mode is disabled for this agent` when `execute` is denied (`v2.7.0`) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L82-L99) / [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L637-L651) / [`tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L823-L829) / [`plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L77-L91) | 82-99 / 637-651 / 823-829 / 77-91 |
 | API exponential backoff retry, 1-hour unreachable window & timeout cap | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | Context overflow, payload-too-large & media-limit error patterns | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | Tool output truncation (2,000 lines / 50 KiB / 7-day retention) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

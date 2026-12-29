@@ -189,7 +189,10 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `GET` | `/auth/connect/:code` | `server.connect` | 兑换配对码。带 `Accept: text/html` 的浏览器得到 `302` 到 `/#pair=<code>`（不设 Cookie、不消耗配对码）；`Accept` 不含 `text/html` 的 API 客户端（官方写法 `Accept: application/json`）得到 `{ token }`，可直接作 Basic Auth 的密码 |
 | `GET` | `/api/location` | `location.get` | 解析请求的目录及所属项目信息（`directory`、`project`） |
 | `POST` | `/api/location/reload` | `location.reload` | 重建所有已加载位置并重新读取配置（`204`） |
-| `POST` | `/api/experimental/location/scratch` | `experimental.location.scratch` | `v2.6` 新增：为无项目的会话创建一个持久草稿目录，返回 `Location.PublicRef`；需要 `no_project` 开关，关闭时返回 `403` |
+
+::: tip `v2.7.0` 移除了 `experimental.location.scratch`
+`v2.6` 为无项目会话创建草稿目录的 `POST /api/experimental/location/scratch` 已在 `v2.7.0` 随 `no_project` 开关一起移除（[#75716](https://github.com/anomalyco/opencode/pull/75716)），改由实验性的 Desktop Home 文件夹设置承接。仍在调用它的脚本会收到 `404`，SDK 里对应的 `client.experimental.location.scratch` 也已删除。
+:::
 
 ::: details `/openapi.json` 里 `server.connect` 的描述还没跟上
 `v2.6.4` 的规范文件里，`server.connect` 的说明文字仍写着「Browsers receive a session cookie and a redirect to the web app」。这是没同步更新的注释，实际行为以服务端处理函数为准：浏览器只被重定向，不再有任何 Cookie。
@@ -216,6 +219,16 @@ curl -s -u "opencode:${OPENCODE_PASSWORD}" \
 | `POST` | `/api/session/:sessionID/compact` | `session.compact` | body：`{ id?, delivery? }`；排队执行上下文压缩，默认 `steer` 优先执行 |
 | `POST` | `/api/session/:sessionID/interrupt` | `session.interrupt` | query：`resume=true\|false`；中断当前正在运行的 Agent，返回 `{ interrupted: boolean }` |
 | `GET` | `/api/session/:sessionID/diff` | `session.diff` | query：`from?`、`to?`、`context?`；按轮次返回结构化文件变更差异 |
+
+### `/btw` 旁白侧边线程（`v2.7.0` 实验性）
+
+`/btw`（别名 `/side`）的一次性提问在服务端对应三个实验性端点，它们始终注册、不依赖任何开关；`side_threads` 实验项只决定 TUI 的 `/btw` 命令是否走这条路（关闭时 `/btw` 仍是不写历史的单次问答，直接调 `side.create` 则照样会建线程）。
+
+| 方法 | 路径 | Operation ID | 说明 |
+| --- | --- | --- | --- |
+| `POST` | `/api/experimental/session/:sessionID/side` | `experimental.session.side.create` | body：`{ question }`；把当前会话上下文分叉成一条 `/btw` 侧边线程并以问题作为首条提示，返回 `{ data: PublicSessionInfo }`，问题入队即返回。线程屏蔽 `edit` 类工具（`shell` 沿用会话规则），可以把工作交回主会话 |
+| `GET` | `/api/experimental/session/:sessionID/side` | `experimental.session.side.list` | 返回该会话的 `/btw` 侧边线程列表（按最新排序） |
+| `GET` | `/api/experimental/session/:sessionID/side/metadata` | `experimental.session.side.metadata` | 对 `/btw` 线程返回 `{ data: { mainSessionID, agent?, model? } \| null }`；普通会话或 fork 返回 `null` |
 
 ### 发送提示词、命令、Shell 与读取消息
 
@@ -594,6 +607,7 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
   opencode api get /api/event | head -1
   ```
 - **脚本错误处理**：响应状态码非 2xx 时，CLI 会先打印响应体，再向 stderr 输出 `HTTP <status> <statusText>`，并以退出码 `1` 退出，方便在 CI 脚本里配合 `set -e` 使用。
+- **非 TTY 不补尾换行（`v2.7.0` 起）**：只有 stdout 是终端时，CLI 才会在响应体末尾缺 `\\n` 的情况下补一个换行；重定向到文件或接管道时按字节原样写出。所以 `opencode api get /api/fs/read?path=... > a.png` 下载二进制不会被多塞一个字节，`jq`/`sha256sum` 等下游工具也不会被额外换行干扰（[#75796](https://github.com/anomalyco/opencode/pull/75796)）。
 
 ---
 
@@ -700,7 +714,9 @@ opencode api agent.list --param 'location[directory]=/path/to/my-project'
 | 按 `sessionID` 自动解析会话目录的中间件 | [`packages/server/src/middleware/session-location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/middleware/session-location.ts#L16-L30) | 16-30 |
 | Server（`/api/info`、`/api/pair`、`/auth/connect/:code`）契约 | [`packages/protocol/src/groups/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/server.ts#L43-L81) | 43-81 |
 | `/auth/connect/:code` 处理：浏览器 `302` 到 `/#pair=<code>`，API 返回 `{ token }` | [`packages/server/src/handlers/server.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/server/src/handlers/server.ts#L24-L58) | 24-58 |
-| Location（`/api/location`、`/api/location/reload`、`location.scratch`）契约 | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/location.ts#L37-L79) | 37-79 |
+| Location（`/api/location`、`/api/location/reload`）契约（`v2.7.0`，`location.scratch` 已移除） | [`packages/protocol/src/groups/location.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/location.ts#L37-L67) | 37-67 |
+| `/btw` 侧边线程三个端点（`side.create` / `side.list` / `side.metadata`）（`v2.7.0`） | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/session.ts#L319-L371) / [`packages/server/src/handlers/session.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/server/src/handlers/session.ts#L277-L311) | 319-371 / 277-311 |
+| `opencode api` 非 TTY 不补尾换行（`v2.7.0`） | [`packages/cli/src/commands/handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/handlers/api.ts#L43-L73) | 43-73 |
 | 会话全量路由（列表、创建、Prompt、Command、Fork、Revert、Wait、Export/Import、Asset、Form） | [`packages/protocol/src/groups/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/session.ts#L145-L1015) | 145-1015（`session.asset`：626-668） |
 | 会话消息游标分页路由 | [`packages/protocol/src/groups/message.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/protocol/src/groups/message.ts#L23-L124) | 23-124 |
 | Prompt 输入 Schema（`text`、`files`、`agents`、`skills`） | [`packages/schema/src/prompt-input.ts`](https://github.com/anomalyco/opencode/blob/v2.6.4/packages/schema/src/prompt-input.ts#L9-L33) | 9-33 |

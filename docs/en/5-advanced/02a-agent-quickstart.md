@@ -123,9 +123,9 @@ OpenCode `v2.5.1` ships with 4 user-visible Agents and 3 hidden internal Agents.
 | Name | Mode | Permissions & Behavior | Description |
 | --- | --- | --- | --- |
 | `build` | `primary` | Inherits default baseline, explicitly allows `question` | Default development Agent for reading/writing code and running commands |
-| `plan` | `primary` | `edit: * -> deny`, allowing only `~/.opencode/plan/*`; `question: allow` | Read-only planning without modifying project source code |
-| `general` | `subagent` | `question: deny`, `subagent: deny` | General-purpose research, multi-step tasks, and parallel work |
-| `explore` | `subagent` | Starts from `*: deny`, allowing only `shell`, `grep`, `glob`, `webfetch`, `websearch`, `read` (preserving `.env` prompts), and `external_directory`, plus `subagent: deny` | Fast read-only codebase exploration with a dedicated search system prompt |
+| `plan` | `primary` | `edit: * -> deny`, allowing only `~/.opencode/plan/*`; `question: allow`; `opencode_api: deny` (since `v2.7.0`) | Read-only planning without modifying project source code |
+| `general` | `subagent` | `question: deny` (may spawn further subagents, bounded by `experimental.subagent_depth`, default 2) | General-purpose research, multi-step tasks, and parallel work |
+| `explore` | `subagent` | Starts from `*: deny`, allowing only `shell`, `grep`, `glob`, `execute` (default since `v2.7.0`, for Code Mode `fetch()`), `webfetch`, `websearch`, `read` (preserving `.env` prompts), and `external_directory`, plus `subagent: deny` | Fast read-only codebase exploration with a dedicated search system prompt |
 
 > **About `explore` Thoroughness Levels**: When invoking `explore`, you can specify a thoroughness level in the prompt (source: `packages/core/src/plugin/agent.ts:77`):
 > - **`quick`**: Basic search to quickly locate target files

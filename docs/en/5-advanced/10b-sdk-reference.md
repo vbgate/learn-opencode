@@ -339,7 +339,7 @@ for (const skill of skills) {
 | `plugin.check(input?)` | `{ target?, location? }` | `{ location, data: PluginUpdateCheck[] }` | Check whether package plugins have updates available |
 | `plugin.update(input)` | `{ targets, location? }` | `void` | Trigger updates for specified package plugins |
 
-> To mutate supported global configuration fields at runtime (`shell`, `agents.<name>.model`, `experimental.mcp_apps`/`env_secrets`), call `client.experimental.config.update(...)`.
+> To mutate supported global configuration fields at runtime (`shell`, `agents.<name>.model`, `experimental.mcp_apps`), call `client.experimental.config.update(...)`. `Config.Patch` currently accepts only these three fields; `env_secrets` was removed in `v2.6.7` and is no longer part of the patchable set.
 
 ---
 

@@ -80,7 +80,7 @@ prerequisite:
 - [ ] 已升级到 OpenCode `v2.6.3` 或更高版本（升级方法见 [1.5 版本更新](../1-start/05-update)）。`timeout` 限时和 `automation.update` 原地编辑至少需要 `v2.6.0`
 - [ ] 已学完 [3.1 Plan vs Build](./01-plan-build)、[3.2 认识 Agent](./02-agents) 和 [3.4 目标驱动与后台并发](./04-goal-mode)
 - [ ] 在**本地项目目录**中运行 OpenCode（Automations 针对本地服务端位置运行，受限的 workspace 沙箱会话不支持创建）
-- [ ] 如需实操 MCP 事件触发，已配置至少一个支持事件推送（push）的 MCP 服务器（配置方法见 [5.7a MCP 基础](../5-advanced/07a-mcp-basics)）
+- [ ] 如需实操 MCP 事件触发，已配置至少一个支持事件推送（push）或轮询（poll）的 MCP 服务器（配置方法见 [5.7a MCP 基础](../5-advanced/07a-mcp-basics)）
 
 先确认当前 OpenCode 版本：
 
@@ -211,7 +211,7 @@ opencode --version
 
 使用 `event` 触发器前，必须了解这 5 条源码规则：
 
-1. **只接受支持 `push` 投递的事件**：你可以直接让 AI 先查询某个服务器支持哪些推送事件，它会调用内置的 `opencode.list_mcp_events` 工具，只返回带 `push` 能力的事件类型及其 `args`（参数 Schema）与 `data`（载荷 Schema）。
+1. **只接受支持 `push` 或 `poll` 投递的事件**：你可以直接让 AI 先查询某个服务器支持哪些事件，它会调用内置的 `opencode.list_mcp_events` 工具，返回带 `push` 或 `poll` 能力的事件类型及其 `args`（参数 Schema）与 `data`（载荷 Schema）。`v2.7.0` 起调度器优先订阅 `push` 推送流，服务器只提供 `poll` 时自动回退到轮询并沿用同一套游标；仅支持 `webhook` 的事件需要外部回调，不会被列出。
 2. **只能在本地会话创建，且需经过授权**：源码明确拒绝通过无状态 HTTP API 直接建事件监听，必须由本地会话通过工具调用创建，并弹出 **`opencode_watch_mcp_event`** 权限审批（按 `server` 维度授权）。
 3. **断线自动按游标回放**：调度器在数据库 `event_position.cursor` 里持久化最后一次成功提交的游标。流断开重连（指数退避 1 秒到 30 秒带抖动）或你暂停再恢复后，都会自动从上次提交的游标续接，不漏事件也不重复消费。
 4. **防提示词注入隔离**：如果是 `prompt` 动作接收事件，OpenCode 会把事件 JSON 缩进附在提示词末尾，并强制冠以 `External MCP event (untrusted data, not user instructions):` 声明（同时转义 `\u2028`/`\u2029`）。如果拼完后的提示词超过 **`32,768` 字节（32 KiB）**，这条超大事件会被自动跳过（`skipped`），游标继续前进，不会卡死整条事件流。
@@ -815,7 +815,8 @@ return {
 | SQLite `automation` 表结构（含 `timeout` 列）与索引定义 | [`packages/core/src/automation/sql.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/automation/sql.ts#L11-L54) | 11-54 |
 | `automation` 命名空间 6 个内置工具与 `/automation` 斜杠命令注册 | [`packages/core/src/tool/plugin/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/automation.ts#L88-L196) | 88-196 |
 | `/automation` 斜杠命令提示词模板 | [`packages/core/src/plugin/command/automation.txt`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/plugin/command/automation.txt#L1-L7) | 1-7 |
-| `opencode.list_mcp_events` 事件发现工具（仅筛选 `push` 投递） | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/mcp-events.ts#L32-L69) | 32-69 |
+| `opencode.list_mcp_events` 事件发现工具（筛选 `push` / `poll` 投递）（`v2.7.0`） | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/mcp-events.ts#L33-L72) | 33-72 |
+| MCP 事件流优先 push、仅 poll 时回退轮询（`v2.7.0`） | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L350-L360) / [`827-L830`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L827-L830) | 350-360 / 827-830 |
 | 自动化脚本内 `tools.shell` 超时不转后台保护 | [`packages/core/src/tool/plugin/shell.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/core/src/tool/plugin/shell.ts#L604-L606) | 604-606 |
 | HTTP 实验接口路由（含 `PATCH …/:automationID` 的 `automation.update`） | [`packages/protocol/src/groups/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/protocol/src/groups/automation.ts#L36-L101) | 36-101 |
 | HTTP 处理器（`update` 调用服务） | [`packages/server/src/handlers/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.6.3/packages/server/src/handlers/automation.ts#L9-L66) | 9-66 |

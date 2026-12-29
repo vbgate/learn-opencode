@@ -396,7 +396,7 @@ v1 的 `whitelist`、`blacklist`、`id` 在 v2 中已不再支持（规范化时
 **v2 键名**：`permissions`（有序规则数组，**后匹配覆盖先匹配**；自动兼容 v1 `permission` 对象写法）。
 
 每条规则包含三个必填字段：
-- `action`：工具或动作名称，如 `"read"`、`"edit"`、`"shell"`（原 `bash`）、`"subagent"`（原 `task`）、`"glob"`、`"grep"`、`"webfetch"`、`"websearch"`、`"external_directory"`、`"skill"`、`"artifact_publish"` 或 `"*"`。
+- `action`：工具或动作名称，如 `"read"`、`"edit"`、`"shell"`（原 `bash`）、`"subagent"`（原 `task`）、`"glob"`、`"grep"`、`"webfetch"`（Code Mode `fetch()`）、`"websearch"`、`"execute"`（Code Mode 沙箱）、`"opencode_api"`（Code Mode 调 `opencode:///api/...`，`v2.7.0` 起）、`"external_directory"`、`"skill"`、`"artifact_publish"` 或 `"*"`。
 - `resource`：通配符资源模式（文件路径支持 `~` 和 `$HOME` 展开，Shell 规则匹配命令文本）。
 - `effect`：`"allow"`（自动允许）、`"ask"`（每次询问）或 `"deny"`（直接拒绝）。
 

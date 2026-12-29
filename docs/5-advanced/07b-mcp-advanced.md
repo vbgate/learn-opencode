@@ -267,7 +267,7 @@ OpenCode 内置了 `opencode.list_mcp_events` 工具（权限动作 `opencode_li
 帮我看看 github 这个 MCP 服务器支持哪些可以监听的推送事件
 ```
 
-AI 会调用 `opencode.list_mcp_events({ server: "github" })`，工具会自动**只筛选支持 `push` 投递模式的事件**，并返回每个事件的完整定义：
+AI 会调用 `opencode.list_mcp_events({ server: "github" })`，工具会自动**筛选支持 `push` 或 `poll` 投递模式的事件**（`v2.7.0` 起自动化优先走 `push` 推送，服务器只提供 `poll` 时回退到轮询；仅支持 `webhook` 的事件需要外部回调，不会列出），并返回每个事件的完整定义：
 
 - `server`：配置的 MCP 服务器名
 - `event`：事件名称
@@ -287,6 +287,7 @@ AI 会调用 `opencode.list_mcp_events({ server: "github" })`，工具会自动*
 
 - **显式授权**：事件型自动化必须在本地会话里创建，并弹出 **`opencode_watch_mcp_event`** 权限审批（按服务器名维度授权）。
 - **断线续传与去重**：事件流带心跳检测和断线指数退避重连，持久化最后成功处理的游标（`cursor`），并记住最近 100 条 `eventId` 防止回放重复触发。
+- **没有 push 就回退轮询（`v2.7.0`）**：事件监听优先订阅服务器的 `events/stream` 推送流；服务器对某个事件只声明了 `poll` 投递时，调度器自动改走 `events/poll` 轮询并沿用同一套游标，`list_mcp_events` 也会把这些事件一并列出来（[#75813](https://github.com/anomalyco/opencode/pull/75813)）。
 - **可接零 Token 哨兵脚本**：如果你只关心特定级别的事件，可以在 `/automation` 里搭配 `code` 动作，先在沙箱脚本里检查 `input.event.data`，命中条件才返回 `send` 唤醒 AI。
 
 > 想了解 `event` 触发器的完整字段、32 KiB 载荷保护、防提示词注入隔离以及 CI/告警联动实战模板，请看专门的课程：[自动化任务：`/automation` 定时与事件触发](/3-workflow/05-automations)。
@@ -670,7 +671,7 @@ opencode mcp auth sentry
 |-----|-----|-----|
 | 本地 MCP 开启 `pool: true` 却还是每个目录各启一个 | 没配置固定的 `cwd`，各目录解析出的路径不同导致池键不一致 | 加上固定 `"cwd": "~"` 或固定绝对路径，且确保服务器支持 `2026-07-28` 协议 |
 | 远程 MCP 想按项目目录独立建连 | v2.5.0 起远程 MCP 默认开启共享连接池 | 在该服务器下显式配置 `"pool": false` |
-| `list_mcp_events` 报无事件可用 | 服务器未协商 `2026-07-28` 协议，或未实现 `io.modelcontextprotocol/events` 的 `push` 投递 | 检查服务端是否支持 MCP Events 推送，且未强制设 `"protocol": "legacy"` |
+| `list_mcp_events` 报无事件可用 | 服务器未协商 `2026-07-28` 协议，或未实现 `io.modelcontextprotocol/events` 的 `push` / `poll` 投递（只有 `webhook` 的事件不会被列出） | 检查服务端是否支持 MCP Events 推送或轮询，且未强制设 `"protocol": "legacy"` |
 | MCP 工具在顶层列表看不到，只看到 `execute` | v2 默认启用 Code Mode，工具收纳在 `execute` 沙箱目录里 | 正常现象，省 Token；如需直接暴露，给该服务器设 `"codemode": false` |
 | MCP 工具完全不出现 | 全局 `permissions` 禁用了匹配规则，或设置了 `disabled: true` | 检查 `permissions` / `agents.<name>.permissions` 及 `disabled` 字段 |
 | OAuth 认证失败或 Token 失效 | 凭据过期、服务器拒绝刷新或不支持动态注册 | 运行 `opencode mcp logout <name> && opencode mcp auth <name>`；不支持动态注册时在 `oauth` 中填 `client_id` |
@@ -686,7 +687,7 @@ opencode mcp auth sentry
 
 1. **跨目录连接池（v2.2.6 / v2.5.0）**：远程 MCP 默认共享单一连接（用 `"pool": false` 退出），本地 MCP 默认独立（配固定 `cwd` + `"pool": true` 开启共享）
 2. **OAuth 认证与管理**：静态 `client_id` / CIMD / 动态注册三级策略，凭据落盘 SQLite，配合 `opencode mcp list/auth/logout` 与 `/mcps` 管理
-3. **MCP 事件推送与自动化**：用 `opencode.list_mcp_events` 发现 `push` 事件，结合 `/automation` 实现事件驱动响应
+3. **MCP 事件推送与自动化**：用 `opencode.list_mcp_events` 发现支持 `push` / `poll` 投递的事件，结合 `/automation` 实现事件驱动响应（无 push 时 `v2.7.0` 自动回退轮询）
 4. **权限与 Code Mode**：用 v2 原生 `permissions` 管控 `{server}_{tool}` 动作，理解默认 Code Mode 编排与 `"codemode": false` 切换
 5. **扩展上下文**：`instructions` 按工具可见性注入，以及 `list_mcp_resources` / `read_mcp_resource` 资源读取
 6. **常用 MCP 服务**：Sentry、Context7、Grep、Postgres 等标准 v2 配置模板
@@ -730,7 +731,8 @@ opencode mcp auth sentry
 | 连接池共享键 `key()`、拒绝/旧协议降级、引用计数释放与本地缺 `cwd` 告警 | [`packages/core/src/mcp/pool.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L50-L145) / [`L194-L334`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L194-L334) / [`L432-L460`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/pool.ts#L432-L460) | 50-145, 194-334, 432-460 |
 | 池化判定规则（远程默认共享、本地需显式 `pool: true` 且宿主机运行、`identity` 不共享） | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L904-L912) / [`L1007-L1033`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L1007-L1033) | 904-912, 1007-1033 |
 | 事件流跟踪、游标续传与 `SEEN_EVENTS = 100` 去重 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L186-L187) / [`L358-L431`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L358-L431) | 186-187, 358-431 |
-| `opencode.list_mcp_events` 工具与 `push` 事件过滤 | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool/plugin/mcp-events.ts#L10-L72) | 10-72 |
+| `opencode.list_mcp_events` 工具与 `push` / `poll` 事件过滤（`v2.7.0`） | [`packages/core/src/tool/plugin/mcp-events.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool/plugin/mcp-events.ts#L33-L72) | 33-72 |
+| MCP 事件流：优先 `events/stream` 推送、仅 `poll` 时回退 `events/poll`，以及无 push/poll 时的拒绝文案（`v2.7.0`） | [`packages/core/src/mcp/client.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L350-L360) / [`827-L830`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/mcp/client.ts#L827-L830) / [`automation/event.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/automation/event.ts#L16-L18) | 350-360 / 827-830 / 16-18 |
 | `/automation` 事件监听创建校验与 `opencode_watch_mcp_event` 权限审批 | [`packages/core/src/automation.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L857-L887) / [`L1204-L1228`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/automation.ts#L1204-L1228) | 857-887, 1204-1228 |
 | OAuth 集成注册、静态/CIMD/DCR 选择与 30 秒提前刷新 | [`packages/core/src/mcp/index.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/index.ts#L589-L637) / [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L38-L48) / [`L624-L692`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/mcp/oauth.ts#L624-L692) | 589-637; 38-48, 624-692 |
 | 同源 OAuth 请求头合并规则（`v2.6.5`） | [`packages/core/src/mcp/oauth.ts`](https://github.com/anomalyco/opencode/blob/v2.6.5/packages/core/src/mcp/oauth.ts#L67-L78) | 67-78 |

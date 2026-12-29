@@ -343,7 +343,7 @@ v2 原生写法是有序规则数组，每条规则三个字段：
 
 | 字段 | 说明 |
 | --- | --- |
-| `action` | 工具或动作名：`read`、`edit`、`shell`、`subagent`、`glob`、`grep`、`webfetch`、`websearch`、`external_directory`、`skill` 等，`*` 匹配全部 |
+| `action` | 工具或动作名：`read`、`edit`、`shell`、`subagent`、`glob`、`grep`、`webfetch`（Code Mode `fetch()`）、`websearch`、`execute`（Code Mode 沙箱）、`opencode_api`（Code Mode 调 `opencode:///api/...`，`v2.7.0` 起）、`external_directory`、`skill` 等，`*` 匹配全部 |
 | `resource` | 通配符资源模式：文件路径或 Shell 命令文本，`*` 匹配全部 |
 | `effect` | `allow` 自动允许、`ask` 每次询问、`deny` 直接拒绝 |
 
