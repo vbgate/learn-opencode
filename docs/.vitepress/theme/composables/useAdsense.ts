@@ -105,17 +105,18 @@ export function observeAndScheduleAd(element: HTMLElement, placement: AdPlacemen
   document.addEventListener('visibilitychange', update)
   window.addEventListener('resize', update)
   if (typeof IntersectionObserver !== 'undefined') {
+    const preloadMargin = Math.min(Math.round(window.innerHeight * 0.5), 350)
     viewport = new IntersectionObserver(entries => {
       nearby = entries[entries.length - 1].isIntersecting
       update()
-    }, { rootMargin: `${window.innerHeight}px 0px` })
+    }, { rootMargin: `${preloadMargin}px 0px` })
     viewport.observe(element)
   } else {
     nearby = true
     update()
   }
 
-  // 直达正文时复用 head 的下载，站内首次进入正文时立即启动。
+  // 等待真实人类互动后再按需下载官方脚本；站内经交互进入正文时立即复用。
   const loading = window.__learnAdScript?.()
   if (!loading) {
     stop()

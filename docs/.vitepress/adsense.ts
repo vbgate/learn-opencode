@@ -12,15 +12,21 @@ export function isAdEligiblePath(path: string, head?: unknown) {
   )
 }
 
-// 在 <head> 内启动官方异步脚本，不依赖 Vue 完成挂载。非正文只注册入口，
-// 从首页通过 SPA 进入正文时也能使用，并且不会让本地预览或第三方镜像加载广告。
+// 仅在检测到真实可见的人类交互后才按需下载官方异步脚本，阻断 0% 互动无头/代理流量
+// 在 <head> 阶段空刷 Auto Ads 请求；从首页/目录经 SPA 进入正文时可复用已验证的交互状态。
 export const adBootstrap = `
 (function () {
   if (window.__learnAdScript || !${JSON.stringify(adHosts)}.includes(location.hostname) || navigator.webdriver) return
-  var loading, failedPath, attempts = 0
-  window.__learnAdScript = function () {
+  var loading, failedPath, attempts = 0, engaged = false, waiters = []
+  var events = ['pointerdown', 'touchstart', 'wheel', 'keydown']
+  var opts = { passive: true, capture: true }
+  function isEligible(path) {
+    return ${article}.test(path) && !${excludedNoindex}.test(path) &&
+      window.innerWidth > 0 && window.innerHeight > 0
+  }
+  function loadNow() {
     var path = location.pathname
-    if (!${article}.test(path) || ${excludedNoindex}.test(path) || window.innerWidth <= 0 || window.innerHeight <= 0) return Promise.resolve(false)
+    if (!isEligible(path) || document.visibilityState !== 'visible') return Promise.resolve(false)
     if (loading) return loading
     // 不在原页面重试。只允许下一篇文章的首次加载恢复一次。
     if (failedPath === path || attempts >= 2) return Promise.resolve(false)
@@ -49,6 +55,52 @@ export const adBootstrap = `
     })
     return loading
   }
+  function detach() {
+    for (var i = 0; i < events.length; i++) window.removeEventListener(events[i], onInput, opts)
+    window.removeEventListener('scroll', onScroll, opts)
+  }
+  function engage() {
+    if (engaged) return
+    engaged = true
+    detach()
+    var list = waiters.splice(0)
+    if (list.length) {
+      for (var i = 0; i < list.length; i++) list[i]()
+    } else if (isEligible(location.pathname) && document.visibilityState === 'visible') {
+      loadNow()
+    }
+  }
+  function onInput(e) {
+    if (engaged || document.visibilityState !== 'visible' || !e || e.isTrusted !== true) return
+    engage()
+  }
+  function onScroll() {
+    if (engaged || document.visibilityState !== 'visible') return
+    var y = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0
+    if (y >= 120) engage()
+  }
+  for (var i = 0; i < events.length; i++) window.addEventListener(events[i], onInput, opts)
+  window.addEventListener('scroll', onScroll, opts)
+  window.__learnAdScript = function () {
+    var path = location.pathname
+    if (!isEligible(path)) return Promise.resolve(false)
+    if (loading) return loading
+    if (engaged) {
+      if (document.visibilityState === 'visible') return loadNow()
+      return new Promise(function (resolve) {
+        function onVisible() {
+          if (document.visibilityState !== 'visible') return
+          document.removeEventListener('visibilitychange', onVisible)
+          resolve(loadNow())
+        }
+        document.addEventListener('visibilitychange', onVisible)
+      })
+    }
+    return new Promise(function (resolve) {
+      waiters.push(function () { resolve(loadNow()) })
+    })
+  }
 })()
 `
-export const adHead = adBootstrap + ';if (window.__learnAdScript) window.__learnAdScript()'
+// 兼容导出名：正文页与非正文页统一注册互动门禁，不在初始 <head> 阶段无条件预拉脚本。
+export const adHead = adBootstrap
