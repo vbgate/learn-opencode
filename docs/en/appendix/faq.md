@@ -302,7 +302,7 @@ A couple of notes:
 
 **Method 1: Choose "Always allow" in the prompt**
 
-When the TUI shows a permission confirmation bar, press `←`/`→` (or `h`/`l`) to highlight **Always allow** and press `Enter`. That approval is **persisted per project in SQLite**, so future sessions won't prompt again (`shell` automatically narrows to a safe command prefix, `webfetch` only allows the current site, and it never overrides any `deny` rule).
+When the TUI shows a permission confirmation bar, press `←`/`→` (or `h`/`l`) to highlight **Always allow** and press `Enter`. That approval is **persisted per project in SQLite**, so future sessions won't prompt again (`shell` automatically narrows to a safe command prefix, `webfetch` only allows the current site, and it never overrides any `deny` rule). Be aware that it **does override the explicit `ask` rules you wrote**, and since `v2.6.0` Desktop / Web make it the primary button—if you slip, revoke it as shown in "I accidentally clicked Always allow" below.
 
 **Method 2: Define a v2 plural `permissions` ordered rule array in config**
 
@@ -338,6 +338,25 @@ You can also set `"session": { "permissions": "autoaccept" }` in `~/.config/open
 - However, it **never bypasses any `deny` rule** (including `permissions` and `tool.use: deny` in `policies`);
 - If you want an action to allow manual confirmation in interactive use while **never being auto-approved** under `--auto`, configure `experimental.tool.auto: deny` under top-level `policies` in `opencode.json`. See [5.5 Permissions Control](/en/5-advanced/05-permissions).
 :::
+
+---
+
+### Q: I accidentally clicked "Always allow" — how do I see and revoke saved approvals?
+
+**A**: As of `v2.7.0` neither the TUI nor Desktop has a management screen, so use three `opencode api` commands (backed by the `GET` / `PATCH` / `DELETE /api/permission/saved` routes):
+
+```bash
+# 1. List every saved approval for a project (ids look like psv_xxx; always pass the absolute path, or the server's default directory is used)
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'
+
+# 2. Revoke one
+opencode api delete /api/permission/saved/psv_xxxxxxxx
+
+# 3. Or only narrow it, e.g. turn git push * into main-branch-only
+opencode api patch /api/permission/saved/psv_xxxxxxxx --data '{"resource":"git push origin main *"}'
+```
+
+Why it matters: a saved approval is a **project-scoped, cross-session, restart-surviving** `allow` rule that settles (overrides) the `ask` you wrote in `opencode.json`, and compound commands **save one prefix per segment**—one "Always allow" on `sudo dumpsys x | grep y | head` writes `sudo *`, `grep *`, and `head *`. For the mechanics, the lab-verified table, and how to disable saving with `policies`, see [5.5 Permissions › Audit and Revoke](/en/5-advanced/05-permissions#audit-and-revoke-opencode-api-permission-saved).
 
 ---
 

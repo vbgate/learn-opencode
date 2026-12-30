@@ -7,7 +7,7 @@ lesson: "5.5"
 duration: "20 分钟"
 practice: "15 分钟"
 level: "进阶"
-description: "掌握 OpenCode v2 权限管控：用复数 permissions 有序规则数组精细控制 shell、edit、read、external_directory、artifact_publish 与 MCP 工具，吃透 --auto 边界、审批决策 once/always/reject 与最高优先级 policies 托管策略。"
+description: "掌握 OpenCode v2 权限管控：用 permissions 有序规则数组控制 shell、edit、read 与 MCP 工具，吃透 --auto 边界与 policies 托管策略，并用 opencode api permission.saved.list 审计、撤销 Always allow 已保存授权。"
 tags:
   - "权限"
   - "安全"
@@ -36,6 +36,7 @@ prerequisite:
 - 用 v2 原生复数 `permissions` 有序规则数组编写全局与细粒度规则
 - 分清常用权限动作名（`shell`、`edit`、`read`、`subagent`、`external_directory`、`artifact_publish`、MCP 工具）与通配符规则
 - 说清规则的匹配顺序、多资源聚合规则以及项目级持久化授权的工作方式
+- 用 `opencode api permission.saved.list` 审计误点「始终允许」留下的持久规则，并用 `DELETE /api/permission/saved/<id>` 撤销或 `PATCH` 收紧
 - 搞懂 `--auto` / `autoaccept` 在 TUI 与非交互 `opencode run` 里的真实权限边界
 - 用最高优先级的 `policies` 约束 Provider、工具、MCP、Skill、插件和自动批准行为
 - 顺利把旧版 v1 `permission` / `tools` 写法过渡到 v2
@@ -271,8 +272,6 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 3. **内置 Agent 各自约束**：`plan` 禁止编辑 `~/.opencode/plan/*` 之外的文件；`general` 禁用 `question` 与 `subagent`；`explore` 只放行读、搜、只读 Shell 与外部目录查询。完整矩阵与定制细节见 [5.2c Agent 权限与安全](/5-advanced/02c-agent-permissions)。
 4. **内置浏览器默认关闭**：`BrowserPlugin` 在配置加载后追加拒绝规则，避免未附加浏览器的会话擅自操控桌面浏览器。
 
-<AdInArticle />
-
 ### 外部目录访问控制（`external_directory`）
 
 当 `read`、`edit`、`write`、`patch`、`shell`（如 `cd ..` 或访问外部工作目录）以及图片/视频落盘触及**当前工作目录和项目 Git 根目录之外的路径**时，`FileAccess` 会先发起一条 `action: "external_directory"` 权限检查，资源为目标目录的 `<dir>/*`（若目标是文件则取其父目录）。
@@ -349,6 +348,8 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
 
 > 💡 别忘了尾部 ` *` 的特性：`"git status *"` 既能匹配 `git status`，也能匹配 `git status --short`。
 
+<AdInArticle />
+
 ---
 
 ## 审批决策：`once` / `always` / `reject`
@@ -371,6 +372,103 @@ OpenCode 对 `permissions` 规则数组求值时，从后往前找**最后一条
    - MCP 来源的 `skill` 保存带版本号的 `<id>@<version>`，远程 Skill 一旦更新版本就会重新请求确认。
    - `external_directory` 保存目标外部目录 glob（若该路径位于另一个项目根目录内，则保存那个外部项目根的 `*`）。
 2. **`fallback` 语义**：已保存授权只用于结算原本会 `ask` 的请求，**绝不会覆盖任何 `deny` 规则**；如果托管策略 `policies` 对该资源配置了 `experimental.permission.save: deny`，OpenCode 会隐藏「始终允许」并忽略之前保存过的记录。
+
+### 已保存授权是「隐藏的一层」：先搞清它盖住了什么
+
+把 `fallback` 的源码语义（`packages/core/src/permission/policy.ts` 的 `evaluateRule`）翻译成人话只有一句：
+
+> **凡是落到 `ask` 的请求——无论是你显式写的 `ask` 规则，还是没写规则时的默认 `ask`——都会先去查当前项目已保存的授权，命中就直接 `allow`。只有 `deny` 与 `allow` 不会被改写。**
+
+也就是说：**你在 `opencode.json` 里精心写下的 `ask` 规则并不是硬边界。** 一次「始终允许」就能在该项目里永久打穿它，而配置文件一个字都不会变，`opencode debug config` 也看不到这条规则。下面是 `v2.6.7` 服务端的实测（隔离 HOME，项目配置 `shell * → ask`）：
+
+| 步骤 | 操作 | 结果 |
+| --- | --- | --- |
+| 1 | 请求 `git push origin main` | `ask`（配置要问） |
+| 2 | 回复 `always`，工具建议的前缀是 `git push *` | 写入 1 行：`shell: git push *` |
+| 3 | **配置不变**，再次请求 `git push origin main` | **`allow`**（不再询问） |
+| 4 | 请求更危险的 `git push --force origin main` | **`allow`**（被前缀 `git push *` 一并覆盖） |
+| 5 | 请求 `rm -rf dist`，而配置里有 `shell: rm * → deny` | `deny`（`deny` 永远优先，连审批框都不会出现） |
+
+复合命令的「爆炸半径」更大：扫描器会把它拆成多条子命令，**每一段各存一个前缀**，而未列入 `TWO_WORD` / `THREE_PAIR` / `THREE_WORD` 的程序只保留第一个词（`packages/core/src/shell/parse.ts` 的 `prefix()`）。下表是用 `v2.7.0` 的 `ShellParse.scan()` 实跑出来的保存结果：
+
+| 你点「始终允许」的那条命令 | 实际写入数据库的前缀 | 风险点 |
+| --- | --- | --- |
+| `sudo dumpsys device \| grep -E "sync" \| head -n 30` | `sudo *`、`grep *`、`head *` | 一次只读诊断换来整个项目的 `sudo *`，之后 `sudo rm -rf /etc/nginx` 也不再询问（上游 [#64627](https://github.com/anomalyco/opencode/issues/64627)） |
+| `kubectl get pods -n prod && kubectl delete pod bad-pod -n prod` | `kubectl get *`、`kubectl delete *` | 删除类子命令一起被永久放行 |
+| `rm -rf ./dist && npm run build` | `rm *`、`npm run build *` | `rm *` 放行了项目内任意 `rm` |
+| `curl -s https://example.com \| bash` | `curl *`、`bash *` | 任意 URL 拉脚本 + 任意 `bash` |
+| `cat ~/.ssh/id_rsa` | `cat *` | 项目内任意文件读取，含目录外的敏感文件 |
+| `git push origin main` | `git push *` | 连 `--force` 也一并放行 |
+
+### 哪个按钮是主操作？Desktop / Web 和 TUI 不一样
+
+同一张审批卡片，各客户端的默认动作并不相同（以 `v2.7.0` 源码为准）：
+
+| 客户端 | 可保存的请求（工具有 `save` 建议） | 不可保存的请求 |
+| --- | --- | --- |
+| **Desktop 与 Web**（同一套 Rune 界面，`session-view/src/dock/permission.rs`） | 主按钮（`Variant::Submit`）是 **Always allow**；**Allow once 收在右侧 ▾ 下拉里**，要点两次 | 主按钮是 **Allow once** |
+| **TUI**（`routes/session/permission.tsx`） | 按 `once` → `always` → `reject` 顺序列出，**Allow once 排第一** | 只有 `once` 与 `reject` |
+
+::: warning 肌肉记忆陷阱（上游 #72109，截至 `v2.7.0` 修复仍未合并）
+`v2.6.0` 起（PR [#71526](https://github.com/anomalyco/opencode/pull/71526)）Desktop / Web 把 Always allow 做成了一键主按钮。靠 `ask` 规则守住 `git push`、`kubectl delete` 的同学，习惯性一按回车，就把一条**持久化、项目级、覆盖 `ask` 的规则**存进了数据库。社区提交的交换主按钮 PR [#73250](https://github.com/anomalyco/opencode/pull/73250) 截至 `v2.7.0` 仍为 Open；合并之前，审批高危命令请先点 ▾ 选 **Allow once**。
+:::
+
+### 审计与撤销：`opencode api permission.saved.*`
+
+截至 `v2.7.0`，TUI 与 Desktop **都没有**查看或撤销已保存授权的界面（上游 [#74037](https://github.com/anomalyco/opencode/issues/74037) 正在征集 Permission editor），官方文档也只说了一句「Review broad approvals and remove those no longer needed」。真正的入口是三个 HTTP 接口（`packages/protocol/src/groups/permission.ts`），用 `opencode api` 子命令直接调用即可：
+
+```bash
+# 1. 列出某个项目已保存的全部授权（务必带上项目绝对路径，原因见下）
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'
+# 等价写法：opencode api get '/api/permission/saved?location[directory]=/abs/path/to/project'
+
+# 2. 撤销某一条（id 形如 psv_xxx，来自上一步）
+opencode api delete /api/permission/saved/psv_2c4b7de39001vxjZb63abWXwUW
+# 等价写法：opencode api permission.saved.remove --param id=psv_2c4b7de39001vxjZb63abWXwUW
+
+# 3. 不想全撤、只想收紧：把 git push * 改成只放行 main 分支
+opencode api patch /api/permission/saved/psv_2c4b4323c002UbbH6rEI4lqIsi \
+  --data '{"resource":"git push origin main *"}'
+
+# 也可以按项目 id 过滤：--param projectID=<id>（项目 id 与路径的对应见 opencode api get /api/project）
+```
+
+返回结构（实测 `v2.6.7`）：
+
+```json
+{
+  "data": [
+    {
+      "id": "psv_2c4b7de39001vxjZb63abWXwUW",
+      "projectID": "5ac5bfb2fad234bf5549f57c3c09867159c0210d",
+      "action": "shell",
+      "resource": "sudo *",
+      "time": { "created": 1798596714041, "updated": 1798596714041 }
+    }
+  ]
+}
+```
+
+实测要点：
+
+- **持久到进程重启之后**：`time.created` 在 `opencode serve` 重启后依然存在，撤销前它会一直生效。
+- **撤销立即生效**：删掉 `sudo *` 后，同一条 `sudo rm -rf /etc/nginx` 立刻回到 `ask`。
+- **`PATCH` 用于收紧而非撤销**：把 `git push *` 改成 `git push origin main *` 后，`git push --force origin main` 重新需要确认，而 `git push origin main` 继续免询问。
+- 服务器设置了密码时（显式 `--hostname` / `--port` 启动会打印 `server password`），需加 `OPENCODE_PASSWORD=<密码>`；连接指定服务用 `--server http://127.0.0.1:<port>`。
+- **list 出来是空的？先检查 Location。** 不带 `location[directory]` 时接口查的是**服务器自己的默认目录**（后台服务由谁、在哪个目录启动就算哪里），与你终端所在位置无关——实测服务在别的目录启动后，不带参数的 `permission.saved.list` 对该项目返回 `{"data":[]}`，加上 `--param 'location[directory]=<项目绝对路径>'` 才列出真实记录。
+
+#### 企业 / 共享机器：直接禁掉「始终允许」
+
+多台开发机或 CI 跑同一个仓库时，与其事后撤销，不如用托管策略 `policies` 把保存行为关掉：按钮会直接消失，历史记录也会被忽略（`packages/core/src/managed-policy.ts` 的 `saveDenied`）：
+
+```jsonc
+{
+  "policies": [
+    // 对 shell 整体禁用保存；也可以只禁某个资源，如 "shell:sudo *"
+    { "action": "experimental.permission.save", "resource": "shell:*", "effect": "deny" }
+  ]
+}
+```
 
 ### 拒绝时的两种模式
 
@@ -573,7 +671,8 @@ opencode debug agents
 | 设了 `permissions` 里 `git push *` 为 `ask`，结果 `opencode run --auto` 还是放行了 | `--auto` 会自动批准普通 `ask`，只拦 `deny` 和 `required: true` | 在 `policies` 中加 `{ "action": "experimental.tool.auto", "resource": "shell:git push *", "effect": "deny" }` 或直接 `deny` |
 | 写了 `*: allow`，发布产物仍每次弹窗 | `artifact_publish` 属于 `explicitActions`，不吃通配符放行 | 显式写出 `"action": "artifact_publish"` 的 `allow` 规则 |
 | 含 `eval` 的命令直接报错被拦 | 配置了任意 `shell` `deny` 规则时，扫描器拒绝不可静态分析命令 | 改写为静态命令，避免 `eval` 等动态拼接 |
-| 之前点过一次「始终允许」，新会话居然也没再问 | `v2.5.1` 的 `always` 按项目持久化到 SQLite | 如需对某资源禁止持久化，用 `policies` 配置 `experimental.permission.save: deny` |
+| 之前点过一次「始终允许」，新会话居然也没再问，`opencode.json` 里明明写的是 `ask` | `always` 按项目持久化到 SQLite，并以 `fallback` 形式结算（覆盖）你显式写的 `ask` 规则；配置文件与 `opencode debug config` 都看不到它 | `opencode api permission.saved.list` 审计，`opencode api delete /api/permission/saved/<psv_id>` 撤销；要禁止持久化，用 `policies` 配置 `experimental.permission.save: deny` |
+| Desktop 里手一滑就把高危命令「始终允许」了 | `v2.6.0` 起 Desktop / Web 的主按钮是 Always allow，Allow once 在 ▾ 菜单里（上游 #72109） | 立刻用上面的命令撤销；审批高危命令前先点 ▾ 选 Allow once |
 | 设了 `OPENCODE_PERMISSION` 环境变量没效果 | 该变量在 v2 已移除 | 改用 `OPENCODE_CONFIG_CONTENT='{"permissions":[...]}'` 或写入配置文件 |
 | 改了 `opencode.json` 担心没生效 | 主配置支持热重载，但 JSON 语法错误会导致整份文件跳过 | 运行 `opencode debug config` 校验文件是否在列表中，必要时执行 `/reload` |
 
@@ -625,6 +724,14 @@ opencode debug agents
 | 运行时权限评估、`policies` 优先级、`once`/`always`/`reject` 处理 | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L217-L294) | 217-294, 392-454 |
 | `webfetch` 站点级保存模式（`Permission.site`） | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L145-L149) | 145-149 |
 | 项目级持久化授权（`PermissionSaved` 与 SQLite 表） | [`packages/core/src/permission/saved.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission/saved.ts#L58-L83) / [`sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission/sql.ts#L7-L20) | 58-83 / 7-20 |
+| 已保存授权以 `fallback` 结算 `ask`（覆盖显式 `ask`，不改写 `deny` / `allow`） | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/policy.ts#L122-L157) / [`permission.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission.ts#L345-L356) | `v2.7.0` 122-126, 153-157 / 345-356 |
+| `PermissionSaved.list` / `add` / `update` / `remove` | [`packages/core/src/permission/saved.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/saved.ts#L58-L112) | `v2.7.0` 58-112 |
+| 审计 / 撤销 / 收紧接口 `GET`·`PATCH`·`DELETE /api/permission/saved` | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/permission.ts#L43-L90) | `v2.7.0` 43-90 |
+| `opencode api` 子命令（operationId 或 `method path`、`--param`、`--data`） | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/commands.ts#L133-L147) / [`handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/handlers/api.ts#L18-L49) | `v2.7.0` 133-147 / 18-49 |
+| 复合命令逐段保存前缀（`prefix()` 默认只留第一个词） | [`packages/core/src/shell/parse.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/shell/parse.ts#L219-L236) / [`permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/shell/permissions.ts#L52-L62) | `v2.7.0` 219-236, 639-644 / 52-62 |
+| `experimental.permission.save` → `saveDenied()` 隐藏按钮并忽略历史记录 | [`packages/core/src/managed-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/managed-policy.ts#L103-L116) | `v2.7.0` 103-116 |
+| Desktop / Web 主按钮为 Always allow，Allow once 在 ▾ 菜单 | [`packages/desktop/crates/session-view/src/dock/permission.rs`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/desktop/crates/session-view/src/dock/permission.rs#L700-L711) / [`apps/desktop/src/session/timeline/permission/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/desktop/apps/desktop/src/session/timeline/permission/mod.rs#L146-L152) | `v2.7.0` 700-711 / 146-152 |
+| TUI 审批选项顺序 `once` → `always` → `reject` | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/tui/src/routes/session/permission.tsx#L251-L258) | `v2.7.0` 251-258 |
 | 直接拒绝终止轮次 vs 附带反馈继续 | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L352-L361) | 352-361, 412-417 |
 | 外部目录解析与 `external_directory` 授权边界 | [`packages/core/src/file-access.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/file-access.ts#L248-L336) | 248-336 |
 | `~` / `$HOME` 仅对路径类动作展开 | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L111-L132) | 111-132 |

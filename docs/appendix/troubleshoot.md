@@ -760,6 +760,8 @@ The user declined this tool call
 Permission denied: <action>
 ```
 
+反向症状同样常见：`opencode.json` 里明明写了 `{ "action": "shell", "resource": "git push *", "effect": "ask" }`，某条命令却**不再弹窗直接执行**——多半是之前点过「始终允许」，授权被持久化到了 SQLite。
+
 ### 默认权限规则（`v2.5.1`）
 
 | 操作 | Build 默认权限 | Plan 默认权限 | 说明 |
@@ -775,6 +777,16 @@ Permission denied: <action>
 ### 解决方案
 
 - **界面单次/持久授权**：弹出权限确认框时，选择 **Allow once**（仅本次）、**Always allow**（持久化保存；注意 `v2.4.2+` 对 `webfetch` 仅授权当前站点）或 **Reject**（按 `Esc` 拒绝）。
+- **查看并撤销已保存的「始终允许」**（截至 `v2.7.0` 没有管理界面，用 `opencode api`）：已保存授权是项目级、跨会话、重启后仍在的 `allow` 规则，会直接结算（覆盖）显式写的 `ask`，复合命令还会每一段各存一个前缀（`sudo dumpsys x | grep y | head` → `sudo *`、`grep *`、`head *`）。Desktop / Web 自 `v2.6.0` 起主按钮就是 **Always allow**（上游 [#72109](https://github.com/anomalyco/opencode/issues/72109)），高危命令请先点 ▾ 选 **Allow once**：
+
+```bash
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'   # 审计：列出该项目已保存授权（id 形如 psv_xxx）；不带路径会用服务器默认目录，可能返回空
+opencode api delete /api/permission/saved/psv_xxxxxxxx           # 撤销某一条
+opencode api patch /api/permission/saved/psv_xxxxxxxx \
+  --data '{"resource":"git push origin main *"}'                 # 或只收紧范围
+```
+
+  完整实测与 `policies` 禁用方法见 [5.5 权限管控 › 审计与撤销](/5-advanced/05-permissions#审计与撤销-opencode-api-permission-saved)。
 - **配置文件定制规则**（`opencode.json` 使用 v2 有序规则数组，后匹配覆盖先匹配；旧版 `permission` 对象写法仍兼容）：
 
 ```jsonc
@@ -1017,6 +1029,7 @@ opencode mcp list
 | `provider.transport`（原 `AI_APICallError`） | 网络不可达、DNS 失败或流中断 | 检查网络与代理；不可达错误会在 1 小时内自动重连 |
 | `provider.content-filter` | 触发上游内容安全审核 | 调整输入内容或切换模型 |
 | `permission.rejected` | 用户拒绝了工具调用或被权限规则拦截 | 重新确认允许，或调整 `opencode.json` 中的 `permissions` / `policies` |
+| `compaction.unavailable`：`Nothing to compact yet`（日志常见 `background compaction failed` → `Failed to drain Session` / `Session.StepFailedError`） | 小窗口本地模型上 `limit.input − buffer` 的阈值太低，系统提示 + 工具定义就占满，已没有可压缩的对话；自动压缩反复触发，严重时整轮中止或空回复 | 调小 `compaction.buffer`（如 `"8%"` 或 `3000`）与 `keep.tokens`；或换更大窗口并把 `buffer` 设为百分比 `"15%"`；无人值守单次任务可设 `compaction.auto: false`。详见 [5.20 上下文压缩 › 踩坑提醒](/5-advanced/20-compaction#踩坑提醒)。上游 [#69634](https://github.com/anomalyco/opencode/issues/69634) 截至 `v2.7.0` 仍 Open |
 | `tool.execution` | 工具执行出错 | 查看具体工具报错信息与权限/路径设置 |
 
 ### 上下文溢出的提供商错误信息

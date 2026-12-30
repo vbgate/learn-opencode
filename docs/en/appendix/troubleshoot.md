@@ -761,6 +761,8 @@ Or a rule-enforcement error:
 Permission denied: <action>
 ```
 
+The reverse symptom is just as common: `opencode.json` says `{ "action": "shell", "resource": "git push *", "effect": "ask" }`, yet a command **runs without any prompt**—almost always because "Always allow" was clicked earlier and the approval was persisted to SQLite.
+
 ### Default Permission Rules (`v2.5.1`)
 
 | Operation | Build Default | Plan Default | Notes |
@@ -776,6 +778,16 @@ Permission denied: <action>
 ### Solutions
 
 - **Interactive one-time / persistent approval**: At a permission prompt, choose **Allow once**, **Always allow** (persisted; note that since `v2.4.2`, `webfetch` grants are scoped to the current site only), or **Reject** (press `Esc`).
+- **List and revoke saved "Always allow" approvals** (no management UI as of `v2.7.0`; use `opencode api`): a saved approval is a project-scoped, cross-session, restart-surviving `allow` rule that settles (overrides) your explicit `ask`, and compound commands save one prefix per segment (`sudo dumpsys x | grep y | head` → `sudo *`, `grep *`, `head *`). Since `v2.6.0` the Desktop / Web primary button is **Always allow** (upstream [#72109](https://github.com/anomalyco/opencode/issues/72109)); open the ▾ menu and pick **Allow once** for anything risky:
+
+```bash
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'   # Audit: list that project's saved approvals (ids look like psv_xxx); without the path the server's default directory is used and the list may be empty
+opencode api delete /api/permission/saved/psv_xxxxxxxx           # Revoke one
+opencode api patch /api/permission/saved/psv_xxxxxxxx \
+  --data '{"resource":"git push origin main *"}'                 # Or only narrow it
+```
+
+  For the full lab run and how to disable saving with `policies`, see [5.5 Permissions › Audit and Revoke](/en/5-advanced/05-permissions#audit-and-revoke-opencode-api-permission-saved).
 - **Custom rules in config** (`opencode.json` uses v2 ordered rule arrays where later matches override earlier ones; legacy `permission` object syntax remains compatible):
 
 ```jsonc
@@ -1018,6 +1030,7 @@ opencode mcp list
 | `provider.transport` (formerly `AI_APICallError`) | Network unreachable, DNS failure, or stream interruption | Check network/proxy; unreachable hosts auto-retry for up to 1 hour |
 | `provider.content-filter` | Blocked by upstream content moderation | Rephrase your prompt or switch models |
 | `permission.rejected` | User declined the tool call or a permission rule blocked it | Approve the prompt, or update `permissions` / `policies` in `opencode.json` |
+| `compaction.unavailable`: `Nothing to compact yet` (logs show `background compaction failed` → `Failed to drain Session` / `Session.StepFailedError`) | On a small-window local model the `limit.input − buffer` threshold is so low that the system prompt + tool definitions already fill it, leaving no conversation to compact; auto-compaction keeps firing and can abort the turn or return an empty reply | Lower `compaction.buffer` (e.g. `"8%"` or `3000`) and `keep.tokens`; or move to a larger window and set `buffer` to the percentage `"15%"`; for unattended one-shot tasks set `compaction.auto: false`. See [5.20 Compaction › Common Pitfalls](/en/5-advanced/20-compaction#common-pitfalls). Upstream [#69634](https://github.com/anomalyco/opencode/issues/69634) was still open at `v2.7.0` |
 | `tool.execution` | Tool execution failed | Inspect the specific tool error message, permissions, and file paths |
 
 ### Context Overflow Provider Error Messages

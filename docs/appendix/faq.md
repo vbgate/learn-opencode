@@ -302,7 +302,7 @@ opencode mini -m anthropic/claude-sonnet-4-6
 
 **方法 1：弹窗里选择「始终允许（Always allow）」**
 
-TUI 弹出权限确认条时，用 `←`/`→`（或 `h`/`l`）选中 **Always allow**，按 `Enter` 确认。该授权会**按当前项目持久化存入 SQLite**，下次重开会话也不用再问（`shell` 会自动收缩为安全命令前缀，`webfetch` 仅放行当前站点，且绝不会覆盖任何 `deny` 规则）。
+TUI 弹出权限确认条时，用 `←`/`→`（或 `h`/`l`）选中 **Always allow**，按 `Enter` 确认。该授权会**按当前项目持久化存入 SQLite**，下次重开会话也不用再问（`shell` 会自动收缩为安全命令前缀，`webfetch` 仅放行当前站点，且绝不会覆盖任何 `deny` 规则）。注意它**会覆盖你显式写的 `ask` 规则**，而且 Desktop / Web 从 `v2.6.0` 起把它做成了主按钮——误点后按下文「误点了始终允许怎么办」撤销。
 
 **方法 2：配置文件写 v2 复数 `permissions` 有序规则数组**
 
@@ -338,6 +338,25 @@ opencode run --auto "运行单元测试并修复失败用例"
 - 但它**不会越过任何 `deny` 规则**（包括 `permissions` 和 `policies` 中的 `tool.use: deny`）；
 - 如果某个操作希望日常可点确认、但在 `--auto` 下**绝不自动放行**，请在 `opencode.json` 顶层 `policies` 中配置 `experimental.tool.auto: deny`。详见 [5.5 权限管控](../5-advanced/05-permissions)。
 :::
+
+---
+
+### Q: 误点了「始终允许」，怎么查看和撤销已保存的授权？
+
+**A**: 截至 `v2.7.0`，TUI 和 Desktop 都没有管理界面，用 `opencode api` 三条命令解决（源码接口 `GET` / `PATCH` / `DELETE /api/permission/saved`）：
+
+```bash
+# 1. 列出某项目已保存的全部授权（id 形如 psv_xxx；务必带项目绝对路径，否则用的是服务器默认目录）
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'
+
+# 2. 撤销某一条
+opencode api delete /api/permission/saved/psv_xxxxxxxx
+
+# 3. 或只收紧范围，例如把 git push * 改成只放行 main 分支
+opencode api patch /api/permission/saved/psv_xxxxxxxx --data '{"resource":"git push origin main *"}'
+```
+
+为什么要重视：已保存授权是**项目级、跨会话、重启后仍在**的 `allow` 规则，会直接结算（覆盖）你在 `opencode.json` 里写的 `ask`；复合命令还会**每一段各存一个前缀**——对 `sudo dumpsys x | grep y | head` 点一次「始终允许」，实际写入的是 `sudo *`、`grep *`、`head *`。原理、实测表与 `policies` 禁用方法见 [5.5 权限管控 › 审计与撤销](../5-advanced/05-permissions#审计与撤销-opencode-api-permission-saved)。
 
 ---
 

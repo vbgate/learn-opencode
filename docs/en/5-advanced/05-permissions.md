@@ -7,7 +7,7 @@ lesson: "5.5"
 duration: "20 minutes"
 practice: "15 minutes"
 level: "Advanced"
-description: "Configure OpenCode permissions and auto-approval (--auto / --yolo / --dangerously-skip-permissions): ordered rules for shell, edit, read, and MCP plus non-bypassable policies."
+description: "Configure OpenCode permissions and auto-approval (--auto / --yolo): ordered rules for shell, edit, read, and MCP, non-bypassable policies, and how to audit or revoke saved Always-allow approvals."
 tags:
   - "Permissions"
   - "Security"
@@ -36,6 +36,7 @@ Key takeaways from this lesson:
 - Write global and fine-grained rules with the native v2 plural `permissions` ordered rule array
 - Distinguish common permission actions (`shell`, `edit`, `read`, `subagent`, `external_directory`, `artifact_publish`, and MCP tools) and wildcard matching rules
 - Explain rule evaluation precedence, multi-resource aggregation, and project-scoped persistent approvals
+- Audit rules left behind by an accidental "Always allow" with `opencode api permission.saved.list`, then revoke (`DELETE /api/permission/saved/<id>`) or narrow (`PATCH`) them
 - Understand the true permission boundaries of `--auto` / `autoaccept` in the TUI and non-interactive `opencode run`
 - Enforce top-priority `policies` across Providers, tools, MCP servers, Skills, plugins, and automatic approvals
 - Migrate legacy v1 `permission` / `tools` configurations cleanly to v2
@@ -271,8 +272,6 @@ On top of that baseline, OpenCode `v2.5.1` applies several built-in guardrails:
 3. **Built-in Agent restrictions**: `plan` denies edits outside `~/.opencode/plan/*`; `general` denies `question` and `subagent`; `explore` allows only read, search, read-only Shell, and external directory lookups. See [5.2c Agent Permissions & Security](/en/5-advanced/02c-agent-permissions) for the full matrix and customization details.
 4. **Built-in browser disabled by default**: `BrowserPlugin` appends a deny rule after config loading so sessions without an attached browser tab cannot drive the desktop browser.
 
-<AdInArticle />
-
 ### External Directory Access Control (`external_directory`)
 
 Whenever `read`, `edit`, `write`, `patch`, `shell` (such as `cd ..` or targeting an external working directory), or image/video file output touches a path **outside the current working directory and project Git root**, `FileAccess` runs an `action: "external_directory"` permission check against `<dir>/*` (using the parent directory if the target is a file).
@@ -349,6 +348,8 @@ If a command uses `eval` or other dynamic constructs that the scanner cannot sta
 
 > 💡 Remember the trailing ` *` rule: `"git status *"` matches both `git status` and `git status --short`.
 
+<AdInArticle />
+
 ---
 
 ## Approval Decisions: `once` / `always` / `reject`
@@ -371,6 +372,103 @@ Unlike v1—where `always` applied only to the current session—`v2.5.1` persis
    - MCP-sourced `skill` saves a versioned `<id>@<version>` pattern, ensuring a remote Skill version update triggers a fresh confirmation.
    - `external_directory` saves the target external directory glob (or the external project root's `*` if the path belongs to another project).
 2. **`fallback` semantics**: Saved approvals only settle requests that would otherwise resolve to `ask`—they **never override any `deny` rule**. If managed `policies` sets `experimental.permission.save: deny` for that resource, OpenCode hides "Always allow" and ignores any previously saved records.
+
+### Saved Approvals Are a Hidden Layer: Know What They Override
+
+The `fallback` semantics in `packages/core/src/permission/policy.ts` (`evaluateRule`) boil down to one sentence:
+
+> **Any request that resolves to `ask`—whether from an explicit `ask` rule you wrote or the default when no rule matches—is first checked against the project's saved approvals. A match becomes `allow`. Only `deny` and `allow` are left untouched.**
+
+In other words: **the `ask` rules you carefully wrote in `opencode.json` are not a hard boundary.** A single "Always allow" punches a permanent hole through them for that project, while the config file stays byte-for-byte identical and `opencode debug config` shows nothing. Here is a lab run against the `v2.6.7` server (isolated HOME, project config `shell * → ask`):
+
+| Step | Action | Result |
+| --- | --- | --- |
+| 1 | Request `git push origin main` | `ask` (config asks) |
+| 2 | Reply `always`; the tool proposed the prefix `git push *` | 1 row written: `shell: git push *` |
+| 3 | **Same config**, request `git push origin main` again | **`allow`** (no prompt) |
+| 4 | Request the more dangerous `git push --force origin main` | **`allow`** (covered by the `git push *` prefix) |
+| 5 | Request `rm -rf dist` while config has `shell: rm * → deny` | `deny` (`deny` always wins; no prompt is even created) |
+
+Compound commands have a larger blast radius: the scanner splits them into sub-commands and **saves one prefix per segment**, keeping only the first word for any program not listed in `TWO_WORD` / `THREE_PAIR` / `THREE_WORD` (`prefix()` in `packages/core/src/shell/parse.ts`). The table below is the real output of `ShellParse.scan()` on `v2.7.0`:
+
+| The command you clicked "Always allow" on | Prefixes actually written to the database | Why it hurts |
+| --- | --- | --- |
+| `sudo dumpsys device \| grep -E "sync" \| head -n 30` | `sudo *`, `grep *`, `head *` | One read-only diagnostic buys `sudo *` for the whole project; `sudo rm -rf /etc/nginx` stops asking too (upstream [#64627](https://github.com/anomalyco/opencode/issues/64627)) |
+| `kubectl get pods -n prod && kubectl delete pod bad-pod -n prod` | `kubectl get *`, `kubectl delete *` | The mutating verb is permanently approved alongside the read |
+| `rm -rf ./dist && npm run build` | `rm *`, `npm run build *` | `rm *` approves every `rm` in the project |
+| `curl -s https://example.com \| bash` | `curl *`, `bash *` | Any URL piped into any `bash` |
+| `cat ~/.ssh/id_rsa` | `cat *` | Reads any file, including sensitive files outside the project |
+| `git push origin main` | `git push *` | `--force` is covered as well |
+
+### Which Button Is the Primary Action? Desktop / Web vs. TUI
+
+The same approval card has a different default per client (per the `v2.7.0` source):
+
+| Client | Saveable request (tool proposed `save` patterns) | Non-saveable request |
+| --- | --- | --- |
+| **Desktop and Web** (the same Rune UI, `session-view/src/dock/permission.rs`) | The main button (`Variant::Submit`) is **Always allow**; **Allow once is tucked into the ▾ menu on the right**, two clicks away | The main button is **Allow once** |
+| **TUI** (`routes/session/permission.tsx`) | Options are listed `once` → `always` → `reject`, so **Allow once comes first** | Only `once` and `reject` |
+
+::: warning The muscle-memory trap (upstream #72109; fix not merged as of `v2.7.0`)
+Since `v2.6.0` (PR [#71526](https://github.com/anomalyco/opencode/pull/71526)), Desktop / Web make Always allow the one-click primary button. If you rely on `ask` rules to guard `git push` or `kubectl delete`, one habitual Enter stores a **durable, project-scoped rule that overrides `ask`** in the database. The community PR that swaps the buttons, [#73250](https://github.com/anomalyco/opencode/pull/73250), was still open at `v2.7.0`; until it lands, open the ▾ menu and pick **Allow once** for anything risky.
+:::
+
+### Audit and Revoke: `opencode api permission.saved.*`
+
+As of `v2.7.0`, neither the TUI nor Desktop has a screen to list or revoke saved approvals (upstream [#74037](https://github.com/anomalyco/opencode/issues/74037) is the open Permission-editor request), and the official docs only say "Review broad approvals and remove those no longer needed." The actual entry points are three HTTP routes (`packages/protocol/src/groups/permission.ts`), reachable straight from the `opencode api` subcommand:
+
+```bash
+# 1. List every saved approval for a project (always pass the absolute path; see the note below)
+opencode api permission.saved.list --param 'location[directory]=/abs/path/to/project'
+# Equivalent: opencode api get '/api/permission/saved?location[directory]=/abs/path/to/project'
+
+# 2. Revoke one row (ids look like psv_xxx; take it from step 1)
+opencode api delete /api/permission/saved/psv_2c4b7de39001vxjZb63abWXwUW
+# Equivalent: opencode api permission.saved.remove --param id=psv_2c4b7de39001vxjZb63abWXwUW
+
+# 3. Narrow instead of revoke: turn git push * into main-branch-only
+opencode api patch /api/permission/saved/psv_2c4b4323c002UbbH6rEI4lqIsi \
+  --data '{"resource":"git push origin main *"}'
+
+# Or filter by project id: --param projectID=<id> (map ids to paths with opencode api get /api/project)
+```
+
+Response shape (captured on `v2.6.7`):
+
+```json
+{
+  "data": [
+    {
+      "id": "psv_2c4b7de39001vxjZb63abWXwUW",
+      "projectID": "5ac5bfb2fad234bf5549f57c3c09867159c0210d",
+      "action": "shell",
+      "resource": "sudo *",
+      "time": { "created": 1798596714041, "updated": 1798596714041 }
+    }
+  ]
+}
+```
+
+What the lab confirmed:
+
+- **It survives a server restart**: `time.created` was still there after `opencode serve` was killed and restarted, and the rule kept applying until revoked.
+- **Revocation is immediate**: after deleting `sudo *`, the very same `sudo rm -rf /etc/nginx` went back to `ask`.
+- **Use `PATCH` to narrow, not just to revoke**: changing `git push *` to `git push origin main *` made `git push --force origin main` prompt again while `git push origin main` stayed silent.
+- If the server has a password (an explicit `--hostname` / `--port` start prints `server password`), export `OPENCODE_PASSWORD=<password>`; target a specific server with `--server http://127.0.0.1:<port>`.
+- **Empty list? Check the Location first.** Without `location[directory]` the route queries the **server's own default directory** (wherever, and by whomever, the background service was started), regardless of your terminal's cwd. In the lab, with the server started in another directory, a bare `permission.saved.list` returned `{"data":[]}` for the project; adding `--param 'location[directory]=<absolute project path>'` listed the real rows.
+
+#### Enterprise / shared machines: disable "Always allow" up front
+
+When several dev machines or CI runners share one repo, prevent the problem instead of cleaning up after it: a managed `policies` rule removes the button and makes OpenCode ignore existing records (`saveDenied` in `packages/core/src/managed-policy.ts`):
+
+```jsonc
+{
+  "policies": [
+    // Deny saving for all of shell; narrow it to one resource with e.g. "shell:sudo *"
+    { "action": "experimental.permission.save", "resource": "shell:*", "effect": "deny" }
+  ]
+}
+```
 
 ### Two Rejection Modes
 
@@ -574,7 +672,8 @@ If legacy fields were skipped during loading, locate the log directory with `ope
 | `git push *` is set to `ask` in `permissions`, yet `opencode run --auto` still runs it | `--auto` auto-approves regular `ask` requests and only stops on `deny` or `required: true` | Add `{ "action": "experimental.tool.auto", "resource": "shell:git push *", "effect": "deny" }` under `policies`, or use `deny` directly |
 | Publishing an artifact still prompts even with `*: allow` | `artifact_publish` is in `explicitActions` and ignores wildcard allows | Add an explicit `"action": "artifact_publish"` allow rule |
 | Commands containing `eval` fail immediately | Whenever any `shell` `deny` rule exists, the scanner blocks unverifiable commands | Rewrite as static commands without `eval` or dynamic shell construction |
-| Clicking "Always allow" once still auto-approves in new sessions | `v2.5.1` persists `always` per project in SQLite | To block persistence for a resource, add `experimental.permission.save: deny` under `policies` |
+| Clicked "Always allow" once; new sessions stopped asking even though `opencode.json` says `ask` | `always` persists per project in SQLite and settles (overrides) your explicit `ask` rules as a `fallback` layer; neither the config file nor `opencode debug config` shows it | Audit with `opencode api permission.saved.list`, revoke with `opencode api delete /api/permission/saved/<psv_id>`; to block persistence for a resource, add `experimental.permission.save: deny` under `policies` |
+| A slip of the mouse in Desktop permanently approved a dangerous command | Since `v2.6.0` the Desktop / Web primary button is Always allow and Allow once sits in the ▾ menu (upstream #72109) | Revoke immediately with the commands above; open the ▾ menu and pick Allow once before approving anything risky |
 | Setting `OPENCODE_PERMISSION` has no effect | That environment variable was removed in v2 | Use `OPENCODE_CONFIG_CONTENT='{"permissions":[...]}'` or a config file instead |
 | Edits to `opencode.json` don't seem to apply | Hot reload is enabled, but invalid JSON causes the entire file to be skipped | Run `opencode debug config` to verify the file loaded, and run `/reload` if needed |
 
@@ -626,6 +725,14 @@ You learned:
 | Runtime permission evaluation, `policies` precedence, and `once`/`always`/`reject` handling | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L217-L294) | 217-294, 392-454 |
 | `webfetch` origin-scoped save pattern (`Permission.site`) | [`packages/core/src/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission.ts#L145-L149) | 145-149 |
 | Project-scoped persistent approvals (`PermissionSaved` and SQLite table) | [`packages/core/src/permission/saved.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission/saved.ts#L58-L83) / [`sql.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/permission/sql.ts#L7-L20) | 58-83 / 7-20 |
+| Saved approvals settle `ask` as a `fallback` (override explicit `ask`, never `deny` / `allow`) | [`packages/core/src/permission/policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/policy.ts#L122-L157) / [`permission.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission.ts#L345-L356) | `v2.7.0` 122-126, 153-157 / 345-356 |
+| `PermissionSaved.list` / `add` / `update` / `remove` | [`packages/core/src/permission/saved.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/permission/saved.ts#L58-L112) | `v2.7.0` 58-112 |
+| Audit / revoke / narrow routes `GET`·`PATCH`·`DELETE /api/permission/saved` | [`packages/protocol/src/groups/permission.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/protocol/src/groups/permission.ts#L43-L90) | `v2.7.0` 43-90 |
+| `opencode api` subcommand (operation ID or `method path`, `--param`, `--data`) | [`packages/cli/src/commands/commands.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/commands.ts#L133-L147) / [`handlers/api.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/commands/handlers/api.ts#L18-L49) | `v2.7.0` 133-147 / 18-49 |
+| One saved prefix per compound-command segment (`prefix()` keeps only the first word by default) | [`packages/core/src/shell/parse.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/shell/parse.ts#L219-L236) / [`permissions.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/shell/permissions.ts#L52-L62) | `v2.7.0` 219-236, 639-644 / 52-62 |
+| `experimental.permission.save` → `saveDenied()` hides the button and ignores past records | [`packages/core/src/managed-policy.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/managed-policy.ts#L103-L116) | `v2.7.0` 103-116 |
+| Desktop / Web primary button is Always allow; Allow once lives in the ▾ menu | [`packages/desktop/crates/session-view/src/dock/permission.rs`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/desktop/crates/session-view/src/dock/permission.rs#L700-L711) / [`apps/desktop/src/session/timeline/permission/mod.rs`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/desktop/apps/desktop/src/session/timeline/permission/mod.rs#L146-L152) | `v2.7.0` 700-711 / 146-152 |
+| TUI approval option order `once` → `always` → `reject` | [`packages/tui/src/routes/session/permission.tsx`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/tui/src/routes/session/permission.tsx#L251-L258) | `v2.7.0` 251-258 |
 | Direct rejection ending the turn vs. rejection with feedback continuing | [`packages/core/src/session/runner/step.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/runner/step.ts#L352-L361) | 352-361, 412-417 |
 | External directory resolution and `external_directory` authorization boundary | [`packages/core/src/file-access.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/file-access.ts#L248-L336) | 248-336 |
 | `~` / `$HOME` expansion restricted to path-based actions | [`packages/core/src/config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/config/plugin/agent.ts#L111-L132) | 111-132 |

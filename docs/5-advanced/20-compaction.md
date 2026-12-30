@@ -576,12 +576,39 @@ v2.6.3 按下面的顺序加载配置，后面的覆盖前面的（同一目录�
 | 直连 OpenAI API 时 GPT-5.4 或 GPT-6.1 Sol 才 23 万多就压缩，比以前早很多 | 同样是 `v2.6` 的默认收口：GPT-6.1+ Sol/Terra 为 500k，其余取第一个涨价阶梯点 | 同上，可用 `"-opencode.provider.openai-context-caps"` 退出 |
 | 压缩后模型记不住细节 | 保留的原文太少（默认 15,000 token），或摘要漏了要点 | 调大 `keep.tokens`，或压缩后手动补一句关键信息 |
 | 压缩了还是超限 | 余量太小，或摘要请求本身被拒 | 调大 `buffer`；摘要请求会自动按 85%、70%、50%、35% 逐级缩小，四级都被拒才会失败 |
+| 小窗口本地模型反复出现 `Nothing to compact yet`，回合中止或空回复 | `limit.input − buffer` 的阈值低于系统提示 + 工具定义的大小，窗口里没有可压缩的对话 | 调小 `buffer` 与 `keep.tokens`、提高 `limit.input`，或单次任务设 `auto: false`；见下文专节 |
 | 压缩刚完成，Context 里的 token 和百分比不见了 | 侧栏只统计最近一次压缩之后的 AI 回复用量 | 再发一条消息，新数值就会出现 |
 | Context 百分比显示不正确 | 模型目录数据过期 | 等下一次目录刷新（每 5 分钟一次），或重启 OpenCode |
 | 设了 `auto: false`，超限时直接报错 | 关掉自动压缩后，溢出恢复也一并关闭 | 手动 `/compact` 后重发，或重新打开 `auto` |
 | 账单里多出几次摘要请求 | 后台摘要白写了 | 设 `"background": false` |
 | 贴图多时报 413 或 Copilot 408 | 请求体过大，不是上下文超长 | 通常会自动裁旧附件重试，仍不行会自动压缩，详见 [2.1d](/2-daily/01d-images) |
 | `prune`、`reserved` 写了没反应 | 旧字段：`prune` 已移除，`reserved` 已改名 `buffer` | 按上面的迁移表改写 |
+
+### 小窗口本地模型：`Nothing to compact yet` 反复触发甚至中止回合
+
+用 Ollama / llama.cpp 跑 24k～32k 的小模型，尤其是**无界面的 agent worker**（每个任务一个新会话、整段上下文一次性塞进去）时，会碰到一条看似自相矛盾的报错：
+
+```text
+level=WARN  message="background compaction failed" cause="...compaction.unavailable...Nothing to compact yet"
+level=ERROR message="Failed to drain Session" cause="Session.StepFailedError: Nothing to compact yet"
+```
+
+**原因**：自动压缩的阈值是 `limit.input − buffer`。比如 `limit.input = 24000`、`buffer = 15000`，阈值只剩 9,000 token，而系统提示 + 全部工具定义本身就占 5,000～8,000——第一条消息刚发出去就「到阈值」，可窗口里**没有可压缩的对话**；当压缩器找不到任何可摘要的文本时，就直接抛出 `compaction.unavailable: Nothing to compact yet`（`NOTHING_TO_COMPACT`，`packages/core/src/session/compaction.ts`）。两种典型后果：整轮直接中止、没有任何回复；或每 50 秒左右反复触发一次压缩，最后以一条**空的** assistant 消息收尾（`finish: "stop"`，`content: []`），界面不报错。
+
+**处理**（第 1 条为报告者实测有效的组合，其余按源码推导）：
+
+1. **换更大的窗口 + 百分比余量**：把 `limit` 提到 `context: 49152`、`input: 32000`、`output: 16000`，并把 `compaction.buffer` 设成百分比 `"15%"`，让阈值随窗口缩放（#69634 报告者用这组配置彻底消失）；
+2. 没法换模型时，把 `buffer` 调小到窗口的 8%～10%，或直接给 token 数（如 `"buffer": 3000`），让阈值落在「系统提示之后仍有对话可压」的位置；
+3. 同时调小 `keep.tokens`：默认 15,000 不会随阈值自动收缩，小窗口下等于把整段对话都当成「保留尾部」；
+4. 无人值守、单次任务、不需要多轮记忆的 worker 直接关掉自动压缩：`"compaction": { "auto": false }`（`auto` 关闭后只有手动 `/compact` 会压缩，超限直接报错），由任务脚本自己控制上下文长度。
+
+```jsonc
+{
+  "compaction": { "auto": true, "buffer": 3000, "keep": { "tokens": 2000 } }
+}
+```
+
+> 上游状态：[#69634](https://github.com/anomalyco/opencode/issues/69634) 截至 `v2.7.0` 仍为 Open（2026-12-29 仍有人在 `2.6.7` 复现），尚无修复 PR 合并；`v2.7.0` 已合并的 [#72456](https://github.com/anomalyco/opencode/pull/72456) 只修复了「小 `buffer` 把摘要输出截断」，与这里的触发阈值问题无关。
 
 ### 压缩摘要质量不高
 

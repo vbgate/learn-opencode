@@ -576,12 +576,39 @@ If you want to change a model's context or output limit (for example, to trigger
 | Through the direct OpenAI API, GPT-5.4 or GPT-6.1 Sol compacts at only 230-odd thousand, far earlier than before | Also the `v2.6` default caps: 500k for GPT-6.1+ Sol/Terra, and the first pricing step-up point for the rest | Same as above; you can opt out with `"-opencode.provider.openai-context-caps"` |
 | The model forgets details after compaction | Too little original text is retained (15,000 tokens by default), or the summary missed a key point | Raise `keep.tokens`, or manually add a line of key information after compaction |
 | Still over the limit after compaction | The buffer is too small, or the summary request itself was rejected | Raise `buffer`; the summary request shrinks automatically through 85%, 70%, 50%, and 35%, and only fails if all four levels are rejected |
+| Small-window local model keeps hitting `Nothing to compact yet`; the turn aborts or replies empty | The `limit.input − buffer` threshold is below the size of the system prompt + tool definitions, so nothing compactable is in the window | Lower `buffer` and `keep.tokens`, raise `limit.input`, or set `auto: false` for one-shot tasks; see the section below |
 | Right after compaction, the tokens and percentage in Context disappear | The sidebar only counts usage from AI replies after the most recent compaction | Send another message and the new figures appear |
 | The Context percentage displays incorrectly | The model catalog data is stale | Wait for the next catalog refresh (every 5 minutes), or restart OpenCode |
 | With `auto: false` set, going over the limit errors out directly | Turning off auto-compaction also turns off overflow recovery | Run `/compact` manually and resend, or turn `auto` back on |
 | A few extra summary requests show up on the bill | Background summaries were written for nothing | Set `"background": false` |
 | 413, or Copilot 408, when pasting many images | The request body is too large, not the context being too long | Old attachments are usually trimmed and retried automatically, with automatic compaction if that still fails; see [2.1d](/en/2-daily/01d-images) for details |
 | Writing `prune` or `reserved` has no effect | Legacy fields: `prune` has been removed, and `reserved` has been renamed `buffer` | Rewrite them according to the migration table above |
+
+### Small-Window Local Models: `Nothing to compact yet` Loops and Aborts the Turn
+
+Running a 24k–32k model through Ollama / llama.cpp—especially as a **headless agent worker** (one fresh session per task, the whole context delivered up front)—produces a seemingly paradoxical error:
+
+```text
+level=WARN  message="background compaction failed" cause="...compaction.unavailable...Nothing to compact yet"
+level=ERROR message="Failed to drain Session" cause="Session.StepFailedError: Nothing to compact yet"
+```
+
+**Cause**: the auto-compaction threshold is `limit.input − buffer`. With `limit.input = 24000` and `buffer = 15000`, the threshold is only 9,000 tokens, while the system prompt plus every tool definition already takes 5,000–8,000. The first message crosses the threshold, yet the window holds **no conversation to compact**; when the compactor finds no text to summarize it fails with `compaction.unavailable: Nothing to compact yet` (`NOTHING_TO_COMPACT` in `packages/core/src/session/compaction.ts`). Two typical outcomes: the turn aborts with no reply at all, or compaction re-fires roughly every 50 seconds and ends with an **empty** assistant message (`finish: "stop"`, `content: []`) while the UI shows no error.
+
+**Fix** (step 1 is the combination the reporter confirmed; the rest follow from the source):
+
+1. **Use a larger window plus a percentage buffer**: raise `limit` to `context: 49152`, `input: 32000`, `output: 16000`, and set `compaction.buffer` to the percentage `"15%"` so the threshold scales with the window (this exact setup made it disappear for the #69634 reporter);
+2. If you cannot switch models, lower `buffer` to 8–10% of the window, or give a token count directly (for example `"buffer": 3000`), so the threshold lands where real conversation exists beyond the system prompt;
+3. Lower `keep.tokens` as well: the default of 15,000 is never shrunk to fit the threshold, so on a small window the whole conversation counts as the "kept tail";
+4. For unattended, single-shot workers that do not need multi-turn memory, turn auto-compaction off—`"compaction": { "auto": false }` (with `auto` off only a manual `/compact` runs, and an overflow becomes an error)—and let the task script control context length.
+
+```jsonc
+{
+  "compaction": { "auto": true, "buffer": 3000, "keep": { "tokens": 2000 } }
+}
+```
+
+> Upstream status: [#69634](https://github.com/anomalyco/opencode/issues/69634) was still open at `v2.7.0` (reproduced on `2.6.7` as late as 2026-12-29) with no fix PR merged. The `v2.7.0` fix [#72456](https://github.com/anomalyco/opencode/pull/72456) only stopped a small `buffer` from truncating the summary output; it does not address this threshold problem.
 
 ### Poor Summary Quality
 
