@@ -1,6 +1,6 @@
 ---
 title: "OpenCode 常见报错排查：Failed to send prompt、Ollama 与 MCP"
-description: "从第一条错误定位 OpenCode 安装、模型权限、发送失败、空响应、附件、MCP 断线与 v2.7.0 找不到 webfetch 工具的问题，附日志位置及复查命令。"
+description: "从第一条错误定位 OpenCode 安装、模型权限、发送失败、空响应、附件、MCP 断线、找不到 webfetch、Skill 或 Agent 凭空消失、opencode run 误拒权限与多进程 OAuth 集体掉线的问题，附日志位置及复查命令。"
 ---
 
 # 故障排除
@@ -15,6 +15,9 @@ description: "从第一条错误定位 OpenCode 安装、模型权限、发送�
 - [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) 先开 `/new` 判断是否属于「长会话历史污染」，再用 `/compact` 或调整 `headerTimeout`。
 - [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) 常见于 Linux 发行版提前从源码 tag 打包，详见第 8 节。
 - [找不到 `webfetch` 工具 / 自定义 Agent 抓不到网页](#webfetch-missing-code-mode) 先确认是否已升级到 `v2.7.0`（独立工具已迁入 Code Mode `fetch()`），再检查该 Agent 是否 deny 了 `execute` 或 `webfetch`，详见第 9 节。
+- [新写的 Skill、Agent 或命令没报错却找不到](#frontmatter-leading-quote-skipped)（`/skills`、`opencode debug agents`、`/` 补全里都没有），先查 frontmatter 里有没有**以引号开头的值**，详见第 10 节。
+- [`This non-interactive run cannot ask the user for permission`](#run-session-shared-auto-reject) 出现在桌面端 / TUI 正开着的会话里，先看是不是脚本用 `opencode run --session <id>` 接入了同一个会话，详见第 11 节。
+- [`refresh token has already been used`](#oauth-refresh-lock) 让同一台机器的多个 OpenCode 进程一起掉线，先核对各进程的 state 目录是否一致。
 - [本地 Ollama 不显示](../1-start/04g-ollama#check-local)，从服务所在机器验证模型列表。
 - [Web UI 无法配对](../5-advanced/09a-remote-basics)，先分清前台实例和后台服务。
 
@@ -379,8 +382,6 @@ OpenCode 每次发请求都会把**当前会话保存在 `opencode.db` 中的完
    - 调大后若报错变成 `Provider request failed with HTTP 504`，说明是**上游 Provider 自己的网关超时**（而非 OpenCode 本机断连），建议精简图片附件、执行 `/compact` 或切换 Provider。
 4. **本地抓原始 400 响应体（不泄露隐私）**：当上游只返回泛化的 `param: messages` 时，可写一个本地插件放进 `~/.config/opencode/plugins/`，挂载 `http.response` Hook 仅在 `status === 400` 时把上游原始错误 JSON 写入本地日志定位具体字段。
 
-<AdInArticle />
-
 ### 8. Desktop `v2.6` 报 `No compatible browser engine is available` 或老旧 CPU 启动崩溃 {#desktop-browser-engine-mismatch}
 
 **症状**：
@@ -442,6 +443,88 @@ OpenCode 每次发请求都会把**当前会话保存在 `opencode.db` 中的完
 5. **拿回来的是原始 HTML**：`fetch()` 不再自动转 Markdown，也没有 5 MB 上限；要干净正文可在脚本里截取 `<main>`，或接 Firecrawl / Context7 这类 MCP。默认超时 30 秒，最多 20 次重定向。
 
 更多细节（原始 HTML 处理、Cloudflare 拦截、超时与重定向）见 [5.23 网络搜索与获取](../5-advanced/23-web-search) 第 3–7 节。
+
+---
+
+<AdInArticle />
+
+### 10. 新写的 Skill、Agent 或命令「凭空消失」，没有任何报错（frontmatter 值以引号开头） {#frontmatter-leading-quote-skipped}
+
+**症状**：
+- `.opencode/skills/release/SKILL.md` 明明存在，TUI 里输入 `/skills` 或 `@release` 却找不到它，界面不报任何错
+- `.opencode/agents/shipper.md` 没出现在 <kbd>Tab</kbd> 切换列表，`opencode debug agents` 的输出里也没有
+- `.opencode/commands/deploy.md` 从 `/` 补全里消失
+- 这些文件往往是从其他 Agent（Claude Code 等）复制过来的，`description` 或 `argument-hint` 长这样：`"Ship it" checklist for releases`
+
+**原因**：这种写法在 YAML 里是非法的——引号括起来的字符串后面又跟了裸文本。OpenCode 解析 frontmatter 时会先按标准 YAML 解析，失败后调用 `sanitize()` 自动修复常见的「其他 Agent 容忍、YAML 不容忍」写法（未加引号的冒号、`[Tag] text`、`` `cmd` text ``、`@scope text`` 等，会被改写成块标量），但它对**以 `"` 或 `'` 开头的值原样返回、不做修复**（`v2.7.0` 的 [`packages/core/src/config/markdown.ts` 第 56 行](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/markdown.ts#L56)），于是重试仍然失败，**整个文件被跳过**。三种文件的可见程度还不一样：
+
+| 文件 | 加载位置（`v2.7.0`） | 日志级别（默认 `INFO`） | 日志原文 |
+|------|----------------------|------------------------|----------|
+| Skill `SKILL.md` | [`config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill.ts#L203-L211) | **`DEBUG`**，默认完全看不到 | `skill file skipped` … `reason=markdown` |
+| Agent `.md` | [`config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/agent.ts#L150-L154) | `WARN`，日志文件里能看到 | `agent file skipped` … `reason=markdown` |
+| Command `.md` | [`config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/command.ts#L141-L144) | `WARN`，日志文件里能看到 | `command file skipped` … `reason=markdown` |
+
+**解决方案**：
+1. 让整个值成为**一个**合法的 YAML 标量。最省事的是用单引号把整体包起来，或者改用块标量：
+
+    ```yaml
+    # ❌ 整个文件被静默跳过：引号括起来的字符串后面还有裸文本
+    description: "Ship it" checklist for releases
+
+    # ✅ 整体用单引号包裹
+    description: '"Ship it" checklist for releases'
+
+    # ✅ 或者用块标量
+    description: |-
+      "Ship it" checklist for releases
+    ```
+
+    命令文件里的 `argument-hint` 同理，写成 `argument-hint: '"<task>" [--session] [--plan]'`。
+2. 对照下表判断手里的写法是否安全（用 `v2.7.0` 的 `SkillFile.parse()` 逐条实跑得出）：
+
+    | Frontmatter 写法 | 结果 |
+    |------------------|------|
+    | `"Ship it" checklist for releases`（双引号开头 + 后接文本） | ❌ 整个文件被跳过 |
+    | `'Ship it' checklist for releases`（单引号开头 + 后接文本） | ❌ 整个文件被跳过 |
+    | `"Deploy": go`（引号后面跟冒号） | ❌ 整个文件被跳过 |
+    | `"Ship it"`（整个值都在引号里） | ✅ 正常加载 |
+    | `Run the "Ship it" checklist`（引号出现在中间） | ✅ 正常加载 |
+    | `"Ship it" # 发布前检查`（引号后只有 YAML 注释） | ✅ 正常加载，值为 `Ship it` |
+    | `Deploy: the checklist`（未加引号的冒号） | ✅ 自动修复为块标量 |
+    | `[Release] ship it`、`` `npm test` ``、`@scope text` | ✅ 自动修复 |
+
+3. 确认到底跳过了哪个文件。Skill 的跳过日志只有 `DEBUG` 级别，必须临时调高日志级别才能看到：
+
+    ```bash
+    # 在项目目录执行；Agent / 命令的跳过是 WARN，直接翻日志文件即可
+    OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep "skipped"
+    # level=DEBUG message="skill file skipped" filepath=…/.opencode/skills/release/SKILL.md reason=markdown
+    # level=WARN  message="command file skipped" filepath=…/.opencode/commands/deploy.md reason=markdown
+    ```
+
+    改完保存即可，磁盘 Skills / Agent / 命令都会自动热重载，再用 `/skills` 或 `opencode debug agents` 复查一遍。
+
+**上游状态**：[#77504](https://github.com/anomalyco/opencode/issues/77504) 已被维护者复现，`v2.7.0` 与 `dev` 均存在；修复 PR [#77507](https://github.com/anomalyco/opencode/pull/77507) / [#77505](https://github.com/anomalyco/opencode/pull/77505) 截至 2027-01-02 尚未合并。在修复合并前，上面的「整体加单引号」是唯一可靠的写法。
+
+---
+
+### 11. 脚本里的 `opencode run --session <id>` 一启动，桌面端同一会话的权限请求全部被拒（`This non-interactive run cannot ask the user for permission`） {#run-session-shared-auto-reject}
+
+**症状**：
+- 用 `opencode run --session <id> "…"` 从脚本里唤醒一个**同时开在 Desktop / TUI 里**的长会话。`run` 进程存活期间，你在 Desktop 里发的消息只要触发权限确认，立刻收到 `This non-interactive run cannot ask the user for permission, so the request was rejected. Continue without this action.`，而终端里的 `run` 会打印 `permission requested: shell (…); auto-rejecting`
+- `run` 启动时界面里**已经挂着**的权限弹窗，也会被它顺手拒掉
+- 加了 `--auto` 则反过来：它会替你**批准**其他客户端挂起的权限请求，命令直接执行
+- `run` 迟迟不退出：它在等这个会话里晚于它启动的所有后台任务，包括 Desktop 那几轮对话启动的子代理
+
+**原因**：非交互 `run` 是按**会话**（含子会话）判定归属，而不是按「这一轮对话」。在 `v2.7.0` 的 [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L89-L118) 里，`ownsSession()` 只看请求属于哪个会话及其父会话（第 91–100 行）；事件循环中凡是归属会话的 `permission.asked` 都交给 `replyPermission()`（第 159–161 行）；提示词被接收后，它还会把该会话**所有**挂起的权限请求一次性回复掉（第 254–265 行）。`replyPermission()` 的决定只有两种：带 `--auto` 且不是强制确认时为 `once`（批准），否则为 `reject`。
+
+**解决方案**：
+1. **不要把 `run --session` 指向一个正开在交互客户端里的会话。** 脚本要续聊就单独开一个专用会话：`opencode run` 不带 `--session` 时会新建，加 `--archived` 可避免挤占会话列表；或者先在 Desktop 里关掉那个会话再跑脚本。
+2. 必须共用会话时，把该会话需要的权限**提前写进配置**（`permissions` 里 `allow`，或给脚本单独定义一个 Agent），让模型根本不发权限请求。
+3. 不要用 `--auto` 去绕过：在共用会话里，它会替别人点「允许」。
+4. 脚本侧加超时，避免被别的客户端启动的后台任务拖住：`timeout 600 opencode run --session <id> "…"`。
+
+**上游状态**：[#77563](https://github.com/anomalyco/opencode/issues/77563) 在 `v2.6.7` / `v2.7.0` / `dev` 均已复现（模拟模型）；修复 PR [#77570](https://github.com/anomalyco/opencode/pull/77570) 截至 2027-01-02 尚未合并。
 
 ---
 
@@ -584,6 +667,38 @@ opencode auth login github-copilot
 # 方式二：使用专用环境变量
 export COPILOT_GITHUB_TOKEN="ghu_..."
 ```
+
+---
+
+### 多个进程共用一个 OAuth 登录，到期时集体掉线（`refresh token has already been used`） {#oauth-refresh-lock}
+
+**症状**：
+- 同一台机器同时跑着多个 OpenCode 进程（编辑器每个标签页一个 `opencode acp`、后台 `opencode serve --service`、若干 TUI），共用同一个 ChatGPT / Claude 等 OAuth 登录。平时一切正常，access token 到期那一刻**所有进程一起变成未授权**，日志里出现 `refresh token has already been used`（或提供商的同类错误），每个进程都得重新 `opencode auth login`
+- 关掉某个 `acp` 标签页的瞬间正好赶上刷新，也会触发同样的集体掉线
+
+**原因**：v2 的凭据存在 SQLite 数据库里，刷新设计为「单次飞行」：[`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L157-L185) 的 `lock()` 先在进程内去重，再用文件锁 `credential-refresh:<id>` 把共享同一数据库的其他进程也串起来；拿到锁后重新读一遍凭据，发现别的进程已经刷新过就跳过（日志 `credential refresh skipped`，`reason=already_refreshed`）。对 Provider 的 OAuth 连接（[`integration.ts` 第 839 行](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/integration.ts#L839)），access token 距到期 **5 分钟内**即视为需要刷新（[同文件第 33 行](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L33) `expiring()`）。
+
+这把锁有两个边界，恰好对应两种集体掉线：
+
+| 边界 | 源码位置 | 后果 |
+|------|----------|------|
+| 锁文件放在 **state 目录**，而不是数据库目录 | [`packages/util/src/effect-flock.ts` 第 114 行](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/util/src/effect-flock.ts#L114)（`<XDG_STATE_HOME>/opencode/locks`） | 两个进程共用同一个数据库、却因为环境变量不同而使用不同的 `XDG_STATE_HOME` 时，锁对它们彼此不可见，各自拿同一个旧 refresh token 去刷新，提供商判定重放并吊销整条授权链 |
+| 刷新在**进程全局作用域**里执行，随进程退出而终止 | [`credential.ts` 第 165–170 行](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L165-L170) | 承担刷新的进程（如被关掉的 `acp` 标签页）在新 token 写回前退出，提供商已轮换旧 refresh token，下一个进程只能拿作废的 token 去刷新 |
+
+**解决方案**：
+1. 让所有共用同一数据库的进程**也共用同一个 state 目录**。在每个进程的环境里各跑一次，两条路径必须完全一致：
+
+    ```bash
+    opencode debug paths db      # 数据库：这些进程必须相同
+    opencode debug paths state   # 锁目录所在：这些进程也必须相同
+    ```
+
+    systemd 单元、容器、cron 里显式传入与登录时相同的 `XDG_DATA_HOME`、`XDG_STATE_HOME`；最简单的做法是全部不设，统一走默认值。
+2. **不要在同一台机器混用 v1 与 v2 二进制**：v2 只在数据库迁移时导入一次旧 `auth.json`（[`import_legacy_credentials.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts#L39)），之后各写各的存储、且 v1 不在这把锁里——两边持有同一份登录的 refresh token，谁先刷新都会让另一边的副本作废。
+3. 避免在刷新窗口内批量关闭 `acp` / `serve` 进程。已经掉线时，逐个 `opencode auth login` 后重启后台服务（`opencode service restart`）。
+4. 排查时在日志里搜这两行：`credential refresh skipped`（`reason=already_refreshed`，说明锁生效、别的进程已刷新）和 `credential refresh discarded`（`reason=changed_meanwhile`，说明本次刷新结果已被更新的凭据取代）。
+
+**上游状态**：[#77972](https://github.com/anomalyco/opencode/issues/77972) 仍开放。「关闭 `acp` 时丢 token」的复现来自模拟服务器，针对它的部分修复 PR [#77973](https://github.com/anomalyco/opencode/pull/77973) 截至 2027-01-02 尚未合并；「state 目录不一致」的锁边界已由源码确认。
 
 ---
 
@@ -987,6 +1102,7 @@ npm install -g @opencode/cli
 - [ ] **检查生效配置**：`opencode debug config`（确认 JSON 语法与规范化结果）
 - [ ] **检查凭证与模型**：`opencode auth list` 与 `opencode models`
 - [ ] **检查插件与 MCP**：`opencode plugin list`、`opencode plugin check`、`opencode mcp list`
+- [ ] **检查 Agent 与 Skill 是否被静默跳过**：`opencode debug agents` 对照磁盘上的文件；Skill 消失且无报错时用 `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep skipped`（详见第 10 节）
 - [ ] **检查网络与代理**：`curl -I` 测试上游接口（本地 Ollama 排查 `NO_PROXY`）
 - [ ] **查看日志**：`opencode debug paths log` 查看 `opencode.log`，必要时用 `OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone` 复现
 
@@ -1144,6 +1260,9 @@ opencode mcp list
 | Provider `headerTimeout`（默认 5 分钟、`gemini`/`deepseek` 10 分钟）与 `chunkTimeout`（15 分钟） | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
 | 本地插件 `http.response` Hook 与桌面端浏览器引擎修订号校验（`v2.6.7`） | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
 | 独立 `webfetch` 工具移除、Code Mode `fetch()` 仍走 `webfetch` 权限、`execute` 被 deny 时报 `Code Mode is disabled for this agent`（`v2.7.0`） | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L82-L99) / [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L637-L651) / [`tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L823-L829) / [`plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L77-L91) | 82-99 / 637-651 / 823-829 / 77-91 |
+| Frontmatter `sanitize()` 对以引号开头的值不做修复，Skill / Agent / 命令文件因此被跳过及各自的日志级别（`v2.7.0`） | [`packages/core/src/config/markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/markdown.ts#L42-L67) / [`skill-file.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill-file.ts#L38-L42) / [`skill.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill.ts#L203-L211) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/agent.ts#L150-L154) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/command.ts#L141-L144) | 42-67（关键第 56 行）/ 38-42 / 203-211 / 150-154 / 141-144 |
+| 非交互 `run` 按会话（而非按轮次）接管权限请求、启动时回复全部挂起请求（`v2.7.0`） | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L61-L118) / [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L254-L265) | 61-62, 89-118, 159-161 / 254-265 |
+| OAuth 凭据刷新的跨进程文件锁（位于 state 目录）、刷新提前量与跳过 / 丢弃日志（`v2.7.0`） | [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L157-L199) / [`packages/util/src/effect-flock.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/util/src/effect-flock.ts#L114) | 33, 157-199 / 114 |
 | API 指数退避重试、不可达 1 小时窗口与超时上限 | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | 上下文溢出、请求体过大与媒体限额错误模式 | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | 工具输出截断（2,000 行 / 50 KiB / 7 天保留） | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

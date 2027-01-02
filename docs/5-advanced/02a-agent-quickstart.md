@@ -567,7 +567,7 @@ opencode debug config
 | `default_agent` 设成了某个子代理，启动还是落回 `build` | `default_agent` 只能指向非 `subagent` 且非 `hidden` 的 Agent | 把目标 Agent 改成 `mode: "primary"` 或 `mode: "all"` |
 | `color` 写了 `accent` / `warning` 没变色 | v2 仅支持 6 位十六进制 `#RRGGBB`，不支持的值会被忽略 | 改写为 `#RRGGBB`（如 `#4CAF50`） |
 | 嵌套子目录里的 Agent 不知道怎么 `@` | 未设置 `name` 时 ID 包含相对路径，如 `team/helper` | 用 `@team/helper` 调用，或在 frontmatter 里写 `name: helper` |
-| 新建了 `.md` 文件但 `opencode debug agents` 里没有 | 文件内容为空、扩展名不是 `.md`，或 YAML frontmatter 校验失败 | 确认文件非空、路径在 `agents/`（或 `agent/`）下，并检查日志中的 `agent file skipped` 警告 |
+| 新建了 `.md` 文件但 `opencode debug agents` 里没有 | 文件内容为空、扩展名不是 `.md`，或 YAML frontmatter 校验失败 | 确认文件非空、路径在 `agents/`（或 `agent/`）下，并检查日志中的 `agent file skipped` 警告；若 `reason=markdown`，多半是某个 frontmatter 值以引号开头又接了文本（如 `description: "Ship it" agent`），整体改用单引号包裹即可，详见[故障排除第 10 节](../appendix/troubleshoot#frontmatter-leading-quote-skipped) |
 
 ---
 

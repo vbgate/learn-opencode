@@ -396,7 +396,7 @@ Once saved, running `/review` uses your team's custom prompt. Project-level defi
 
 | Symptom | Cause | Solution |
 | --- | --- | --- |
-| New command does not appear in `/` autocomplete | File is outside `command/` or `commands/`, or invalid YAML frontmatter caused it to be skipped | Place the file under `.opencode/commands/xxx.md`, wrap values containing colons in double quotes, and save to trigger hot reload |
+| New command does not appear in `/` autocomplete | File is outside `command/` or `commands/`, or invalid YAML frontmatter caused it to be skipped | Place the file under `.opencode/commands/xxx.md`; wrap a value that contains a colon **as a whole** in quotes (`description: "Deploy: step by step"`), but never start a value with a quote and append bare text (e.g. `argument-hint: "<task>" [--session]` silently drops the whole file — see [Troubleshooting Section 10](../appendix/troubleshoot#frontmatter-leading-quote-skipped)); search the log for `command file skipped` to locate it, and saving triggers a hot reload |
 | Custom `/help` or `/new` does nothing | TUI local commands take precedence over server-side custom commands and cannot be overridden | Pick a non-conflicting name (e.g., `/project-help`); only `/init`, `/review`, `/goal`, `/automation`, and MCP Prompts can be overridden |
 | `@src/a.ts` inside a template does not attach the file | The `v2.5.1` template evaluator does not parse static `@path` references | Attach the file with `@` autocomplete in the input box at invocation time, or instruct the Agent to call `read` on `$1` |
 | `$2` swallows multiple trailing words | The highest-numbered placeholder absorbs all remaining arguments by design | Add `$3` when you need finer splitting, or switch to `$ARGUMENTS` |

@@ -517,6 +517,7 @@ opencode auth list
 | 登录后在另一个终端里 `echo $COMPANY_AI_TOKEN` 没有值 | well-known 的 `auth.env` 只用于配置变量替换，不会写入系统 shell 的 `process.env` | 在 `providers.<id>.settings.apiKey` 中使用 `"{env:COMPANY_AI_TOKEN}"`，并用 `opencode run` 验证 |
 | 照旧教程写 `provider` 或 `disabled_providers` 不生效 | v2 已改为复数 `providers` 与策略数组 `policies` | 改为 `providers.<id>`，并用 `policies` 中的 `provider.use` 控制允许/拒绝 |
 | 找不到 `~/.local/share/opencode/auth.json` | v2 凭据已迁移至 SQLite 数据库 | 用 `opencode auth list` / `export` / `import` 管理凭据，用 `opencode debug paths db` 查看数据库路径 |
+| 同一机器多个进程（`acp`、`serve --service`、TUI）共用一个 OAuth 登录，到期时一起掉线（`refresh token has already been used`） | 凭据刷新的跨进程文件锁放在 state 目录（`XDG_STATE_HOME`），各进程的 state 目录不一致时锁互不可见；或刷新中的进程在新 token 写回前退出 | 用 `opencode debug paths db` 和 `opencode debug paths state` 核对每个进程两条路径都一致，systemd / 容器 / cron 里统一环境变量；不要混用 v1 与 v2 二进制，详见[故障排除](../appendix/troubleshoot#oauth-refresh-lock) |
 | `opencode auth login <url>` 报发现失败 | `/.well-known/opencode` 不可达、超时（15 秒）或返回非 JSON（如 SSO 登录页 HTML） | 先用 `curl -i https://<host>/.well-known/opencode` 验证返回状态码与 JSON 结构 |
 | 远程 well-known 配置改了但本机没立刻生效 | 后台轮询间隔为 10 分钟 | 等待下一个 10 分钟周期，或重启服务 / 重新执行 `opencode auth login <url>` |
 | 容器里能登录，本地不行（或反过来） | 根证书链或 `auth.command` 路径差异 | 确保容器和本机都安装公司根证书，且 `auth.command` 在两边都可执行 |

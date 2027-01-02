@@ -1,6 +1,6 @@
 ---
 title: "Troubleshoot OpenCode Errors: Failed to Send Prompt, Ollama & MCP"
-description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Check server logs for details.', empty responses, missing Ollama models, MCP disconnects, and the removed webfetch tool (v2.7.0 Code Mode fetch()) with step-by-step log checks."
+description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Check server logs for details.', missing Ollama models, MCP disconnects, the removed webfetch tool (v2.7.0), skills or agents silently skipped by quoted frontmatter, 'opencode run' auto-rejecting permissions in a shared session, and OAuth refresh-token sign-outs across processes."
 ---
 
 # Troubleshooting
@@ -15,6 +15,9 @@ description: "Fix OpenCode 'Failed to send prompt: Unexpected server error. Chec
 - [`400 invalid_request_error (param: messages)` / `Timed out waiting for response headers`](#session-history-400-timeout) — test `/new` to isolate session-history poisoning, then recover with `/compact` or tune `headerTimeout`.
 - [`No compatible browser engine is available`](#desktop-browser-engine-mismatch) — common on Linux distro builds packaged ahead of the engine feed; see Section 8.
 - [`webfetch` tool not found, or a custom agent can't fetch pages](#webfetch-missing-code-mode) — confirm you upgraded to `v2.7.0` (the standalone tool moved into Code Mode `fetch()`), then check whether that agent denies `execute` or `webfetch`; see Section 9.
+- [A new skill, agent, or command vanished without any error](#frontmatter-leading-quote-skipped) (missing from `/skills`, `opencode debug agents`, and `/` autocomplete) — look for a frontmatter value that **starts with a quote**; see Section 10.
+- [`This non-interactive run cannot ask the user for permission`](#run-session-shared-auto-reject) shows up in a session you have open in Desktop or the TUI — check whether a script attached to that same session with `opencode run --session <id>`; see Section 11.
+- [`refresh token has already been used`](#oauth-refresh-lock) signs out every OpenCode process on the machine at once — verify they all share the same state directory.
 - [Missing local Ollama models](../1-start/04g-ollama#check-local) — list models on the host running the service.
 - [Web UI pairing failed](../5-advanced/09a-remote-basics) — check whether you are using a foreground instance or the background service.
 
@@ -380,8 +383,6 @@ On every turn, OpenCode replays the **entire persisted session history from `ope
    - If raising `headerTimeout` turns the error into `Provider request failed with HTTP 504`, the **provider's own gateway timed out** (not OpenCode)—reduce attached images, run `/compact`, or switch providers.
 4. **Capture opaque 400 bodies locally**: When a provider returns a generic `param: messages` rejection, a tiny local plugin in `~/.config/opencode/plugins/` using the `http.response` hook can log the raw upstream error JSON on `status === 400` without sharing private session data.
 
-<AdInArticle />
-
 ### 8. Desktop `v2.6` Reports `No compatible browser engine is available` or Crashes on Older CPUs {#desktop-browser-engine-mismatch}
 
 **Symptoms**:
@@ -443,6 +444,88 @@ On every turn, OpenCode replays the **entire persisted session history from `ope
 5. **You get raw HTML back.** `fetch()` no longer converts to Markdown and has no 5 MB cap. For clean article text, have the script slice out `<main>`, or connect an MCP server such as Firecrawl or Context7. Default timeout is 30 seconds with at most 20 redirects.
 
 See [5.23 Web Search](../5-advanced/23-web-search) Sections 3–7 for raw-HTML handling, Cloudflare challenges, timeouts, and redirects.
+
+---
+
+<AdInArticle />
+
+### 10. A New Skill, Agent, or Command Silently Disappears — No Error Anywhere (Frontmatter Value Starts With a Quote) {#frontmatter-leading-quote-skipped}
+
+**Symptoms**:
+- `.opencode/skills/release/SKILL.md` exists, but typing `/skills` or `@release` in the TUI never finds it, and nothing errors
+- `.opencode/agents/shipper.md` is missing from the <kbd>Tab</kbd> switcher and from the output of `opencode debug agents`
+- `.opencode/commands/deploy.md` vanished from `/` autocomplete
+- The files were usually copied from another agent (Claude Code and friends), and their `description` or `argument-hint` looks like `"Ship it" checklist for releases`
+
+**Cause**: That line is invalid YAML — a quoted string followed by bare text. When OpenCode parses frontmatter it tries strict YAML first and, on failure, runs `sanitize()` to repair the loose forms other agents tolerate (unquoted colons, `[Tag] text`, `` `cmd` ``, `@scope text`; these are rewritten as block scalars). But a value that **starts with `"` or `'` is returned untouched** ([`packages/core/src/config/markdown.ts` line 56](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/markdown.ts#L56) in `v2.7.0`), so the retry fails the same way and **the whole file is skipped**. How visible that is depends on the file type:
+
+| File | Loader (`v2.7.0`) | Log level (default `INFO`) | Log line |
+|------|-------------------|----------------------------|----------|
+| Skill `SKILL.md` | [`config/plugin/skill.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill.ts#L203-L211) | **`DEBUG`** — invisible by default | `skill file skipped` … `reason=markdown` |
+| Agent `.md` | [`config/plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/agent.ts#L150-L154) | `WARN` — visible in the log file | `agent file skipped` … `reason=markdown` |
+| Command `.md` | [`config/plugin/command.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/command.ts#L141-L144) | `WARN` — visible in the log file | `command file skipped` … `reason=markdown` |
+
+**Solutions**:
+1. Make the whole value **one** valid YAML scalar. The quickest fix is to wrap it in single quotes; a block scalar works too:
+
+    ```yaml
+    # ❌ The whole file is silently skipped: a quoted string followed by bare text
+    description: "Ship it" checklist for releases
+
+    # ✅ Wrap the entire value in single quotes
+    description: '"Ship it" checklist for releases'
+
+    # ✅ Or use a block scalar
+    description: |-
+      "Ship it" checklist for releases
+    ```
+
+    The same applies to `argument-hint` in command files: `argument-hint: '"<task>" [--session] [--plan]'`.
+2. Use this table to check what you have (each row was run through `SkillFile.parse()` from `v2.7.0`):
+
+    | Frontmatter value | Result |
+    |--------------------|--------|
+    | `"Ship it" checklist for releases` (starts with a double quote, then text) | ❌ Whole file skipped |
+    | `'Ship it' checklist for releases` (starts with a single quote, then text) | ❌ Whole file skipped |
+    | `"Deploy": go` (quote followed by a colon) | ❌ Whole file skipped |
+    | `"Ship it"` (the entire value is quoted) | ✅ Loads |
+    | `Run the "Ship it" checklist` (quotes in the middle) | ✅ Loads |
+    | `"Ship it" # pre-release checklist` (only a YAML comment after the quote) | ✅ Loads; the value is `Ship it` |
+    | `Deploy: the checklist` (unquoted colon) | ✅ Repaired as a block scalar |
+    | `[Release] ship it`, `` `npm test` ``, `@scope text` | ✅ Repaired |
+
+3. Confirm which file was skipped. The skill skip is logged at `DEBUG` only, so raise the log level to see it:
+
+    ```bash
+    # Run from the project directory; agent and command skips are WARN and already in the log file
+    OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep "skipped"
+    # level=DEBUG message="skill file skipped" filepath=…/.opencode/skills/release/SKILL.md reason=markdown
+    # level=WARN  message="command file skipped" filepath=…/.opencode/commands/deploy.md reason=markdown
+    ```
+
+    Save the fix and you're done: on-disk skills, agents, and commands hot-reload automatically. Re-check with `/skills` or `opencode debug agents`.
+
+**Upstream status**: [#77504](https://github.com/anomalyco/opencode/issues/77504) is reproduced by the maintainers on `v2.7.0` and `dev`; the fix PRs [#77507](https://github.com/anomalyco/opencode/pull/77507) / [#77505](https://github.com/anomalyco/opencode/pull/77505) were still open as of 2027-01-02. Until one lands, "wrap the whole value in single quotes" is the only reliable form.
+
+---
+
+### 11. `opencode run --session <id>` From a Script Rejects Every Permission Request in the Same Session Open in Desktop (`This non-interactive run cannot ask the user for permission`) {#run-session-shared-auto-reject}
+
+**Symptoms**:
+- A script wakes a long-lived session with `opencode run --session <id> "…"` while that session is also open in Desktop or the TUI. While the `run` process is alive, any message you send from Desktop that needs a permission prompt is immediately rejected with `This non-interactive run cannot ask the user for permission, so the request was rejected. Continue without this action.`, and the terminal running `run` prints `permission requested: shell (…); auto-rejecting`
+- A permission prompt that was **already pending** when `run` started gets rejected too
+- With `--auto` it's the reverse: the run **approves** permission requests pending from other clients, and the command executes
+- `run` never exits: it waits for every background job in the session that started after it, including subagents launched by your Desktop turns
+
+**Cause**: Non-interactive `run` decides ownership per **session** (including child sessions), not per turn. In `v2.7.0`'s [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L89-L118), `ownsSession()` only checks which session (or parent session) a request belongs to (lines 91–100); the event loop hands every owned `permission.asked` event to `replyPermission()` (lines 159–161); and once the prompt is admitted, it replies to **every** pending permission request in that session (lines 254–265). `replyPermission()` has exactly two outcomes: `once` (approve) when `--auto` is set and the request isn't a mandatory confirmation, otherwise `reject`.
+
+**Solutions**:
+1. **Don't point `run --session` at a session that's open in an interactive client.** Give the script its own session: `opencode run` without `--session` creates one, and `--archived` keeps it out of your session list. Or close the session in Desktop before running the script.
+2. If you must share the session, pre-authorize what it needs in config (`allow` rules under `permissions`, or a dedicated agent for the script) so the model never raises a permission request.
+3. Don't work around it with `--auto`: in a shared session it clicks "Allow" on behalf of everyone else.
+4. Add a timeout in the script so background jobs started by other clients can't hold it open: `timeout 600 opencode run --session <id> "…"`.
+
+**Upstream status**: [#77563](https://github.com/anomalyco/opencode/issues/77563) is reproduced on `v2.6.7`, `v2.7.0`, and `dev` (with a simulated model); the fix PR [#77570](https://github.com/anomalyco/opencode/pull/77570) was still open as of 2027-01-02.
 
 ---
 
@@ -585,6 +668,38 @@ opencode auth login github-copilot
 # Option 2: Use the dedicated environment variable
 export COPILOT_GITHUB_TOKEN="ghu_..."
 ```
+
+---
+
+### Several Processes Share One OAuth Login and All Get Signed Out at Token Expiry (`refresh token has already been used`) {#oauth-refresh-lock}
+
+**Symptoms**:
+- Several OpenCode processes run side by side on one machine (one `opencode acp` per editor tab, a background `opencode serve --service`, a few TUIs), all sharing one ChatGPT / Claude / other OAuth login. Everything works until the access token expires — then **every process turns unauthorized at once**, the log shows `refresh token has already been used` (or the provider's equivalent), and each process needs its own `opencode auth login` again
+- Closing an `acp` tab at the exact moment a refresh is in flight triggers the same mass sign-out
+
+**Cause**: v2 keeps credentials in SQLite and refresh is designed as a single flight: `lock()` in [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L157-L185) de-duplicates within the process, then serializes other processes that share the database with a file lock named `credential-refresh:<id>`. Once the lock is held it re-reads the credential and skips if another process already refreshed (log line `credential refresh skipped`, `reason=already_refreshed`). For provider OAuth connections ([`integration.ts` line 839](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/integration.ts#L839)), an access token counts as due for refresh when less than **5 minutes** remain ([line 33 of the same file](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L33), `expiring()`).
+
+The lock has two edges that map exactly to the two ways this breaks:
+
+| Edge | Source | Consequence |
+|------|--------|-------------|
+| The lock lives in the **state directory**, not next to the database | [`packages/util/src/effect-flock.ts` line 114](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/util/src/effect-flock.ts#L114) (`<XDG_STATE_HOME>/opencode/locks`) | Two processes that share one database but get different `XDG_STATE_HOME` values can't see each other's locks, both refresh with the same stale refresh token, and the provider treats it as replay and revokes the whole chain |
+| The refresh runs in the **process-global scope** and dies with the process | [`credential.ts` lines 165–170](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L165-L170) | The process doing the refresh (say, the `acp` tab you just closed) exits before the new token is written back; the provider has already rotated the old refresh token, so the next process can only present a dead one |
+
+**Solutions**:
+1. Make every process that shares the database **share the same state directory too**. Run both commands in each process's environment; the paths must match across all of them:
+
+    ```bash
+    opencode debug paths db      # database: must be identical for all these processes
+    opencode debug paths state   # where the locks live: must be identical as well
+    ```
+
+    Pass the same `XDG_DATA_HOME` and `XDG_STATE_HOME` to systemd units, containers, and cron as you had when signing in — or simplest, set neither anywhere and rely on the defaults.
+2. **Don't mix v1 and v2 binaries on one machine**: v2 imports the legacy `auth.json` exactly once, as a database migration ([`import_legacy_credentials.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts#L39)), then writes only to SQLite while v1 keeps using `auth.json` outside this lock — both hold a copy of the same refresh token, and whichever refreshes first invalidates the other's copy.
+3. Avoid closing many `acp` / `serve` processes at once inside the refresh window. If you're already signed out, run `opencode auth login` in each process and then restart the background service (`opencode service restart`).
+4. When investigating, search the log for two lines: `credential refresh skipped` (`reason=already_refreshed` — the lock worked and another process refreshed first) and `credential refresh discarded` (`reason=changed_meanwhile` — a newer credential replaced this refresh's result).
+
+**Upstream status**: [#77972](https://github.com/anomalyco/opencode/issues/77972) is still open. The "closing `acp` loses the token" reproduction used a mock server, and the partial fix PR [#77973](https://github.com/anomalyco/opencode/pull/77973) was still open as of 2027-01-02; the "different state directory" edge is confirmed from the source above.
 
 ---
 
@@ -988,6 +1103,7 @@ When something goes wrong, walk through this checklist in order:
 - [ ] **Check effective config**: `opencode debug config` (verify JSON syntax and normalization results)
 - [ ] **Check credentials & models**: `opencode auth list` and `opencode models`
 - [ ] **Check plugins & MCP**: `opencode plugin list`, `opencode plugin check`, `opencode mcp list`
+- [ ] **Check whether an agent or skill was silently skipped**: compare `opencode debug agents` with the files on disk; if a skill vanished without an error, run `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep skipped` (see Section 10)
 - [ ] **Check network & proxy**: test upstream endpoints with `curl -I` (and check `NO_PROXY` for local Ollama)
 - [ ] **Check logs**: locate `opencode.log` via `opencode debug paths log`, or reproduce with `OPENCODE_LOG_LEVEL=DEBUG opencode --print-logs --standalone`
 
@@ -1145,6 +1261,9 @@ If none of the steps above resolve your issue:
 | Provider `headerTimeout` (5 min default, 10 min for `gemini`/`deepseek`) & `chunkTimeout` (15 min) | [`packages/core/src/provider.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/provider.ts#L85-L120) / [`packages/ai/src/route/executor.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/ai/src/route/executor.ts#L275) | 85-120 / 275 |
 | Local plugin `http.response` hook & Desktop browser engine revision check (`v2.6.7`) | [`packages/plugin/src/promise/session.ts`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/plugin/src/promise/session.ts#L233) / [`packages/desktop/crates/browser-pane/src/installer.rs`](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/desktop/crates/browser-pane/src/installer.rs#L159) | 233 / 159 |
 | Standalone `webfetch` tool removal, Code Mode `fetch()` still gated by the `webfetch` permission, and `Code Mode is disabled for this agent` when `execute` is denied (`v2.7.0`) | [`packages/core/src/codemode/fetch.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/codemode/fetch.ts#L82-L99) / [`packages/core/src/tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L637-L651) / [`tool.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts#L823-L829) / [`plugin/agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/agent.ts#L77-L91) | 82-99 / 637-651 / 823-829 / 77-91 |
+| Frontmatter `sanitize()` leaves values that start with a quote untouched, so skill / agent / command files get skipped; per-type log levels (`v2.7.0`) | [`packages/core/src/config/markdown.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/markdown.ts#L42-L67) / [`skill-file.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill-file.ts#L38-L42) / [`skill.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/skill.ts#L203-L211) / [`agent.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/agent.ts#L150-L154) / [`command.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/config/plugin/command.ts#L141-L144) | 42-67 (line 56 is the key) / 38-42 / 203-211 / 150-154 / 141-144 |
+| Non-interactive `run` owns permission requests per session (not per turn) and replies to every pending request on start (`v2.7.0`) | [`packages/cli/src/run/noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L61-L118) / [`noninteractive.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/cli/src/run/noninteractive.ts#L254-L265) | 61-62, 89-118, 159-161 / 254-265 |
+| Cross-process file lock for OAuth credential refresh (in the state directory), refresh margin, and the skipped / discarded log lines (`v2.7.0`) | [`packages/core/src/credential.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/credential.ts#L157-L199) / [`packages/util/src/effect-flock.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/util/src/effect-flock.ts#L114) | 33, 157-199 / 114 |
 | API exponential backoff retry, 1-hour unreachable window & timeout cap | [`packages/core/src/model-retry.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/model-retry.ts#L12-L89) | 12-89 |
 | Context overflow, payload-too-large & media-limit error patterns | [`packages/ai/src/provider-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/ai/src/provider-error.ts#L16-L109) / [`to-session-error.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/session/to-session-error.ts#L43-L128) | 16-109 / 43-128 |
 | Tool output truncation (2,000 lines / 50 KiB / 7-day retention) | [`packages/core/src/tool-output.ts`](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/core/src/tool-output.ts#L13-L16) | 13-16, 121-125 |

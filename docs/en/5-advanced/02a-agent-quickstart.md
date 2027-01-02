@@ -567,7 +567,7 @@ opencode debug config
 | Setting `default_agent` to a subagent still starts in `build` | `default_agent` must point to a non-`subagent`, non-`hidden` Agent | Change the target Agent to `mode: "primary"` or `mode: "all"` |
 | Setting `color` to `accent` or `warning` doesn't change the color | v2 supports 6-digit `#RRGGBB` hex values only; unsupported values are ignored | Use `#RRGGBB` format (e.g., `#4CAF50`) |
 | Unsure how to `@`-mention an Agent inside a nested subdirectory | Without `name`, the ID includes the relative path, such as `team/helper` | Invoke it as `@team/helper`, or set `name: helper` in frontmatter |
-| Created a new `.md` file, but it doesn't show up in `opencode debug agents` | The file is empty, doesn't end in `.md`, or failed YAML frontmatter validation | Confirm the file is non-empty under `agents/` (or `agent/`) and check logs for `agent file skipped` warnings |
+| Created a new `.md` file, but it doesn't show up in `opencode debug agents` | The file is empty, doesn't end in `.md`, or failed YAML frontmatter validation | Confirm the file is non-empty under `agents/` (or `agent/`) and check logs for `agent file skipped` warnings; if the log says `reason=markdown`, a frontmatter value most likely starts with a quote and has text after it (e.g. `description: "Ship it" agent`) — wrap the whole value in single quotes; see [Troubleshooting Section 10](../appendix/troubleshoot#frontmatter-leading-quote-skipped) |
 
 ---
 

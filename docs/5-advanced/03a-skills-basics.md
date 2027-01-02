@@ -293,6 +293,10 @@ description: 用于分析业务数据：收入、ARR、客户分群、产品使�
 
 > Skill 的调用标识 `id` 由文件路径决定：目录形式 `<dir>/SKILL.md` 取目录名，根目录单文件 `<id>.md` 取文件名（不含 `.md`）。
 
+::: warning frontmatter 的值不要「以引号开头再接文本」
+`description: "Ship it" checklist` 这种写法在 YAML 里是非法的，而 OpenCode 的自动修复恰好跳过以引号开头的值，结果**整个 Skill 被静默丢弃**：`/skills` 里没有它，默认级别的日志里也没有任何提示（上游 [#77504](https://github.com/anomalyco/opencode/issues/77504)，`v2.7.0` 未修复）。要保留引号就整体用单引号包住：`description: '"Ship it" checklist'`；或者干脆把引号挪到值中间。从 Claude Code 等其他 Agent 复制来的文件尤其要检查这一条。
+:::
+
 ### name / 目录名命名规范
 
 建议统一使用小写字母、数字和单连字符（kebab-case），保持跨平台和跨工具兼容：
@@ -616,6 +620,7 @@ description: 应用公司官方品牌色和排版规范。用于创建需要公�
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | Skill 加载不了 | `SKILL.md` 大小写不对 | 目录形式必须全大写 `SKILL.md`（根目录单文件支持 `<id>.md`） |
+| Skill 没报错却不出现在 `/skills` 里，日志默认也看不到 | frontmatter 里某个值**以引号开头**且后面还有文本（如 `description: "Ship it" checklist`），YAML 非法、自动修复又跳过了它，整个文件被静默丢弃（上游 [#77504](https://github.com/anomalyco/opencode/issues/77504)，`v2.7.0` 未修复） | 整体用单引号包裹：`description: '"Ship it" checklist'`，或改成多行块标量；用 `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents` 跑一遍再 `grep skipped`，找出被跳过的文件，详见[故障排除第 10 节](../appendix/troubleshoot#frontmatter-leading-quote-skipped) |
 | Skill 不自动触发 | 缺少 `description` 或设了 `disable-model-invocation: true` | 补充清晰的 `description`，检查是否关闭了自动触发 |
 | 任务匹配但不触发 | `description` 太模糊 | 增加具体能力、触发场景、边界描述 |
 | 同名 Skill 冲突 | 多处定义相同 `id` | 后加载的覆盖先加载的，按上面的优先级表检查各目录与 `skills` 数组顺序 |

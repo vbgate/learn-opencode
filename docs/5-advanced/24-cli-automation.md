@@ -635,6 +635,7 @@ exit "$status"
 | `--fork` 报错 | 没搭配 `-c` 或 `-s`，或者 `-s` 指定的会话不存在 | 加上 `-c`，或换成已存在的会话 ID |
 | `opencode run` 一直等待 | AI 在执行长时间任务，或者在等后台任务 | 脚本里加超时：`timeout 600 opencode run ...` |
 | AI 中途不干活了 | 非交互模式下权限请求被自动拒绝 | 确认安全后加 `--auto`，或在配置里放行对应权限 |
+| 脚本跑着 `run --session <id>`，桌面端里同一个会话的权限请求全被拒（`This non-interactive run cannot ask the user for permission`） | 非交互 `run` 按**会话**接管权限请求：它存活期间会替这个会话里所有客户端的请求作答，默认拒绝、带 `--auto` 则替人批准（上游 [#77563](https://github.com/anomalyco/opencode/issues/77563)） | 不要让 `run --session` 接入正开在 Desktop / TUI 里的会话：给脚本单独开一个会话（可加 `--archived`），或先把权限提前写进配置，详见[故障排除第 11 节](../appendix/troubleshoot#run-session-shared-auto-reject) |
 | JSON 输出解析失败 | 输出是逐行的 JSON 事件，不是单个 JSON | 按行解析，或者用 `jq` 流式处理 |
 | CI 的会话挤满列表 | 每次运行都新建会话 | 给 `opencode run` 加 `--archived` |
 

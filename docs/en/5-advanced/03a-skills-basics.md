@@ -293,6 +293,10 @@ description: Analyze business data including revenue, ARR, customer segmentation
 
 > A Skill's invocation identifier `id` is derived from its file path: the directory name for the directory form `<dir>/SKILL.md`, or the filename (without `.md`) for a single file `<id>.md` in the root directory.
 
+::: warning Never start a frontmatter value with a quote and then keep going
+`description: "Ship it" checklist` is invalid YAML, and OpenCode's auto-repair step skips values that begin with a quote, so the **entire Skill is silently dropped**: it's absent from `/skills` and the default log level says nothing at all (upstream [#77504](https://github.com/anomalyco/opencode/issues/77504), unfixed in `v2.7.0`). To keep the quotes, wrap the whole value in single quotes: `description: '"Ship it" checklist'` — or move the quotes into the middle of the value. Check this especially carefully for files copied from Claude Code or other agents.
+:::
+
 ### Naming Conventions for `name` and Directories
 
 Stick to lowercase letters, digits, and single hyphens (kebab-case) for cross-platform and cross-tool compatibility:
@@ -616,6 +620,7 @@ description: Apply the company's official brand colors and typography standards.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Skill won't load | Wrong casing for `SKILL.md` | The directory form must use uppercase `SKILL.md` (single files in the root directory use `<id>.md`) |
+| A skill vanished from `/skills` with no error, and nothing in the default log | A frontmatter value **starts with a quote** and has text after it (e.g. `description: "Ship it" checklist`): that's invalid YAML, the auto-repair step skips exactly this shape, and the whole file is silently dropped (upstream [#77504](https://github.com/anomalyco/opencode/issues/77504), unfixed in `v2.7.0`) | Wrap the entire value in single quotes: `description: '"Ship it" checklist'`, or use a multi-line block scalar; run `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents` and `grep skipped` to find the dropped file — see [Troubleshooting Section 10](../appendix/troubleshoot#frontmatter-leading-quote-skipped) |
 | Skill doesn't auto-trigger | `description` is missing or `disable-model-invocation: true` is set | Add a clear `description` and check whether auto-triggering is turned off |
 | Task matches but it doesn't trigger | `description` is too vague | Add specific capabilities, trigger scenarios, and boundary descriptions |
 | Same-name Skill conflict | The same `id` is defined in multiple places | Later-loaded overrides earlier; check each directory and the `skills` array order against the precedence table above |

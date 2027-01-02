@@ -472,6 +472,22 @@ See [2.4 Global Instructions](/en/2-daily/04-global-rules) and [3.3 Project Init
 
 ---
 
+### Q: A new skill, agent, or command never shows up and nothing errors. Why?
+
+**A**: Check the frontmatter for a value that **starts with a quote and has text after it** — typically something copied from another agent, like `description: "Ship it" checklist for releases`. That's invalid YAML, and OpenCode's auto-repair step skips exactly this shape, so **the whole file is silently dropped** (still unfixed in `v2.7.0`; upstream [#77504](https://github.com/anomalyco/opencode/issues/77504)). Fix it by wrapping the entire value in single quotes:
+
+```yaml
+# ❌ The file is silently skipped
+description: "Ship it" checklist for releases
+
+# ✅ Loads normally
+description: '"Ship it" checklist for releases'
+```
+
+To find out which file got dropped, run `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep skipped` in the project directory (skill skips are logged at `DEBUG` only; agent and command skips are `WARN`). The full write-up and a table of safe vs. broken forms are in [Troubleshooting Section 10](./troubleshoot#frontmatter-leading-quote-skipped).
+
+---
+
 ### Q: I can't find my past sessions—where is the data stored?
 
 **A**: Search via CLI or TUI first, then verify the database location:

@@ -472,6 +472,22 @@ opencode mini --agent plan
 
 ---
 
+### Q: 新写的 Skill / Agent / 命令没出现，也没有任何报错，怎么回事？
+
+**A**: 先查 frontmatter 里有没有**以引号开头、后面又接了文本**的值，比如从别的 Agent 复制来的 `description: "Ship it" checklist for releases`。这在 YAML 里是非法写法，OpenCode 的自动修复偏偏跳过这类值，于是**整个文件被静默丢弃**（`v2.7.0` 仍未修复，上游 [#77504](https://github.com/anomalyco/opencode/issues/77504)）。改法是把整个值用单引号包起来：
+
+```yaml
+# ❌ 文件被静默跳过
+description: "Ship it" checklist for releases
+
+# ✅ 正常加载
+description: '"Ship it" checklist for releases'
+```
+
+想确认到底哪个文件被跳过了，在项目目录执行 `OPENCODE_LOG_LEVEL=DEBUG opencode --standalone --print-logs debug agents 2>&1 | grep skipped`（Skill 的跳过日志只有 `DEBUG` 级别，Agent 和命令是 `WARN`）。完整的写法对照表见[故障排除第 10 节](./troubleshoot#frontmatter-leading-quote-skipped)。
+
+---
+
 ### Q: 历史会话找不到了，数据存在哪里？
 
 **A**: 先用 CLI 或 TUI 检索，再确认数据库路径：

@@ -396,7 +396,7 @@ agent: "plan"
 
 | 现象 | 原因 | 解决方法 |
 | --- | --- | --- |
-| `/` 补全里看不到新命令 | 文件没放在 `command/` 或 `commands/` 下，或 Frontmatter YAML 语法报错被跳过 | 确认路径是 `.opencode/commands/xxx.md`；含冒号的值用双引号包裹，保存后会自动热重载 |
+| `/` 补全里看不到新命令 | 文件没放在 `command/` 或 `commands/` 下，或 Frontmatter YAML 语法报错被跳过 | 确认路径是 `.opencode/commands/xxx.md`；含冒号的值**整体**用引号包裹（`description: "Deploy: step by step"`），但不要写成以引号开头再接裸文本（如 `argument-hint: "<task>" [--session]`，整个文件会被静默跳过，详见[故障排除第 10 节](../appendix/troubleshoot#frontmatter-leading-quote-skipped)）；日志里搜 `command file skipped` 可定位，保存后会自动热重载 |
 | 自定义 `/help`、`/new` 不生效 | TUI 本地命令优先级高于服务端自定义命令，不可覆盖 | 换一个不冲突的名字（如 `/project-help`）；仅 `/init`、`/review`、`/goal`、`/automation` 与 MCP Prompt 可覆盖 |
 | 模板里的 `@src/a.ts` 没自动读文件 | `v2.5.1` 模板解析器不解析静态 `@path` | 调用时在输入框用 `@` 补全附加文件，或在模板里让 Agent 调 `read` 读取 `$1` |
 | `$2` 把后面好几个词都吸进去了 | 模板里序号最大的占位符默认吸收剩余全部参数 | 需要精确切分时再补 `$3`，或者改用 `$ARGUMENTS` 整体传入 |
